@@ -1,0 +1,105 @@
+import {
+  COMMUTE_RULES,
+  INTENSITY_RE,
+  MOVEMENT_RULES,
+  TSS_ESTIMATE_PER_HOUR,
+  UNTIMED_START,
+} from "./constants";
+import { normalizeText } from "./text";
+import { fromMinutes, toMinutes, type HHMM } from "./time";
+import type { Workout } from "./types";
+
+/**
+ * Catégorie d'une séance vis-à-vis de la couleur glucidique :
+ * - `cardio`   : compte dans le TSS cardio
+ * - `strength` : musculation (TSS exclu, mais déclenche tampon / shaker)
+ * - `commute`  : vélotaf (bruit de fond des jours de Bureau)
+ * - `movement` : mouvement quotidien 15–20 min (Run/Walk court)
+ * - `skipped`  : séance zappée (n'existe plus pour le moteur)
+ */
+export type SessionCategory = "cardio" | "strength" | "commute" | "movement" | "skipped";
+
+export interface SessionEval {
+  workout: Workout;
+  category: SessionCategory;
+  tss: number;
+  tssEstimated: boolean;
+  intense: boolean;
+  start: HHMM;
+  end: HHMM;
+}
+
+export function hasIntensity(w: Pick<Workout, "title" | "description">): boolean {
+  return INTENSITY_RE.test(normalizeText(`${w.title} ${w.description ?? ""}`));
+}
+
+export function effectiveStart(w: Pick<Workout, "startTime" | "timingOverride">): HHMM {
+  return w.startTime ?? UNTIMED_START[w.timingOverride ?? "matin"];
+}
+
+function nearTime(t: HHMM, ref: HHMM, toleranceMin: number): boolean {
+  return Math.abs(toMinutes(t) - toMinutes(ref)) <= toleranceMin;
+}
+
+export function isCommute(w: Workout, isOfficeDay: boolean): boolean {
+  if (w.discipline !== "ride") return false;
+  if (w.commuteFlag) return true;
+  if (COMMUTE_RULES.titleRe.test(normalizeText(w.title))) return true;
+  if (!isOfficeDay || w.durationMin > COMMUTE_RULES.maxDurationMin || w.startTime === null) return false;
+  return (
+    nearTime(w.startTime, COMMUTE_RULES.outbound, COMMUTE_RULES.windowMin) ||
+    nearTime(w.startTime, COMMUTE_RULES.inbound, COMMUTE_RULES.windowMin)
+  );
+}
+
+export function isMovementSession(w: Workout): boolean {
+  if (w.discipline === "walk") return w.durationMin <= MOVEMENT_RULES.walkMaxMin;
+  if (w.discipline === "run") return w.durationMin <= MOVEMENT_RULES.runMaxMin && !hasIntensity(w);
+  return false;
+}
+
+export function estimateTss(w: Workout): number {
+  const perHour = hasIntensity(w) ? TSS_ESTIMATE_PER_HOUR.intense : TSS_ESTIMATE_PER_HOUR.endurance;
+  return Math.round((w.durationMin / 60) * perHour);
+}
+
+/** TSS effectif : réel si réalisé, sinon prévu ; estimé si absent. */
+export function sessionTss(w: Workout): { tss: number; estimated: boolean } {
+  const known = w.status === "completed" ? (w.tssActual ?? w.tssPlanned) : w.tssPlanned;
+  if (known !== null && known !== undefined && Number.isFinite(known)) return { tss: known, estimated: false };
+  return { tss: estimateTss(w), estimated: true };
+}
+
+export function categorize(w: Workout, isOfficeDay: boolean): SessionCategory {
+  if (w.status === "skipped") return "skipped";
+  if (w.discipline === "strength") return "strength";
+  if (isCommute(w, isOfficeDay)) return "commute";
+  if (isMovementSession(w)) return "movement";
+  return "cardio";
+}
+
+export function evaluateSession(w: Workout, isOfficeDay: boolean): SessionEval {
+  const category = categorize(w, isOfficeDay);
+  const { tss, estimated } = sessionTss(w);
+  const start = effectiveStart(w);
+  return {
+    workout: w,
+    category,
+    tss,
+    tssEstimated: estimated,
+    intense: hasIntensity(w),
+    start,
+    end: fromMinutes(toMinutes(start) + w.durationMin),
+  };
+}
+
+export function evaluateSessions(workouts: readonly Workout[], isOfficeDay: boolean): SessionEval[] {
+  return workouts
+    .map((w) => evaluateSession(w, isOfficeDay))
+    .sort((a, b) => toMinutes(a.start) - toMinutes(b.start));
+}
+
+/** Séances CAP ou Brick « réelles » (hors mouvement quotidien), non zappées. */
+export function isRunOrBrick(e: SessionEval): boolean {
+  return e.category === "cardio" && (e.workout.discipline === "run" || e.workout.discipline === "brick");
+}

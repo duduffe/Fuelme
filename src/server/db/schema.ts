@@ -1,0 +1,140 @@
+import { sql } from "drizzle-orm";
+import { integer, primaryKey, real, sqliteTable, text, uniqueIndex, index } from "drizzle-orm/sqlite-core";
+import type { Recipe } from "@/domain/recipe.schema";
+
+const timestamps = {
+  createdAt: text("created_at").notNull().default(sql`(strftime('%Y-%m-%dT%H:%M:%fZ','now'))`),
+  updatedAt: text("updated_at").notNull().default(sql`(strftime('%Y-%m-%dT%H:%M:%fZ','now'))`),
+};
+
+/** Réglages modifiables (aucun secret : ceux-ci restent dans .env). */
+export const settings = sqliteTable("settings", {
+  key: text("key").primaryKey(),
+  value: text("value", { mode: "json" }).notNull(),
+  ...timestamps,
+});
+
+/**
+ * Séances synchronisées depuis intervals.icu, après déduplication.
+ * `event_id` = séance planifiée (/events), `activity_id` = activité réalisée (/activities).
+ * Jamais de choix utilisateur ici : la synchro peut réécrire chaque ligne.
+ */
+export const workouts = sqliteTable(
+  "workouts",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    eventId: text("event_id").unique(),
+    activityId: text("activity_id").unique(),
+    date: text("date").notNull(),
+    startTime: text("start_time"),
+    title: text("title").notNull(),
+    description: text("description"),
+    discipline: text("discipline", {
+      enum: ["ride", "run", "swim", "brick", "walk", "strength", "other"],
+    }).notNull(),
+    durationMin: integer("duration_min").notNull(),
+    tssPlanned: real("tss_planned"),
+    tssActual: real("tss_actual"),
+    kcalActive: real("kcal_active"),
+    commuteFlag: integer("commute_flag", { mode: "boolean" }).notNull().default(false),
+    status: text("status", { enum: ["planned", "completed"] }).notNull().default("planned"),
+    syncedAt: text("synced_at"),
+    ...timestamps,
+  },
+  (t) => [index("workouts_date_idx").on(t.date)],
+);
+
+/** Choix locaux sur une séance : survivent à toutes les synchros. */
+export const workoutOverrides = sqliteTable("workout_overrides", {
+  workoutId: integer("workout_id")
+    .primaryKey()
+    .references(() => workouts.id, { onDelete: "cascade" }),
+  /** Instant local du zap, `YYYY-MM-DDTHH:MM` (règle des 19h00). */
+  skippedAt: text("skipped_at"),
+  timing: text("timing", { enum: ["matin", "soir"] }),
+  ...timestamps,
+});
+
+/** Choix locaux sur une journée. Le plan du jour est recalculé à la volée à partir de ces données. */
+export const dayOverrides = sqliteTable("day_overrides", {
+  date: text("date").primaryKey(),
+  isOfficeDay: integer("is_office_day", { mode: "boolean" }),
+  movementSlot: text("movement_slot", { enum: ["matin", "apres_dejeuner", "fin_journee", "apres_diner"] }),
+  movementStatus: text("movement_status", { enum: ["pending", "done", "skipped"] }).notNull().default("pending"),
+  tendonStiffness: integer("tendon_stiffness", { mode: "boolean" }).notNull().default(false),
+  ...timestamps,
+});
+
+export const wellness = sqliteTable("wellness", {
+  date: text("date").primaryKey(),
+  hrv: real("hrv"),
+  restingHr: real("resting_hr"),
+  syncedAt: text("synced_at"),
+});
+
+/** Journal 1-tap : le snapshot fige les cibles affichées au moment de la validation. */
+export const mealLogs = sqliteTable(
+  "meal_logs",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    date: text("date").notNull(),
+    slot: text("slot").notNull(),
+    status: text("status", { enum: ["valide", "portion_plus", "portion_moins", "hors_plan"] }).notNull(),
+    recipeId: integer("recipe_id").references(() => recipes.id, { onDelete: "set null" }),
+    snapshot: text("snapshot", { mode: "json" }).notNull(),
+    ...timestamps,
+  },
+  (t) => [uniqueIndex("meal_logs_date_slot_uq").on(t.date, t.slot)],
+);
+
+export const recipes = sqliteTable("recipes", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  slug: text("slug").notNull().unique(),
+  title: text("title").notNull(),
+  slots: text("slots_json", { mode: "json" }).$type<Recipe["slots"]>().notNull(),
+  allowedColors: text("allowed_colors_json", { mode: "json" }).$type<Recipe["allowed_colors"]>().notNull(),
+  officeFriendly: integer("office_friendly", { mode: "boolean" }).notNull(),
+  eatenCold: integer("eaten_cold", { mode: "boolean" }).notNull(),
+  isSos: integer("is_sos", { mode: "boolean" }).notNull(),
+  sosKind: text("sos_kind").$type<Recipe["sos_kind"]>(),
+  proteinMain: text("protein_main").$type<Recipe["protein_main"]>().notNull(),
+  eggStatus: text("egg_status").$type<Recipe["egg_status"]>().notNull(),
+  appliance: text("appliance").$type<Recipe["appliance"]>().notNull(),
+  ovenTempC: integer("oven_temp_c"),
+  prepActiveMin: integer("prep_active_min").notNull(),
+  tempsCuissonAutonomeMin: integer("temps_cuisson_autonome_min").notNull(),
+  extraTasks: text("extra_tasks_json", { mode: "json" }).$type<Recipe["extra_tasks"]>().notNull(),
+  batchCooking: integer("batch_cooking", { mode: "boolean" }).notNull(),
+  kidsTask: text("kids_task"),
+  servingsFamille: integer("servings_famille").notNull(),
+  yieldAthleteMeals: integer("yield_athlete_meals").notNull(),
+  ingredients: text("ingredients_json", { mode: "json" }).$type<Recipe["ingredients"]>().notNull(),
+  lego: text("lego_json", { mode: "json" }).$type<Recipe["lego"]>().notNull(),
+  crudites: integer("crudites", { mode: "boolean" }).notNull(),
+  cookedVegSwap: text("cooked_veg_swap"),
+  macrosAthlete: text("macros_athlete_json", { mode: "json" }).$type<Recipe["macros_athlete"]>().notNull(),
+  storage: text("storage_json", { mode: "json" }).$type<Recipe["storage"]>(),
+  reheatSteps: text("reheat_steps"),
+  stepsMd: text("steps_md").notNull(),
+  ...timestamps,
+});
+
+export const weeklyMenus = sqliteTable("weekly_menus", {
+  weekStartDate: text("week_start_date").primaryKey(),
+  meals: text("meals_json", { mode: "json" }).notNull(),
+  batchPlan: text("batch_plan_json", { mode: "json" }),
+  shoppingList: text("shopping_list_json", { mode: "json" }),
+  ...timestamps,
+});
+
+/** Idempotence des notifications Telegram + rattrapage après redémarrage. */
+export const notificationsSent = sqliteTable(
+  "notifications_sent",
+  {
+    date: text("date").notNull(),
+    type: text("type").notNull(),
+    payloadHash: text("payload_hash"),
+    sentAt: text("sent_at").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.date, t.type] })],
+);

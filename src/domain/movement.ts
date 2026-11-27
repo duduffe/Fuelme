@@ -1,0 +1,61 @@
+import { MOVEMENT_RULES } from "./constants";
+import { isRunOrBrick, type SessionEval } from "./sessions";
+import { addDays, type IsoDate } from "./time";
+import type { MovementMode, MovementStatus, WellnessPoint, Workout } from "./types";
+
+/**
+ * VFC en baisse : VFC du jour < moyenne des 7 jours précédents − 1 écart-type.
+ * Retourne `null` si la donnée est absente ou insuffisante (règle ignorée).
+ */
+export function hrvIsLow(series: readonly WellnessPoint[], date: IsoDate): boolean | null {
+  const byDate = new Map(series.map((p) => [p.date, p.hrv]));
+  const today = byDate.get(date);
+  if (today === null || today === undefined) return null;
+  const window: number[] = [];
+  for (let i = 1; i <= MOVEMENT_RULES.hrvWindowDays; i++) {
+    const v = byDate.get(addDays(date, -i));
+    if (v !== null && v !== undefined) window.push(v);
+  }
+  if (window.length < MOVEMENT_RULES.hrvMinPoints) return null;
+  const mean = window.reduce((s, v) => s + v, 0) / window.length;
+  const sd = Math.sqrt(window.reduce((s, v) => s + (v - mean) ** 2, 0) / window.length);
+  return today < mean - sd;
+}
+
+export interface MovementProposal {
+  mode: MovementMode;
+  reasons: string[];
+}
+
+export function proposeMovement(input: {
+  todayEvals: readonly SessionEval[];
+  yesterdayEvals: readonly SessionEval[];
+  hrvLow: boolean | null;
+  tendonStiffness: boolean;
+}): MovementProposal {
+  if (input.todayEvals.some(isRunOrBrick)) {
+    return { mode: "covered", reasons: ["Couvert par ta séance CAP/Brick"] };
+  }
+  const reasons: string[] = [];
+  if (input.yesterdayEvals.some(isRunOrBrick)) reasons.push("Séance CAP/Brick hier");
+  if (input.hrvLow === true) reasons.push("VFC en baisse");
+  if (input.tendonStiffness) reasons.push("Raideur tendineuse signalée");
+  if (reasons.length > 0) return { mode: "fast_walk", reasons };
+  return { mode: "run_walk", reasons: ["Aucune séance CAP/Brick hier ni aujourd'hui"] };
+}
+
+/** Détection automatique : activité Run/Walk réalisée ≥ 12 min. */
+export function movementDetected(today: readonly Workout[]): boolean {
+  return today.some(
+    (w) =>
+      w.status === "completed" &&
+      (w.discipline === "run" || w.discipline === "walk") &&
+      w.durationMin >= MOVEMENT_RULES.detectionMinMin,
+  );
+}
+
+export function movementStatus(manual: MovementStatus, today: readonly Workout[], mode: MovementMode): MovementStatus {
+  if (mode === "covered") return "done";
+  if (manual !== "pending") return manual;
+  return movementDetected(today) ? "done" : "pending";
+}

@@ -1,0 +1,15 @@
+services:
+  fuelme:
+    build: .
+    image: fuelme:latest
+    container_name: fuelme
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATABASE_PATH: /data/fuelme.db
+    volumes:
+      - ./data:/data
+    # Exposé uniquement en local : le Cloudflare Tunnel existant pointe vers http://localhost:3000.
+    # (Si cloudflared tourne dans un conteneur, retirer `ports` et rejoindre son réseau Docker.)
+    ports:
+      - "127.0.0.1:3000:3000"

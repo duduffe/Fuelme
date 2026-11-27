@@ -1,0 +1,85 @@
+import { describe, expect, it } from "vitest";
+import { wo } from "./fixtures.test-utils";
+import { categorize, effectiveStart, estimateTss, hasIntensity, isCommute, sessionTss } from "./sessions";
+
+describe("détection d'intensité (regex)", () => {
+  it.each([
+    ["Fractionné VO2max 6x3'", true],
+    ["vo2 max 5x4", true],
+    ["Séance SEUIL 3x10", true],
+    ["VMA courte 10x30/30", true],
+    ["PMA 5x5", true],
+    ["Tempo 20'", true],
+    ["Sweet spot 2x20", true],
+    ["Sweetspot 3x15", true],
+    ["Bloc Z4", true],
+    ["z5 sprints", true],
+    ["Endurance fondamentale Z2", false],
+    ["Sortie temporaire", false],
+    ["Z45 n'est pas une zone", false],
+  ])("%s → %s", (title, expected) => {
+    expect(hasIntensity({ title, description: null })).toBe(expected);
+  });
+
+  it("lit aussi la description", () => {
+    expect(hasIntensity({ title: "Vélo", description: "3x10' au seuil" })).toBe(true);
+  });
+});
+
+describe("vélotaf", () => {
+  it("détecte le flag commute de l'API", () => {
+    expect(isCommute(wo({ discipline: "ride", durationMin: 60, commuteFlag: true }), false)).toBe(true);
+  });
+  it("détecte le titre « Vélotaf »", () => {
+    expect(isCommute(wo({ discipline: "ride", durationMin: 25, title: "Vélotaf retour" }), false)).toBe(true);
+  });
+  it("détecte un vélo court au créneau habituel un jour de Bureau", () => {
+    expect(isCommute(wo({ discipline: "ride", durationMin: 20, startTime: "07:20" }), true)).toBe(true);
+    expect(isCommute(wo({ discipline: "ride", durationMin: 25, startTime: "18:40" }), true)).toBe(true);
+  });
+  it("ne prend pas un vélo court en télétravail ni hors créneau", () => {
+    expect(isCommute(wo({ discipline: "ride", durationMin: 20, startTime: "07:20" }), false)).toBe(false);
+    expect(isCommute(wo({ discipline: "ride", durationMin: 20, startTime: "12:30" }), true)).toBe(false);
+    expect(isCommute(wo({ discipline: "ride", durationMin: 50, startTime: "07:15" }), true)).toBe(false);
+  });
+  it("ne concerne que le vélo", () => {
+    expect(isCommute(wo({ discipline: "run", durationMin: 20, startTime: "07:15", title: "commute" }), true)).toBe(false);
+  });
+});
+
+describe("catégorisation", () => {
+  it("musculation, mouvement, zappée, cardio", () => {
+    expect(categorize(wo({ discipline: "strength", durationMin: 60 }), false)).toBe("strength");
+    expect(categorize(wo({ discipline: "walk", durationMin: 20 }), false)).toBe("movement");
+    expect(categorize(wo({ discipline: "run", durationMin: 20 }), false)).toBe("movement");
+    expect(categorize(wo({ discipline: "run", durationMin: 20, title: "VMA 10x30/30" }), false)).toBe("cardio");
+    expect(categorize(wo({ discipline: "run", durationMin: 45 }), false)).toBe("cardio");
+    expect(categorize(wo({ discipline: "walk", durationMin: 90 }), false)).toBe("cardio");
+    expect(categorize(wo({ discipline: "swim", durationMin: 45, status: "skipped" }), false)).toBe("skipped");
+  });
+});
+
+describe("TSS", () => {
+  it("estime 50 TSS/h en endurance et 65 TSS/h avec intensité", () => {
+    expect(estimateTss(wo({ discipline: "swim", durationMin: 60 }))).toBe(50);
+    expect(estimateTss(wo({ discipline: "swim", durationMin: 90 }))).toBe(75);
+    expect(estimateTss(wo({ discipline: "swim", durationMin: 60, title: "Seuil 10x100" }))).toBe(65);
+  });
+  it("utilise le TSS prévu, puis le réel une fois réalisée", () => {
+    expect(sessionTss(wo({ discipline: "ride", durationMin: 60, tssPlanned: 55 }))).toEqual({ tss: 55, estimated: false });
+    expect(
+      sessionTss(wo({ discipline: "ride", durationMin: 60, tssPlanned: 55, tssActual: 48, status: "completed" })),
+    ).toEqual({ tss: 48, estimated: false });
+  });
+  it("signale un TSS estimé quand il manque", () => {
+    expect(sessionTss(wo({ discipline: "swim", durationMin: 60 }))).toEqual({ tss: 50, estimated: true });
+  });
+});
+
+describe("heure effective", () => {
+  it("séance sans heure = matin (06:00) par défaut, basculable en soir", () => {
+    expect(effectiveStart({ startTime: null })).toBe("06:00");
+    expect(effectiveStart({ startTime: null, timingOverride: "soir" })).toBe("18:00");
+    expect(effectiveStart({ startTime: "12:15", timingOverride: "soir" })).toBe("12:15");
+  });
+});

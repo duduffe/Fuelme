@@ -1,0 +1,43 @@
+import { COLOR_RULES } from "./constants";
+import type { SessionEval } from "./sessions";
+import type { DayColor } from "./types";
+
+export interface DayClassification {
+  color: DayColor;
+  cardioTss: number;
+  cardioDurationMin: number;
+  intense: boolean;
+  anyTssEstimated: boolean;
+  reasons: string[];
+}
+
+/**
+ * Classification Vert / Jaune / Rouge sur le TSS cardio uniquement
+ * (musculation, vélotaf, mouvement quotidien et séances zappées exclus).
+ */
+export function classifyDay(evals: readonly SessionEval[]): DayClassification {
+  const cardio = evals.filter((e) => e.category === "cardio");
+  const cardioTss = Math.round(cardio.reduce((s, e) => s + e.tss, 0));
+  const cardioDurationMin = cardio.reduce((s, e) => s + e.workout.durationMin, 0);
+  const intense = cardio.some((e) => e.intense);
+  const anyTssEstimated = cardio.some((e) => e.tssEstimated);
+  const reasons: string[] = [];
+
+  let color: DayColor = "vert";
+  if (cardioTss > COLOR_RULES.rougeAboveTss) reasons.push(`TSS cardio ${cardioTss} > ${COLOR_RULES.rougeAboveTss}`);
+  if (cardioDurationMin > COLOR_RULES.rougeAboveDurationMin)
+    reasons.push(`Cardio ${cardioDurationMin} min > ${COLOR_RULES.rougeAboveDurationMin} min`);
+  if (reasons.length > 0) {
+    color = "rouge";
+  } else {
+    if (cardioTss >= COLOR_RULES.jauneMinTss) reasons.push(`TSS cardio ${cardioTss} ≥ ${COLOR_RULES.jauneMinTss}`);
+    if (intense) reasons.push("Séance avec intensité");
+    if (reasons.length > 0) color = "jaune";
+    else reasons.push(`TSS cardio ${cardioTss} < ${COLOR_RULES.jauneMinTss}, sans intensité`);
+  }
+  return { color, cardioTss, cardioDurationMin, intense, anyTssEstimated, reasons };
+}
+
+export function upgradeColor(c: DayColor): DayColor {
+  return c === "vert" ? "jaune" : "rouge";
+}

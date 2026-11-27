@@ -1,0 +1,111 @@
+import type { DayColor, MealSlot } from "./types";
+import type { HHMM } from "./time";
+
+/** Toutes les constantes métier en un seul endroit (source : SPEC_V1 §2 + arbitrages validés). */
+
+export const COLOR_RULES = {
+  /** Jaune dès 50 TSS cardio (inclus). */
+  jauneMinTss: 50,
+  /** Rouge strictement au-dessus de 115 TSS cardio. */
+  rougeAboveTss: 115,
+  /** Rouge strictement au-dessus de 2 h de cardio cumulé (hors vélotaf / musculation / mouvement). */
+  rougeAboveDurationMin: 120,
+} as const;
+
+/** Mots-clés d'intensité (titre + description, insensible à la casse et aux accents, mots entiers). */
+export const INTENSITY_RE = /\b(vo2(?:\s?max)?|seuil|vma|pma|tempo|sweet\s?spot|z4|z5)\b/i;
+
+/** Estimation du TSS quand intervals.icu n'en fournit pas (badge « TSS estimé »). */
+export const TSS_ESTIMATE_PER_HOUR = { endurance: 50, intense: 65 } as const;
+
+export const COMMUTE_RULES = {
+  titleRe: /\b(v[eé]lo\s?taf|commute)\b/i,
+  maxDurationMin: 35,
+  /** Tolérance autour des créneaux habituels. */
+  windowMin: 60,
+  outbound: "07:15" as HHMM,
+  inbound: "18:30" as HHMM,
+} as const;
+
+/** Le mouvement quotidien (15–20 min) n'entre pas dans le TSS cardio. */
+export const MOVEMENT_RULES = {
+  runMaxMin: 25,
+  walkMaxMin: 45,
+  /** Détection automatique « mouvement fait » : activité Run/Walk ≥ 12 min. */
+  detectionMinMin: 12,
+  hrvWindowDays: 7,
+  hrvMinPoints: 4,
+} as const;
+
+export const J1_RULES = {
+  intenseBefore: "10:00" as HHMM,
+  longCardioAboveMin: 90,
+  /** Un zap de la séance de demain APRÈS cette heure ne modifie plus le dîner de ce soir. */
+  zapCutoff: "19:00" as HHMM,
+} as const;
+
+/** Heure présumée d'une séance sans heure. */
+export const UNTIMED_START: Record<"matin" | "soir", HHMM> = { matin: "06:00", soir: "18:00" };
+
+export interface GramTarget {
+  value: number;
+  range: readonly [number, number];
+}
+
+/** Féculents Lego cuits, déjeuner ET dîner uniquement. */
+export const STARCH_PER_MEAL: Record<DayColor, GramTarget> = {
+  vert: { value: 90, range: [80, 100] },
+  jaune: { value: 160, range: [150, 180] },
+  rouge: { value: 220, range: [200, 250] },
+};
+
+/** Glucides d'assiette / jour (hors glucides d'effort, comptés à part). */
+export const DAILY_PLATE_CARBS: Record<DayColor, readonly [number, number]> = {
+  vert: [120, 145],
+  jaune: [175, 215],
+  rouge: [250, 280],
+};
+
+export const PROTEIN = {
+  dailyRange: [145, 160] as const,
+  mainMeal: { value: 40, range: [35, 40] } as GramTarget,
+  collation: { value: 30, range: [25, 35] } as GramTarget,
+  buffer: { value: 11, range: [10, 12] } as GramTarget,
+  postEffort: { value: 25, range: [20, 30] } as GramTarget,
+  leucineMinG: 3,
+} as const;
+
+export const FAT = {
+  normalDailyRange: [65, 75] as const,
+  /** Journée contenant un repas allégé avant grosse séance en Jour Rouge. */
+  lightDailyRange: [45, 55] as const,
+  lowFatMealMaxG: 12,
+} as const;
+
+export const INTRA_FUELING = {
+  aboveDurationMin: 60,
+  carbsPerHour: [40, 60] as const,
+  sodiumMgPerL: [500, 750] as const,
+} as const;
+
+export const PRE_EFFORT_BUFFER = {
+  leadMin: 15,
+  content: "½ banane ou compote + 10–12 g Clear Whey (ou ⅓ HiPRO)",
+} as const;
+
+export const POST_EFFORT = {
+  /** Prise protéique dans les 30–45 min après l'effort. */
+  windowMaxMin: 45,
+  shakerOffsetMin: 15,
+  content: "Shaker Clear Whey / HiPRO (prise rapide liquide)",
+} as const;
+
+export type MealSchedule = Record<MealSlot, HHMM>;
+
+export const MEAL_SCHEDULE: { office: MealSchedule; remote: MealSchedule } = {
+  office: { petit_dejeuner: "08:30", dejeuner: "12:30", collation: "17:00", diner: "19:30" },
+  remote: { petit_dejeuner: "07:30", dejeuner: "12:30", collation: "16:30", diner: "19:30" },
+};
+
+/** Créneaux à préparer en mode « boîte bureau » un jour de Bureau. */
+export const OFFICE_SLOTS: readonly MealSlot[] = ["petit_dejeuner", "dejeuner", "collation"];
