@@ -7,7 +7,7 @@ Ce document complète `SPEC_V1.md`. En cas de conflit, **ce document fait foi** 
 - La synchro intervals.icu peut réécrire `workouts` ; elle ne touche jamais aux choix locaux. Une activité réalisée annule un « zappé ».
 - Secrets uniquement dans `.env`. La table `settings` ne contient que des réglages modifiables.
 - Bot Telegram en **long-polling** (pas de webhook → pas d'exception Cloudflare Access). `node-cron` avec `timezone: Europe/Paris`, idempotence via `notifications_sent`.
-- Auth : `AUTH_MODE=pin` (PIN Athlète / Conjoint + cookie JWT HS256) ou `AUTH_MODE=cloudflare` (JWT `Cf-Access-Jwt-Assertion` vérifié via JWKS + AUD + émetteur, puis e-mail → rôle).
+- Auth : `AUTH_MODE=pin` (PIN Athlète / Conjoint de 6 à 12 chiffres + cookie JWT HS256 ; changer un PIN révoque les sessions de ce rôle ; 5 échecs / 15 min par IP et 20 au total) ou `AUTH_MODE=cloudflare` (JWT `Cf-Access-Jwt-Assertion` vérifié via JWKS + AUD + émetteur, puis e-mail → rôle).
 - Ordre des jalons : 1 Socle + moteur · 2 intervals.icu + dashboard · **3 Recettes / Menu / Courses / Batch + EA** · **4 Telegram**.
 
 ## Classification Vert / Jaune / Rouge (`src/domain/color.ts`)
@@ -17,9 +17,10 @@ Ce document complète `SPEC_V1.md`. En cas de conflit, **ce document fait foi** 
 | Jaune | 50 ≤ TSS ≤ 115, ou mot-clé d'intensité |
 | Rouge | TSS > 115, ou cardio cumulé > 120 min |
 
-- Intensité : `VO2(max)`, `Seuil`, `VMA`, `PMA`, `Tempo`, `Sweet spot`, `Z4`, `Z5` — titre + description, sans casse ni accents, mots entiers.
-- TSS absent → estimé **50 TSS/h** (endurance) ou **65 TSS/h** (intensité), badge « TSS estimé ».
-- Vélotaf : vélo avec flag `commute`, ou titre `vélotaf|commute`, ou jour de Bureau + ≤ 35 min + ±60 min autour de 07h15 / 18h30.
+- Seuils appliqués sur le TSS exact (49,6 → Vert ; 115,4 → Rouge), arrondi seulement à l'affichage.
+- Intensité : `VO2(max)`, `Seuil(s)`, `VMA`, `PMA`, `Tempo`, `Sweet spot` / `Sweet-Spot`, `Z4`, `Z5` — titre + description, sans casse ni accents, mots entiers ; négations neutralisées (« sans Z4 », « pas de VMA »).
+- TSS absent ou à 0 → estimé **50 TSS/h** (endurance) ou **65 TSS/h** (intensité), badge « TSS estimé ».
+- Vélotaf : vélo avec flag `commute`, ou titre `vélotaf|commute`, ou jour de Bureau + ≤ 35 min + ±60 min autour de 07h15 / 18h30 **sans mot-clé d'intensité** (un Home-Trainer VO2 de 30 min à 6h20 reste une séance).
 - Mouvement quotidien (exclu du TSS) : marche ≤ 45 min, ou course ≤ 25 min sans intensité.
 - Séance sans heure : présumée **matin (06h00)**, basculable en **soir (18h00)**.
 
@@ -29,6 +30,8 @@ Ce document complète `SPEC_V1.md`. En cas de conflit, **ce document fait foi** 
 | Vert | **90 g** cuits | 80–100 g | 120–145 g |
 | Jaune | **160 g** cuits | 150–180 g | 175–215 g |
 | Rouge | **220 g** cuits | 200–250 g | 250–280 g + effort (40–60 g/h, comptés à part) |
+
+Avec l'anticipation J-1, la fourchette journalière est décalée de l'écart de féculents du dîner × 0,28 (part de glucides des féculents cuits) : Vert + dîner Jaune → 140–165 g.
 
 ## Protéines
 Repas principaux **40 g** (35–40), collation **30 g** (25–35) → 150 g/j (cible 145–160). Tampon 10–12 g, shaker post-effort 25 g.
@@ -40,10 +43,12 @@ Repas principaux **40 g** (35–40), collation **30 g** (25–35) → 150 g/j (c
 
 ## Lipides
 - Normal : 65–75 g/j.
-- Jour Rouge : le **dernier repas principal avant la grosse séance** (séance cardio au TSS max) est pauvre en graisses (≤ 12 g). Si la séance précède le petit-déjeuner → c'est le **dîner de la veille**. La journée concernée passe à 45–55 g/j. Retour à la normale après la séance.
+- Jour Rouge : les **repas principaux du jour dans les 6 h précédant la grosse séance** (séance cardio au TSS max) sont pauvres en graisses (≤ 12 g chacun). Séance avant 10h00 → le **dîner de la veille** aussi. Ex. séance à 17h00 → déjeuner ; à 13h00 → petit-déjeuner + déjeuner.
+- La cible journalière reste 65–75 g : l'allègement est porté par les repas concernés et on revient aux lipides normaux après la séance.
 
 ## Tampon, post-effort, fueling
-- Tampon anti-cortisol 15 min avant toute séance précédant le petit-déjeuner (vélotaf compris : 07h00 les jours de Bureau).
+- Tampon anti-cortisol 15 min avant toute séance précédant le petit-déjeuner (vélotaf compris : 07h00 les jours de Bureau ; mouvement quotidien au créneau « matin » compris).
+- Un repas qui tombe **pendant** une séance (cardio ou musculation) est décalé à la fin de la séance (et devient le repas post-effort).
 - Fenêtre post-effort (cardio + musculation) : si un repas tombe dans les 45 min après la fin → repas marqué post-effort ; sinon shaker à fin + 15 min.
 - Fueling intra-effort : séance cardio > 60 min, ou toute séance cardio d'un Jour Rouge.
 
@@ -57,10 +62,10 @@ Jour de Bureau : petit-déjeuner, déjeuner et collation en mode « boîte burea
 
 ## Mouvement quotidien
 - Séance CAP/Brick le jour même → **couvert**.
-- Sinon Marche rapide GLUT4 si : CAP/Brick la veille, VFC < moyenne 7 j − 1 écart-type (ignorée si absente ou < 4 points), ou raideur signalée.
-- Sinon Course/Marche ≤ 140 bpm. Validation auto : activité Run/Walk réalisée ≥ 12 min.
+- Sinon Marche rapide GLUT4 si : CAP/Brick **réalisée** la veille (ou prévue, si la veille est encore dans le futur), VFC < moyenne 7 j − 1 écart-type (ignorée si absente ou < 4 points), ou raideur signalée.
+- Sinon Course/Marche ≤ 140 bpm. Validation auto : activité Run/Walk/Brick réalisée ≥ 12 min (une séance « couvrante » seulement planifiée reste en attente).
 
 ## Recettes (`src/domain/recipe.schema.ts`)
-- Bloquant : allergie œufs (œufs → statut obligatoire ; `cuit_a_coeur_four` ⇒ four ≥ 180 °C ≥ 35 min ; `athlete_seule` ⇒ œufs sur la part athlète), exclusions alimentaires, dîner avec crudités ⇒ remplacement cuit (jamais épinards / endives), `office_friendly` ⇒ petit-déjeuner, déjeuner ou collation.
+- Bloquant : allergie œufs — œuf détecté dans le titre, les ingrédients (omelette, mayonnaise, quiche, carbonara…) ou `protein_main: oeuf` ⇒ statut obligatoire ; `cuit_a_coeur_four` ⇒ four ≥ 180 °C ≥ 35 min ; `athlete_seule` ⇒ œufs sur la part athlète ; préparation crue / non cuite à cœur (mayonnaise, mollet, poché, coque, au plat…) **toujours interdite dans la part famille**. Exclusions alimentaires (liste étendue : tous poissons, gigot, falafels, coco…), dîner avec crudités ⇒ remplacement cuit (jamais épinards / endives), `office_friendly` ⇒ petit-déjeuner, déjeuner ou collation.
 - Avertissements (`lintRecipe`) : protéines hors cible, leucine < 3 g, épinards / endives avec cuisson, dîner batch sans conservation.
 - Phase de batch-cooking déduite de l'appareil. Four Samsung **Dual Cook** (2 cavités simultanées) ; 1 exemplaire de chaque autre appareil. Féculents Lego de la semaine batch-cookés en phase 2.

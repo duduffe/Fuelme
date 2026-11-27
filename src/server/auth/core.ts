@@ -13,8 +13,21 @@ export const SESSION_TTL_S = 60 * 60 * 24 * 30;
 
 const key = (secret: string) => new TextEncoder().encode(secret);
 
-export async function signSession(role: Role, secret: string, nowS = Math.floor(Date.now() / 1000)): Promise<string> {
-  return new SignJWT({ role })
+/**
+ * Version de session dérivée du PIN du rôle : changer un PIN invalide immédiatement
+ * toutes les sessions existantes de ce rôle (révocation sans table de sessions).
+ */
+export function sessionVersion(secret: string, pin: string | undefined): string {
+  return createHash("sha256").update(`${secret}:${pin ?? ""}`).digest("hex").slice(0, 16);
+}
+
+export async function signSession(
+  role: Role,
+  secret: string,
+  version: string,
+  nowS = Math.floor(Date.now() / 1000),
+): Promise<string> {
+  return new SignJWT({ role, v: version })
     .setProtectedHeader({ alg: "HS256" })
     .setIssuer("fuelme")
     .setIssuedAt(nowS)
@@ -22,7 +35,12 @@ export async function signSession(role: Role, secret: string, nowS = Math.floor(
     .sign(key(secret));
 }
 
-export async function verifySession(token: string | undefined, secret: string, now?: Date): Promise<Role | null> {
+export async function verifySession(
+  token: string | undefined,
+  secret: string,
+  versionFor: (role: Role) => string,
+  now?: Date,
+): Promise<Role | null> {
   if (!token) return null;
   try {
     const { payload } = await jwtVerify(token, key(secret), {
@@ -30,7 +48,8 @@ export async function verifySession(token: string | undefined, secret: string, n
       algorithms: ["HS256"],
       ...(now ? { currentDate: now } : {}),
     });
-    return isRole(payload.role) ? payload.role : null;
+    if (!isRole(payload.role)) return null;
+    return payload.v === versionFor(payload.role) ? payload.role : null;
   } catch {
     return null;
   }
@@ -51,13 +70,18 @@ export function roleForPin(pin: string, pins: { athlete?: string; conjoint?: str
   return found;
 }
 
-/** Limite les essais de PIN : `max` échecs par fenêtre glissante, par clé (IP). */
+/**
+ * Limite les essais de PIN : `max` échecs par fenêtre glissante, par clé.
+ * Utilisé deux fois : par IP (5 / 15 min) et globalement (20 / 15 min, clé unique) pour
+ * contrer la rotation d'adresses. Les compteurs ne sont jamais remis à zéro par un succès.
+ */
 export class LoginRateLimiter {
   private failures = new Map<string, number[]>();
   constructor(
     private readonly max = 5,
     private readonly windowMs = 15 * 60_000,
     private readonly now: () => number = Date.now,
+    private readonly maxKeys = 10_000,
   ) {}
 
   private recent(k: string): number[] {
@@ -71,10 +95,18 @@ export class LoginRateLimiter {
     return this.recent(k).length >= this.max;
   }
   recordFailure(k: string): void {
-    this.failures.set(k, [...this.recent(k), this.now()]);
-  }
-  reset(k: string): void {
+    const list = [...this.recent(k), this.now()];
     this.failures.delete(k);
+    this.failures.set(k, list);
+    // Mémoire bornée : on évince les clés les plus anciennes.
+    while (this.failures.size > this.maxKeys) {
+      const oldest = this.failures.keys().next().value;
+      if (oldest === undefined) break;
+      this.failures.delete(oldest);
+    }
+  }
+  get size(): number {
+    return this.failures.size;
   }
 }
 

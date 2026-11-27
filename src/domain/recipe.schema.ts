@@ -132,9 +132,25 @@ export type Recipe = z.output<typeof RecipeObject>;
 
 // --- Règles bloquantes ---------------------------------------------------------------
 
-export const EXCLUDED_RE =
-  /\b(poissons?|saumon|thon|cabillaud|colin|merlu|lieu noir|sardines?|maquereaux?|truites?|dorade|bar|sole|anchois|surimi|tofu|veau|mouton|agneau|pois chiches?|houmous|hummus|curry|tandoori|tikka|masala|lait de coco|creme de coco)\b/;
-export const EGG_RE = /\b(oeufs?|jaunes? d'oeufs?|blancs? d'oeufs?|mayonnaise)\b/;
+const EXCLUDED_TERMS = [
+  // Poissons (tous)
+  "poissons?", "saumons?", "thon", "cabillaud", "colin", "merlu", "lieu( jaune| noir)?", "eglefin", "haddock",
+  "sardines?", "maquereaux?", "truites?", "dorades?", "bar", "soles?", "anchois", "surimi", "harengs?", "lottes?",
+  "merlans?", "fletan", "turbot", "espadon", "rougets?", "limandes?", "carrelets?", "brochet", "perches?", "julienne",
+  "saint[- ]pierre", "tilapia", "pangas(ius)?", "fish", "rillettes de (thon|saumon|sardines?|maquereaux?)",
+  // Autres exclusions
+  "tofu", "veau", "mouton", "agneau", "gigot", "pois chiches?", "falafels?", "houmous", "hummus",
+  // Cuisine indienne / curry / coco
+  "curry", "currys", "tandoori", "tikka", "masala", "korma", "vindaloo", "biryani", "dahl", "naan", "colombo",
+  "(lait|creme)( de)? coco", "noix de coco",
+];
+export const EXCLUDED_RE = new RegExp(`\\b(${EXCLUDED_TERMS.join("|")})\\b`);
+/** Tout ce qui contient (ou est) de l'œuf. */
+export const EGG_RE =
+  /\b(oeufs?|jaunes? d'oeufs?|blancs? d'oeufs?|omelettes?|mayonnaises?|mayo|aioli|bearnaise|hollandaise|carbonara|quiches?|clafoutis|flans?|tiramisu|mousse au chocolat|frittata|tortilla de patatas|brioche|creme anglaise|meringues?)\b/;
+/** Préparations d'œuf jamais cuites à cœur au four : interdites dans la part famille, quel que soit le statut. */
+export const RAW_EGG_RE =
+  /\b(crus?|mollets?|poches?|coque|au plat|brouilles?|mayonnaises?|mayo|aioli|bearnaise|hollandaise|carbonara|tiramisu|mousse au chocolat)\b/;
 export const RAW_ONLY_RE = /\b(epinards?|endives?)\b/;
 
 function checkRecipe(r: Recipe, ctx: z.RefinementCtx): void {
@@ -143,16 +159,24 @@ function checkRecipe(r: Recipe, ctx: z.RefinementCtx): void {
   const excludedTitle = normalizeText(r.title).match(EXCLUDED_RE);
   if (excludedTitle) err(["title"], `Aliment exclu : « ${excludedTitle[1]} »`);
 
+  const titleHasEgg = EGG_RE.test(normalizeText(r.title)) || r.protein_main === "oeuf";
+  let eggStatusMissing = titleHasEgg;
   r.ingredients.forEach((ing, idx) => {
     const n = normalizeText(ing.name);
     const excluded = n.match(EXCLUDED_RE);
     if (excluded) err(["ingredients", idx, "name"], `Aliment exclu : « ${excluded[1]} »`);
-    if (EGG_RE.test(n)) {
-      if (r.egg_status === "aucun") err(["egg_status"], "Contient des œufs : précise le statut œuf (allergie conjoint)");
-      if (r.egg_status === "athlete_seule" && ing.scope !== "athlete")
-        err(["ingredients", idx, "scope"], "Œufs non cuits à cœur : réservés à la part athlète");
-    }
+    if (!EGG_RE.test(n)) return;
+    eggStatusMissing = true;
+    if (ing.scope === "athlete") return;
+    if (r.egg_status === "athlete_seule")
+      err(["ingredients", idx, "scope"], "Œufs non cuits à cœur : réservés à la part athlète");
+    else if (RAW_EGG_RE.test(n))
+      err(["ingredients", idx, "scope"], "Allergie conjoint : œuf cru / non cuit à cœur interdit dans la part famille");
   });
+  if (eggStatusMissing && r.egg_status === "aucun")
+    err(["egg_status"], "Contient des œufs : précise le statut œuf (allergie conjoint)");
+  if (r.egg_status === "athlete_seule" && r.protein_main === "oeuf" && !r.ingredients.some((i) => i.scope === "athlete"))
+    err(["egg_status"], "Œufs « athlète seule » : aucun ingrédient sur la part athlète");
 
   if (r.egg_status === "cuit_a_coeur_four") {
     const tasks = [r, ...r.extra_tasks];

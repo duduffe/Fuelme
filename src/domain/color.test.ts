@@ -20,6 +20,10 @@ describe("classification Vert / Jaune / Rouge", () => {
   ] as const)("TSS %i → %s", (tss, color) => {
     expect(classify([ride(tss)]).color).toBe(color);
   });
+  it("seuils appliqués sans arrondi : 49,6 → Vert, 115,4 → Rouge", () => {
+    expect(classify([ride(49.6)]).color).toBe("vert");
+    expect(classify([ride(115.4)]).color).toBe("rouge");
+  });
   it("additionne plusieurs séances cardio", () => {
     expect(classify([ride(30), wo({ discipline: "swim", durationMin: 40, tssPlanned: 25 })]).color).toBe("jaune");
   });

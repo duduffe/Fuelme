@@ -17,6 +17,10 @@ describe("détection d'intensité (regex)", () => {
     ["Endurance fondamentale Z2", false],
     ["Sortie temporaire", false],
     ["Z45 n'est pas une zone", false],
+    ["Sweet-Spot 3x12", true],
+    ["Seuils 3x10", true],
+    ["Endurance sans Z4", false],
+    ["Footing, pas de VMA", false],
   ])("%s → %s", (title, expected) => {
     expect(hasIntensity({ title, description: null })).toBe(expected);
   });
@@ -36,6 +40,9 @@ describe("vélotaf", () => {
   it("détecte un vélo court au créneau habituel un jour de Bureau", () => {
     expect(isCommute(wo({ discipline: "ride", durationMin: 20, startTime: "07:20" }), true)).toBe(true);
     expect(isCommute(wo({ discipline: "ride", durationMin: 25, startTime: "18:40" }), true)).toBe(true);
+  });
+  it("un Home-Trainer intense au créneau du vélotaf n'est pas un vélotaf", () => {
+    expect(isCommute(wo({ discipline: "ride", durationMin: 30, startTime: "06:20", title: "HT VO2 30/30" }), true)).toBe(false);
   });
   it("ne prend pas un vélo court en télétravail ni hors créneau", () => {
     expect(isCommute(wo({ discipline: "ride", durationMin: 20, startTime: "07:20" }), false)).toBe(false);
@@ -70,6 +77,9 @@ describe("TSS", () => {
     expect(
       sessionTss(wo({ discipline: "ride", durationMin: 60, tssPlanned: 55, tssActual: 48, status: "completed" })),
     ).toEqual({ tss: 48, estimated: false });
+  });
+  it("TSS à 0 sur une séance non vide = non renseigné → estimé", () => {
+    expect(sessionTss(wo({ discipline: "ride", durationMin: 90, tssPlanned: 0 }))).toEqual({ tss: 75, estimated: true });
   });
   it("signale un TSS estimé quand il manque", () => {
     expect(sessionTss(wo({ discipline: "swim", durationMin: 60 }))).toEqual({ tss: 50, estimated: true });

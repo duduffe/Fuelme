@@ -1,5 +1,9 @@
 import type { Env } from "../env";
-import { roleForEmail, verifyCfAccessJwt, verifySession, type Role } from "./core";
+import { roleForEmail, sessionVersion, verifyCfAccessJwt, verifySession, type Role } from "./core";
+
+export function versionForRole(env: Env): (role: Role) => string {
+  return (role) => sessionVersion(env.SESSION_SECRET, role === "athlete" ? env.ATHLETE_PIN : env.CONJOINT_PIN);
+}
 
 export interface AuthInputs {
   sessionCookie?: string;
@@ -18,5 +22,5 @@ export async function resolveRole(inputs: AuthInputs, env: Env): Promise<Role | 
       conjoint: env.CF_ACCESS_CONJOINT_EMAILS,
     });
   }
-  return verifySession(inputs.sessionCookie, env.SESSION_SECRET);
+  return verifySession(inputs.sessionCookie, env.SESSION_SECRET, versionForRole(env));
 }

@@ -21,6 +21,9 @@ describe("VFC en baisse", () => {
   it("VFC du jour absente → règle ignorée", () => {
     expect(hrvIsLow(series(week, null), D)).toBeNull();
   });
+  it("VFC exactement au seuil → pas basse (inégalité stricte)", () => {
+    expect(hrvIsLow(series(week, 58), D)).toBe(false);
+  });
   it("historique insuffisant → règle ignorée", () => {
     expect(hrvIsLow(series([60, null, null, 61, null, null, null], 40), D)).toBeNull();
   });
@@ -65,6 +68,7 @@ describe("validation du mouvement", () => {
   it("le choix manuel prime, couvert = fait", () => {
     expect(movementStatus("skipped", [wo({ discipline: "walk", durationMin: 20, status: "completed" })], "run_walk")).toBe("skipped");
     expect(movementStatus("pending", [wo({ discipline: "walk", durationMin: 20, status: "completed" })], "run_walk")).toBe("done");
-    expect(movementStatus("pending", [], "covered")).toBe("done");
+    expect(movementStatus("pending", [], "covered")).toBe("pending");
+    expect(movementStatus("pending", [wo({ discipline: "brick", durationMin: 90, status: "completed" })], "covered")).toBe("done");
   });
 });

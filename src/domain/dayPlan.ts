@@ -10,13 +10,15 @@ import {
   PROTEIN,
   STARCH_PER_MEAL,
   COMMUTE_RULES,
+  COOKED_STARCH_CARB_RATIO,
+  MORNING_MOVEMENT,
   type GramTarget,
   type MealSchedule,
 } from "./constants";
 import { computeJ1, workoutsForTonightsDinner, type J1Result } from "./j1";
 import { hrvIsLow, movementStatus, proposeMovement } from "./movement";
 import { evaluateSessions, type SessionEval } from "./sessions";
-import { compareLocal, fromMinutes, toMinutes, type HHMM, type IsoDate, type LocalNow } from "./time";
+import { addDays, compareLocal, fromMinutes, toMinutes, type HHMM, type IsoDate, type LocalNow } from "./time";
 import {
   MEAL_SLOTS,
   type DayColor,
@@ -108,11 +110,13 @@ export function bigSession(evals: readonly SessionEval[], color: DayColor): Sess
   );
 }
 
-/** Dernier repas principal strictement avant `start`, ou `null` si la séance précède le petit-déjeuner. */
-function mealBefore(schedule: MealSchedule, start: HHMM): MealSlot | null {
-  let found: MealSlot | null = null;
-  for (const slot of MAIN_MEALS) if (toMinutes(schedule[slot]) < toMinutes(start)) found = slot;
-  return found;
+/** Glucides d'assiette du jour : la montée J-1 du dîner décale la fourchette d'autant. */
+export function plateCarbs(dayColor: DayColor, dinnerColor: DayColor): readonly [number, number] {
+  const [lo, hi] = DAILY_PLATE_CARBS[dayColor];
+  const extra = Math.round(
+    (STARCH_PER_MEAL[dinnerColor].value - STARCH_PER_MEAL[dayColor].value) * COOKED_STARCH_CARB_RATIO,
+  );
+  return extra === 0 ? DAILY_PLATE_CARBS[dayColor] : [lo + extra, hi + extra];
 }
 
 export function computeDayPlan(input: DayPlanInput): DayPlan {
@@ -121,7 +125,13 @@ export function computeDayPlan(input: DayPlanInput): DayPlan {
   const tomorrowSchedule = input.office.tomorrow ? schedules.office : schedules.remote;
 
   const sessions = evaluateSessions(input.workouts.today, input.office.today);
-  const yesterdayEvals = evaluateSessions(input.workouts.yesterday, input.office.yesterday);
+  // Hier : une séance seulement planifiée et jamais synchronisée comme réalisée n'a pas eu lieu
+  // (sauf si « hier » est encore dans le futur, ex. génération du menu de la semaine suivante).
+  const yesterdayDate = addDays(input.date, -1);
+  const yesterdayEvals = evaluateSessions(
+    input.workouts.yesterday.filter((w) => w.status === "completed" || yesterdayDate >= input.now.date),
+    input.office.yesterday,
+  );
   const tomorrowForDinner = evaluateSessions(
     workoutsForTonightsDinner(input.workouts.tomorrow, input.date),
     input.office.tomorrow,
@@ -133,23 +143,20 @@ export function computeDayPlan(input: DayPlanInput): DayPlan {
   const lunchColor = color;
   const dinnerColor = j1.active ? upgradeColor(color) : color;
 
-  // --- Lipides allégés avant grosse séance (Jour Rouge) ---
-  const lowFatSlots = new Set<MealSlot>();
-  const big = bigSession(sessions, color);
-  if (big) {
-    const slot = mealBefore(schedule, big.start);
-    if (slot) lowFatSlots.add(slot);
-  }
-  const tomorrowBig = bigSession(tomorrowForDinner, classifyDay(tomorrowForDinner).color);
-  if (tomorrowBig && mealBefore(tomorrowSchedule, tomorrowBig.start) === null) lowFatSlots.add("diner");
+  // --- Mouvement quotidien ---
+  const proposal = proposeMovement({
+    todayEvals: sessions,
+    yesterdayEvals,
+    hrvLow: hrvIsLow(input.hrvSeries, input.date),
+    tendonStiffness: input.tendonStiffness,
+  });
+  const movementState = movementStatus(input.movementManualStatus, input.workouts.today, proposal.mode);
 
   // --- Repas principaux ---
   const intakes: Intake[] = MEAL_SLOTS.map((slot) => {
     const isLegoMeal = slot === "dejeuner" || slot === "diner";
     const mealColor = slot === "diner" ? dinnerColor : lunchColor;
     const notes: string[] = [];
-    const lowFat = lowFatSlots.has(slot);
-    if (lowFat) notes.push(`Repas pauvre en graisses (≤ ${FAT.lowFatMealMaxG} g) avant la grosse séance`);
     const cookedVeg = slot === "diner" && j1.active;
     if (cookedVeg) notes.push("Légumes cuits digestes à la place des crudités (anticipation J-1)");
     if (slot === "diner" && j1.active && j1.reason) notes.push(j1.reason);
@@ -162,7 +169,7 @@ export function computeDayPlan(input: DayPlanInput): DayPlan {
       label: MEAL_LABELS[slot],
       protein: slot === "collation" ? PROTEIN.collation : PROTEIN.mainMeal,
       starch: isLegoMeal ? { ...STARCH_PER_MEAL[mealColor], color: mealColor } : null,
-      lowFat,
+      lowFat: false,
       cookedVegInsteadOfRaw: cookedVeg,
       officeFriendlyRequired: input.office.today && OFFICE_SLOTS.includes(slot),
       postEffort: false,
@@ -172,13 +179,51 @@ export function computeDayPlan(input: DayPlanInput): DayPlan {
     };
   });
 
-  // --- Tampon anti-cortisol : toute séance (vélotaf compris) avant le petit-déjeuner ---
-  const breakfast = toMinutes(schedule.petit_dejeuner);
+  // --- Repas tombant pendant une séance : décalé à la fin de la séance ---
+  const efforts = sessions.filter((e) => e.category === "cardio" || e.category === "strength");
+  for (const meal of intakes) {
+    const during = efforts.find(
+      (e) => toMinutes(meal.time) >= toMinutes(e.start) && toMinutes(meal.time) < toMinutes(e.end),
+    );
+    if (during) {
+      meal.notes.push(`Décalé après « ${during.workout.title} » (prévu à ${meal.time})`);
+      meal.time = during.end;
+    }
+  }
+  const mealTime = (slot: MealSlot) => toMinutes(intakes.find((i) => i.kind === slot)?.time ?? schedule[slot]);
+
+  // --- Lipides allégés avant grosse séance (Jour Rouge) ---
+  const lowFatSlots = new Set<MealSlot>();
+  const big = bigSession(sessions, color);
+  if (big) {
+    const start = toMinutes(big.start);
+    for (const slot of MAIN_MEALS) {
+      const t = mealTime(slot);
+      if (t < start && start - t <= FAT.lowFatWindowMin) lowFatSlots.add(slot);
+    }
+  }
+  const tomorrowBig = bigSession(tomorrowForDinner, classifyDay(tomorrowForDinner).color);
+  if (tomorrowBig && toMinutes(tomorrowBig.start) < toMinutes(FAT.morningBefore)) lowFatSlots.add("diner");
+  for (const meal of intakes) {
+    if (meal.kind === "tampon" || meal.kind === "shaker" || !lowFatSlots.has(meal.kind)) continue;
+    meal.lowFat = true;
+    meal.notes.unshift(`Repas pauvre en graisses (≤ ${FAT.lowFatMealMaxG} g) avant la grosse séance`);
+  }
+
+  // --- Tampon anti-cortisol : toute séance (vélotaf, mouvement compris) avant le petit-déjeuner ---
+  const breakfast = mealTime("petit_dejeuner");
   const preBreakfast = sessions
     .filter((e) => e.category !== "skipped" && toMinutes(e.start) < breakfast)
     .map((e) => ({ start: toMinutes(e.start), title: e.workout.title, id: e.workout.id as string | null }));
   if (input.office.today && toMinutes(COMMUTE_RULES.outbound) < breakfast) {
     preBreakfast.push({ start: toMinutes(COMMUTE_RULES.outbound), title: "Vélotaf aller", id: null });
+  }
+  if (input.movementSlot === "matin" && proposal.mode !== "covered" && movementState === "pending") {
+    preBreakfast.push({
+      start: toMinutes(schedule.petit_dejeuner) - MORNING_MOVEMENT.minutesBeforeBreakfast - MORNING_MOVEMENT.durationMin,
+      title: "Mouvement du matin",
+      id: null,
+    });
   }
   const first = preBreakfast.sort((a, b) => a.start - b.start)[0];
   if (first) {
@@ -247,14 +292,6 @@ export function computeDayPlan(input: DayPlanInput): DayPlan {
     [0, 0],
   );
 
-  // --- Mouvement quotidien ---
-  const proposal = proposeMovement({
-    todayEvals: sessions,
-    yesterdayEvals,
-    hrvLow: hrvIsLow(input.hrvSeries, input.date),
-    tendonStiffness: input.tendonStiffness,
-  });
-
   return {
     date: input.date,
     isOfficeDay: input.office.today,
@@ -267,15 +304,16 @@ export function computeDayPlan(input: DayPlanInput): DayPlan {
     intraFueling,
     targets: {
       proteinG: PROTEIN.dailyRange,
-      plateCarbsG: DAILY_PLATE_CARBS[color],
+      plateCarbsG: plateCarbs(color, dinnerColor),
       effortCarbsG,
-      fatG: lowFatSlots.size > 0 ? FAT.lightDailyRange : FAT.normalDailyRange,
+      // Allègement porté par les repas concernés (≤ 12 g chacun) ; retour aux lipides normaux après la séance.
+      fatG: FAT.normalDailyRange,
     },
     movement: {
       mode: proposal.mode,
       reasons: proposal.reasons,
       slot: input.movementSlot,
-      status: movementStatus(input.movementManualStatus, input.workouts.today, proposal.mode),
+      status: movementState,
     },
   };
 }

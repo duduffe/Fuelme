@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { EnvSchema } from "./env";
 
-const base = { SESSION_SECRET: "s".repeat(32), ATHLETE_PIN: "1234", CONJOINT_PIN: "5678" };
+const base = { SESSION_SECRET: "s".repeat(32), ATHLETE_PIN: "123456", CONJOINT_PIN: "567890" };
 
 describe("validation .env", () => {
   it("mode PIN valide avec valeurs par défaut", () => {
@@ -10,8 +10,9 @@ describe("validation .env", () => {
   });
   it("refuse un secret trop court, des PIN identiques ou non numériques", () => {
     expect(EnvSchema.safeParse({ ...base, SESSION_SECRET: "court" }).success).toBe(false);
-    expect(EnvSchema.safeParse({ ...base, CONJOINT_PIN: "1234" }).success).toBe(false);
-    expect(EnvSchema.safeParse({ ...base, ATHLETE_PIN: "abcd" }).success).toBe(false);
+    expect(EnvSchema.safeParse({ ...base, CONJOINT_PIN: "123456" }).success).toBe(false);
+    expect(EnvSchema.safeParse({ ...base, ATHLETE_PIN: "abcdef" }).success).toBe(false);
+    expect(EnvSchema.safeParse({ ...base, ATHLETE_PIN: "1234" }).success).toBe(false);
   });
   it("mode cloudflare : domaine, AUD et e-mails requis", () => {
     expect(EnvSchema.safeParse({ SESSION_SECRET: base.SESSION_SECRET, AUTH_MODE: "cloudflare" }).success).toBe(false);

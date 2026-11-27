@@ -1,19 +1,29 @@
 import { exportJWK, generateKeyPair, SignJWT, createLocalJWKSet } from "jose";
 import { describe, expect, it } from "vitest";
-import { LoginRateLimiter, roleForEmail, roleForPin, signSession, verifyCfAccessJwt, verifySession } from "./core";
+import { LoginRateLimiter, roleForEmail, roleForPin, sessionVersion, signSession, verifyCfAccessJwt, verifySession } from "./core";
 
 const SECRET = "x".repeat(40);
+const V = (pin: string) => sessionVersion(SECRET, pin);
+const versions = (athlete: string, conjoint: string) => (r: "athlete" | "conjoint") => (r === "athlete" ? V(athlete) : V(conjoint));
+const current = versions("123456", "654321");
 
 describe("cookie de session signé", () => {
   it("aller-retour signature / vérification", async () => {
-    expect(await verifySession(await signSession("conjoint", SECRET), SECRET)).toBe("conjoint");
+    expect(await verifySession(await signSession("conjoint", SECRET, V("654321")), SECRET, current)).toBe("conjoint");
   });
   it("refuse une mauvaise clé, un jeton altéré ou expiré", async () => {
-    const token = await signSession("athlete", SECRET);
-    expect(await verifySession(token, "y".repeat(40))).toBeNull();
-    expect(await verifySession(`${token.slice(0, -2)}xx`, SECRET)).toBeNull();
-    expect(await verifySession(token, SECRET, new Date(Date.now() + 31 * 86_400_000))).toBeNull();
-    expect(await verifySession(undefined, SECRET)).toBeNull();
+    const token = await signSession("athlete", SECRET, V("123456"));
+    expect(await verifySession(token, "y".repeat(40), current)).toBeNull();
+    expect(await verifySession(`${token.slice(0, -2)}xx`, SECRET, current)).toBeNull();
+    expect(await verifySession(token, SECRET, current, new Date(Date.now() + 31 * 86_400_000))).toBeNull();
+    expect(await verifySession(undefined, SECRET, current)).toBeNull();
+  });
+  it("changer le PIN d'un rôle révoque ses sessions, pas celles de l'autre rôle", async () => {
+    const athlete = await signSession("athlete", SECRET, V("123456"));
+    const conjoint = await signSession("conjoint", SECRET, V("654321"));
+    const afterChange = versions("999999", "654321");
+    expect(await verifySession(athlete, SECRET, afterChange)).toBeNull();
+    expect(await verifySession(conjoint, SECRET, afterChange)).toBe("conjoint");
   });
 });
 
@@ -33,6 +43,11 @@ describe("PIN", () => {
     expect(rl.isBlocked("autre")).toBe(false);
     t += 15 * 60_000 + 1;
     expect(rl.isBlocked("ip")).toBe(false);
+  });
+  it("mémoire bornée", () => {
+    const rl = new LoginRateLimiter(5, 60_000, () => 0, 100);
+    for (let i = 0; i < 500; i++) rl.recordFailure(`ip${i}`);
+    expect(rl.size).toBe(100);
   });
 });
 

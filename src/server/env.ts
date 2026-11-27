@@ -44,10 +44,10 @@ export const EnvSchema = z
     TELEGRAM_CONJOINT_CHAT_ID: optionalStr,
   })
   .superRefine((e, ctx) => {
-    const pinRe = /^\d{4,12}$/;
+    const pinRe = /^\d{6,12}$/;
     if (e.AUTH_MODE === "pin") {
       for (const k of ["ATHLETE_PIN", "CONJOINT_PIN"] as const) {
-        if (!e[k] || !pinRe.test(e[k])) ctx.addIssue({ code: "custom", path: [k], message: "PIN de 4 à 12 chiffres requis" });
+        if (!e[k] || !pinRe.test(e[k])) ctx.addIssue({ code: "custom", path: [k], message: "PIN de 6 à 12 chiffres requis" });
       }
       if (e.ATHLETE_PIN && e.ATHLETE_PIN === e.CONJOINT_PIN)
         ctx.addIssue({ code: "custom", path: ["CONJOINT_PIN"], message: "Les deux PIN doivent être différents" });

@@ -49,13 +49,14 @@ export function movementDetected(today: readonly Workout[]): boolean {
   return today.some(
     (w) =>
       w.status === "completed" &&
-      (w.discipline === "run" || w.discipline === "walk") &&
+      (w.discipline === "run" || w.discipline === "walk" || w.discipline === "brick") &&
       w.durationMin >= MOVEMENT_RULES.detectionMinMin,
   );
 }
 
-export function movementStatus(manual: MovementStatus, today: readonly Workout[], mode: MovementMode): MovementStatus {
-  if (mode === "covered") return "done";
+/** Choix manuel prioritaire ; sinon « fait » dès qu'une activité Run/Walk/Brick ≥ 12 min est réalisée
+ *  (y compris la séance CAP/Brick qui « couvre » le défi : planifiée seulement, elle reste en attente). */
+export function movementStatus(manual: MovementStatus, today: readonly Workout[], _mode: MovementMode): MovementStatus {
   if (manual !== "pending") return manual;
   return movementDetected(today) ? "done" : "pending";
 }

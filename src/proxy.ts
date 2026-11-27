@@ -3,8 +3,18 @@ import { SESSION_COOKIE } from "./server/auth/core";
 import { resolveRole } from "./server/auth/resolve";
 import { getEnv } from "./server/env";
 
+/** Chemins publics, comparés à l'identique (jamais par préfixe). */
+export const PUBLIC_PATHS: ReadonlySet<string> = new Set([
+  "/login",
+  "/api/health",
+  "/icon.svg",
+  "/favicon.ico",
+  "/manifest.webmanifest",
+]);
+
 /** Garde d'authentification de toutes les routes (sauf login, santé et ressources PWA). */
 export async function proxy(req: NextRequest): Promise<NextResponse> {
+  if (PUBLIC_PATHS.has(req.nextUrl.pathname)) return NextResponse.next();
   const env = getEnv();
   const role = await resolveRole(
     {
@@ -27,5 +37,6 @@ export async function proxy(req: NextRequest): Promise<NextResponse> {
 }
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|icon.svg|apple-icon.png|manifest.webmanifest|login|api/health).*)"],
+  // Seuls les assets du build sont exclus ici ; les chemins publics sont filtrés à l'identique dans `proxy`.
+  matcher: ["/((?!_next/static/|_next/image/).*)"],
 };

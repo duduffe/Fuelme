@@ -85,8 +85,25 @@ describe("RecipeSchema — allergie œufs (bloquant)", () => {
   it("des œufs sans statut sont refusés", () => {
     expect(messages(withEggs)).toEqual(["egg_status: Contient des œufs : précise le statut œuf (allergie conjoint)"]);
   });
-  it("mayonnaise détectée comme œuf", () => {
-    expect(messages({ ...base, ingredients: [{ name: "mayonnaise maison", quantity: 50, unit: "g", store: "gms", scope: "famille" }] })).toHaveLength(1);
+  it("mayonnaise détectée comme œuf, et interdite dans la part famille", () => {
+    expect(messages({ ...base, ingredients: [{ name: "mayonnaise maison", quantity: 50, unit: "g", store: "gms", scope: "famille" }] })).toEqual([
+      "ingredients.0.scope: Allergie conjoint : œuf cru / non cuit à cœur interdit dans la part famille",
+      "egg_status: Contient des œufs : précise le statut œuf (allergie conjoint)",
+    ]);
+  });
+  it("œuf détecté dans le titre ou via la protéine principale", () => {
+    expect(messages({ ...base, title: "Omelette du dimanche" })).toEqual(["egg_status: Contient des œufs : précise le statut œuf (allergie conjoint)"]);
+    expect(messages({ ...base, protein_main: "oeuf" })).toEqual(["egg_status: Contient des œufs : précise le statut œuf (allergie conjoint)"]);
+    expect(messages({ ...base, ingredients: [{ name: "Omelette nature", quantity: 2, unit: "piece", store: "gms", scope: "famille" }] })).toHaveLength(1);
+  });
+  it("cuit à cœur au four ne couvre pas une mayonnaise crue dans la part famille", () => {
+    const quiche = {
+      ...withEggs, egg_status: "cuit_a_coeur_four", appliance: "four_180", oven_temp_c: 180, temps_cuisson_autonome_min: 40,
+    };
+    expect(messages(quiche)).toEqual([]);
+    expect(messages({ ...quiche, ingredients: [...quiche.ingredients, { name: "Mayonnaise maison (jaune d'œuf cru)", quantity: 50, unit: "g", store: "gms", scope: "famille" }] }))
+      .toEqual(["ingredients.2.scope: Allergie conjoint : œuf cru / non cuit à cœur interdit dans la part famille"]);
+    expect(messages({ ...quiche, ingredients: [...quiche.ingredients, { name: "oeuf mollet", quantity: 1, unit: "piece", store: "gms", scope: "athlete" }] })).toEqual([]);
   });
   it("cuit à cœur exige four ≥ 180 °C pendant ≥ 35 min", () => {
     expect(messages({ ...withEggs, egg_status: "cuit_a_coeur_four" })).toHaveLength(1); // air fry 20 min
@@ -108,14 +125,15 @@ describe("RecipeSchema — allergie œufs (bloquant)", () => {
 });
 
 describe("RecipeSchema — exclusions (bloquant)", () => {
-  it.each(["Pavé de saumon", "filet de cabillaud", "Tofu fumé", "escalope de veau", "gigot d'agneau", "Pois chiches", "pâte de curry", "lait de coco"])(
+  it.each(["Pavé de saumon", "filet de cabillaud", "Tofu fumé", "escalope de veau", "gigot d'agneau", "Pois chiches", "pâte de curry", "lait de coco",
+    "Falafels", "Crème coco", "Gigot", "Haddock fumé", "Lieu jaune", "dos de colin", "poulet tikka"])(
     "refuse « %s »",
     (name) => {
       expect(messages({ ...base, ingredients: [{ name, quantity: 100, unit: "g", store: "gms", scope: "famille" }] })[0]).toMatch(/Aliment exclu/);
     },
   );
   it("pas de faux positif sur des mots contenant un terme exclu", () => {
-    expect(messages({ ...base, title: "Nouveau poulet croustillant", ingredients: [{ name: "barre de céréales", quantity: 1, unit: "piece", store: "gms", scope: "famille" }] })).toEqual([]);
+    expect(messages({ ...base, title: "Nouveau poulet croustillant", ingredients: [{ name: "haricots coco", quantity: 1, unit: "piece", store: "gms", scope: "famille" }] })).toEqual([]);
   });
   it("vérifie aussi le titre", () => {
     expect(messages({ ...base, title: "Poulet curry" })).toEqual(["title: Aliment exclu : « curry »"]);

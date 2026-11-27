@@ -13,7 +13,9 @@ export const COLOR_RULES = {
 } as const;
 
 /** Mots-clés d'intensité (titre + description, insensible à la casse et aux accents, mots entiers). */
-export const INTENSITY_RE = /\b(vo2(?:\s?max)?|seuil|vma|pma|tempo|sweet\s?spot|z4|z5)\b/i;
+export const INTENSITY_RE = /\b(vo2(?:\s?max)?|seuils?|vma|pma|tempo|sweet\s?spot|z4|z5)\b/i;
+/** Négations neutralisées avant la recherche (« Endurance sans Z4 » n'est pas intense). */
+export const NEGATION_RE = /\b(sans|pas de|hors|aucune?)\s+\S+/g;
 
 /** Estimation du TSS quand intervals.icu n'en fournit pas (badge « TSS estimé »). */
 export const TSS_ESTIMATE_PER_HOUR = { endurance: 50, intense: 65 } as const;
@@ -75,11 +77,18 @@ export const PROTEIN = {
   leucineMinG: 3,
 } as const;
 
+/** Part de glucides dans les féculents cuits (≈ riz, pâtes, pommes de terre). */
+export const COOKED_STARCH_CARB_RATIO = 0.28;
+
 export const FAT = {
   normalDailyRange: [65, 75] as const,
   /** Journée contenant un repas allégé avant grosse séance en Jour Rouge. */
   lightDailyRange: [45, 55] as const,
   lowFatMealMaxG: 12,
+  /** Repas principaux du même jour dans les 6 h précédant la grosse séance. */
+  lowFatWindowMin: 360,
+  /** Grosse séance avant cette heure = « matinale » → le dîner de la veille est aussi allégé. */
+  morningBefore: "10:00" as HHMM,
 } as const;
 
 export const INTRA_FUELING = {
@@ -87,6 +96,9 @@ export const INTRA_FUELING = {
   carbsPerHour: [40, 60] as const,
   sodiumMgPerL: [500, 750] as const,
 } as const;
+
+/** Créneau « matin » du mouvement quotidien : terminé avant le petit-déjeuner. */
+export const MORNING_MOVEMENT = { minutesBeforeBreakfast: 30, durationMin: 20 } as const;
 
 export const PRE_EFFORT_BUFFER = {
   leadMin: 15,

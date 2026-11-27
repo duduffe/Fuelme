@@ -1,6 +1,7 @@
 import {
   COMMUTE_RULES,
   INTENSITY_RE,
+  NEGATION_RE,
   MOVEMENT_RULES,
   TSS_ESTIMATE_PER_HOUR,
   UNTIMED_START,
@@ -30,7 +31,10 @@ export interface SessionEval {
 }
 
 export function hasIntensity(w: Pick<Workout, "title" | "description">): boolean {
-  return INTENSITY_RE.test(normalizeText(`${w.title} ${w.description ?? ""}`));
+  const text = normalizeText(`${w.title} ${w.description ?? ""}`)
+    .replace(/[-_/]/g, " ")
+    .replace(NEGATION_RE, " ");
+  return INTENSITY_RE.test(text);
 }
 
 export function effectiveStart(w: Pick<Workout, "startTime" | "timingOverride">): HHMM {
@@ -46,6 +50,8 @@ export function isCommute(w: Workout, isOfficeDay: boolean): boolean {
   if (w.commuteFlag) return true;
   if (COMMUTE_RULES.titleRe.test(normalizeText(w.title))) return true;
   if (!isOfficeDay || w.durationMin > COMMUTE_RULES.maxDurationMin || w.startTime === null) return false;
+  // Un Home-Trainer court et intense au même créneau n'est pas un vélotaf.
+  if (hasIntensity(w)) return false;
   return (
     nearTime(w.startTime, COMMUTE_RULES.outbound, COMMUTE_RULES.windowMin) ||
     nearTime(w.startTime, COMMUTE_RULES.inbound, COMMUTE_RULES.windowMin)
@@ -66,7 +72,9 @@ export function estimateTss(w: Workout): number {
 /** TSS effectif : réel si réalisé, sinon prévu ; estimé si absent. */
 export function sessionTss(w: Workout): { tss: number; estimated: boolean } {
   const known = w.status === "completed" ? (w.tssActual ?? w.tssPlanned) : w.tssPlanned;
-  if (known !== null && known !== undefined && Number.isFinite(known)) return { tss: known, estimated: false };
+  // TSS à 0 sur une séance de durée non nulle = charge non renseignée → estimation.
+  if (known !== null && known !== undefined && Number.isFinite(known) && (known > 0 || w.durationMin === 0))
+    return { tss: known, estimated: false };
   return { tss: estimateTss(w), estimated: true };
 }
 
