@@ -79,7 +79,7 @@ describe("RecipeSchema — format", () => {
   });
 });
 
-const EGG_ERR = /^egg_status: Contient des œufs \(« .+ »\) : statut « Sans conjoint \(autres plats avec œufs\) » obligatoire \(allergie conjoint\) — seuls crêpes, pancakes et œufs durs sont partageables$/;
+const EGG_ERR = /^egg_status: Contient des œufs \(« .+ »\) : statut « Sans conjoint \(autres plats avec œufs\) » obligatoire \(allergie conjoint\) — seuls crêpes, pancakes, œufs durs et gâteaux sont partageables$/;
 const oven = { appliance: "four_180", oven_temp_c: 180, temps_cuisson_autonome_min: 40 };
 
 describe("RecipeSchema — allergie œufs : aucun œuf avec le conjoint, quelle que soit la cuisson (bloquant)", () => {
@@ -223,8 +223,8 @@ describe("détection des œufs : non-régression (relecture « aucun œuf, quell
   it.each([
     "pâte fraîche", "tagliatelles fraîches", "raviolis", "ravioles du Dauphiné", "gnocchis", "spaetzle", "lasagnes", "nouilles chinoises",
     "escalope panée", "escalope milanaise", "tempura de légumes", "croque-madame", "quenelles", "nems", "wontons", "pad thaï",
-    "gâteau au yaourt", "brownie", "cookies", "biscuits cuillère", "boudoirs", "crème brûlée", "île flottante", "pâte à choux",
-    "profiteroles", "macarons", "cannelés", "viennoiseries", "blanc en neige", "jaune battu", "œuf mimosa", "albumine", "ovoproduit",
+    "cookies", "biscuits cuillère", "boudoirs", "crème brûlée", "île flottante", "pâte à choux",
+    "profiteroles", "macarons", "viennoiseries", "blanc en neige", "jaune battu", "œuf mimosa", "albumine", "ovoproduit",
     "jaune_oeuf", "chapelure et dorure", "farce", "sablés", "pâte sablée", "galette des rois", "galette complète", "éclair", "o​euf",
   ])("ingrédient « %s » → statut « contient des œufs » obligatoire", (name) => {
     expect(messages({ ...base, ingredients: [{ name, quantity: 100, unit: "g", store: "gms", scope: "famille" }] }).some((m) => m.startsWith("egg_status"))).toBe(true);
@@ -250,6 +250,11 @@ describe("exceptions tolérées par le conjoint : crêpes, pancakes, œufs durs 
     ok({ ...base, title: "Pancakes protéinés", ingredients: [...base.ingredients, eggs] });
     ok({ ...base, title: "Galettes", steps_md: "Pâte à crêpes : 3 œufs, 250 g de farine.", ingredients: [...base.ingredients, eggs] });
   });
+  it.each(["Gâteau au yaourt", "Cake citron", "Brownie", "Génoise fraises", "Madeleines", "Financiers", "Quatre-quarts", "Moelleux au chocolat", "Fondant au chocolat", "Cannelés"])(
+    "« %s » aux œufs : partageable (tous types de gâteaux)",
+    (title) => ok({ ...base, title, ingredients: [...base.ingredients, eggs] }),
+  );
+
   it("œufs durs : partageables (salade, protéine principale œuf)", () => {
     ok({ ...base, title: "Salade niçoise aux œufs durs", protein_main: "oeuf", ingredients: [...base.ingredients, { ...eggs, name: "œufs durs" }] });
     ok({ ...base, title: "Bowl poulet", steps_md: "Écaler 2 œufs durs.", ingredients: [...base.ingredients, eggs] });
@@ -258,7 +263,9 @@ describe("exceptions tolérées par le conjoint : crêpes, pancakes, œufs durs 
     ko({ ...base, title: "Crêpes", ingredients: [...base.ingredients, eggs], steps_md: "Servir avec une omelette." });
     ko({ ...base, title: "Œufs durs mayonnaise", ingredients: [...base.ingredients, eggs] });
     ko({ ...base, title: "Salade", ingredients: [...base.ingredients, { ...eggs, name: "œufs mollets" }, { ...eggs, name: "œufs durs" }] });
-    ko({ ...base, title: "Pancakes", ingredients: [...base.ingredients, eggs, { name: "gâteau au yaourt", quantity: 1, unit: "piece", store: "gms", scope: "famille" }] });
+    ko({ ...base, title: "Pancakes", ingredients: [...base.ingredients, eggs, { name: "crème pâtissière", quantity: 1, unit: "piece", store: "gms", scope: "famille" }] });
+    ko({ ...base, title: "Gâteau au chocolat", ingredients: [...base.ingredients, eggs], steps_md: "Napper de crème anglaise." });
+    ko({ ...base, title: "Muffins aux myrtilles", ingredients: [...base.ingredients, eggs] });
     ko({ ...base, title: "Quiche aux crêpes", ingredients: [...base.ingredients, eggs] });
   });
   it("des œufs sans contexte crêpe / pancake / œuf dur : « Sans conjoint »", () => {
@@ -268,7 +275,7 @@ describe("exceptions tolérées par le conjoint : crêpes, pancakes, œufs durs 
   it("libellés des deux statuts", async () => {
     const { EGG_LABEL } = await import("../components/labels");
     expect(EGG_LABEL).toEqual({
-      aucun: "Partageable (sans œuf ou crêpes / pancakes / œufs durs)",
+      aucun: "Partageable (sans œuf ou crêpes / pancakes / œufs durs / gâteaux)",
       athlete_seule: "Sans conjoint (autres plats avec œufs)",
     });
   });

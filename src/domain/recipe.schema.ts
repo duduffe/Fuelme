@@ -33,8 +33,8 @@ export const APPLIANCES = [
   "wok_inox", "poele_fonte", "kitchenaid", "blender", "papillote", "foodsaver", "aucun",
 ] as const;
 /**
- * Allergie du conjoint : AUCUN plat contenant des œufs, quelle que soit la cuisson, sauf crêpes, pancakes et œufs durs (tolérés).
- * - `aucun` : « Partageable » (sans œuf, ou œufs uniquement en crêpes / pancakes / œufs durs), autorisé sur tous les repas ;
+ * Allergie du conjoint : AUCUN plat contenant des œufs, quelle que soit la cuisson, sauf crêpes, pancakes, œufs durs et gâteaux (tolérés).
+ * - `aucun` : « Partageable » (sans œuf, ou œufs uniquement en crêpes / pancakes / œufs durs / gâteaux), autorisé sur tous les repas ;
  * - `athlete_seule` : « Sans conjoint (autres plats avec œufs) », interdit sur tout repas partagé avec le conjoint.
  */
 export const EGG_STATUS = ["aucun", "athlete_seule"] as const;
@@ -177,21 +177,26 @@ export const EGG_RE = new RegExp(
     // Desserts, pâtisseries, viennoiseries
     "creme anglaise", "creme patissiere", "creme brulee", "creme caramel", "ile flottante", "oeufs? a la neige", "mousse au chocolat",
     "tiramisu", "quiches?", "clafoutis", "flans?", "far breton", "blinis?", "gaufres?", "pain perdu",
-    "brioches?", "viennoiseries?", "meringues?", "genoise", "madeleines?", "financiers?", "cakes?", "gateaux?", "muffins?",
-    "brownies?", "cookies?", "biscuits? cuillere", "boudoirs?", "pate a choux", "petits choux", "choux a la creme", "chouquettes?", "profiteroles?",
+    "brioches?", "viennoiseries?", "meringues?", "muffins?", "cookies?", "biscuits? cuillere", "boudoirs?", "pate a choux", "petits choux", "choux a la creme", "chouquettes?", "profiteroles?",
     "eclairs?", "macarons?", "sables?", "pate sablee", "pates? a tartes?",
-    "galettes? des rois", "galettes? completes?", "galettes? de sarrasin", "canneles?", "fondants? au chocolat", "moelleux au chocolat",
+    "galettes? des rois", "galettes? completes?", "galettes? de sarrasin",
   ].join("|")})(?![a-z])`,
 );
 const EGG_RE_G = new RegExp(EGG_RE.source, "g");
 
 /**
- * Exceptions médicalement tolérées par le conjoint (œuf très dilué en pâte fine, ou coagulé à haute
- * température) : crêpes, pancakes, œufs durs. Une recette dont les œufs n'apparaissent QUE dans ce
+ * Exceptions médicalement tolérées par le conjoint (œuf très dilué en pâte, ou coagulé à haute
+ * température) : crêpes, pancakes, œufs durs et tous les gâteaux. Une recette dont les œufs n'apparaissent QUE dans ce
  * contexte reste « Partageable » ; le moindre autre terme (quiche, omelette, mollet, mayo, gâteau…)
  * impose « Sans conjoint ».
  */
-export const TOLERATED_EGG_CONTEXT_RE = /(?<![a-z])(crepes?|pancakes?|oeufs? durs?)(?![a-z])/;
+export const TOLERATED_EGG_CONTEXT_RE = new RegExp(
+  `(?<![a-z])(${[
+    "crepes?", "pancakes?", "oeufs? durs?",
+    // Tous types de gâteaux (œuf dilué dans une pâte cuite à haute température)
+    "gateaux?", "cakes?", "genoise", "madeleines?", "financiers?", "brownies?", "quatre quarts", "moelleux", "fondants? au chocolat", "canneles?",
+  ].join("|")})(?![a-z])`,
+);
 const HARD_BOILED_RE = /(?<![a-z])oeufs? durs?(?![a-z])/g;
 const GENERIC_EGG_RE = /^(oeufs?|eggs?)$/;
 
@@ -233,7 +238,7 @@ function checkRecipe(r: Recipe, ctx: z.RefinementCtx): void {
   if (blocking !== null && r.egg_status !== "athlete_seule")
     err(
       ["egg_status"],
-      `Contient des œufs (« ${blocking} ») : statut « Sans conjoint (autres plats avec œufs) » obligatoire (allergie conjoint) — seuls crêpes, pancakes et œufs durs sont partageables`,
+      `Contient des œufs (« ${blocking} ») : statut « Sans conjoint (autres plats avec œufs) » obligatoire (allergie conjoint) — seuls crêpes, pancakes, œufs durs et gâteaux sont partageables`,
     );
 
   if (r.is_sos && r.sos_kind === null) err(["sos_kind"], "Fiche SOS : type de SOS obligatoire");
