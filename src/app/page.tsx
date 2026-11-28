@@ -41,7 +41,7 @@ function ConjointCardView({ card }: { card: ConjointCard }) {
     <>
       <Card>
         {!card.partnerAtDinner && <p className="mb-2 text-sm text-zinc-500">ℹ️ Dîner sans le conjoint ce soir (agenda ou choix manuel)</p>}
-        {card.dinnerHasFreeEggs && !card.partnerAtDinner && (
+        {card.dinnerHasEggs && !card.partnerAtDinner && (
           <p className="mb-3 rounded-xl border-2 border-rouge bg-red-50 p-3 text-sm font-semibold text-red-900 dark:bg-red-950 dark:text-red-100">
             🥚 Plat contenant des œufs (prévu car tu es noté absent) : ne pas en manger.
           </p>

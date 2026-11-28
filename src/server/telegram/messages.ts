@@ -135,7 +135,7 @@ export function conjointMessage(card: ConjointCard, date: string, title = "🍽 
     `<b>${title}</b> · ${dayLabel(date)}`,
     ...card.allergyAlerts.map((a) => `\n<b>${esc(a)}</b>`),
     ...(card.partnerAtDinner ? [] : ["", "ℹ️ Agenda : tu n'es pas au dîner ce soir"]),
-    ...(card.dinnerHasFreeEggs && card.allergyAlerts.length === 0 ? ["🥚 <b>Plat contenant des œufs (prévu car tu es noté absent) : ne pas en manger.</b>"] : []),
+    ...(card.dinnerHasEggs && card.allergyAlerts.length === 0 ? ["🥚 <b>Plat contenant des œufs (prévu car tu es noté absent) : ne pas en manger.</b>"] : []),
     "",
     "<b>1. Socle commun famille</b>",
     esc(card.familyBase.dish ?? "Pas de plat planifié"),

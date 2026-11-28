@@ -218,3 +218,24 @@ describe("détection des œufs élargie", () => {
     expect(messages({ ...base, steps_md: "Servir avec des légumes crus." })).toEqual([]);
   });
 });
+
+describe("détection des œufs : non-régression (relecture « aucun œuf, quelle que soit la cuisson »)", () => {
+  it.each([
+    "pâte fraîche", "tagliatelles fraîches", "raviolis", "ravioles du Dauphiné", "gnocchis", "spaetzle", "lasagnes", "nouilles chinoises",
+    "escalope panée", "escalope milanaise", "tempura de légumes", "croque-madame", "quenelles", "nems", "wontons", "pad thaï",
+    "gâteau au yaourt", "brownie", "cookies", "biscuits cuillère", "boudoirs", "crème brûlée", "île flottante", "pâte à choux",
+    "profiteroles", "macarons", "cannelés", "viennoiseries", "blanc en neige", "jaune battu", "œuf mimosa", "albumine", "ovoproduit",
+    "jaune_oeuf", "chapelure et dorure", "farce", "sablés", "pâte sablée", "galette des rois", "galette complète", "éclair", "o​euf",
+  ])("ingrédient « %s » → statut « contient des œufs » obligatoire", (name) => {
+    expect(messages({ ...base, ingredients: [{ name, quantity: 100, unit: "g", store: "gms", scope: "famille" }] }).some((m) => m.startsWith("egg_status"))).toBe(true);
+  });
+  it("œufs cités dans l'atelier enfants, une tâche secondaire, ou collés à un chiffre", () => {
+    expect(messages({ ...base, kids_task: "Casser les œufs dans le saladier" })[0]).toMatch(EGG_ERR);
+    expect(messages({ ...base, extra_tasks: [{ label: "Cuire les œufs durs", appliance: "monsieur_cuisine", prep_active_min: 2, temps_cuisson_autonome_min: 10 }] })[0]).toMatch(EGG_ERR);
+    expect(messages({ ...base, steps_md: "Ajouter 2oeufs battus" })[0]).toMatch(EGG_ERR);
+  });
+  it("pas de faux positif courant : choux de Bruxelles, poireaux fondants, chou-fleur, wrap de blé", () => {
+    for (const name of ["choux de Bruxelles", "poireaux fondants", "chou-fleur", "tortillas de blé", "galettes de riz soufflé"])
+      expect(messages({ ...base, ingredients: [{ name, quantity: 100, unit: "g", store: "gms", scope: "famille" }] })).toEqual([]);
+  });
+});

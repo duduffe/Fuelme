@@ -49,7 +49,8 @@ const ALTERNATION_SLOTS: readonly MealSlot[] = ["dejeuner", "diner"];
 export function hardCandidates(recipes: readonly MenuRecipe[], day: MenuDay, slot: MealSlot): MenuRecipe[] {
   const officeRequired = day.isOffice && OFFICE_SLOTS.includes(slot);
   const lowFat = day.lowFat?.[slot] === true;
-  const partner = day.partnerPresent?.[slot] === true;
+  // Sans information de présence : conjoint supposé présent au déjeuner et au dîner (verrou actif).
+  const partner = day.partnerPresent?.[slot] ?? (slot === "dejeuner" || slot === "diner");
   return recipes.filter(
     (r) =>
       !r.is_sos &&

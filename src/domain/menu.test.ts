@@ -195,4 +195,12 @@ describe("générateur de menu hebdomadaire", () => {
     const swapped = swapPick({ menu, weekStart: WEEK, days, recipes: all, history: [], date: WEEK, slot: "diner" });
     expect(swapped[WEEK]!.diner).toMatchObject({ recipeId: d2.id, relaxed: ["surplus_lipides"] }); // 82 g
   });
+
+  it("sans information de présence : conjoint supposé présent au déjeuner et au dîner (verrou actif)", () => {
+    const omelette = recipe({ slug: "omelette2", slots: ["diner", "dejeuner", "petit_dejeuner"], protein_main: "oeuf", egg_status: "athlete_seule" });
+    const day = week()[5]!; // aucun partnerPresent fourni
+    expect(hardCandidates([omelette], day, "diner")).toEqual([]);
+    expect(hardCandidates([omelette], day, "dejeuner")).toEqual([]);
+    expect(hardCandidates([omelette], day, "petit_dejeuner").map((r) => r.slug)).toEqual(["omelette2"]);
+  });
 });

@@ -154,16 +154,32 @@ const EXCLUDED_TERMS = [
 ];
 export const EXCLUDED_RE = new RegExp(`\\b(${EXCLUDED_TERMS.join("|")})\\b`);
 /** Tout ce qui contient (ou est) de l'œuf. */
-/** Tout ce qui contient (ou est) de l'œuf — titre, ingrédients, étapes. */
+/**
+ * Tout ce qui contient (ou est) de l'œuf. Recherché sur un texte normalisé (minuscules, sans accents,
+ * « _ » et « - » remplacés par des espaces) avec une borne gauche « pas une lettre » : « 2oeufs » est détecté.
+ * Dans le doute, on considère que le plat contient des œufs (le conjoint n'en mange jamais).
+ */
 export const EGG_RE = new RegExp(
-  `\\b(${[
-    "oeufs?", "jaunes? d'oeufs?", "blancs? d'oeufs?", "eggs?", "omelettes?", "frittata", "tortilla de patatas",
+  `(?<![a-z])(${[
+    // Œufs et préparations
+    "oeufs?", "jaunes? d'oeufs?", "blancs? d'oeufs?", "jaunes? oeufs?", "blancs? en neige", "jaunes? battus?", "eggs?", "omelettes?",
+    "frittata", "tortilla de patatas", "tortillas? espagnoles?", "mimosa", "dorures?", "farces?", "albumine", "ovoproduits?", "oeufs? en poudre",
+    // Sauces
     "mayonnaises?", "mayo", "aioli", "bearnaise", "hollandaise", "carbonara", "remoulade", "gribiche", "(sauce )?tartare",
-    "(sauce )?cesar", "caesar", "sabayon", "lemon curd", "creme anglaise", "creme patissiere", "mousse au chocolat", "tiramisu",
-    "quiches?", "clafoutis", "flans?", "far breton", "crepes?", "pancakes?", "blinis?", "gaufres?", "pain perdu", "brioches?",
-    "meringues?", "genoise", "madeleines?", "financiers?", "cakes?", "muffins?", "beignets?", "pates fraiches", "nouilles aux oeufs",
-    "cordons? bleus?", "panure a l'anglaise", "nuggets?", "gougeres?", "souffles?",
-  ].join("|")})\\b`,
+    "(sauce )?cesar", "caesar", "sabayon", "lemon curd",
+    // Pâtes et pâtes alimentaires aux œufs
+    "pates? fraiches?", "tagliatelles? fraiches?", "nouilles", "raviolis?", "ravioles?", "gnocchis?", "spaetzle", "lasagnes?",
+    // Panures, fritures, plats préparés
+    "panes?", "panees?", "panure", "panure a l'anglaise", "milanaise", "cordons? bleus?", "nuggets?", "tempura", "beignets?",
+    "croque madame", "quenelles?", "nems?", "wontons?", "pad thai", "gougeres?", "souffles? (au|aux|a la|glaces?)",
+    // Desserts, pâtisseries, viennoiseries
+    "creme anglaise", "creme patissiere", "creme brulee", "creme caramel", "ile flottante", "oeufs? a la neige", "mousse au chocolat",
+    "tiramisu", "quiches?", "clafoutis", "flans?", "far breton", "crepes?", "pancakes?", "blinis?", "gaufres?", "pain perdu",
+    "brioches?", "viennoiseries?", "meringues?", "genoise", "madeleines?", "financiers?", "cakes?", "gateaux?", "muffins?",
+    "brownies?", "cookies?", "biscuits? cuillere", "boudoirs?", "pate a choux", "petits choux", "choux a la creme", "chouquettes?", "profiteroles?",
+    "eclairs?", "macarons?", "sables?", "pate sablee", "pates? a tartes?",
+    "galettes? des rois", "galettes? completes?", "galettes? de sarrasin", "canneles?", "fondants? au chocolat", "moelleux au chocolat",
+  ].join("|")})(?![a-z])`,
 );
 export const RAW_ONLY_RE = /\b(epinards?|endives?)\b/;
 
@@ -173,16 +189,19 @@ function checkRecipe(r: Recipe, ctx: z.RefinementCtx): void {
   const excludedTitle = normalizeText(r.title).match(EXCLUDED_RE);
   if (excludedTitle) err(["title"], `Aliment exclu : « ${excludedTitle[1]} »`);
 
-  // Œuf cherché partout : titre, étapes, instructions Lego, remplacement J-1, réchauffage, ingrédients.
-  // Toute présence d'œuf, quelle que soit la cuisson (quiche, clafoutis, muffins compris), impose
-  // le statut « Sans conjoint / contient des œufs ».
-  const freeText = normalizeText([r.title, r.steps_md, r.lego.instructions, r.cooked_veg_swap ?? "", r.reheat_steps ?? ""].join(" \n "));
+  // Œuf cherché partout : titre, étapes, instructions Lego, remplacement J-1, réchauffage, atelier
+  // enfants, tâches secondaires, ingrédients. Toute présence d'œuf, quelle que soit la cuisson
+  // (quiche, clafoutis, muffins compris), impose le statut « Sans conjoint / contient des œufs ».
+  const eggText = (t: string) => normalizeText(t).replace(/[_\-/]+/g, " ");
+  const freeText = eggText(
+    [r.title, r.steps_md, r.lego.instructions, r.cooked_veg_swap ?? "", r.reheat_steps ?? "", r.kids_task ?? "", ...r.extra_tasks.map((t) => t.label)].join(" \n "),
+  );
   let eggFound: string | null = freeText.match(EGG_RE)?.[1] ?? (r.protein_main === "oeuf" ? "protéine principale : œuf" : null);
   r.ingredients.forEach((ing, idx) => {
     const n = normalizeText(ing.name);
     const excluded = n.match(EXCLUDED_RE);
     if (excluded) err(["ingredients", idx, "name"], `Aliment exclu : « ${excluded[1]} »`);
-    const egg = n.match(EGG_RE);
+    const egg = eggText(ing.name).match(EGG_RE);
     if (egg && eggFound === null) eggFound = egg[1] ?? "oeuf";
   });
   if (eggFound !== null && r.egg_status !== "athlete_seule")

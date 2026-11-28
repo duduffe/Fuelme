@@ -19,7 +19,7 @@ describe("carte Conjoint (3 blocs)", () => {
       oil: null,
       partnerAtDinner: true,
       allergyAlerts: [],
-      dinnerHasFreeEggs: false,
+      dinnerHasEggs: false,
     });
   });
 
