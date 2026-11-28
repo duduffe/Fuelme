@@ -21,7 +21,7 @@ import { loadDayPlan, officeDayInfo } from "@/server/plan";
 import { getDb } from "@/server/runtime";
 import { mealLogsFor } from "@/server/services/day";
 import { loadEaTrend } from "@/server/services/ea";
-import { allergyConflicts, oilAdviceFor, recipesForDate } from "@/server/services/menu";
+import { allergyConflicts, athleteRecipesForDate, oilAdviceFor, recipesForDate } from "@/server/services/menu";
 import { loadPresence } from "@/server/partner";
 import { AllergyBanner } from "@/components/Partner";
 import { BottomNav } from "@/components/BottomNav";
@@ -144,13 +144,14 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
   const zappable = (day: string) => day === now.date || day === addDays(now.date, 1);
   const c = plan.classification;
   const flash = await readFlash();
-  const recipesToday = recipesForDate(db, date);
+  const family = recipesForDate(db, date);
+  const recipesToday = athleteRecipesForDate(db, date);
   const presence = loadPresence(db, date);
   const oil = oilAdviceFor(db, date, plan);
   const totals = dayTotals(plan, recipesToday);
   const conflicts = allergyConflicts(db, date).map((c) => ({ slot: c.slot, date, title: c.recipe.title, reason: c.reason }));
   const card = buildConjointCard({
-    plan, dinner: recipesToday.diner ?? null, tomorrow: recipesForDate(db, tomorrow), oil,
+    plan, dinner: family.diner ?? null, tomorrow: recipesForDate(db, tomorrow), oil,
     partnerAtDinner: presence.diner.present, allergy: conflicts,
   });
   const ea = date === now.date ? loadEaTrend(db, now.date) : null;

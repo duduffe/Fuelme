@@ -475,9 +475,23 @@ export function computeDayPlan(rawInput: DayPlanInput): DayPlan {
       const inSpan = sessions.filter((e) => sp.starts.includes(e.start) && (e.category === "cardio" || e.category === "strength"));
       return { start: toMinutes(sp.start), title: sp.title, id: sp.lastId, cardio: inSpan.some((e) => e.category === "cardio" || e.intense) };
     }),
+    // Mouvement : course / marche (run_walk) seulement, jamais une simple marche rapide (fast_walk).
     ...sessions
-      .filter((e) => e.category === "movement")
-      .map((e) => ({ start: toMinutes(e.start), title: e.workout.title, id: e.workout.id, cardio: e.intense })),
+      .filter((e) => e.category === "movement" && e.workout.discipline !== "walk")
+      .map((e) => ({ start: toMinutes(e.start), title: e.workout.title, id: e.workout.id as string | null, cardio: e.intense })),
+    ...(input.movementSlot && proposal.mode === "run_walk" && movementState === "pending"
+      ? [{
+          start: toMinutes(movementSlotTiming(input.movementSlot, input.office.today, {
+            petit_dejeuner: intakes.find((i) => i.kind === "petit_dejeuner")?.time ?? schedule.petit_dejeuner,
+            dejeuner: intakes.find((i) => i.kind === "dejeuner")?.time ?? schedule.dejeuner,
+            collation: intakes.find((i) => i.kind === "collation")?.time ?? schedule.collation,
+            diner: intakes.find((i) => i.kind === "diner")?.time ?? schedule.diner,
+          }).start),
+          title: "Mouvement (course / marche)",
+          id: null as string | null,
+          cardio: false,
+        }]
+      : []),
   ].sort((a, b) => a.start - b.start);
   for (const s of between) {
     const last = Math.max(...mealTimes.filter((t) => t <= s.start));

@@ -643,3 +643,22 @@ describe("relecture : mini-tampon jamais pendant une séance ni juste après un 
     expect(intake(p, "tampon_seance")).toBeUndefined();
   });
 });
+
+describe("mini-tampon et mouvement : run_walk oui, fast_walk non", () => {
+  it("mouvement « avant déjeuner » (12h15) en course / marche, petit-déj 07h30 → 15 g de protéines seules", () => {
+    const p = computeDayPlan(planInput({ movementSlot: "avant_dejeuner" }));
+    expect(p.movement.mode).toBe("run_walk");
+    expect(intake(p, "tampon_seance")).toMatchObject({ time: "11:35", carbsG: 0 });
+  });
+  it("marche rapide proposée (raideur) → aucun mini-tampon", () => {
+    const p = computeDayPlan(planInput({ movementSlot: "avant_dejeuner", tendonStiffness: true }));
+    expect(p.movement.mode).toBe("fast_walk");
+    expect(intake(p, "tampon_seance")).toBeUndefined();
+  });
+  it("séance de marche (walk) au créneau → aucun ; petite course (run ≤ 25 min) → protéines seules", () => {
+    const walk = wo({ discipline: "walk", durationMin: 30, startTime: "11:30" });
+    expect(intake(computeDayPlan(planInput({ workouts: { yesterday: [], today: [walk], tomorrow: [] } })), "tampon_seance")).toBeUndefined();
+    const run = wo({ discipline: "run", durationMin: 20, startTime: "11:30" });
+    expect(intake(computeDayPlan(planInput({ workouts: { yesterday: [], today: [run], tomorrow: [] } })), "tampon_seance")).toMatchObject({ carbsG: 0 });
+  });
+});

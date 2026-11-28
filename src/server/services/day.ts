@@ -7,7 +7,7 @@ import type { WorkMode } from "@/domain/workMode";
 import { dayOverrides, mealLogs, workoutOverrides, workouts } from "../db/schema";
 import { listWorkoutsBetween } from "../db/workouts";
 import { loadDayPlan } from "../plan";
-import { recipesForDate } from "./menu";
+import { athleteRecipesForDate } from "./menu";
 
 export type Result = { ok: true } | { ok: false; error: string };
 const fail = (error: string): Result => ({ ok: false, error });
@@ -75,7 +75,7 @@ export type MealLogStatus = (typeof MEAL_LOG_STATUSES)[number];
 export function logMeal(db: Db, date: IsoDate, slot: Intake["kind"], status: MealLogStatus, now: LocalNow): Result {
   const intake = loadDayPlan(db, date, now).intakes.find((i) => i.kind === slot);
   if (!intake) return fail("Prise introuvable pour ce jour");
-  const recipe = recipesForDate(db, date)[intake.kind as MealSlot];
+  const recipe = athleteRecipesForDate(db, date)[intake.kind as MealSlot];
   const recipeId = recipe?.id ?? null;
   // Les macros et le féculent sont figés : modifier la recette ne réécrit pas l'EA passée.
   const snapshot = {

@@ -36,6 +36,9 @@ export interface Household {
 
 export const DEFAULT_HOUSEHOLD: Household = { adults: 2, children: 2, childPortion: 0.8, childrenLunchWeekdays: [3, 6, 7] };
 
+/** Les enfants déjeunent-ils à la maison ce jour-là (Réglages) ? */
+export const familyLunchDay = (h: Household, date: IsoDate) => h.children > 0 && h.childrenLunchWeekdays.includes(isoWeekday(date));
+
 /** Poids du foyer complet (Athlète comprise) : 2 + 2 × 0,8 = 3,6. */
 export const fullHouseholdWeight = (h: Household) => h.adults + h.children * h.childPortion;
 
@@ -84,8 +87,8 @@ export function weekPreparations(
       const id = day[slot]?.recipeId;
       if (id === null || id === undefined || !byId.has(id)) continue;
       const away = household?.athleteAway?.(date, slot) ?? false;
-      // Déplacement : seul le dîner familial est servi à la maison (les autres créneaux ne sont pas planifiés).
-      if (away && slot !== "diner") continue;
+      // Déplacement : seuls le dîner familial et le déjeuner des enfants (jours réglés) sont servis à la maison.
+      if (away && slot !== "diner" && !(slot === "dejeuner" && familyLunchDay(household!.household, date))) continue;
       const weight = household ? occurrenceWeight(household.household, date, slot, household.partnerPresent(date, slot), !away) : 1;
       occ.set(id, [...(occ.get(id) ?? []), { slot, weight, athlete: !away }]);
     }

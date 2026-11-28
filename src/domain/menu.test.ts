@@ -244,3 +244,13 @@ describe("mode Déplacement dans le menu", () => {
     expect(hardCandidates([quiche], { ...week()[0]!, travel: true }, "diner")).toEqual([]);
   });
 });
+
+describe("Déplacement : déjeuner familial", () => {
+  it("déjeuner planifiable seulement si les enfants déjeunent à la maison ; verrou allergie actif", () => {
+    const poulet = recipe({ slug: "poulet-fl" });
+    const quiche = recipe({ slug: "quiche-fl", egg_status: "athlete_seule" });
+    const wed = { ...week()[2]!, travel: true, familyLunch: true, partnerPresent: { dejeuner: true, diner: true } };
+    expect(hardCandidates([poulet, quiche], wed, "dejeuner").map((r) => r.slug)).toEqual(["poulet-fl"]);
+    expect(hardCandidates([poulet], { ...wed, familyLunch: false }, "dejeuner")).toEqual([]);
+  });
+});

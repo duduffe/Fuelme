@@ -1,7 +1,7 @@
 import { and, eq, gte, lte } from "drizzle-orm";
 import { scheduleBatch, type BatchPlan } from "@/domain/batch";
 import { annotateMenu, candidatesFor, choosePick, keptManualPicks, hardCandidates, generateWeekMenu, menuUsages, swapPick, ANTI_REPEAT_DAYS, type MenuDay, type MenuHistoryEntry, type WeekMenu } from "@/domain/menu";
-import { buildShoppingList, starchNeeds, weekPreparations, type ShoppingGroup, type Starch } from "@/domain/shopping";
+import { buildShoppingList, familyLunchDay, starchNeeds, weekPreparations, type ShoppingGroup, type Starch } from "@/domain/shopping";
 import { addDays, weekStart as mondayOf, type IsoDate, type LocalNow } from "@/domain/time";
 import { MEAL_SLOTS, type MealSlot } from "@/domain/types";
 import type { Db } from "../db/client";
@@ -48,6 +48,7 @@ export function menuDays(db: Db, weekStart: IsoDate, now: LocalNow): MenuDay[] {
       date,
       isOffice: p.isOfficeDay,
       travel: p.isTravelDay,
+      familyLunch: p.isTravelDay && familyLunchDay(getSetting(db, "household"), date),
       colors: { petit_dejeuner: p.lunchColor, dejeuner: p.lunchColor, collation: p.lunchColor, diner: p.dinnerColor },
       lowFat,
       partnerPresent: Object.fromEntries(MEAL_SLOTS.map((s) => [s, presence[s].present])),
@@ -70,7 +71,7 @@ export function allergyConflicts(db: Db, date: IsoDate): { slot: MealSlot; recip
 
 /** Marge Huile Crue du jour (plats planifiés), `null` sans menu. */
 export function oilAdviceFor(db: Db, date: IsoDate, plan: { intakes: readonly { kind: string; lowFat: boolean }[] }) {
-  const recipes = recipesForDate(db, date);
+  const recipes = athleteRecipesForDate(db, date);
   const fat = Object.fromEntries(MEAL_SLOTS.filter((s) => recipes[s]).map((s) => [s, recipes[s]!.macros_athlete.fat_g]));
   const low = MEAL_SLOTS.filter((s) => plan.intakes.find((i) => i.kind === s)?.lowFat);
   return oilMargin(fat, low);
@@ -251,6 +252,14 @@ export function staleSlots(menu: WeekMenu, days: readonly MenuDay[], recipes: re
 }
 
 /** Recettes planifiées pour un jour donné (tableau de bord, carte Conjoint, alertes décongélation). */
+/**
+ * Plats de l'Athlète (tableau de bord, brief, bilan du jour, validation, huile) : rien un jour de
+ * Déplacement (repas hors maison) ; les plats familiaux restent dans `recipesForDate`.
+ */
+export function athleteRecipesForDate(db: Db, date: IsoDate): Partial<Record<MealSlot, RecipeWithId>> {
+  return officeDayInfo(db, date).travel ? {} : recipesForDate(db, date);
+}
+
 export function recipesForDate(db: Db, date: IsoDate): Partial<Record<MealSlot, RecipeWithId>> {
   const week = readWeek(db, mondayOf(date));
   const day = week?.menu[date];
@@ -261,8 +270,9 @@ export function recipesForDate(db: Db, date: IsoDate): Partial<Record<MealSlot, 
   const out: Partial<Record<MealSlot, RecipeWithId>> = {};
   // Déplacement : petit-déjeuner, déjeuner et collation hors maison → non planifiés (même un ancien choix).
   const travel = officeDayInfo(db, date).travel;
+  const familyLunch = travel && familyLunchDay(getSetting(db, "household"), date);
   for (const s of MEAL_SLOTS) {
-    if (travel && s !== "diner") continue;
+    if (travel && s !== "diner" && !(s === "dejeuner" && familyLunch)) continue;
     const r = day[s]?.recipeId != null ? byId.get(day[s]!.recipeId!) : undefined;
     if (r) out[s] = r;
   }

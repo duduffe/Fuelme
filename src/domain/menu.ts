@@ -20,8 +20,10 @@ export interface MenuDay {
   lowFat?: Partial<Record<MealSlot, boolean>>;
   /** Le conjoint (allergique aux œufs, quelle que soit la cuisson) partage ce repas. */
   partnerPresent?: Partial<Record<MealSlot, boolean>>;
-  /** Déplacement : seul le dîner familial (à la maison) est planifié. */
+  /** Déplacement : seul le dîner familial (à la maison) est planifié… */
   travel?: boolean;
+  /** …et le déjeuner familial les jours où les enfants déjeunent à la maison. */
+  familyLunch?: boolean;
 }
 
 export interface MenuHistoryEntry {
@@ -52,7 +54,7 @@ const ALTERNATION_SLOTS: readonly MealSlot[] = ["dejeuner", "diner"];
  */
 export function hardCandidates(recipes: readonly MenuRecipe[], day: MenuDay, slot: MealSlot): MenuRecipe[] {
   // Déplacement : petit-déjeuner, déjeuner et collation pris hors maison → rien à planifier.
-  if (day.travel && slot !== "diner") return [];
+  if (day.travel && slot !== "diner" && !(slot === "dejeuner" && day.familyLunch)) return [];
   const officeRequired = day.isOffice && OFFICE_SLOTS.includes(slot);
   const lowFat = day.lowFat?.[slot] === true;
   // Sans information de présence : conjoint supposé présent au déjeuner et au dîner (verrou actif).

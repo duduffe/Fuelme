@@ -98,4 +98,19 @@ describe("mode Déplacement (SQLite)", () => {
     setWorkMode(db, "2026-12-08", "travel");
     expect(dinnerSignature(loadDayPlan(db, "2026-12-08", NOW))).not.toBe(before);
   });
+
+  it("mercredi en Déplacement : déjeuner familial des enfants planifié (sans part Athlète, verrou actif) ; jamais côté Athlète", async () => {
+    const db = fresh();
+    const { recipesForDate, athleteRecipesForDate } = await import("./services/menu");
+    setWorkMode(db, "2026-12-09", "travel"); // mercredi : enfants à la maison
+    setWorkMode(db, "2026-12-10", "travel"); // jeudi
+    const days = menuDays(db, WEEK, NOW);
+    expect(days.find((d) => d.date === "2026-12-09")).toMatchObject({ travel: true, familyLunch: true });
+    expect(loadPresence(db, "2026-12-09").dejeuner.present).toBe(true);
+    const week = generateWeek(db, WEEK, NOW);
+    expect(week.menu["2026-12-09"]!.dejeuner.recipeId).not.toBeNull();
+    expect(week.menu["2026-12-10"]!.dejeuner.recipeId).toBeNull();
+    expect(recipesForDate(db, "2026-12-09").dejeuner).toBeDefined();
+    expect(athleteRecipesForDate(db, "2026-12-09")).toEqual({});
+  });
 });

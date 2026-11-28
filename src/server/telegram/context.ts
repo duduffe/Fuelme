@@ -3,21 +3,23 @@ import { addDays, type IsoDate, type LocalNow } from "@/domain/time";
 import type { Db } from "../db/client";
 import { loadPresence } from "../partner";
 import { loadDayPlan } from "../plan";
-import { allergyConflicts, oilAdviceFor, recipesForDate } from "../services/menu";
+import { allergyConflicts, athleteRecipesForDate, oilAdviceFor, recipesForDate } from "../services/menu";
 
 /** Tout ce qu'il faut pour composer les messages et cartes d'une journée. */
 export function loadContext(db: Db, date: IsoDate, now: LocalNow) {
   const tomorrow = addDays(date, 1);
   const plan = loadDayPlan(db, date, now);
   const tomorrowPlan = loadDayPlan(db, tomorrow, now);
-  const recipes = recipesForDate(db, date);
+  // Plats de l'Athlète (brief) ; plats familiaux pour la carte Conjoint (dîner, congélation).
+  const family = recipesForDate(db, date);
+  const recipes = athleteRecipesForDate(db, date);
   const tomorrowRecipes = recipesForDate(db, tomorrow);
   const presence = loadPresence(db, date);
   const oil = oilAdviceFor(db, date, plan);
   const allergy = allergyConflicts(db, date);
   const card = buildConjointCard({
     plan,
-    dinner: recipes.diner ?? null,
+    dinner: family.diner ?? null,
     tomorrow: tomorrowRecipes,
     oil,
     partnerAtDinner: presence.diner.present,

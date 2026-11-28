@@ -162,3 +162,15 @@ describe("relecture : batch en déplacement", () => {
     expect(p).toMatchObject({ athletePreparations: 1, preparations: 2 });
   });
 });
+
+describe("Déplacement le mercredi : déjeuner des enfants", () => {
+  it("compté pour la famille (conjoint + enfants), sans part Athlète ; jeudi hors maison ignoré", () => {
+    const H = { adults: 2, children: 2, childPortion: 0.8, childrenLunchWeekdays: [3, 6, 7] };
+    const fm = id("filet-mignon-basse-temp-moutarde");
+    const menu: WeekMenu = { "2026-12-02": day({ dejeuner: fm }), "2026-12-03": day({ dejeuner: fm }) };
+    const p = weekPreparations(menu, seed, { household: H, partnerPresent: () => true, athleteAway: () => true })[0]!;
+    expect(p.occurrences).toBe(1);
+    expect(p.familyFactor).toBeCloseTo(2.6 / 4.6);
+    expect(p.athletePreparations).toBe(0);
+  });
+});
