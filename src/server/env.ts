@@ -61,6 +61,9 @@ export const EnvSchema = z
       .refine((u) => u === "" || /^https:\/\//i.test(u) || /^http:\/\/(localhost|127\.0\.0\.1)[:/]/i.test(u), "https obligatoire")
       .optional()
       .transform((u) => (u ? u : undefined)),
+    /** Facultatif : export de la liste de courses vers Todoist (bouton visible seulement si renseigné). */
+    TODOIST_API_TOKEN: optionalStr,
+    TODOIST_PROJECT_ID: optionalStr,
     // Jalon 4
     TELEGRAM_BOT_TOKEN: optionalStr,
     TELEGRAM_ATHLETE_CHAT_ID: optionalStr,

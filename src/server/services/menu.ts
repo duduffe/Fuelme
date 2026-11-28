@@ -14,8 +14,14 @@ import { listRecipes, type RecipeWithId } from "./recipes";
 
 export interface ShoppingState {
   groups: ShoppingGroup[];
+  /** Dans le chariot. */
   checked: string[];
+  /** Déjà à la maison (frigo / placard) : grisé, jamais exporté. */
+  home?: string[];
 }
+
+type ShoppingMarks = Pick<ShoppingState, "checked" | "home">;
+const NO_MARKS: ShoppingMarks = { checked: [], home: [] };
 
 export interface StoredWeek {
   weekStart: IsoDate;
@@ -123,7 +129,7 @@ function weekStarch(db: Db, menu: WeekMenu, recipes: readonly RecipeWithId[], no
   return starchNeeds(meals);
 }
 
-function derive(db: Db, menu: WeekMenu, recipes: readonly RecipeWithId[], now: LocalNow, checked: string[]) {
+function derive(db: Db, menu: WeekMenu, recipes: readonly RecipeWithId[], now: LocalNow, marks: ShoppingMarks) {
   // Part famille selon les présents (conjoint calculé, enfants selon les jours réglés).
   const presence = new Map<IsoDate, ReturnType<typeof loadPresence>>();
   const partnerPresent = (date: IsoDate, slot: MealSlot) => {
@@ -140,13 +146,13 @@ function derive(db: Db, menu: WeekMenu, recipes: readonly RecipeWithId[], now: L
   const groups = buildShoppingList({ preparations, starchCookedG });
   const keys = new Set(groups.flatMap((g) => g.items.map((i) => i.key)));
   return {
-    shopping: { groups, checked: checked.filter((k) => keys.has(k)) },
+    shopping: { groups, checked: marks.checked.filter((k) => keys.has(k)), home: (marks.home ?? []).filter((k) => keys.has(k)) },
     batch: scheduleBatch({ preparations, starchCookedG }),
   };
 }
 
-function writeWeek(db: Db, weekStart: IsoDate, menu: WeekMenu, now: LocalNow, checked: string[] = []): StoredWeek {
-  const { shopping, batch } = derive(db, menu, listRecipes(db), now, checked);
+function writeWeek(db: Db, weekStart: IsoDate, menu: WeekMenu, now: LocalNow, marks: ShoppingMarks = NO_MARKS): StoredWeek {
+  const { shopping, batch } = derive(db, menu, listRecipes(db), now, marks);
   const values = { meals: menu, shoppingList: shopping, batchPlan: batch, updatedAt: new Date().toISOString() };
   db.insert(weeklyMenus)
     .values({ weekStartDate: weekStart, ...values })
@@ -178,7 +184,7 @@ export function generateWeek(db: Db, weekStart: IsoDate, now: LocalNow): StoredW
   // Jours passés : le badge « Choix manuel » est conservé.
   for (const [date, slots] of Object.entries(previous?.menu ?? {}))
     if (date < now.date) for (const slot of MEAL_SLOTS) if (slots[slot]?.manual && generated[date]?.[slot]) generated[date]![slot]!.manual = true;
-  return writeWeek(db, weekStart, generated, now, previous?.shopping.checked ?? []);
+  return writeWeek(db, weekStart, generated, now, previous?.shopping ?? NO_MARKS);
 }
 
 /**
@@ -190,7 +196,7 @@ export function liveWeek(db: Db, weekStart: IsoDate, now: LocalNow): StoredWeek 
   if (!week) return null;
   const recipes = listRecipes(db);
   const menu = annotateMenu(week.menu, recipes, menuHistory(db, weekStart));
-  return { weekStart, menu, ...derive(db, menu, recipes, now, week.shopping.checked) };
+  return { weekStart, menu, ...derive(db, menu, recipes, now, week.shopping) };
 }
 
 /** Bouton « Changer » sur un créneau. */
@@ -200,7 +206,7 @@ export function swapMeal(db: Db, weekStart: IsoDate, date: IsoDate, slot: MealSl
   const menu = swapPick({
     menu: week.menu, weekStart, days: menuDays(db, weekStart, now), recipes: listRecipes(db), history: menuHistory(db, weekStart), date, slot,
   });
-  return writeWeek(db, weekStart, menu, now, week.shopping.checked);
+  return writeWeek(db, weekStart, menu, now, week.shopping);
 }
 
 /** Candidats compatibles d'un créneau (page « Choisir un plat »), `null` si la semaine n'est pas générée. */
@@ -222,23 +228,25 @@ export function chooseMeal(db: Db, weekStart: IsoDate, date: IsoDate, slot: Meal
   if (!week || !day) return null;
   const menu = choosePick({ menu: week.menu, day, recipes: listRecipes(db), history: menuHistory(db, weekStart), slot, recipeId });
   if (!menu) return "incompatible";
-  return writeWeek(db, weekStart, menu, now, week.shopping.checked);
+  return writeWeek(db, weekStart, menu, now, week.shopping);
 }
 
 /** Recalcule courses + batch (ex. après une synchro qui change les couleurs, ou une recette modifiée). */
 export function refreshWeek(db: Db, weekStart: IsoDate, now: LocalNow): StoredWeek | null {
   const week = readWeek(db, weekStart);
-  return week ? writeWeek(db, weekStart, week.menu, now, week.shopping.checked) : null;
+  return week ? writeWeek(db, weekStart, week.menu, now, week.shopping) : null;
 }
 
-export function toggleShoppingItem(db: Db, weekStart: IsoDate, key: string): boolean {
+/** Coche « Dans le chariot » (`cart`) ou « Déjà à la maison » (`home`) d'un article. */
+export function toggleShoppingItem(db: Db, weekStart: IsoDate, key: string, list: "cart" | "home" = "cart"): boolean {
   const week = readWeek(db, weekStart);
   if (!week) return false;
-  const set = new Set(week.shopping.checked);
+  const field = list === "home" ? "home" : "checked";
+  const set = new Set(week.shopping[field] ?? []);
   if (set.has(key)) set.delete(key);
   else set.add(key);
   db.update(weeklyMenus)
-    .set({ shoppingList: { ...week.shopping, checked: [...set] }, updatedAt: new Date().toISOString() })
+    .set({ shoppingList: { ...week.shopping, [field]: [...set] }, updatedAt: new Date().toISOString() })
     .where(eq(weeklyMenus.weekStartDate, weekStart))
     .run();
   return true;

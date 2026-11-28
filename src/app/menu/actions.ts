@@ -9,6 +9,9 @@ import { setFlash } from "@/server/flash";
 import { localNow, requireRole } from "@/server/guard";
 import { getDb } from "@/server/runtime";
 import { chooseMeal, generateWeek, swapMeal, toggleShoppingItem } from "@/server/services/menu";
+import { sendShoppingTelegram, sendShoppingTodoist, shoppingLines } from "@/server/services/shoppingExport";
+import { getNotifier } from "@/server/telegram/notifier";
+import { getEnv } from "@/server/env";
 
 const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 const monday = date.refine((d) => mondayOf(d) === d, "La semaine doit commencer un lundi");
@@ -28,7 +31,33 @@ export async function swapMealAction(fd: FormData) {
 
 export async function toggleItemAction(fd: FormData) {
   await requireRole();
-  toggleShoppingItem(getDb(), monday.parse(fd.get("week")), z.string().max(200).parse(fd.get("key")));
+  const list = z.enum(["cart", "home"]).catch("cart").parse(fd.get("list"));
+  toggleShoppingItem(getDb(), monday.parse(fd.get("week")), z.string().max(200).parse(fd.get("key")), list);
+  revalidatePath("/courses");
+}
+
+/** Envoi de la liste restante sur Telegram (Athlète ou Conjoint). */
+export async function sendShoppingTelegramAction(fd: FormData) {
+  await requireRole();
+  const week = monday.parse(fd.get("week"));
+  const to = z.enum(["athlete", "conjoint"]).parse(fd.get("to"));
+  const res = await sendShoppingTelegram(getDb(), getNotifier(), week, localNow(), to);
+  await setFlash(res.message);
+  revalidatePath("/courses");
+}
+
+/** Envoi vers Todoist (facultatif : TODOIST_API_TOKEN + TODOIST_PROJECT_ID). */
+export async function sendShoppingTodoistAction(fd: FormData) {
+  await requireRole();
+  const week = monday.parse(fd.get("week"));
+  const env = getEnv();
+  if (!env.TODOIST_API_TOKEN || !env.TODOIST_PROJECT_ID) {
+    await setFlash("Todoist non configuré (TODOIST_API_TOKEN / TODOIST_PROJECT_ID dans .env)");
+    return revalidatePath("/courses");
+  }
+  const lines = shoppingLines(getDb(), week, localNow());
+  const res = lines ? await sendShoppingTodoist(lines, { token: env.TODOIST_API_TOKEN, projectId: env.TODOIST_PROJECT_ID }) : { message: "Menu introuvable : génère d'abord la semaine" };
+  await setFlash(res.message);
   revalidatePath("/courses");
 }
 
