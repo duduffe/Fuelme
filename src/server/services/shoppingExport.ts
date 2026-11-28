@@ -30,7 +30,7 @@ export async function sendShoppingTelegram(
   const who = to === "athlete" ? "toi" : "ton conjoint";
   return ok
     ? { ok, message: `Liste envoyée sur Telegram à ${who} (${lines.length} article${lines.length > 1 ? "s" : ""})` }
-    : { ok, message: `Envoi Telegram impossible (${to === "conjoint" ? "TELEGRAM_CONJOINT_CHAT_ID" : "bot"} non configuré ou injoignable)` };
+    : { ok, message: `Envoi Telegram impossible (${to === "conjoint" ? "chat_id du conjoint" : "bot"} non configuré ou injoignable : Réglages → Connexions)` };
 }
 
 /** Identifiant de requête déterministe (déduplication côté Todoist). */

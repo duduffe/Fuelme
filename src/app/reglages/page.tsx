@@ -10,6 +10,10 @@ import { lutealFor } from "@/server/plan";
 import { addDays } from "@/domain/time";
 import { logoutAction } from "../actions";
 import { saveSettingsAction } from "./actions";
+import { Connections } from "./Connections";
+import { connectionStatus, getConfig } from "@/server/connections";
+import { toLocalNow } from "@/server/clock";
+import { lastUnknownChat } from "@/server/scheduler";
 
 export const dynamic = "force-dynamic";
 
@@ -17,10 +21,10 @@ const DAYS = ["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"];
 const SLOT_LABEL = { petit_dejeuner: "Petit-déjeuner", dejeuner: "Déjeuner", collation: "Collation", diner: "Dîner" } as const;
 const input = "min-h-11 rounded-xl border border-zinc-300 bg-white px-3 tabular-nums dark:border-zinc-700 dark:bg-zinc-950";
 
-export default async function SettingsPage({ searchParams }: { searchParams: Promise<{ error?: string; saved?: string }> }) {
+export default async function SettingsPage({ searchParams }: { searchParams: Promise<{ error?: string; saved?: string; connexions?: string }> }) {
   const role = await currentRole();
   if (!role) redirect("/login");
-  const { error, saved } = await searchParams;
+  const { error, saved, connexions } = await searchParams;
   const db = getDb();
   const office = getSetting(db, "office_default_weekdays");
   const schedules = { office: getSetting(db, "meal_schedule_office"), remote: getSetting(db, "meal_schedule_remote") };
@@ -31,6 +35,13 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
   const luteal = lutealFor(db, today);
   const forcedAt = getSetting(db, "luteal_forced_at");
   const household = getSetting(db, "household");
+  // Conversation inconnue proposée seulement tant qu'elle n'est pas déjà enregistrée.
+  const cfg = getConfig(db);
+  const seen = lastUnknownChat();
+  const pendingChat =
+    seen && seen.id !== cfg.TELEGRAM_ATHLETE_CHAT_ID && seen.id !== cfg.TELEGRAM_CONJOINT_CHAT_ID
+      ? { id: seen.id, name: seen.name, time: toLocalNow(new Date(seen.at), cfg.APP_TIMEZONE).time }
+      : null;
 
   return (
     <div className="flex flex-col gap-4 pb-8">
@@ -40,6 +51,11 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
         <h1 className="text-2xl font-bold">Réglages</h1>
       </header>
       {error && <p className="rounded-xl bg-red-50 p-3 text-sm text-rouge dark:bg-red-950">{error}</p>}
+      {connexions !== undefined && (
+        <p className="rounded-xl bg-green-50 p-3 text-sm text-green-800 dark:bg-green-950 dark:text-green-300">
+          {Number(connexions) > 0 ? "Connexions enregistrées : synchros et bot redémarrés." : "Aucune connexion modifiée."}
+        </p>
+      )}
       {saved && <p className="rounded-xl bg-green-50 p-3 text-sm text-green-800 dark:bg-green-950 dark:text-green-300">Réglages enregistrés.</p>}
 
       <fieldset disabled={readOnly} className="contents">
@@ -81,7 +97,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
             <textarea name="athlete_office_keywords" rows={1} defaultValue={getSetting(db, "athlete_office_keywords").join(", ")} className={`${input} py-2`} />
           </label>
           <p className="mt-1 text-xs text-zinc-500">
-            {athleteSync ? `Dernière synchro de mon agenda : ${athleteSync.ok ? athleteSync.message : `échec — ${athleteSync.message}`}` : "Agenda : renseigner ATHLETE_ICAL_URL dans .env (lien secret iCal), sinon jours par défaut."}
+            {athleteSync ? `Dernière synchro de mon agenda : ${athleteSync.ok ? athleteSync.message : `échec — ${athleteSync.message}`}` : "Agenda : coller le lien secret iCal dans « Connexions » ci-dessous, sinon jours par défaut."}
           </p>
         </Card>
 
@@ -216,7 +232,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
             <textarea name="partner_absence_keywords" rows={2} defaultValue={getSetting(db, "partner_absence_keywords").join(", ")} className={`${input} py-2`} />
           </label>
           <p className="mt-1 text-xs text-zinc-500">
-            {partnerSync ? `Dernière synchro de l'agenda : ${partnerSync.ok ? partnerSync.message : `échec — ${partnerSync.message}`}` : "Agenda : renseigner PARTNER_ICAL_URL dans .env (lien secret iCal de Google Agenda)."}
+            {partnerSync ? `Dernière synchro de l'agenda : ${partnerSync.ok ? partnerSync.message : `échec — ${partnerSync.message}`}` : "Agenda : coller son lien secret iCal dans « Connexions » ci-dessous."}
           </p>
         </Card>
 
@@ -227,6 +243,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
         )}
       </fieldset>
     </form>
+    <Connections status={connectionStatus(db)} unknownChat={pendingChat} />
     <form action={logoutAction}>
       <button type="submit" className="min-h-12 w-full rounded-2xl border border-zinc-300 font-medium text-zinc-600 dark:border-zinc-700 dark:text-zinc-300">
         Se déconnecter

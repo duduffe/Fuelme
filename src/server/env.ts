@@ -83,8 +83,7 @@ export const EnvSchema = z
     const chatRe = /^\d{1,20}$/;
     for (const k of ["TELEGRAM_ATHLETE_CHAT_ID", "TELEGRAM_CONJOINT_CHAT_ID"] as const)
       if (e[k] && !chatRe.test(e[k])) ctx.addIssue({ code: "custom", path: [k], message: "chat_id d'une conversation privée (nombre positif) attendu" });
-    if (e.TELEGRAM_BOT_TOKEN && !e.TELEGRAM_ATHLETE_CHAT_ID)
-      ctx.addIssue({ code: "custom", path: ["TELEGRAM_ATHLETE_CHAT_ID"], message: "requis quand TELEGRAM_BOT_TOKEN est défini" });
+    // Jeton sans chat_id Athlète : accepté (le chat_id peut être saisi dans Réglages → Connexions).
     const pinRe = /^\d{6,12}$/;
     if (e.AUTH_MODE === "pin") {
       for (const k of ["ATHLETE_PIN", "CONJOINT_PIN"] as const) {

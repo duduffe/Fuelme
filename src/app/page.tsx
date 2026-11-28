@@ -1,3 +1,4 @@
+import { getConfig } from "@/server/connections";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { eq } from "drizzle-orm";
@@ -122,7 +123,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
   const role = await currentRole();
   if (!role) redirect("/login");
   const view = await currentView(role);
-  const env = getEnv();
+  const env = getConfig(getDb(), getEnv());
   const db = getDb();
   const now = localNow();
   const { d } = await searchParams;

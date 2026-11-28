@@ -1,5 +1,6 @@
 import cron, { type ScheduledTask } from "node-cron";
 import { toLocalNow } from "./clock";
+import { getConfig } from "./connections";
 import { getEnv } from "./env";
 import { intervalsClientFromEnv } from "./intervals/fromEnv";
 import { runSync } from "./intervals/sync";
@@ -10,13 +11,65 @@ import { BOT_COMMANDS, botTransport, createBot } from "./telegram/bot";
 import { setNotifier } from "./telegram/notifier";
 import { runNotifications } from "./telegram/runner";
 
-const g = globalThis as unknown as { __fuelmeTasks?: ScheduledTask[] };
+const g = globalThis as unknown as {
+  __fuelmeTasks?: ScheduledTask[];
+  /** Arrêt du bot en cours (redémarrage après un changement de connexions). */
+  __fuelmeStopBot?: (() => Promise<void>) | null;
+  __fuelmeTimers?: ReturnType<typeof setTimeout>[];
+  __fuelmeSignals?: boolean;
+  __fuelmeUnknownChat?: UnknownChat | null;
+  /** File d'attente des redémarrages (jamais deux en parallèle). */
+  __fuelmeRestart?: Promise<void>;
+};
+
+export interface UnknownChat {
+  id: string;
+  /** Prénom / @pseudo Telegram, pour reconnaître SA conversation avant de l'autoriser. */
+  name: string;
+  at: string;
+}
+/** Une suggestion plus ancienne n'est plus proposée. */
+export const UNKNOWN_CHAT_TTL_MS = 15 * 60_000;
+
+/** Dernier chat Telegram non autorisé ayant écrit au bot (aide à trouver son chat_id dans Réglages). */
+export function lastUnknownChat(nowMs = Date.now()): UnknownChat | null {
+  const c = g.__fuelmeUnknownChat;
+  return c && nowMs - Date.parse(c.at) < UNKNOWN_CHAT_TTL_MS ? c : null;
+}
+
+/**
+ * Redémarre les tâches après un changement de connexions (Réglages) : synchros, agendas, bot Telegram.
+ * Sans effet si le planificateur n'a jamais démarré (tests, build).
+ */
+export function restartScheduler(): Promise<void> {
+  // Sérialisé : deux enregistrements simultanés ne laissent jamais deux bots ni deux séries de tâches.
+  const run = () => doRestart().catch((e: Error) => console.error("[fuelme] redémarrage des tâches :", e.message));
+  g.__fuelmeRestart = (g.__fuelmeRestart ?? Promise.resolve()).then(run, run);
+  return g.__fuelmeRestart;
+}
+
+async function doRestart(): Promise<void> {
+  if (!g.__fuelmeTasks) return;
+  for (const t of g.__fuelmeTasks) await Promise.resolve(t.destroy()).catch(() => undefined);
+  for (const t of g.__fuelmeTimers ?? []) clearTimeout(t);
+  // Arrêt du bot borné à 5 s : une connexion Telegram bloquée ne fige pas l'enregistrement.
+  const stop = g.__fuelmeStopBot;
+  if (stop) await Promise.race([stop().catch(() => undefined), new Promise((r) => setTimeout(r, 5_000))]);
+  g.__fuelmeStopBot = null;
+  g.__fuelmeUnknownChat = null;
+  setNotifier(null);
+  g.__fuelmeTasks = undefined;
+  startScheduler();
+}
 
 /** Tâches du processus serveur (une seule fois, même en hot-reload) : synchro intervals.icu, bot Telegram, notifications. */
 export function startScheduler(): void {
   if (g.__fuelmeTasks) return;
   g.__fuelmeTasks = [];
-  const env = getEnv();
+  g.__fuelmeTimers = [];
+  const later = (fn: () => void, ms: number) => g.__fuelmeTimers!.push(setTimeout(fn, ms));
+  // Connexions saisies dans Réglages prioritaires sur `.env`.
+  const env = getConfig(getDb(), getEnv());
   const now = () => toLocalNow(new Date(), env.APP_TIMEZONE);
 
   // --- intervals.icu ---
@@ -26,7 +79,7 @@ export function startScheduler(): void {
       await runSync(getDb(), client, now().date);
     };
     g.__fuelmeTasks.push(cron.schedule("*/30 * * * *", sync, { timezone: env.APP_TIMEZONE, name: "intervals-sync", noOverlap: true }));
-    setTimeout(() => void sync(), 5_000);
+    later(() => void sync(), 5_000);
     console.info("[fuelme] synchro intervals.icu planifiée toutes les 30 min");
   } else {
     console.info("[fuelme] intervals.icu non configuré (INTERVALS_API_KEY / INTERVALS_ATHLETE_ID) : synchro désactivée");
@@ -39,7 +92,7 @@ export function startScheduler(): void {
       await syncPartnerCalendar(getDb(), url, now().date, env.APP_TIMEZONE);
     };
     g.__fuelmeTasks.push(cron.schedule("*/30 * * * *", syncPartner, { timezone: env.APP_TIMEZONE, name: "partner-ical", noOverlap: true }));
-    setTimeout(() => void syncPartner(), 7_000);
+    later(() => void syncPartner(), 7_000);
     console.info("[fuelme] agenda du conjoint synchronisé toutes les 30 min");
   } else {
     clearPartnerCalendar(getDb());
@@ -52,20 +105,26 @@ export function startScheduler(): void {
       await syncAthleteCalendar(getDb(), url, now().date, env.APP_TIMEZONE);
     };
     g.__fuelmeTasks.push(cron.schedule("*/30 * * * *", syncAthlete, { timezone: env.APP_TIMEZONE, name: "athlete-ical", noOverlap: true }));
-    setTimeout(() => void syncAthlete(), 6_000);
+    later(() => void syncAthlete(), 6_000);
     console.info("[fuelme] agenda Athlète (Bureau / Télétravail) synchronisé toutes les 30 min");
   } else {
     clearAthleteCalendar(getDb());
   }
 
   // --- Telegram (long-polling) ---
-  if (!env.TELEGRAM_BOT_TOKEN || !env.TELEGRAM_ATHLETE_CHAT_ID) {
-    console.info("[fuelme] Telegram non configuré (TELEGRAM_BOT_TOKEN / TELEGRAM_ATHLETE_CHAT_ID) : bot désactivé");
+  if (!env.TELEGRAM_BOT_TOKEN) {
+    console.info("[fuelme] Telegram non configuré (jeton du bot) : bot désactivé");
     return;
   }
+  // Sans chat_id Athlète, le bot démarre quand même : il ignore tout le monde en silence mais retient le
+  // dernier chat_id vu, proposé dans Réglages → Connexions.
+  if (!env.TELEGRAM_ATHLETE_CHAT_ID) console.info("[fuelme] Telegram : chat_id Athlète manquant — écris au bot puis reporte l'identifiant dans Réglages");
   const chatIds = { athlete: env.TELEGRAM_ATHLETE_CHAT_ID, conjoint: env.TELEGRAM_CONJOINT_CHAT_ID };
   let notifierRef: Parameters<typeof setNotifier>[0] = null;
-  const bot = createBot(env.TELEGRAM_BOT_TOKEN, { getDb, now, chatIds, notifier: () => notifierRef }, undefined, env.TELEGRAM_API_ROOT);
+  const onUnknownChat = (id: string, name: string) => {
+    g.__fuelmeUnknownChat = { id, name: name.slice(0, 60), at: new Date().toISOString() };
+  };
+  const bot = createBot(env.TELEGRAM_BOT_TOKEN, { getDb, now, chatIds, notifier: () => notifierRef, onUnknownChat }, undefined, env.TELEGRAM_API_ROOT);
   notifierRef = { chatIds, transport: botTransport(bot) };
   setNotifier(notifierRef);
 
@@ -88,17 +147,26 @@ export function startScheduler(): void {
   void poll();
 
   // Notifications : vérifiées chaque minute (et au démarrage, avec rattrapage plafonné à 2 h).
-  const tick = async () => {
-    await runNotifications(getDb(), notifierRef, now());
-  };
-  g.__fuelmeTasks.push(cron.schedule("* * * * *", tick, { timezone: env.APP_TIMEZONE, name: "telegram-notifications", noOverlap: true }));
-  setTimeout(() => void tick(), 10_000);
+  if (env.TELEGRAM_ATHLETE_CHAT_ID) {
+    const tick = async () => {
+      await runNotifications(getDb(), notifierRef, now());
+    };
+    g.__fuelmeTasks.push(cron.schedule("* * * * *", tick, { timezone: env.APP_TIMEZONE, name: "telegram-notifications", noOverlap: true }));
+    later(() => void tick(), 10_000);
+  }
 
-  const stop = async () => {
+  g.__fuelmeStopBot = async () => {
     stopping = true;
     await bot.stop().catch(() => undefined);
-    process.exit(0);
   };
-  process.once("SIGTERM", () => void stop());
-  process.once("SIGINT", () => void stop());
+  // Signaux enregistrés une seule fois : ils arrêtent le bot COURANT (après un redémarrage aussi).
+  if (!g.__fuelmeSignals) {
+    g.__fuelmeSignals = true;
+    const stop = async () => {
+      await g.__fuelmeStopBot?.().catch(() => undefined);
+      process.exit(0);
+    };
+    process.once("SIGTERM", () => void stop());
+    process.once("SIGINT", () => void stop());
+  }
 }

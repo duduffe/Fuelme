@@ -1,5 +1,6 @@
 "use server";
 
+import { getConfig } from "@/server/connections";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { MEAL_SLOTS, MOVEMENT_SLOTS, SESSION_TIMINGS } from "@/domain/types";
@@ -97,10 +98,10 @@ export async function movementAction(fd: FormData) {
 /** Synchro manuelle intervals.icu + agenda du conjoint (au plus une par minute). */
 export async function syncAction() {
   await requireRole();
-  const env = getEnv();
+  const env = getConfig(getDb(), getEnv());
   const client = intervalsClientFromEnv(env);
   if (!client && !env.PARTNER_ICAL_URL && !env.ATHLETE_ICAL_URL) {
-    await setFlash("Ni intervals.icu ni les agendas ne sont configurés dans .env");
+    await setFlash("Ni intervals.icu ni les agendas ne sont configurés (Réglages → Connexions)");
     return done();
   }
   const db = getDb();

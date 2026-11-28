@@ -44,6 +44,27 @@ describe("bot Telegram", () => {
     expect(t.calls).toEqual([]);
   });
 
+  it("chat privé inconnu : toujours ignoré, mais son identifiant est proposé à la configuration (jamais un groupe)", async () => {
+    const h = openDb(":memory:");
+    runMigrations(h, "./drizzle");
+    const seen: string[] = [];
+    const bot = createBot("123:TEST", { getDb: () => h.db, now: () => ({ date: TODAY, time: "07:00" }), chatIds: {}, notifier: () => null, onUnknownChat: (id, name) => seen.push(`${id} ${name}`) }, {
+      id: 1, is_bot: true, first_name: "Fuelme", username: "fuelme_bot", can_join_groups: false, can_read_all_group_messages: false, supports_inline_queries: false,
+    } as never);
+    const calls: string[] = [];
+    bot.api.config.use(async (_p, method) => {
+      calls.push(method);
+      return { ok: true, result: true as never };
+    });
+    const t = setup();
+    await bot.handleUpdate(t.command(999, "/start"));
+    const group = t.command(999, "/start");
+    (group.message as { chat: { id: number; type: string } }).chat = { id: -100123, type: "group" } as never;
+    await bot.handleUpdate(group);
+    expect(seen).toEqual(["999 x"]);
+    expect(calls).toEqual([]);
+  });
+
   it("/today : brief Athlète ; refusé poliment au Conjoint", async () => {
     const t = setup();
     await t.bot.handleUpdate(t.command(ATHLETE, "/today"));
