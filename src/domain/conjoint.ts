@@ -1,9 +1,13 @@
+import { breadLine, completeDishLine } from "./bread";
 import { STARCH_INFO } from "./constants";
 import type { DayPlan } from "./dayPlan";
 import type { Recipe } from "./recipe.schema";
 import type { MealSlot } from "./types";
 
-type R = Pick<Recipe, "title" | "reheat_steps" | "lego" | "cooked_veg_swap" | "crudites" | "storage"> & { egg_status?: Recipe["egg_status"] };
+type R = Pick<Recipe, "title" | "reheat_steps" | "lego" | "cooked_veg_swap" | "crudites" | "storage"> & {
+  egg_status?: Recipe["egg_status"];
+  starch_included?: boolean;
+};
 
 /** Carte Conjoint (17h30) en 3 blocs fixes — affichée sur le tableau de bord et envoyée par Telegram. */
 export interface ConjointCard {
@@ -14,6 +18,10 @@ export interface ConjointCard {
     starchLabel: string | null;
     vegetables: string | null;
     lowFat: boolean;
+    /** Plat complet hors-Lego : « Plat complet (féculent inclus) — consigne » (pas de pesée). */
+    completeDish: string | null;
+    /** Équivalence pain pour saucer (plat avec féculents Lego). */
+    bread: string | null;
   };
   tomorrowMorning: string[];
   /** Consigne « Marge Huile Crue » du jour. */
@@ -38,6 +46,7 @@ export function buildConjointCard(input: {
 }): ConjointCard {
   const d = input.plan.intakes.find((i) => i.kind === "diner");
   const starch = input.dinner?.lego.starch_options[0];
+  const complete = input.dinner?.starch_included ?? false;
   const vegetables = d?.cookedVegInsteadOfRaw
     ? `Légumes cuits à la place des crudités${input.dinner?.cooked_veg_swap ? ` : ${input.dinner.cooked_veg_swap}` : ""}`
     : input.dinner?.crudites
@@ -54,10 +63,12 @@ export function buildConjointCard(input: {
     familyBase: { dish: input.dinner?.title ?? null, reheat: input.dinner?.reheat_steps ?? null },
     athletePlate: {
       proteinG: d?.protein.value ?? 0,
-      starchG: d?.starch?.value ?? null,
-      starchLabel: starch ? STARCH_INFO[starch].label : null,
+      starchG: complete ? null : (d?.starch?.value ?? null),
+      starchLabel: !complete && starch ? STARCH_INFO[starch].label : null,
       vegetables,
       lowFat: d?.lowFat ?? false,
+      completeDish: complete ? completeDishLine(input.dinner?.lego.instructions) : null,
+      bread: !complete && d?.starch ? breadLine(d.starch.value) : null,
     },
     tomorrowMorning,
     oil: input.oil?.text ?? null,

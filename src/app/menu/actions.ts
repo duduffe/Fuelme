@@ -38,7 +38,7 @@ export async function setMealAction(fd: FormData) {
   const week = monday.parse(fd.get("week"));
   const res = chooseMeal(getDb(), week, date.parse(fd.get("date")), z.enum(MEAL_SLOTS).parse(fd.get("slot")), z.coerce.number().int().positive().parse(fd.get("recipe")), localNow());
   if (res === null) await setFlash("Menu introuvable : génère d'abord la semaine");
-  else if (res === "incompatible") await setFlash("Ce plat n'est pas compatible avec ce repas (couleur, bureau, allègement ou allergie du conjoint)");
+  else if (res === "incompatible") await setFlash("Ce plat n'est pas compatible avec ce repas (couleur, bureau, allègement, allergie du conjoint ou déjà 2 plats complets cette semaine)");
   revalidatePath("/", "layout");
   redirect(`/menu?w=${week}`);
 }

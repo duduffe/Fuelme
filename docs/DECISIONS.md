@@ -191,3 +191,25 @@ Jour de Bureau : petit-déjeuner, déjeuner et collation en mode « boîte burea
 - **Notification de 18h00 — « À préparer pour demain »** : boîte bureau (plat + grammage de féculents Lego selon la couleur de demain, à peser et mettre en boîte), plats congelés à sortir ce soir, tampon anti-cortisol (contenu exact) si séance avant le petit-déjeuner, mini-tampon pré-séance, shaker et fueling à mettre dans le sac, ou kit nomade en cas de déplacement.
 - **Choisir un plat précis** : toucher le nom du plat (Menu) ouvre la liste des candidats compatibles (mêmes contraintes dures que le générateur, classés comme pour « Changer »). Le choix est revalidé côté serveur et marqué manuel ; la régénération revalide chaque choix manuel et **abandonne** celui devenu incompatible (le verrou allergie ne s'ouvre jamais). Réservé à l'Athlète.
 - **Bilan du dimanche** (Telegram, défaut dimanche 14h30, réglable, rattrapage ≤ 2 h, envoi unique) sur les jours clos lundi → samedi : jours où les protéines des plats validés atteignent 145 g, jours avec fenêtre post-effort tenue, mouvement fait (n/6), EA (statut, tendance), séances zappées, rappel « menu S+1 généré ? ».
+
+## Confort quotidien (PR #4)
+
+### Plats complets hors-Lego (`starch_included`)
+- Champ recette `starch_included` (booléen, défaut `false`). À `true`, un déjeuner / dîner peut n'avoir **aucun féculent Lego** (`lego.starch_options: []`) : pizza familiale au Skyr, burritos, galettes de sarrasin, wraps… Ses glucides sont dans les macros de la recette.
+- Affichage (tableau de bord, brief 06h15, carte Conjoint, boîte bureau de 18h00) : « **Plat complet (féculent inclus)** » + `lego.instructions`, jamais de pesée « Féculents cuits : 90 / 160 / 220 g » (ni le bonus « Vert entretien »).
+- Courses / batch : aucun féculent Lego cru pour ce créneau ; EA et bilan du jour : aucun glucide Lego ajouté (la validation fige `starch: null`).
+- Menu : **au plus 2 créneaux « plat complet » par semaine** (contrainte dure, jamais relâchée) — génération, « Changer », « Choisir » (liste et revalidation serveur) et régénération (un choix manuel au-delà du plafond est abandonné).
+
+### Équivalence pain
+- Sous la pesée de féculents cuits (plat non complet), une ligne discrète « pour saucer » (tableau de bord et carte Conjoint) :
+  - Vert 90 g : « ou 50 g féculents + 25 g pain (ou 50 g pain seul) » ;
+  - Jaune 160 g : « ou 100 g féculents + 35 g pain (ou 90 g pain seul) » ;
+  - Rouge 220 g : « ou 140 g féculents + 45 g pain (ou 120 g pain seul) ».
+- Autres grammages (ex. dîner « Vert entretien » 140 g) : même base glucidique (féculents cuits 0,28 g/g, pain 0,5 g/g) → pain seul = grammage × 0,56, mélange = ~60 % de féculents + pain pour le reste, arrondis à 5 / 10 g.
+
+### Liste de courses : « Déjà à la maison » et export
+- Chaque article a deux états indépendants : **🏠 Déjà à la maison** (frigo / placard, grisé et rangé en bas de son enseigne) et **☐ Dans le chariot**. Mémorisés avec la semaine (JSON, sans migration), conservés après « Changer ».
+- Export des **seuls articles restant à acheter** : hors fonds de placard (masqués), hors « Déjà à la maison », hors « Dans le chariot ». Une ligne par article, préfixée par l'enseigne : `[Grand Frais] haricots verts — 600 g` (directement utilisable par un Raccourci Apple « Rappels », une ligne = un rappel).
+  - **Copier la liste** (presse-papiers, profils Athlète et Conjoint).
+  - **Envoyer sur Telegram** (Athlète, ou au Conjoint au choix ; Athlète seulement).
+  - **Envoyer vers Todoist** (facultatif, `TODOIST_API_TOKEN` + `TODOIST_PROJECT_ID` dans `.env`, bouton visible seulement si configuré ; une tâche par article ; Athlète seulement ; le jeton n'apparaît jamais dans les messages ni les logs).

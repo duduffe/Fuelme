@@ -280,3 +280,11 @@ describe("exceptions tolérées par le conjoint : crêpes, pancakes, œufs durs 
     });
   });
 });
+
+describe("plat complet hors-Lego (starch_included)", () => {
+  it("autorise un déjeuner / dîner sans féculent Lego ; défaut false ; alias « plat_complet »", () => {
+    expect(messages({ ...base, starch_included: true, lego: { starch_options: [], instructions: "2 parts" } })).toEqual([]);
+    expect(RecipeSchema.parse(base).starch_included).toBe(false);
+    expect(RecipeSchema.parse({ ...base, plat_complet: true, lego: { starch_options: [], instructions: "" } } as never).starch_included).toBe(true);
+  });
+});

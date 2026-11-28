@@ -20,3 +20,11 @@ describe("bilan du jour planifié", () => {
     expect(dayTotals(plan, { dejeuner: r(40, 20), diner: r(40, 20), collation: r(30, 20) })).toMatchObject({ complete: false, planned: 3 });
   });
 });
+
+describe("bilan du jour : plat complet", () => {
+  it("aucun glucide Lego ajouté sur un créneau « plat complet »", () => {
+    const plan = computeDayPlan(planInput());
+    const t = dayTotals(plan, { petit_dejeuner: r(40, 50), dejeuner: r(40, 20), collation: r(30, 25), diner: { macros_athlete: { protein_g: 40, carbs_g: 70 }, starch_included: true } });
+    expect(t.carbsG).toBe(Math.round(50 + 20 + 25 + 70 + 90 * 0.28));
+  });
+});

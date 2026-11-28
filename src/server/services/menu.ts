@@ -115,6 +115,8 @@ function weekStarch(db: Db, menu: WeekMenu, recipes: readonly RecipeWithId[], no
       const grams = st ? st.value - (st.bonusG ?? 0) : 0;
       const id = menu[date]![slot].recipeId;
       const r = id !== null ? byId.get(id) : undefined;
+      // Plat complet (féculent inclus) : aucun féculent Lego à acheter / cuire.
+      if (r?.starch_included) continue;
       meals.push({ starch: r?.lego.starch_options[0] ?? "riz_basmati", cookedG: grams });
     }
   }
@@ -165,7 +167,10 @@ export function generateWeek(db: Db, weekStart: IsoDate, now: LocalNow): StoredW
     if (date < now.date) fixed[date] = Object.fromEntries(MEAL_SLOTS.map((s) => [s, slots[s]?.recipeId ?? null]));
   const days = menuDays(db, weekStart, now);
   // Choix manuels à venir revalidés : conservés s'ils restent compatibles (verrou allergie compris), sinon regénérés.
-  const manual = keptManualPicks(previous?.menu ?? {}, days.filter((d) => d.date >= now.date), recipes);
+  const pastFixed = Object.entries(fixed).flatMap(([date, slots]) =>
+    MEAL_SLOTS.flatMap((slot) => (slots[slot] != null ? [{ date, slot, recipeId: slots[slot]! }] : [])),
+  );
+  const manual = keptManualPicks(previous?.menu ?? {}, days.filter((d) => d.date >= now.date), recipes, pastFixed);
   for (const [date, slots] of Object.entries(manual)) fixed[date] = { ...fixed[date], ...slots };
   const generated = generateWeekMenu({ weekStart, days, recipes, history: menuHistory(db, weekStart), fixed });
   for (const [date, slots] of Object.entries(manual))

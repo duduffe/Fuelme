@@ -8,7 +8,7 @@ import { isoWeekday } from "@/domain/time";
 import type { MealSlot } from "@/domain/types";
 import { COLOR_EMOJI, COLOR_NAME, esc, type InlineKeyboard, type OutgoingMessage } from "./format";
 
-type R = Pick<Recipe, "title"> & { lego?: Pick<Recipe["lego"], "starch_options"> };
+type R = Pick<Recipe, "title"> & { lego?: Pick<Recipe["lego"], "starch_options" | "instructions">; starch_included?: boolean };
 export type DayRecipes = Partial<Record<MealSlot, R>>;
 
 const DAYS = ["", "lun.", "mar.", "mer.", "jeu.", "ven.", "sam.", "dim."];
@@ -34,7 +34,7 @@ function intakeLine(i: Intake, recipes: DayRecipes): string {
   const parts = [`${i.time} <b>${esc(i.label)}</b>`];
   if (i.protein.value > 0) parts.push(`${i.protein.value} g prot.`);
   if (i.carbsG > 0) parts.push(`${i.carbsG} g gluc.`);
-  if (i.starch) parts.push(`${i.starch.value} g féculents cuits`);
+  if (i.starch) parts.push(r?.starch_included ? "plat complet (féculent inclus)" : `${i.starch.value} g féculents cuits`);
   let line = parts.join(" · ");
   if (r) line += ` — ${esc(r.title)}`;
   const flags = [i.lowFat ? "pauvre en graisses" : null, i.cookedVegInsteadOfRaw ? "légumes cuits" : null].filter(Boolean);
@@ -90,7 +90,7 @@ export function morningBrief(
   ];
   if (plan.j1.active) lines.push(`Dîner anticipé J-1 : ${COLOR_NAME[plan.dinnerColor]}`);
   if (plan.recovery.maintenance) {
-    const bonus = plan.intakes.find((i) => i.kind === "diner")?.starch?.bonusG;
+    const bonus = plan.intakes.find((i) => i.kind === "diner")?.starch?.bonusG && !recipes.diner?.starch_included;
     lines.push(`🛌 Vert entretien (${esc(plan.recovery.degraded.join(", "))})${bonus ? " : dîner à 140 g de féculents" : ""}`);
   }
   if (plan.luteal.active) lines.push("🌙 Phase lutéale");
@@ -106,7 +106,7 @@ export function morningBrief(
       ...(["petit_dejeuner", "dejeuner", "collation"] as const).map((s) => {
         const i = plan.intakes.find((x) => x.kind === s);
         const r = recipes[s];
-        return `☐ ${i?.label ?? s}${r ? ` : ${esc(r.title)}` : ""}${i?.starch ? ` + ${i.starch.value} g féculents` : ""}`;
+        return `☐ ${i?.label ?? s}${r ? ` : ${esc(r.title)}` : ""}${i?.starch && !r?.starch_included ? ` + ${i.starch.value} g féculents` : ""}`;
       }),
       ...plan.intakes.filter((i) => i.kind === "shaker").slice(0, 1).map((i) => `☐ Shaker + ${i.protein.value} g Clear Whey / HiPRO`),
       ...(plan.intakes.some((i) => i.kind === "pont") || plan.intraFueling.length ? ["☐ Gels / boisson glucidique"] : []),
@@ -144,7 +144,8 @@ export function eveningBrief(today: DayPlan, tomorrow: DayPlan, card: ConjointCa
   for (const a of card.allergyAlerts) lines.push("", `<b>${esc(a)}</b>`);
   lines.push("", "<b>Dîner de ce soir</b>");
   if (today.j1.active) lines.push(`⬆️ Anticipation J-1 : ${esc(today.j1.reason ?? "")}`);
-  if (d?.starch) lines.push(`${d.starch.value} g de ${esc(card.athletePlate.starchLabel?.toLowerCase() ?? "féculents")} cuits`);
+  if (card.athletePlate.completeDish) lines.push(esc(card.athletePlate.completeDish));
+  else if (d?.starch) lines.push(`${d.starch.value} g de ${esc(card.athletePlate.starchLabel?.toLowerCase() ?? "féculents")} cuits`);
   if (card.athletePlate.vegetables) lines.push(esc(card.athletePlate.vegetables));
   if (d?.lowFat) lines.push("Pauvre en graisses (grosse séance demain matin)");
   lines.push("", ...preparationLines(tomorrow, card, tomorrowRecipes));
@@ -166,7 +167,7 @@ export function preparationLines(tomorrow: DayPlan, card: ConjointCard, recipes:
     const r = recipes.dejeuner;
     const starch = r?.lego?.starch_options[0];
     out.push(
-      `🍱 Boîte bureau${r ? ` : ${esc(r.title)}` : " (pas de plat planifié)"}${lunch?.starch ? ` + peser ${lunch.starch.value} g de ${esc((starch ? STARCH_INFO[starch].label : "féculents").toLowerCase())} cuits (${COLOR_NAME[lunch.starch.color]})` : ""}`,
+      `🍱 Boîte bureau${r ? ` : ${esc(r.title)}` : " (pas de plat planifié)"}${r?.starch_included ? " (plat complet, féculent inclus)" : lunch?.starch ? ` + peser ${lunch.starch.value} g de ${esc((starch ? STARCH_INFO[starch].label : "féculents").toLowerCase())} cuits (${COLOR_NAME[lunch.starch.color]})` : ""}`,
     );
     for (const slot of ["petit_dejeuner", "collation"] as const) {
       const x = recipes[slot];
@@ -201,6 +202,8 @@ export function conjointMessage(card: ConjointCard, date: string, title = "🍽 
       ? ["🧳 Athlète en déplacement ce soir : pas d'assiette à préparer"]
       : [
           `${a.proteinG} g de protéines${a.starchG !== null ? ` · ${a.starchG} g de ${esc(a.starchLabel?.toLowerCase() ?? "féculents")} cuits, pesés à part` : ""}`,
+          ...(a.completeDish ? [esc(a.completeDish)] : []),
+          ...(a.bread ? [`<i>Pour saucer : ${esc(a.bread)}</i>`] : []),
           ...(a.vegetables ? [esc(a.vegetables)] : []),
           ...(a.lowFat ? ["Pauvre en graisses"] : []),
           ...(card.oil ? [`🫒 ${esc(card.oil)}`] : []),

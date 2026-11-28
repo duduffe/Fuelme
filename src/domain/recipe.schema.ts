@@ -119,6 +119,8 @@ export const RecipeObject = z.object({
   /** Nombre de repas athlète produits par une préparation (ex. dîner + boîte bureau). */
   yield_athlete_meals: z.number().int().min(1).max(6).default(1),
   ingredients: z.array(Ingredient).min(1).max(40),
+  /** Plat complet (pizza, burritos, galettes, wraps…) : féculent inclus, aucun féculent Lego à peser. */
+  starch_included: z.boolean().default(false),
   lego: z
     .object({
       starch_options: z.array(z.enum(STARCHES)).max(7).default([]),
@@ -250,7 +252,7 @@ function checkRecipe(r: Recipe, ctx: z.RefinementCtx): void {
       err(["cooked_veg_swap"], "Épinards et endives : crus uniquement");
   }
 
-  if (!r.is_sos && r.slots.some((s) => s === "dejeuner" || s === "diner") && r.lego.starch_options.length === 0)
+  if (!r.is_sos && !r.starch_included && r.slots.some((s) => s === "dejeuner" || s === "diner") && r.lego.starch_options.length === 0)
     err(["lego", "starch_options"], "Au moins un féculent Lego pour un déjeuner / dîner");
 
   if (r.office_friendly && !r.slots.some((s) => s === "petit_dejeuner" || s === "dejeuner" || s === "collation"))
@@ -270,6 +272,8 @@ const FIELD_ALIASES: Record<string, string> = {
   appareil: "appliance",
   temps_actif_min: "prep_active_min",
   tache_enfants: "kids_task",
+  plat_complet: "starch_included",
+  feculent_inclus: "starch_included",
 };
 
 const UNIT_FACTORS: Record<string, { unit: (typeof UNITS)[number]; factor: number }> = {

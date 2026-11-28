@@ -61,6 +61,8 @@ function ConjointCardView({ card }: { card: ConjointCard }) {
           <strong>{a.proteinG} g</strong> de protéines
           {a.starchG !== null && <> · <strong>{a.starchG} g</strong> de {a.starchLabel?.toLowerCase() ?? "féculents"} cuits, pesés à part</>}
         </p>
+        {a.completeDish && <p className="mt-1 text-sm font-medium">{a.completeDish}</p>}
+        {a.bread && <p className="text-xs text-zinc-500">Pour saucer : {a.bread}</p>}
         {a.vegetables && <p className="mt-1 text-sm">{a.vegetables}</p>}
         {a.lowFat && <p className="mt-1 text-sm">Pauvre en graisses (grosse séance demain matin)</p>}
         {card.oil && <p className="mt-1 text-sm">🫒 {card.oil}</p>}
@@ -216,7 +218,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
           <div className="mt-2 flex flex-wrap gap-2 text-xs">
             {plan.recovery.maintenance && (
               <span className="rounded-full bg-black/15 px-2 py-0.5" title={plan.recovery.degraded.join(", ")}>
-                Vert entretien{plan.intakes.find((i) => i.kind === "diner")?.starch?.bonusG ? " · dîner 140 g" : ""}
+                Vert entretien{plan.intakes.find((i) => i.kind === "diner")?.starch?.bonusG && !recipesToday.diner?.starch_included ? " · dîner 140 g" : ""}
               </span>
             )}
             {plan.luteal.active && <span className="rounded-full bg-black/15 px-2 py-0.5">Phase lutéale</span>}

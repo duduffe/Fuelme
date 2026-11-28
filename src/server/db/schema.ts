@@ -157,6 +157,8 @@ export const recipes = sqliteTable("recipes", {
   yieldAthleteMeals: integer("yield_athlete_meals").notNull(),
   ingredients: text("ingredients_json", { mode: "json" }).$type<Recipe["ingredients"]>().notNull(),
   lego: text("lego_json", { mode: "json" }).$type<Recipe["lego"]>().notNull(),
+  /** Plat complet hors-Lego (féculent inclus). */
+  starchIncluded: integer("starch_included", { mode: "boolean" }).notNull().default(false),
   crudites: integer("crudites", { mode: "boolean" }).notNull(),
   cookedVegSwap: text("cooked_veg_swap"),
   macrosAthlete: text("macros_athlete_json", { mode: "json" }).$type<Recipe["macros_athlete"]>().notNull(),

@@ -14,7 +14,10 @@ describe("carte Conjoint (3 blocs)", () => {
     const card = buildConjointCard({ plan: computeDayPlan(planInput()), dinner, tomorrow: {} });
     expect(card).toEqual({
       familyBase: { dish: "Filet mignon basse température", reheat: "2 min au micro-ondes" },
-      athletePlate: { proteinG: 40, starchG: 90, starchLabel: "Patate douce (rôtie)", vegetables: "Crudités comme prévu", lowFat: false },
+      athletePlate: {
+        proteinG: 40, starchG: 90, starchLabel: "Patate douce (rôtie)", vegetables: "Crudités comme prévu", lowFat: false,
+        completeDish: null, bread: "ou 50 g féculents + 25 g pain (ou 50 g pain seul)",
+      },
       tomorrowMorning: [],
       oil: null,
       partnerAtDinner: true,
@@ -44,5 +47,13 @@ describe("carte Conjoint (3 blocs)", () => {
     });
     expect(card.oil).toContain("~2 c. à s.");
     expect(card.allergyAlerts).toEqual(["⚠️ ALLERGIE ŒUFS : « Omelette » (contient des œufs) prévu au dîner partagé — changer le plat"]);
+  });
+});
+
+describe("plat complet hors-Lego sur la carte Conjoint", () => {
+  it("pas de pesée de féculents ni d'équivalence pain : « Plat complet (féculent inclus) » + consigne", () => {
+    const pizza = { ...dinner, title: "Pizza familiale au Skyr", starch_included: true, lego: { starch_options: [], instructions: "2 parts + salade" } };
+    const card = buildConjointCard({ plan: computeDayPlan(planInput()), dinner: pizza, tomorrow: {} });
+    expect(card.athletePlate).toMatchObject({ starchG: null, starchLabel: null, bread: null, completeDish: "Plat complet (féculent inclus) — 2 parts + salade" });
   });
 });

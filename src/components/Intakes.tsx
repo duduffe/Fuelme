@@ -5,6 +5,7 @@ import type { PartnerPresence } from "@/domain/partner";
 import { PartnerToggle } from "./Partner";
 import { TapButton } from "./TapButton";
 import { Badge } from "./ui";
+import { breadLine, completeDishLine } from "@/domain/bread";
 
 const LOG_LABEL: Record<MealLogStatus, string> = {
   valide: "Validé ✓",
@@ -18,7 +19,7 @@ export function IntakeRow({ i, date, log, canEdit, recipe, presence }: {
   date: string;
   log?: MealLogStatus;
   canEdit: boolean;
-  recipe?: { id: number; title: string; cooked_veg_swap: string | null };
+  recipe?: { id: number; title: string; cooked_veg_swap: string | null; starch_included?: boolean; lego?: { instructions: string } };
   presence?: PartnerPresence;
 }) {
   const isMeal = i.kind !== "tampon" && i.kind !== "tampon_seance" && i.kind !== "shaker" && i.kind !== "pont";
@@ -37,12 +38,17 @@ export function IntakeRow({ i, date, log, canEdit, recipe, presence }: {
       {recipe && i.cookedVegInsteadOfRaw && recipe.cooked_veg_swap && (
         <p className="text-sm">Légumes cuits : {recipe.cooked_veg_swap}</p>
       )}
-      {i.starch && (
-        <p className="mt-1 text-sm">
-          Féculents cuits : <strong className="text-base">{i.starch.value} g</strong>{" "}
-          <span className="text-zinc-500">({i.starch.range[0]}–{i.starch.range[1]} g)</span>
-        </p>
-      )}
+      {i.starch && recipe?.starch_included ? (
+        <p className="mt-1 text-sm font-medium">{completeDishLine(recipe.lego?.instructions)}</p>
+      ) : i.starch ? (
+        <>
+          <p className="mt-1 text-sm">
+            Féculents cuits : <strong className="text-base">{i.starch.value} g</strong>{" "}
+            <span className="text-zinc-500">({i.starch.range[0]}–{i.starch.range[1]} g)</span>
+          </p>
+          <p className="text-xs text-zinc-500">Pour saucer : {breadLine(i.starch.value)}</p>
+        </>
+      ) : null}
       <div className="mt-1 flex flex-wrap gap-1">
         {i.officeFriendlyRequired && <Badge>Boîte bureau</Badge>}
         {i.lowFat && <Badge tone="warn">Pauvre en graisses</Badge>}

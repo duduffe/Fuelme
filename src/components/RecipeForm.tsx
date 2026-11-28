@@ -227,10 +227,11 @@ export function RecipeForm({ initial, id }: { initial: Draft; id?: number }) {
       </Section>
 
       <Section title="Assiette Lego">
-        <Field label="Féculents possibles" error={err("lego.starch_options")}>
+        <Toggle label="Plat complet (féculent inclus : pizza, burritos, galettes, wraps…)" checked={d.starch_included} onChange={(v) => set({ starch_included: v })} />
+        <Field label={d.starch_included ? "Féculents possibles (facultatif)" : "Féculents possibles"} error={err("lego.starch_options")}>
           <Chips options={STARCHES} value={d.lego.starch_options} onChange={(v) => setIn("lego", { starch_options: v })} label={(o) => STARCH_LABEL[o]} />
         </Field>
-        <Field label="Instructions Lego" error={err("lego.instructions")}>
+        <Field label={d.starch_included ? "Consigne de portion (ex. 2 parts de pizza)" : "Instructions Lego"} error={err("lego.instructions")}>
           <input className={input} value={d.lego.instructions} onChange={(e) => setIn("lego", { instructions: e.target.value })} />
         </Field>
         <Toggle label="Contient des crudités" checked={d.crudites} onChange={(v) => set({ crudites: v })} />
