@@ -9,7 +9,7 @@ import {
 } from "./constants";
 import { normalizeText } from "./text";
 import { fromMinutes, toMinutes, type HHMM } from "./time";
-import type { Workout } from "./types";
+import type { Discipline, Workout } from "./types";
 
 /**
  * Catégorie d'une séance vis-à-vis de la couleur glucidique :
@@ -45,8 +45,8 @@ export function effectiveStart(w: Pick<Workout, "startTime" | "timingOverride">)
   return w.startTime ?? UNTIMED_START[w.timingOverride ?? "matin"];
 }
 
-function nearTime(t: HHMM, ref: HHMM, toleranceMin: number): boolean {
-  return Math.abs(toMinutes(t) - toMinutes(ref)) <= toleranceMin;
+function within(t: HHMM, [from, to]: readonly [string, string]): boolean {
+  return toMinutes(t) >= toMinutes(from) && toMinutes(t) <= toMinutes(to);
 }
 
 export function isCommute(w: Workout, isOfficeDay: boolean): boolean {
@@ -57,8 +57,7 @@ export function isCommute(w: Workout, isOfficeDay: boolean): boolean {
   // Un Home-Trainer court et intense au même créneau n'est pas un vélotaf.
   if (hasIntensity(w)) return false;
   return (
-    nearTime(w.startTime, COMMUTE_RULES.outbound, COMMUTE_RULES.windowMin) ||
-    nearTime(w.startTime, COMMUTE_RULES.inbound, COMMUTE_RULES.windowMin)
+    within(w.startTime, COMMUTE_RULES.morningWindow) || within(w.startTime, COMMUTE_RULES.eveningWindow)
   );
 }
 
@@ -173,6 +172,7 @@ export interface EffortBlock {
   tss: number;
   intense: boolean;
   isBrick: boolean;
+  disciplines: Discipline[];
 }
 
 export function cardioBlocks(evals: readonly SessionEval[]): EffortBlock[] {
@@ -192,6 +192,7 @@ export function cardioBlocks(evals: readonly SessionEval[]): EffortBlock[] {
         tss: e.tss,
         intense: e.intense,
         isBrick: e.brickId !== null || e.workout.discipline === "brick" || isBrickTitle(e.workout),
+        disciplines: [e.workout.discipline],
       });
     } else {
       b.workoutIds.push(e.workout.id);
@@ -200,6 +201,7 @@ export function cardioBlocks(evals: readonly SessionEval[]): EffortBlock[] {
       b.durationMin += e.workout.durationMin;
       b.tss += e.tss;
       b.intense ||= e.intense;
+      b.disciplines.push(e.workout.discipline);
     }
   }
   return [...blocks.values()].sort((a, b) => toMinutes(a.start) - toMinutes(b.start));

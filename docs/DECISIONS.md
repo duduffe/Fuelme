@@ -20,10 +20,10 @@ Ce document complète `SPEC_V1.md`. En cas de conflit, **ce document fait foi** 
 - Seuils appliqués sur le TSS exact (49,6 → Vert ; 115,4 → Rouge), arrondi seulement à l'affichage.
 - Intensité : `VO2(max)`, `Seuil(s)`, `VMA`, `PMA`, `Tempo`, `Sweet spot` / `Sweet-Spot`, `Z4`, `Z5` — titre + description, sans casse ni accents, mots entiers ; négations neutralisées (« sans Z4 », « pas de VMA »).
 - TSS absent ou à 0 → estimé **50 TSS/h** (endurance) ou **65 TSS/h** (intensité), badge « TSS estimé ».
-- Vélotaf : vélo avec flag `commute`, ou titre `vélotaf|commute`, ou jour de Bureau + ≤ 35 min + ±60 min autour de 07h15 / 18h30 **sans mot-clé d'intensité** (un Home-Trainer VO2 de 30 min à 6h20 reste une séance).
+- Vélotaf : vélo avec flag `commute`, ou titre `vélotaf|commute`, ou jour de Bureau + ≤ 35 min + départ entre **06h15–08h15** ou **17h00–20h30** (retour après une séance du soir) **sans mot-clé d'intensité** (un Home-Trainer VO2 de 30 min à 6h20 reste une séance).
 - Mouvement quotidien (exclu du TSS) : marche ≤ 45 min, ou course ≤ 25 min sans intensité.
 - Séance sans heure : présumée **matin (06h00)**, basculable en **Midi (12h15)** ou **Soir (18h00)** depuis le tableau de bord.
-- **Brick en deux séances** : vélo puis course démarrant ≤ 20 min après la fin **réelle** du vélo (durée écoulée, arrêts compris) = un seul bloc d'effort. Séances planifiées sans heure : reliées si même moment (Matin/Midi/Soir) et l'une est intitulée « Brick » / « Enchaînement » (la course est placée juste après le vélo). La course d'un Brick n'est jamais du « mouvement » ; le bloc compte pour le J-1 (> 90 min cumulées), le fueling (> 60 min), une seule fenêtre post-effort (après la course), le mouvement « couvert » et la marche rapide du lendemain. Un titre « Brick » / « Enchaînement » garde la discipline vélo / course (pour pouvoir relier les deux parties) mais compte comme CAP/Brick pour le mouvement.
+- **Brick en deux séances** : vélo puis course démarrant ≤ **30 min** après la fin **réelle** du vélo (le temps de se changer) (durée écoulée, arrêts compris) = un seul bloc d'effort. Séances planifiées sans heure : reliées si même moment (Matin/Midi/Soir) et l'une est intitulée « Brick » / « Enchaînement » (la course est placée juste après le vélo). La course d'un Brick n'est jamais du « mouvement » ; le bloc compte pour le J-1 (> 90 min cumulées), le fueling (> 60 min), une seule fenêtre post-effort (après la course), le mouvement « couvert » et la marche rapide du lendemain. Un titre « Brick » / « Enchaînement » garde la discipline vélo / course (pour pouvoir relier les deux parties) mais compte comme CAP/Brick pour le mouvement.
 - **Compétitions** (events RACE_A/B/C) : synchronisées et toujours traitées comme intenses (J-1 la veille). Un repas qui tombe pendant la transition d'un Brick est décalé après la course.
 
 ## Féculents Lego (déjeuner + dîner uniquement)
@@ -50,7 +50,9 @@ Repas principaux **40 g** (35–40), collation **30 g** (25–35) → 150 g/j (c
 
 ## Tampon, post-effort, fueling
 - Tampon anti-cortisol 15 min avant toute séance précédant le petit-déjeuner (vélotaf compris : 07h00 les jours de Bureau ; mouvement quotidien au créneau « matin » compris).
-- Un repas qui tombe **pendant** une séance (cardio ou musculation) est décalé à la fin de la séance (et devient le repas post-effort).
+- Un repas principal qui tombe **pendant** une séance (cardio ou musculation) est décalé à la fin de la séance (et devient le repas post-effort) ; une **collation** est avancée 30 min avant la séance.
+- **Séance du soir un jour de Bureau** (début entre 17h00 et 19h30) : le vélotaf retour (25 min avec côte) se fait après → **shaker 30 g dès la fin de séance (vestiaires)** et **dîner au plus tôt fin de séance + 45 min** ; la collation devient le goûter pré-séance.
+- **Vélo / HT → natation rapprochés** (≤ 45 min entre la fin du vélo et le début de la natation) : aucun repas solide entre les deux (décalés après), prise « **Pont énergétique liquide** — glucides fluides / gel, zéro gras ni fibres » à la fin du vélo, **shaker 30 g juste après la natation** (une seule fenêtre post-effort).
 - Fenêtre post-effort (cardio + musculation) : si un repas tombe dans les 45 min après la fin → repas marqué post-effort ; sinon shaker à fin + 15 min.
 - Fueling intra-effort : séance cardio > 60 min, ou toute séance cardio d'un Jour Rouge.
 

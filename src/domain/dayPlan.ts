@@ -11,7 +11,10 @@ import {
   STARCH_PER_MEAL,
   COMMUTE_RULES,
   COOKED_STARCH_CARB_RATIO,
+  EVENING_OFFICE_SESSION,
   MORNING_MOVEMENT,
+  PRE_SESSION_SNACK_LEAD_MIN,
+  RIDE_SWIM_CHAIN,
   type GramTarget,
   type MealSchedule,
 } from "./constants";
@@ -30,7 +33,7 @@ import {
   type Workout,
 } from "./types";
 
-export type IntakeKind = "tampon" | MealSlot | "shaker";
+export type IntakeKind = "tampon" | MealSlot | "shaker" | "pont";
 
 export interface Intake {
   kind: IntakeKind;
@@ -110,6 +113,54 @@ export function bigSession(evals: readonly SessionEval[], color: DayColor): Effo
   );
 }
 
+/** Plage d'effort : bloc cardio, musculation, ou enchaînement vélo/HT → natation. */
+export interface EffortSpan {
+  start: HHMM;
+  end: HHMM;
+  title: string;
+  lastTitle: string;
+  lastId: string;
+  /** Séance de fin de journée un jour de Bureau (vélotaf retour après). */
+  evening: boolean;
+  /** Enchaînement vélo/HT → natation : pont liquide à la fin du vélo. */
+  bridge: { time: HHMM; before: string } | null;
+}
+
+export function effortSpans(sessions: readonly SessionEval[], isOfficeDay: boolean): EffortSpan[] {
+  const raw = [
+    ...cardioBlocks(sessions).map((b) => ({
+      start: b.start, end: b.end, title: b.title, lastId: b.workoutIds.at(-1) ?? b.id,
+      ride: b.disciplines.every((d) => d === "ride"), swim: b.disciplines.every((d) => d === "swim"),
+    })),
+    ...sessions
+      .filter((e) => e.category === "strength")
+      .map((e) => ({ start: e.start, end: e.end, title: e.workout.title, lastId: e.workout.id, ride: false, swim: false })),
+  ].sort((a, b) => toMinutes(a.start) - toMinutes(b.start));
+
+  const spans: (EffortSpan & { lastIsRide: boolean })[] = [];
+  for (const e of raw) {
+    const prev = spans.at(-1);
+    const gap = prev ? toMinutes(e.start) - toMinutes(prev.end) : Infinity;
+    if (prev && prev.lastIsRide && e.swim && gap >= -5 && gap <= RIDE_SWIM_CHAIN.maxGapMin) {
+      prev.bridge = { time: prev.end, before: e.title };
+      prev.title = `${prev.title} + ${e.title}`;
+      prev.end = e.end;
+      prev.lastTitle = e.title;
+      prev.lastId = e.lastId;
+      prev.lastIsRide = false;
+      continue;
+    }
+    spans.push({ start: e.start, end: e.end, title: e.title, lastTitle: e.title, lastId: e.lastId, evening: false, bridge: null, lastIsRide: e.ride });
+  }
+  for (const sp of spans) {
+    sp.evening =
+      isOfficeDay &&
+      toMinutes(sp.start) >= toMinutes(EVENING_OFFICE_SESSION.startWindow[0]) &&
+      toMinutes(sp.start) <= toMinutes(EVENING_OFFICE_SESSION.startWindow[1]);
+  }
+  return spans.map(({ lastIsRide: _, ...sp }) => sp);
+}
+
 /** Glucides d'assiette du jour : la montée J-1 du dîner décale la fourchette d'autant. */
 export function plateCarbs(dayColor: DayColor, dinnerColor: DayColor): readonly [number, number] {
   const [lo, hi] = DAILY_PLATE_CARBS[dayColor];
@@ -179,19 +230,35 @@ export function computeDayPlan(input: DayPlanInput): DayPlan {
     };
   });
 
-  // --- Repas tombant pendant une séance (ou la transition d'un Brick) : décalé à la fin ---
-  const efforts = [
-    ...cardioBlocks(sessions).map((b) => ({ start: b.start, end: b.end, title: b.title })),
-    ...sessions.filter((e) => e.category === "strength").map((e) => ({ start: e.start, end: e.end, title: e.workout.title })),
-  ];
+  // --- Plages d'effort : blocs cardio (Brick = 1 bloc) + musculation, puis enchaînements ---
+  const spans = effortSpans(sessions, input.office.today);
+  const eveningSpan = spans.filter((sp) => sp.evening).at(-1) ?? null;
+
+  // Repas tombant pendant une plage d'effort : repas principal décalé à la fin, collation avancée avant.
   for (const meal of intakes) {
-    const during = efforts.find(
+    const during = spans.find(
       (e) => toMinutes(meal.time) >= toMinutes(e.start) && toMinutes(meal.time) < toMinutes(e.end),
     );
-    if (during) {
+    if (!during) continue;
+    if (meal.kind === "collation" && toMinutes(during.start) >= PRE_SESSION_SNACK_LEAD_MIN) {
+      meal.notes.push(`Avancée avant « ${during.title} » (prévue à ${meal.time})`);
+      meal.time = fromMinutes(toMinutes(during.start) - PRE_SESSION_SNACK_LEAD_MIN);
+    } else {
       meal.notes.push(`Décalé après « ${during.title} » (prévu à ${meal.time})`);
       meal.time = during.end;
     }
+  }
+
+  // Séance du soir un jour de Bureau : vélotaf retour après la séance → dîner après le retour.
+  if (eveningSpan) {
+    const dinner = intakes.find((i) => i.kind === "diner");
+    const earliest = toMinutes(eveningSpan.end) + EVENING_OFFICE_SESSION.dinnerAfterEndMin;
+    if (dinner && toMinutes(dinner.time) < earliest) {
+      dinner.notes.push(`Après « ${eveningSpan.title} » et le vélotaf retour (prévu à ${dinner.time})`);
+      dinner.time = fromMinutes(earliest);
+    }
+    const collation = intakes.find((i) => i.kind === "collation");
+    if (collation) collation.notes = collation.notes.map((n) => (n.startsWith("Goûter pré-côte") ? `Goûter pré-séance avant « ${eveningSpan.title} »` : n));
   }
   const mealTime = (slot: MealSlot) => toMinutes(intakes.find((i) => i.kind === slot)?.time ?? schedule[slot]);
 
@@ -208,7 +275,7 @@ export function computeDayPlan(input: DayPlanInput): DayPlan {
   const tomorrowBig = bigSession(tomorrowForDinner, classifyDay(tomorrowForDinner).color);
   if (tomorrowBig && toMinutes(tomorrowBig.start) < toMinutes(FAT.morningBefore)) lowFatSlots.add("diner");
   for (const meal of intakes) {
-    if (meal.kind === "tampon" || meal.kind === "shaker" || !lowFatSlots.has(meal.kind)) continue;
+    if (!MEAL_SLOTS.includes(meal.kind as MealSlot) || !lowFatSlots.has(meal.kind as MealSlot)) continue;
     meal.lowFat = true;
     meal.notes.unshift(`Repas pauvre en graisses (≤ ${FAT.lowFatMealMaxG} g) avant la grosse séance`);
   }
@@ -246,36 +313,58 @@ export function computeDayPlan(input: DayPlanInput): DayPlan {
     });
   }
 
-  // --- Fenêtre post-effort (blocs cardio — un Brick compte une fois — + musculation) ---
-  const postEffortBlocks = [
-    ...cardioBlocks(sessions).map((b) => ({ end: b.end, title: b.title, id: b.workoutIds.at(-1) ?? b.id })),
-    ...sessions
-      .filter((e) => e.category === "strength")
-      .map((e) => ({ end: e.end, title: e.workout.title, id: e.workout.id })),
-  ];
-  for (const e of postEffortBlocks) {
+  // --- Pont énergétique liquide entre vélo/HT et natation rapprochés ---
+  for (const sp of spans) {
+    if (!sp.bridge) continue;
+    intakes.push({
+      kind: "pont",
+      time: sp.bridge.time,
+      label: "Pont énergétique liquide",
+      protein: { value: 0, range: [0, 0] },
+      starch: null,
+      lowFat: false,
+      cookedVegInsteadOfRaw: false,
+      officeFriendlyRequired: false,
+      postEffort: false,
+      notes: [`${RIDE_SWIM_CHAIN.bridge} — avant « ${sp.bridge.before} »`],
+      workoutId: null,
+      locked: false,
+    });
+  }
+
+  // --- Fenêtre post-effort (une fois par plage d'effort) ---
+  const shaker = (time: number, note: string, id: string): Intake => ({
+    kind: "shaker",
+    time: fromMinutes(time),
+    label: "Shaker post-effort",
+    protein: PROTEIN.postEffort,
+    starch: null,
+    lowFat: false,
+    cookedVegInsteadOfRaw: false,
+    officeFriendlyRequired: false,
+    postEffort: true,
+    notes: [`${POST_EFFORT.content} — ${note}`],
+    workoutId: id,
+    locked: false,
+  });
+  for (const e of spans) {
     const end = toMinutes(e.end);
+    if (e.evening) {
+      intakes.push(shaker(end, `dès la fin de « ${e.title} » (vestiaires), avant le vélotaf retour`, e.lastId));
+      continue;
+    }
+    if (e.bridge) {
+      intakes.push(shaker(end, `juste après « ${e.lastTitle} »`, e.lastId));
+      continue;
+    }
     const meal = intakes.find(
-      (i) => i.kind !== "tampon" && i.kind !== "shaker" && toMinutes(i.time) >= end && toMinutes(i.time) <= end + POST_EFFORT.windowMaxMin,
+      (i) => MEAL_SLOTS.includes(i.kind as MealSlot) && toMinutes(i.time) >= end && toMinutes(i.time) <= end + POST_EFFORT.windowMaxMin,
     );
     if (meal) {
       meal.postEffort = true;
       meal.notes.push(`Fenêtre post-effort après « ${e.title} »`);
     } else {
-      intakes.push({
-        kind: "shaker",
-        time: fromMinutes(end + POST_EFFORT.shakerOffsetMin),
-        label: "Shaker post-effort",
-        protein: PROTEIN.postEffort,
-        starch: null,
-        lowFat: false,
-        cookedVegInsteadOfRaw: false,
-        officeFriendlyRequired: false,
-        postEffort: true,
-        notes: [`${POST_EFFORT.content} — dans les 30–45 min après « ${e.title} »`],
-        workoutId: e.id,
-        locked: false,
-      });
+      intakes.push(shaker(end + POST_EFFORT.shakerOffsetMin, `dans les 30–45 min après « ${e.title} »`, e.lastId));
     }
   }
 

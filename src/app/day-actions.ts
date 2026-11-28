@@ -47,7 +47,7 @@ export async function officeAction(fd: FormData) {
   done();
 }
 
-const MEAL_KINDS = [...MEAL_SLOTS, "tampon", "shaker"] as const;
+const MEAL_KINDS = [...MEAL_SLOTS, "tampon", "shaker", "pont"] as const;
 
 export async function mealAction(fd: FormData) {
   await requireRole();

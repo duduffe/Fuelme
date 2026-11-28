@@ -12,7 +12,7 @@ const LOG_LABEL: Record<MealLogStatus, string> = {
 };
 
 export function IntakeRow({ i, date, log, canEdit }: { i: Intake; date: string; log?: MealLogStatus; canEdit: boolean }) {
-  const isMeal = i.kind !== "tampon" && i.kind !== "shaker";
+  const isMeal = i.kind !== "tampon" && i.kind !== "shaker" && i.kind !== "pont";
   return (
     <li className={`rounded-2xl border bg-white p-4 dark:bg-zinc-900 ${log ? "border-green-300 dark:border-green-900" : "border-zinc-200 dark:border-zinc-800"} ${i.locked && !log ? "opacity-60" : ""}`}>
       <div className="flex items-baseline justify-between gap-2">
@@ -20,7 +20,7 @@ export function IntakeRow({ i, date, log, canEdit }: { i: Intake; date: string; 
           <span className="mr-2 tabular-nums text-zinc-500">{i.time}</span>
           {i.label}
         </span>
-        <span className="shrink-0 text-sm tabular-nums">{i.protein.value} g prot.</span>
+        {i.protein.value > 0 && <span className="shrink-0 text-sm tabular-nums">{i.protein.value} g prot.</span>}
       </div>
       {i.starch && (
         <p className="mt-1 text-sm">

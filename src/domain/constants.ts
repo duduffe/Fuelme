@@ -23,14 +23,34 @@ export const TSS_ESTIMATE_PER_HOUR = { endurance: 50, intense: 65 } as const;
 export const COMMUTE_RULES = {
   titleRe: /\b(v[eé]lo\s?taf|commute)\b/i,
   maxDurationMin: 35,
-  /** Tolérance autour des créneaux habituels. */
-  windowMin: 60,
+  /** Départ habituel du vélotaf aller (tampon anti-cortisol). */
   outbound: "07:15" as HHMM,
-  inbound: "18:30" as HHMM,
+  /** Créneaux de détection (jour de Bureau, vélo ≤ 35 min sans intensité). */
+  morningWindow: ["06:15", "08:15"] as const,
+  /** Le retour peut suivre une séance du soir (ex. natation 18h15) : jusqu'à 20h30. */
+  eveningWindow: ["17:00", "20:30"] as const,
+  /** Durée du vélotaf retour (5 km, côte D+ 57 m). */
+  inboundDurationMin: 25,
 } as const;
 
-/** Brick saisi en deux séances : course démarrant au plus 20 min après la fin du vélo. */
-export const BRICK_RULES = { maxTransitionMin: 20, titleRe: /\b(brick|enchainement|enchaine)\b/i } as const;
+/** Brick saisi en deux séances : course démarrant au plus 30 min après la fin réelle du vélo. */
+export const BRICK_RULES = { maxTransitionMin: 30, titleRe: /\b(brick|enchainement|enchaine)\b/i } as const;
+
+/** Séance de fin de journée un jour de Bureau : vélotaf retour APRÈS la séance. */
+export const EVENING_OFFICE_SESSION = {
+  startWindow: ["17:00", "19:30"] as const,
+  /** Dîner au plus tôt fin de séance + 45 min (vestiaires + 25 min de vélotaf retour). */
+  dinnerAfterEndMin: 45,
+} as const;
+
+/** Vélo / HT puis natation rapprochés : pas de repas solide entre les deux. */
+export const RIDE_SWIM_CHAIN = {
+  maxGapMin: 45,
+  bridge: "Pont énergétique liquide : glucides fluides / gel, zéro gras ni fibres",
+} as const;
+
+/** Collation tombant pendant une séance : avancée avant le début. */
+export const PRE_SESSION_SNACK_LEAD_MIN = 30;
 
 /** Le mouvement quotidien (15–20 min) n'entre pas dans le TSS cardio. */
 export const MOVEMENT_RULES = {
