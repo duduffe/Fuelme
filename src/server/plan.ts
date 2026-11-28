@@ -92,6 +92,7 @@ export function loadDayPlan(db: Db, date: IsoDate, now: LocalNow): DayPlan {
     office: { yesterday: isOfficeDay(db, y), today: isOfficeDay(db, date), tomorrow: isOfficeDay(db, t) },
     travel: { today: officeDayInfo(db, date).travel, tomorrow: officeDayInfo(db, t).travel },
     commute: commuteFor(db, date).mode,
+    commuteAround: { yesterday: commuteFor(db, y).mode, tomorrow: commuteFor(db, t).mode },
     hrvSeries,
     tendonStiffness: override?.tendonStiffness ?? false,
     movementSlot: override?.movementSlot ?? null,

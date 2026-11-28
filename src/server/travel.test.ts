@@ -113,4 +113,29 @@ describe("mode Déplacement (SQLite)", () => {
     expect(recipesForDate(db, "2026-12-09").dejeuner).toBeDefined();
     expect(athleteRecipesForDate(db, "2026-12-09")).toEqual({});
   });
+
+  it("relecture : déjeuner familial avec œufs pendant un déplacement → Conjoint prévenu tout de suite", async () => {
+    const db = fresh();
+    generateWeek(db, WEEK, NOW);
+    const { weeklyMenus } = await import("./db/schema");
+    const { getWeek } = await import("./services/menu");
+    const { saveRecipe, listRecipes } = await import("./services/recipes");
+    const { alertAllergyIfNeeded } = await import("./telegram/runner");
+    saveRecipe(db, {
+      slug: "quiche-dej", title: "Quiche lorraine", slots: ["dejeuner"], allowed_colors: ["vert", "jaune", "rouge"], protein_main: "jambon",
+      office_friendly: true, egg_status: "athlete_seule", appliance: "four_180", oven_temp_c: 180, prep_active_min: 15, temps_cuisson_autonome_min: 35,
+      ingredients: [{ name: "œufs", quantity: 4, unit: "piece", store: "gms", scope: "famille" }],
+      lego: { starch_options: ["riz_basmati"], instructions: "" }, macros_athlete: { protein_g: 38, carbs_g: 10, fat_g: 12 },
+      storage: { mode: "frigo", keeps_days: 3, thaw_lead_h: 0 },
+    });
+    const q = listRecipes(db).find((r) => r.slug === "quiche-dej")!;
+    const w = getWeek(db, WEEK)!;
+    w.menu["2026-12-09"]!.dejeuner = { recipeId: q.id, relaxed: [] }; // mercredi, au Bureau : légal
+    db.update(weeklyMenus).set({ meals: w.menu }).run();
+    setWorkMode(db, "2026-12-09", "travel");
+    const outbox: { chatId: string }[] = [];
+    const notifier = { chatIds: { athlete: "1", conjoint: "2" }, transport: { send: async (chatId: string) => void outbox.push({ chatId }) } };
+    expect(await alertAllergyIfNeeded(db, notifier, { date: "2026-12-09", time: "08:00" })).toBe(true);
+    expect(outbox.map((o) => o.chatId).sort()).toEqual(["1", "2"]);
+  });
 });

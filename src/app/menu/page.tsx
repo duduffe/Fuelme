@@ -107,7 +107,7 @@ export default async function MenuPage({ searchParams }: { searchParams: Promise
                         <Badge tone="warn">
                           {recipe?.egg_status === "athlete_seule" && presences[day.date]![slot].present
                             ? "⚠ Allergie : œufs avec conjoint"
-                            : day.travel && slot !== "diner"
+                            : day.travel && slot !== "diner" && !(slot === "dejeuner" && day.familyLunch)
                               ? "Déplacement : hors maison"
                               : "⚠ Incompatible"}
                         </Badge>

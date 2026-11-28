@@ -1,4 +1,5 @@
 import { and, eq } from "drizzle-orm";
+import { officeDayInfo } from "../plan";
 import { allergyConflicts } from "../services/menu";
 import { esc } from "./format";
 import { dinnerSignature } from "@/domain/dayPlan";
@@ -111,7 +112,10 @@ export async function alertAllergyIfNeeded(db: Db, notifier: Notifier | null, no
     });
     if (ok) remember(db, now.date, "allergy_alert_athlete", key);
   }
-  if (!wasSent(db, now.date, "conjoint_evening")) return false;
+  // Déjeuner familial pendant un déplacement de l'Athlète : le Conjoint est prévenu tout de suite
+  // (l'Athlète est absente) ; sinon seulement après la carte de 17h30 (avant, la carte porte le bandeau).
+  const awayLunch = officeDayInfo(db, now.date).travel && conflicts.some((c) => c.slot === "dejeuner");
+  if (!awayLunch && !wasSent(db, now.date, "conjoint_evening")) return false;
   if (db.select().from(notificationsSent).where(whereOf("allergy_alert")).get()?.payloadHash === key) return false;
   const toConjoint = await notify(notifier, "conjoint", { text: `${lines.join("\n")}\nNe pas en manger : l'Athlète change le plat.` });
   if (toConjoint) remember(db, now.date, "allergy_alert", key);

@@ -62,14 +62,17 @@ export function modeLabel(plan: DayPlan): string {
 export function athleteKeyboard(plan: DayPlan, canZap: boolean): InlineKeyboard | undefined {
   const row = [];
   if (plan.isOfficeDay) row.push({ text: "🏠 Passer en Télétravail", callback_data: `office:tt:${plan.date}` });
+  const rows = [row];
   if (plan.commute)
-    row.push(
+    rows.push([
       plan.commute === "voiture"
         ? { text: "🚲 Passer en Vélotaf", callback_data: `commute:velotaf:${plan.date}` }
         : { text: "🚗 Passer en Voiture", callback_data: `commute:voiture:${plan.date}` },
-    );
+    ]);
   if (canZap) row.push({ text: "❌ Zapper une séance", callback_data: `zap:d:${plan.date}` });
-  return row.length ? { inline_keyboard: [row] } : undefined;
+  // Bouton transport sur sa propre ligne (lisible sur iPhone).
+  const kept = rows.filter((r) => r.length > 0);
+  return kept.length ? { inline_keyboard: kept } : undefined;
 }
 
 /** Brief Athlète de 06h15 (et /today). */

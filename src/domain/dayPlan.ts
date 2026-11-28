@@ -110,6 +110,8 @@ export interface DayPlanInput {
   travel?: { today: boolean; tomorrow: boolean };
   /** Transport un jour de Bureau (défaut : vélotaf). */
   commute?: CommuteMode;
+  /** Transport de la veille / du lendemain (détection du vélotaf ces jours-là). */
+  commuteAround?: { yesterday?: CommuteMode; tomorrow?: CommuteMode };
   hrvSeries: readonly WellnessPoint[];
   tendonStiffness: boolean;
   movementSlot: MovementSlot | null;
@@ -236,17 +238,20 @@ export function computeDayPlan(rawInput: DayPlanInput): DayPlan {
   const schedule = input.office.today ? schedules.office : schedules.remote;
   const tomorrowSchedule = input.office.tomorrow ? schedules.office : schedules.remote;
 
-  const sessions = evaluateSessions(input.workouts.today, input.office.today);
+  // Vélotaf détecté seulement les jours de Bureau en vélo (en voiture, un HT court reste une séance).
+  const bikeYesterday = input.office.yesterday && input.commuteAround?.yesterday !== "voiture";
+  const bikeTomorrow = input.office.tomorrow && input.commuteAround?.tomorrow !== "voiture";
+  const sessions = evaluateSessions(input.workouts.today, bike);
   // Hier : une séance seulement planifiée et jamais synchronisée comme réalisée n'a pas eu lieu
   // (sauf si « hier » est encore dans le futur, ex. génération du menu de la semaine suivante).
   const yesterdayDate = addDays(input.date, -1);
   const yesterdayEvals = evaluateSessions(
     input.workouts.yesterday.filter((w) => w.status === "completed" || yesterdayDate >= input.now.date),
-    input.office.yesterday,
+    bikeYesterday,
   );
   const tomorrowForDinner = evaluateSessions(
     workoutsForTonightsDinner(input.workouts.tomorrow, input.date),
-    input.office.tomorrow,
+    bikeTomorrow,
   );
 
   const classification = classifyDay(sessions);
@@ -343,6 +348,7 @@ export function computeDayPlan(rawInput: DayPlanInput): DayPlan {
     const collation = intakes.find((i) => i.kind === "collation");
     if (collation) collation.notes = collation.notes.map((n) => (n.startsWith("Goûter pré-côte") ? `Goûter pré-séance avant « ${eveningSpan.title} »` : n));
   }
+  let snackMovedFor: number | null = null;
   // Séance de fin de journée un jour de Bureau : collation avancée (début − 2 h, ≤ 16h00, ≥ déjeuner + 2 h 30).
   if (input.office.today) {
     const late = spans.find((sp) => {
@@ -356,10 +362,16 @@ export function computeDayPlan(rawInput: DayPlanInput): DayPlan {
         toMinutes(lunch.time) + EVENING_SESSION_SNACK.minAfterLunchMin,
         Math.min(toMinutes(EVENING_SESSION_SNACK.latest), toMinutes(late.start) - EVENING_SESSION_SNACK.leadMin),
       );
-      if (target < toMinutes(collation.time) && !inside(target)) {
-        collation.notes = collation.notes.filter((n) => !n.startsWith("Goûter pré-"));
-        collation.notes.push(`Avancée à ${fromMinutes(target)} (prévue à ${collation.time}) : prise au bureau avant le départ, digérée avant « ${late.title} » (${late.start})`);
-        collation.time = fromMinutes(target);
+      // Cible dans une autre séance : 30 min avant celle-ci, si l'écart avec le déjeuner le permet.
+      const blocking = inside(target);
+      const at = blocking ? toMinutes(blocking.start) - PRE_SESSION_SNACK_LEAD_MIN : target;
+      const minAt = toMinutes(lunch.time) + EVENING_SESSION_SNACK.minAfterLunchMin;
+      if (at < toMinutes(collation.time) && at >= minAt && !inside(at)) {
+        // Une seule note : l'heure d'origine du planning, sans l'ancien « Avancée avant / Décalé après ».
+        collation.notes = collation.notes.filter((n) => !n.startsWith("Goûter pré-") && !n.startsWith("Avancée avant") && !n.startsWith("Décalé après"));
+        collation.notes.push(`Avancée à ${fromMinutes(at)} (prévue à ${schedule.collation}) : prise au bureau avant le départ, digérée avant « ${late.title} » (${late.start})`);
+        collation.time = fromMinutes(at);
+        snackMovedFor = toMinutes(late.start);
       }
     }
   }
@@ -523,6 +535,8 @@ export function computeDayPlan(rawInput: DayPlanInput): DayPlan {
       : []),
   ].sort((a, b) => a.start - b.start);
   for (const s of between) {
+    // La séance qui a fait avancer la collation est couverte par celle-ci (pas de mini-tampon en plus).
+    if (s.start === snackMovedFor) continue;
     const last = Math.max(...mealTimes.filter((t) => t <= s.start));
     if (!Number.isFinite(last) || s.start - last < PRE_SESSION_BUFFER.minGapMin) continue;
     // Jamais pendant une séance précédente (ex. vélo 09h00–10h15 puis musculation 10h45).

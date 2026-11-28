@@ -190,7 +190,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
           {plan.commute && (canEdit ? (
             <form action={commuteAction}>
               <input type="hidden" name="date" value={date} />
-              <button name="value" value={plan.commute === "voiture" ? "velotaf" : "voiture"} className="min-h-8 rounded-full bg-black/15 px-3 text-xs" aria-label="Changer de transport">
+              <button name="value" value={plan.commute === "voiture" ? "velotaf" : "voiture"} className="min-h-11 rounded-full bg-black/15 px-3 text-xs" aria-label="Changer de transport">
                 {plan.commute === "voiture" ? "🚗 Voiture" : "🚲 Vélotaf"}
               </button>
             </form>

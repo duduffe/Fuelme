@@ -1,4 +1,5 @@
 import { Bot, type Context } from "grammy";
+import { isOfficeDay } from "../plan";
 import type { BotConfig } from "grammy";
 type UserFromGetMe = NonNullable<BotConfig<FuelmeContext>["botInfo"]>;
 import type { LocalNow } from "@/domain/time";
@@ -169,6 +170,7 @@ export function createBot(token: string, deps: BotDeps, botInfo?: UserFromGetMe,
   bot.callbackQuery(/^commute:(velotaf|voiture):(\d{4}-\d{2}-\d{2})$/, async (ctx) => {
     const date = ctx.match[2]!;
     if (!DATE_RE.test(date) || date !== deps.now().date) return stale(ctx);
+    if (!isOfficeDay(deps.getDb(), date)) return stale(ctx); // plus un jour de Bureau
     const mode = ctx.match[1] as "velotaf" | "voiture";
     setCommuteMode(deps.getDb(), date, mode);
     await ctx.answerCallbackQuery({ text: mode === "voiture" ? "Passé en Voiture" : "Passé en Vélotaf" });

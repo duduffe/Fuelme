@@ -6,7 +6,7 @@ import type { Db } from "../db/client";
 import { mealLogs, workouts } from "../db/schema";
 import { getSetting } from "../db/settings";
 import { listWorkoutsBetween } from "../db/workouts";
-import { isOfficeDay } from "../plan";
+import { commuteFor, isOfficeDay } from "../plan";
 import { getRecipe } from "./recipes";
 
 interface Snapshot {
@@ -56,7 +56,7 @@ export function loadEaTrend(db: Db, today: IsoDate): EaTrend {
                 : null,
           };
         }),
-      fueling: estimatedFueling(done.filter((w) => w.date === date), isOfficeDay(db, date)),
+      fueling: estimatedFueling(done.filter((w) => w.date === date), isOfficeDay(db, date) && commuteFor(db, date).mode === "velotaf"),
       exercise: acts.filter((a) => a.date === date).map((a) => ({ kcal: a.kcalActive, durationMin: a.durationMin })),
     };
   });

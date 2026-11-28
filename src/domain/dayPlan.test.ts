@@ -697,3 +697,32 @@ describe("transport Vélotaf / Voiture et collation des fins de journée", () =>
     expect(intake(computeDayPlan(planInput({ office, workouts: { yesterday: [], today: [s1915], tomorrow: [] } })), "collation")?.time).toBe("17:00");
   });
 });
+
+describe("relecture : transport et collation de fin de journée", () => {
+  const office = { yesterday: false, today: true, tomorrow: false };
+  it("Voiture : un HT facile de 30 min à 18h00 reste une séance (pas un vélotaf)", () => {
+    const ht = wo({ discipline: "ride", durationMin: 30, startTime: "18:00", tssPlanned: 25, title: "HT récup" });
+    const car = computeDayPlan(planInput({ office, commute: "voiture", workouts: { yesterday: [], today: [ht], tomorrow: [] } }));
+    expect(car.sessions[0]?.category).toBe("cardio");
+    const bike = computeDayPlan(planInput({ office, commute: "velotaf", workouts: { yesterday: [], today: [ht], tomorrow: [] } }));
+    expect(bike.sessions[0]?.category).toBe("commute");
+  });
+  it("cible 16h00 dans une séance de musculation → collation 30 min avant celle-ci", () => {
+    const m = wo({ discipline: "strength", durationMin: 50, startTime: "15:45" });
+    const swim = wo({ discipline: "swim", durationMin: 60, startTime: "18:00", tssPlanned: 40, title: "Natation" });
+    const p = computeDayPlan(planInput({ office, workouts: { yesterday: [], today: [m, swim], tomorrow: [] } }));
+    expect(intake(p, "collation")?.time).toBe("15:15");
+  });
+  it("séance à 19h00 : collation avancée à 17h00 → pas de mini-tampon en plus ; une seule note avec l'heure d'origine", () => {
+    const swim = wo({ discipline: "swim", durationMin: 60, startTime: "19:00", tssPlanned: 40, title: "Natation" });
+    const p = computeDayPlan(planInput({ office, commute: "voiture", workouts: { yesterday: [], today: [swim], tomorrow: [] } }));
+    expect(intake(p, "collation")?.time).toBe("16:00");
+    expect(intake(p, "tampon_seance")).toBeUndefined();
+    const m = wo({ discipline: "strength", durationMin: 40, startTime: "16:20" });
+    const swim2 = wo({ discipline: "swim", durationMin: 60, startTime: "17:45", tssPlanned: 40, title: "Natation" });
+    const q = computeDayPlan(planInput({ office, commute: "voiture", workouts: { yesterday: [], today: [m, swim2], tomorrow: [] } }));
+    const notes = intake(q, "collation")!.notes.filter((n) => n.startsWith("Avancée"));
+    expect(notes).toHaveLength(1);
+    expect(notes[0]).toContain("prévue à 17:00");
+  });
+});
