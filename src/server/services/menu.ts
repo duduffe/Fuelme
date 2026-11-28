@@ -1,6 +1,6 @@
 import { and, eq, gte, lte } from "drizzle-orm";
 import { scheduleBatch, type BatchPlan } from "@/domain/batch";
-import { hardCandidates, generateWeekMenu, menuUsages, swapPick, ANTI_REPEAT_DAYS, type MenuDay, type MenuHistoryEntry, type WeekMenu } from "@/domain/menu";
+import { annotateMenu, hardCandidates, generateWeekMenu, menuUsages, swapPick, ANTI_REPEAT_DAYS, type MenuDay, type MenuHistoryEntry, type WeekMenu } from "@/domain/menu";
 import { buildShoppingList, starchNeeds, weekPreparations, type ShoppingGroup, type Starch } from "@/domain/shopping";
 import { addDays, weekStart as mondayOf, type IsoDate, type LocalNow } from "@/domain/time";
 import { MEAL_SLOTS, type MealSlot } from "@/domain/types";
@@ -105,11 +105,30 @@ function writeWeek(db: Db, weekStart: IsoDate, menu: WeekMenu, now: LocalNow, ch
   return { weekStart, menu, shopping, batch };
 }
 
-/** Génère (ou régénère) le menu de la semaine. La liste de courses garde ses cases cochées encore valides. */
+/**
+ * Génère (ou régénère) le menu de la semaine. Les jours déjà passés gardent les plats prévus
+ * (historique anti-répétition fidèle) ; la liste de courses garde ses cases cochées encore valides.
+ */
 export function generateWeek(db: Db, weekStart: IsoDate, now: LocalNow): StoredWeek {
   const recipes = listRecipes(db);
-  const menu = generateWeekMenu({ weekStart, days: menuDays(db, weekStart, now), recipes, history: menuHistory(db, weekStart) });
-  return writeWeek(db, weekStart, menu, now, readWeek(db, weekStart)?.shopping.checked ?? []);
+  const previous = readWeek(db, weekStart);
+  const fixed: Record<IsoDate, Partial<Record<MealSlot, number | null>>> = {};
+  for (const [date, slots] of Object.entries(previous?.menu ?? {}))
+    if (date < now.date) fixed[date] = Object.fromEntries(MEAL_SLOTS.map((s) => [s, slots[s]?.recipeId ?? null]));
+  const menu = generateWeekMenu({ weekStart, days: menuDays(db, weekStart, now), recipes, history: menuHistory(db, weekStart), fixed });
+  return writeWeek(db, weekStart, menu, now, previous?.shopping.checked ?? []);
+}
+
+/**
+ * Vue à jour d'une semaine : courses et batch recalculés à la volée depuis le menu et les plans du
+ * jour actuels (couleurs, J-1, Bureau), badges recalculés ; seules les cases cochées sont mémorisées.
+ */
+export function liveWeek(db: Db, weekStart: IsoDate, now: LocalNow): StoredWeek | null {
+  const week = readWeek(db, weekStart);
+  if (!week) return null;
+  const recipes = listRecipes(db);
+  const menu = annotateMenu(week.menu, recipes, menuHistory(db, weekStart));
+  return { weekStart, menu, ...derive(db, menu, recipes, now, week.shopping.checked) };
 }
 
 /** Bouton « Changer » sur un créneau. */

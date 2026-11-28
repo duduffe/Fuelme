@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import { openDb, runMigrations } from "../db/client";
 import { loadSeedIfEmpty } from "../db/seed";
 import { setOfficeDay } from "./day";
-import { defaultMenuWeek, generateWeek, getWeek, menuDays, menuHistory, recipesForDate, staleSlots, swapMeal, toggleShoppingItem } from "./menu";
-import { listRecipes, saveRecipe } from "./recipes";
+import { defaultMenuWeek, generateWeek, getWeek, liveWeek, menuDays, menuHistory, recipesForDate, staleSlots, swapMeal, toggleShoppingItem } from "./menu";
+import { deleteRecipe, listRecipes, saveRecipe } from "./recipes";
 
 const WEEK = "2026-12-07";
 const NOW = { date: "2026-12-04", time: "18:00" };
@@ -52,7 +52,7 @@ describe("menu de la semaine (SQLite)", () => {
     const before = week.menu["2026-12-09"]!.diner.recipeId;
     const after = swapMeal(db, WEEK, "2026-12-09", "diner", NOW)!;
     expect(after.menu["2026-12-09"]!.diner.recipeId).not.toBe(before);
-    expect(after.menu["2026-12-10"]).toEqual(week.menu["2026-12-10"]);
+    expect(Object.values(after.menu["2026-12-10"]!).map((p) => p.recipeId)).toEqual(Object.values(week.menu["2026-12-10"]!).map((p) => p.recipeId));
     const again = swapMeal(db, WEEK, "2026-12-09", "diner", NOW)!;
     expect(again.menu["2026-12-09"]!.diner.recipeId).toBe(before);
     expect(getWeek(db, WEEK)?.shopping.checked).toEqual(
@@ -94,5 +94,39 @@ describe("menu de la semaine (SQLite)", () => {
     expect(recipesForDate(db, "2026-12-08").diner?.slug).toBe("filet-mignon-basse-temp-moutarde");
     expect(recipesForDate(db, "2026-12-08").collation?.slug).toBe("muffins-sales-jambon-brocoli");
     expect(recipesForDate(db, "2026-12-20")).toEqual({});
+  });
+
+  it("courses et batch recalculés à la volée quand une journée change de couleur", async () => {
+    const db = fresh();
+    generateWeek(db, WEEK, NOW);
+    const riz = (w: ReturnType<typeof liveWeek>) => w!.shopping.groups.flatMap((g) => g.items).find((i) => i.name.includes("Lego"))!.quantity;
+    const before = riz(liveWeek(db, WEEK, NOW));
+    const { workouts } = await import("../db/schema");
+    db.insert(workouts).values({ eventId: "big", date: "2026-12-09", startTime: "09:00", title: "Sortie longue", discipline: "ride", durationMin: 180, tssPlanned: 160 }).run();
+    expect(riz(liveWeek(db, WEEK, NOW))).toBeGreaterThan(before);
+  });
+
+  it("supprimer une recette la retire des menus enregistrés", () => {
+    const db = fresh();
+    generateWeek(db, WEEK, NOW);
+    const fm = listRecipes(db).find((r) => r.slug === "filet-mignon-basse-temp-moutarde")!;
+    deleteRecipe(db, fm.id);
+    expect(Object.values(getWeek(db, WEEK)!.menu).every((d) => d.diner.recipeId === null)).toBe(true);
+  });
+
+  it("régénérer la semaine en cours garde les jours déjà passés", () => {
+    const db = fresh();
+    generateWeek(db, WEEK, NOW);
+    const monday = getWeek(db, WEEK)!.menu[WEEK]!;
+    saveRecipe(db, {
+      slug: "boeuf-wok", title: "Bœuf sauté au wok", slots: ["diner"], allowed_colors: ["vert", "jaune", "rouge"], protein_main: "boeuf",
+      appliance: "wok_inox", prep_active_min: 15, temps_cuisson_autonome_min: 0,
+      ingredients: [{ name: "rumsteck", quantity: 600, unit: "g", store: "ferme_collonges", scope: "famille" }],
+      lego: { starch_options: ["riz_basmati"], instructions: "" }, macros_athlete: { protein_g: 38, carbs_g: 5, fat_g: 10 },
+      storage: { mode: "frigo", keeps_days: 3, thaw_lead_h: 0 },
+    });
+    const regen = generateWeek(db, WEEK, { date: "2026-12-09", time: "10:00" });
+    expect(regen.menu[WEEK]!.diner.recipeId).toBe(monday.diner.recipeId);
+    expect(Object.values(regen.menu).some((d) => d.diner.recipeId !== monday.diner.recipeId)).toBe(true);
   });
 });

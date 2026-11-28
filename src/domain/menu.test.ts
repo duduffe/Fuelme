@@ -70,13 +70,13 @@ describe("générateur de menu hebdomadaire", () => {
 
   it("anti-répétition 14 jours : une recette servie la semaine dernière passe après les autres", () => {
     const history = [{ date: addDays(WEEK, -3), slot: "diner" as const, recipeId: catalog[0]!.id }];
-    const ranked = rankCandidates({ recipes: catalog, day: week()[0]!, slot: "diner", usages: history, previousMainProteinFamily: null, seed: WEEK });
+    const ranked = rankCandidates({ recipes: catalog, day: week()[0]!, slot: "diner", usages: history, seed: WEEK });
     expect(ranked.at(-1)?.recipe.slug).toBe("boeuf-wok");
-    expect(ranked.at(-1)?.relaxed).toEqual(["anti_repetition_14j"]);
+    expect(ranked.at(-1)?.relaxed).toContain("anti_repetition_14j");
     // Servie il y a 14 jours ou plus : plus de pénalité.
     const old = [{ date: addDays(WEEK, -14), slot: "diner" as const, recipeId: catalog[0]!.id }];
-    expect(rankCandidates({ recipes: catalog, day: week()[0]!, slot: "diner", usages: old, previousMainProteinFamily: null, seed: WEEK })
-      .find((c) => c.recipe.slug === "boeuf-wok")?.relaxed).toEqual([]);
+    expect(rankCandidates({ recipes: catalog, day: week()[0]!, slot: "diner", usages: old, seed: WEEK })
+      .find((c) => c.recipe.slug === "boeuf-wok")?.relaxed).not.toContain("anti_repetition_14j");
   });
 
   it("catalogue trop petit : relâche d'abord l'anti-répétition, puis l'alternance (jamais la couleur)", () => {
@@ -98,7 +98,8 @@ describe("générateur de menu hebdomadaire", () => {
     for (let i = 0; i < 20; i++) {
       m = swapPick({ menu: m, weekStart: WEEK, days, recipes: catalog, history: [], date, slot: "diner" });
       seen.add(m[date]!.diner.recipeId);
-      expect(m[addDays(WEEK, 3)]).toEqual(menu[addDays(WEEK, 3)]);
+      for (const s of ["petit_dejeuner", "dejeuner", "collation", "diner"] as const)
+        expect(m[addDays(WEEK, 3)]![s].recipeId).toBe(menu[addDays(WEEK, 3)]![s].recipeId);
     }
     const eligible = catalog.filter((r) => !r.is_sos && r.slots.includes("diner") && r.allowed_colors.includes("vert"));
     expect(seen.size).toBe(eligible.length);
@@ -108,5 +109,26 @@ describe("générateur de menu hebdomadaire", () => {
     const fixedId = catalog.find((r) => r.slug === "moules-mcc")!.id;
     const menu = generateWeekMenu({ weekStart: WEEK, days: week(), recipes: catalog, history: [], fixed: { [addDays(WEEK, 5)]: { diner: fixedId } } });
     expect(menu[addDays(WEEK, 5)]!.diner.recipeId).toBe(fixedId);
+  });
+
+  it("« Changer » vers une recette déjà prévue plus tard dans la semaine : badges recalculés des deux côtés", () => {
+    const small = [
+      recipe({ slug: "p1", protein_main: "poulet" }), recipe({ slug: "b1", protein_main: "boeuf" }),
+      recipe({ slug: "c1", protein_main: "crevettes" }), recipe({ slug: "o1", protein_main: "porc" }),
+    ];
+    const days = week().slice(0, 3);
+    let menu = generateWeekMenu({ weekStart: WEEK, days, recipes: small, history: [] });
+    const target = menu[addDays(WEEK, 2)]!.dejeuner.recipeId;
+    for (let i = 0; i < 4 && menu[WEEK]!.dejeuner.recipeId !== target; i++)
+      menu = swapPick({ menu, weekStart: WEEK, days, recipes: small, history: [], date: WEEK, slot: "dejeuner" });
+    expect(menu[WEEK]!.dejeuner.recipeId).toBe(target);
+    expect(menu[WEEK]!.dejeuner.relaxed).toContain("anti_repetition_14j");
+    expect(menu[addDays(WEEK, 2)]!.dejeuner.relaxed).toContain("anti_repetition_14j");
+  });
+
+  it("le classement tient compte des usages postérieurs (évite une recette prévue mercredi pour lundi)", () => {
+    const usages = [{ date: addDays(WEEK, 2), slot: "diner" as const, recipeId: catalog[1]!.id }];
+    const ranked = rankCandidates({ recipes: catalog, day: week()[0]!, slot: "diner", usages, seed: WEEK });
+    expect(ranked.find((c) => c.recipe.id === catalog[1]!.id)?.relaxed).toContain("anti_repetition_14j");
   });
 });

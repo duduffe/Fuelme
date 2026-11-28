@@ -18,9 +18,10 @@ export interface LoggedIntake {
 /** Apport estimé d'une prise validée (kcal). « Hors-plan » ou sans recette → estimation forfaitaire. */
 export function intakeKcal(i: LoggedIntake): { kcal: number; estimated: boolean } {
   const factor = EA_RULES.portionFactor[i.status];
-  if (i.status === "hors_plan" || !i.macros) {
+  if (i.status === "hors_plan") return { kcal: EA_RULES.defaultKcal[i.kind], estimated: true };
+  if (!i.macros) {
     const starch = i.starch ? (i.starchCookedG * STARCH_INFO[i.starch].kcalPer100Cooked) / 100 : 0;
-    return { kcal: Math.round((EA_RULES.defaultKcal[i.kind] + (i.macros ? 0 : starch)) * factor), estimated: true };
+    return { kcal: Math.round((EA_RULES.defaultKcal[i.kind] + starch) * factor), estimated: true };
   }
   const base = i.macros.kcal ?? 4 * i.macros.protein_g + 4 * i.macros.carbs_g + 9 * i.macros.fat_g;
   const starch = i.starch ? (i.starchCookedG * STARCH_INFO[i.starch].kcalPer100Cooked) / 100 : 0;

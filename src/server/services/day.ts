@@ -67,8 +67,13 @@ export type MealLogStatus = (typeof MEAL_LOG_STATUSES)[number];
 export function logMeal(db: Db, date: IsoDate, slot: Intake["kind"], status: MealLogStatus, now: LocalNow): Result {
   const intake = loadDayPlan(db, date, now).intakes.find((i) => i.kind === slot);
   if (!intake) return fail("Prise introuvable pour ce jour");
-  const snapshot = { time: intake.time, protein: intake.protein, starch: intake.starch, lowFat: intake.lowFat };
-  const recipeId = recipesForDate(db, date)[intake.kind as MealSlot]?.id ?? null;
+  const recipe = recipesForDate(db, date)[intake.kind as MealSlot];
+  const recipeId = recipe?.id ?? null;
+  // Les macros et le féculent sont figés : modifier la recette ne réécrit pas l'EA passée.
+  const snapshot = {
+    time: intake.time, protein: intake.protein, starch: intake.starch, lowFat: intake.lowFat,
+    recipeTitle: recipe?.title ?? null, macros: recipe?.macros_athlete ?? null, starchType: recipe?.lego.starch_options[0] ?? null,
+  };
   db.insert(mealLogs)
     .values({ date, slot, status, snapshot, recipeId })
     .onConflictDoUpdate({ target: [mealLogs.date, mealLogs.slot], set: { status, snapshot, recipeId, updatedAt: new Date().toISOString() } })

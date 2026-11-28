@@ -3,7 +3,7 @@ import { lintRecipe, type LintWarning } from "@/domain/recipe.lint";
 import { RecipeFileSchema, RecipeSchema, type Recipe } from "@/domain/recipe.schema";
 import type { Db } from "../db/client";
 import { recipeToRow, rowToRecipe } from "../db/recipes";
-import { recipes } from "../db/schema";
+import { recipes, weeklyMenus } from "../db/schema";
 
 export type RecipeWithId = Recipe & { id: number };
 export interface Issue {
@@ -45,8 +45,23 @@ export function saveRecipe(db: Db, raw: unknown, id?: number): SaveResult {
   return { ok: true, id, warnings: lintRecipe(r) };
 }
 
+/** Suppression : la recette est aussi retirée des menus enregistrés (créneau vide, à « Changer »). */
 export function deleteRecipe(db: Db, id: number): boolean {
-  return db.delete(recipes).where(eq(recipes.id, id)).run().changes > 0;
+  return db.transaction((tx) => {
+    for (const w of tx.select().from(weeklyMenus).all()) {
+      const menu = w.meals as Record<string, Record<string, { recipeId: number | null; relaxed: string[] }>>;
+      let changed = false;
+      for (const day of Object.values(menu))
+        for (const pick of Object.values(day))
+          if (pick.recipeId === id) {
+            pick.recipeId = null;
+            pick.relaxed = [];
+            changed = true;
+          }
+      if (changed) tx.update(weeklyMenus).set({ meals: menu }).where(eq(weeklyMenus.weekStartDate, w.weekStartDate)).run();
+    }
+    return tx.delete(recipes).where(eq(recipes.id, id)).run().changes > 0;
+  });
 }
 
 export function duplicateRecipe(db: Db, id: number): number | null {

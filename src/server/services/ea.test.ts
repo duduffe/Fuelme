@@ -21,4 +21,23 @@ describe("tendance EA depuis SQLite", () => {
     expect(t.days.at(-1)).toMatchObject({ date: "2026-12-03", intakeKcal: 2264, exerciseKcal: 500, ea: 35 });
     expect(t.status).toBe("moderee");
   });
+
+  it("les macros validées sont figées : modifier la recette ne réécrit pas l'EA passée", async () => {
+    const { loadSeedIfEmpty } = await import("../db/seed");
+    const { generateWeek } = await import("./menu");
+    const { logMeal } = await import("./day");
+    const { listRecipes, saveRecipe } = await import("./recipes");
+    const h = openDb(":memory:");
+    runMigrations(h, "./drizzle");
+    const db = h.db;
+    loadSeedIfEmpty(db, "./seed_recipes.json");
+    generateWeek(db, "2026-12-07", { date: "2026-12-04", time: "18:00" });
+    const now = { date: "2026-12-08", time: "22:00" };
+    for (const s of ["dejeuner", "collation", "diner"] as const) logMeal(db, "2026-12-08", s, "valide", now);
+    const before = loadEaTrend(db, "2026-12-09").days.at(-1)!.intakeKcal;
+    const fm = listRecipes(db).find((r) => r.slug === "filet-mignon-basse-temp-moutarde")!;
+    const { id, ...data } = fm;
+    saveRecipe(db, { ...data, macros_athlete: { ...data.macros_athlete, fat_g: 40 } }, id);
+    expect(loadEaTrend(db, "2026-12-09").days.at(-1)!.intakeKcal).toBe(before);
+  });
 });

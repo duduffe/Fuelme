@@ -9,6 +9,8 @@ import { getRecipe } from "./recipes";
 
 interface Snapshot {
   starch?: { value: number } | null;
+  macros?: { protein_g: number; carbs_g: number; fat_g: number; kcal?: number } | null;
+  starchType?: Starch | null;
 }
 
 /** Tendance EA sur les 7 derniers jours clos (jusqu'à la veille), comparée aux 7 précédents. */
@@ -35,13 +37,13 @@ export function loadEaTrend(db: Db, today: IsoDate): EaTrend {
       logged: logs
         .filter((l) => l.date === date)
         .map((l) => {
-          const r = recipe(l.recipeId);
           const snap = l.snapshot as Snapshot;
+          const r = snap.macros === undefined ? recipe(l.recipeId) : null; // anciens logs sans snapshot
           return {
             kind: l.slot as IntakeKindForEa,
             status: l.status as LogStatus,
-            macros: r ? r.macros_athlete : null,
-            starch: (r?.lego.starch_options[0] ?? (snap.starch ? "riz_basmati" : null)) as Starch | null,
+            macros: snap.macros ?? r?.macros_athlete ?? null,
+            starch: (snap.starchType ?? r?.lego.starch_options[0] ?? (snap.starch ? "riz_basmati" : null)) as Starch | null,
             starchCookedG: snap.starch?.value ?? 0,
           };
         }),

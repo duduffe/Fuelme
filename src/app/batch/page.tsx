@@ -7,7 +7,7 @@ import { parseWeek, WeekNav } from "@/components/WeekNav";
 import { weekStart } from "@/domain/time";
 import { localNow } from "@/server/guard";
 import { getDb } from "@/server/runtime";
-import { defaultMenuWeek, getWeek } from "@/server/services/menu";
+import { defaultMenuWeek, liveWeek } from "@/server/services/menu";
 import { currentRole } from "@/server/session";
 
 export const dynamic = "force-dynamic";
@@ -15,7 +15,7 @@ export const dynamic = "force-dynamic";
 export default async function BatchPage({ searchParams }: { searchParams: Promise<{ w?: string }> }) {
   if (!(await currentRole())) redirect("/login");
   const week = parseWeek((await searchParams).w, defaultMenuWeek(localNow().date), weekStart);
-  const plan = getWeek(getDb(), week)?.batch;
+  const plan = liveWeek(getDb(), week, localNow())?.batch;
 
   return (
     <div className="flex flex-col gap-4 pb-24">

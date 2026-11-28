@@ -120,6 +120,8 @@ export interface EffortSpan {
   title: string;
   lastTitle: string;
   lastId: string;
+  /** Début de chaque séance composant la plage. */
+  starts: HHMM[];
   /** Séance de fin de journée un jour de Bureau (vélotaf retour après). */
   evening: boolean;
   /** Enchaînement vélo/HT → natation : pont liquide à la fin du vélo. */
@@ -147,16 +149,19 @@ export function effortSpans(sessions: readonly SessionEval[], isOfficeDay: boole
       prev.end = e.end;
       prev.lastTitle = e.title;
       prev.lastId = e.lastId;
+      prev.starts.push(e.start);
       prev.lastIsRide = false;
       continue;
     }
-    spans.push({ start: e.start, end: e.end, title: e.title, lastTitle: e.title, lastId: e.lastId, evening: false, bridge: null, lastIsRide: e.ride });
+    spans.push({ start: e.start, end: e.end, title: e.title, lastTitle: e.title, lastId: e.lastId, starts: [e.start], evening: false, bridge: null, lastIsRide: e.ride });
   }
+  // Fin de journée au Bureau : une des séances de la plage démarre entre 17h00 et 19h30.
   for (const sp of spans) {
     sp.evening =
       isOfficeDay &&
-      toMinutes(sp.start) >= toMinutes(EVENING_OFFICE_SESSION.startWindow[0]) &&
-      toMinutes(sp.start) <= toMinutes(EVENING_OFFICE_SESSION.startWindow[1]);
+      sp.starts.some(
+        (s) => toMinutes(s) >= toMinutes(EVENING_OFFICE_SESSION.startWindow[0]) && toMinutes(s) <= toMinutes(EVENING_OFFICE_SESSION.startWindow[1]),
+      );
   }
   return spans.map(({ lastIsRide: _, ...sp }) => sp);
 }
@@ -234,19 +239,27 @@ export function computeDayPlan(input: DayPlanInput): DayPlan {
   const spans = effortSpans(sessions, input.office.today);
   const eveningSpan = spans.filter((sp) => sp.evening).at(-1) ?? null;
 
-  // Repas tombant pendant une plage d'effort : repas principal décalé à la fin, collation avancée avant.
-  for (const meal of intakes) {
-    const during = spans.find(
-      (e) => toMinutes(meal.time) >= toMinutes(e.start) && toMinutes(meal.time) < toMinutes(e.end),
-    );
-    if (!during) continue;
-    if (meal.kind === "collation" && toMinutes(during.start) >= PRE_SESSION_SNACK_LEAD_MIN) {
-      meal.notes.push(`Avancée avant « ${during.title} » (prévue à ${meal.time})`);
-      meal.time = fromMinutes(toMinutes(during.start) - PRE_SESSION_SNACK_LEAD_MIN);
-    } else {
-      meal.notes.push(`Décalé après « ${during.title} » (prévu à ${meal.time})`);
-      meal.time = during.end;
+  // Repas tombant pendant une plage d'effort : repas principal décalé à la fin ; collation avancée
+  // 30 min avant si elle reste ≥ 1 h après le déjeuner, sinon décalée à la fin. Répété jusqu'à ce
+  // qu'aucune prise ne tombe dans une plage (plages successives).
+  const inside = (t: number) => spans.find((e) => t >= toMinutes(e.start) && t < toMinutes(e.end));
+  for (let pass = 0; pass < 10; pass++) {
+    let moved = false;
+    for (const meal of intakes) {
+      const during = inside(toMinutes(meal.time));
+      if (!during) continue;
+      moved = true;
+      const before = toMinutes(during.start) - PRE_SESSION_SNACK_LEAD_MIN;
+      const lunch = toMinutes(intakes.find((i) => i.kind === "dejeuner")?.time ?? schedule.dejeuner);
+      if (meal.kind === "collation" && before >= lunch + 60 && !inside(before)) {
+        meal.notes.push(`Avancée avant « ${during.title} » (prévue à ${meal.time})`);
+        meal.time = fromMinutes(before);
+      } else {
+        meal.notes.push(`Décalé après « ${during.title} » (prévu à ${meal.time})`);
+        meal.time = during.end;
+      }
     }
+    if (!moved) break;
   }
 
   // Séance du soir un jour de Bureau : vélotaf retour après la séance → dîner après le retour.
@@ -347,15 +360,19 @@ export function computeDayPlan(input: DayPlanInput): DayPlan {
     workoutId: id,
     locked: false,
   });
-  for (const e of spans) {
+  spans.forEach((e, k) => {
     const end = toMinutes(e.end);
+    // Une autre séance démarre dans les 45 min : la fenêtre post-effort est reportée après celle-ci.
+    const next = spans[k + 1];
+    if (next && toMinutes(next.start) - end <= POST_EFFORT.windowMaxMin) return;
     if (e.evening) {
       intakes.push(shaker(end, `dès la fin de « ${e.title} » (vestiaires), avant le vélotaf retour`, e.lastId));
-      continue;
+      return;
     }
     if (e.bridge) {
+      // Règle validée : shaker 30 g juste après la natation, même si un repas suit.
       intakes.push(shaker(end, `juste après « ${e.lastTitle} »`, e.lastId));
-      continue;
+      return;
     }
     const meal = intakes.find(
       (i) => MEAL_SLOTS.includes(i.kind as MealSlot) && toMinutes(i.time) >= end && toMinutes(i.time) <= end + POST_EFFORT.windowMaxMin,
@@ -366,7 +383,7 @@ export function computeDayPlan(input: DayPlanInput): DayPlan {
     } else {
       intakes.push(shaker(end + POST_EFFORT.shakerOffsetMin, `dans les 30–45 min après « ${e.title} »`, e.lastId));
     }
-  }
+  });
 
   intakes.sort((a, b) => toMinutes(a.time) - toMinutes(b.time));
   for (const i of intakes) i.locked = compareLocal({ date: input.date, time: i.time }, input.now) < 0;

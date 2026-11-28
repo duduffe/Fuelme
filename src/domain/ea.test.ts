@@ -20,6 +20,7 @@ describe("apport d'une prise validée", () => {
   });
   it("Hors-plan ou sans recette : estimation forfaitaire signalée", () => {
     expect(intakeKcal(meal("collation", { status: "hors_plan" }))).toEqual({ kcal: 280, estimated: true });
+    expect(intakeKcal(meal("diner", { status: "hors_plan", macros: null, starch: "riz_basmati", starchCookedG: 160 }))).toEqual({ kcal: 650, estimated: true });
     expect(intakeKcal(meal("diner", { macros: null, starch: "pates_semi_completes", starchCookedG: 100 }))).toEqual({ kcal: 800, estimated: true });
   });
 });

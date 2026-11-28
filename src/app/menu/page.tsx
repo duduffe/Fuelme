@@ -9,7 +9,7 @@ import { isoWeekday, weekStart } from "@/domain/time";
 import { MEAL_SLOTS } from "@/domain/types";
 import { localNow } from "@/server/guard";
 import { getDb } from "@/server/runtime";
-import { defaultMenuWeek, getWeek, menuDays, staleSlots } from "@/server/services/menu";
+import { defaultMenuWeek, liveWeek, menuDays, staleSlots } from "@/server/services/menu";
 import { listRecipes } from "@/server/services/recipes";
 import { currentRole } from "@/server/session";
 import { generateMenuAction, swapMealAction } from "./actions";
@@ -24,7 +24,7 @@ export default async function MenuPage({ searchParams }: { searchParams: Promise
   const now = localNow();
   const week = parseWeek((await searchParams).w, defaultMenuWeek(now.date), weekStart);
   const db = getDb();
-  const stored = getWeek(db, week);
+  const stored = liveWeek(db, week, now);
   const days = menuDays(db, week, now);
   const recipes = listRecipes(db);
   const byId = new Map(recipes.map((r) => [r.id, r]));
@@ -75,7 +75,7 @@ export default async function MenuPage({ searchParams }: { searchParams: Promise
                     {recipe ? (
                       <Link href={`/recettes/${recipe.id}`} className="block truncate font-medium">{recipe.title}</Link>
                     ) : (
-                      <p className="text-sm text-zinc-400">{stored ? "Aucune recette compatible" : "—"}</p>
+                      <p className="text-sm text-zinc-400">{stored ? "Aucune recette (compatible ou supprimée)" : "—"}</p>
                     )}
                     <div className="flex flex-wrap gap-1">
                       {stale.has(`${day.date}#${slot}`) && <Badge tone="warn">⚠ Incompatible</Badge>}

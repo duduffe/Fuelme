@@ -7,7 +7,7 @@ import { parseWeek, WeekNav } from "@/components/WeekNav";
 import { weekStart } from "@/domain/time";
 import { localNow } from "@/server/guard";
 import { getDb } from "@/server/runtime";
-import { defaultMenuWeek, getWeek } from "@/server/services/menu";
+import { defaultMenuWeek, liveWeek } from "@/server/services/menu";
 import { currentRole } from "@/server/session";
 import { toggleItemAction } from "../menu/actions";
 
@@ -21,7 +21,7 @@ export default async function ShoppingPage({ searchParams }: { searchParams: Pro
   if (!role) redirect("/login");
   const sp = await searchParams;
   const week = parseWeek(sp.w, defaultMenuWeek(localNow().date), weekStart);
-  const stored = getWeek(getDb(), week);
+  const stored = liveWeek(getDb(), week, localNow());
   const showPantry = sp.placard === "1";
   const checked = new Set(stored?.shopping.checked ?? []);
   const items = stored?.shopping.groups.flatMap((g) => g.items).filter((i) => showPantry || !i.pantry) ?? [];

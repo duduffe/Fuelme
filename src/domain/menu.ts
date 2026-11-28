@@ -59,53 +59,97 @@ function slotIndex(date: IsoDate, slot: MealSlot): string {
   return `${date}#${MEAL_SLOTS.indexOf(slot)}`;
 }
 
+const dayDiff = (a: IsoDate, b: IsoDate) => Math.round(Math.abs(Date.parse(`${a}T00:00:00Z`) - Date.parse(`${b}T00:00:00Z`)) / 86_400_000);
+
+/** Familles de protéines du repas principal précédent et suivant le créneau (alternance). */
+function neighbourFamilies(
+  usages: readonly Usage[],
+  byId: ReadonlyMap<number, MenuRecipe>,
+  date: IsoDate,
+  slot: MealSlot,
+): { prev: string | null; next: string | null } {
+  const here = slotIndex(date, slot);
+  const mains = usages
+    .filter((u) => ALTERNATION_SLOTS.includes(u.slot) && slotIndex(u.date, u.slot) !== here)
+    .sort((a, b) => slotIndex(a.date, a.slot).localeCompare(slotIndex(b.date, b.slot)));
+  const fam = (u: Usage | undefined) => {
+    const r = u ? byId.get(u.recipeId) : undefined;
+    return r ? PROTEIN_FAMILY[r.protein_main] : null;
+  };
+  return {
+    prev: fam(mains.filter((u) => slotIndex(u.date, u.slot) < here).at(-1)),
+    next: fam(mains.find((u) => slotIndex(u.date, u.slot) > here)),
+  };
+}
+
+/** Contraintes souples non respectées par une recette sur un créneau, compte tenu des autres usages. */
+export function relaxationsFor(
+  recipe: MenuRecipe,
+  date: IsoDate,
+  slot: MealSlot,
+  others: readonly Usage[],
+  neighbours: { prev: string | null; next: string | null },
+): { relaxed: Relaxation[]; nearestDays: number } {
+  const here = slotIndex(date, slot);
+  let nearest = Infinity;
+  for (const u of others) if (u.recipeId === recipe.id && slotIndex(u.date, u.slot) !== here) nearest = Math.min(nearest, dayDiff(u.date, date));
+  const family = PROTEIN_FAMILY[recipe.protein_main];
+  const clash =
+    ALTERNATION_SLOTS.includes(slot) && family !== "mixte" && (family === neighbours.prev || family === neighbours.next);
+  const relaxed: Relaxation[] = [];
+  if (nearest < ANTI_REPEAT_DAYS) relaxed.push("anti_repetition_14j");
+  if (clash) relaxed.push("alternance_proteines");
+  return { relaxed, nearestDays: nearest };
+}
+
 /**
- * Classement déterministe des candidats d'un créneau :
- * 1. respecte l'anti-répétition 14 j, 2. respecte l'alternance, 3. jamais/moins récemment servi,
- * 4. départage par hash(semaine, jour, créneau, recette).
+ * Classement déterministe des candidats d'un créneau, en tenant compte des usages avant ET après :
+ * 1. pas servi à moins de 14 j, 2. alternance avec les repas principaux voisins,
+ * 3. servi le plus loin possible, 4. départage par hash(semaine, jour, créneau, recette).
  */
 export function rankCandidates(input: {
   recipes: readonly MenuRecipe[];
   day: MenuDay;
   slot: MealSlot;
   usages: readonly Usage[];
-  previousMainProteinFamily: string | null;
   seed: string;
 }): { recipe: MenuRecipe; relaxed: Relaxation[] }[] {
   const { day, slot } = input;
-  const horizon = addDays(day.date, -ANTI_REPEAT_DAYS);
+  const byId = new Map(input.recipes.map((r) => [r.id, r]));
+  const neighbours = neighbourFamilies(input.usages, byId, day.date, slot);
   const current = slotIndex(day.date, slot);
-  const lastUse = new Map<number, string>();
-  for (const u of input.usages) {
-    const idx = slotIndex(u.date, u.slot);
-    if (idx >= current) continue;
-    const prev = lastUse.get(u.recipeId);
-    if (!prev || idx > prev) lastUse.set(u.recipeId, idx);
-  }
   return hardCandidates(input.recipes, day, slot)
     .map((recipe) => {
-      const last = lastUse.get(recipe.id);
-      const repeats = last !== undefined && last.slice(0, 10) > horizon;
-      const family = PROTEIN_FAMILY[recipe.protein_main];
-      const breaksAlternation =
-        ALTERNATION_SLOTS.includes(slot) &&
-        input.previousMainProteinFamily !== null &&
-        family !== "mixte" &&
-        family === input.previousMainProteinFamily;
-      const relaxed: Relaxation[] = [];
-      if (repeats) relaxed.push("anti_repetition_14j");
-      if (breaksAlternation) relaxed.push("alternance_proteines");
-      return { recipe, relaxed, last: last ?? "", tie: fnv1a(`${input.seed}|${current}|${recipe.slug}`) };
+      const { relaxed, nearestDays } = relaxationsFor(recipe, day.date, slot, input.usages, neighbours);
+      return { recipe, relaxed, nearestDays, tie: fnv1a(`${input.seed}|${current}|${recipe.slug}`) };
     })
     .sort(
       (a, b) =>
         Number(a.relaxed.includes("anti_repetition_14j")) - Number(b.relaxed.includes("anti_repetition_14j")) ||
         Number(a.relaxed.includes("alternance_proteines")) - Number(b.relaxed.includes("alternance_proteines")) ||
-        a.last.localeCompare(b.last) ||
+        b.nearestDays - a.nearestDays ||
         a.tie - b.tie ||
         a.recipe.slug.localeCompare(b.recipe.slug),
     )
     .map(({ recipe, relaxed }) => ({ recipe, relaxed }));
+}
+
+/** Recalcule les badges de contraintes relâchées de toute la semaine (après un « Changer »). */
+export function annotateMenu(menu: WeekMenu, recipes: readonly MenuRecipe[], history: readonly MenuHistoryEntry[]): WeekMenu {
+  const byId = new Map(recipes.map((r) => [r.id, r]));
+  const usages = [...history, ...menuUsages(menu)];
+  const out: WeekMenu = {};
+  for (const [date, slots] of Object.entries(menu)) {
+    out[date] = { ...slots };
+    for (const slot of MEAL_SLOTS) {
+      const id = slots[slot]?.recipeId;
+      const r = id !== null && id !== undefined ? byId.get(id) : undefined;
+      out[date]![slot] = r
+        ? { recipeId: r.id, relaxed: relaxationsFor(r, date, slot, usages, neighbourFamilies(usages, byId, date, slot)).relaxed }
+        : { recipeId: id ?? null, relaxed: [] };
+    }
+  }
+  return out;
 }
 
 function emptyDay(): Record<MealSlot, MenuPick> {
@@ -127,7 +171,6 @@ export function generateWeekMenu(input: {
   const usages: Usage[] = [...input.history];
   const byId = new Map(input.recipes.map((r) => [r.id, r]));
   const menu: WeekMenu = {};
-  let previousFamily: string | null = lastMainFamily(input.history, byId);
 
   for (const day of [...input.days].sort((a, b) => a.date.localeCompare(b.date))) {
     menu[day.date] = emptyDay();
@@ -137,29 +180,14 @@ export function generateWeekMenu(input: {
       if (fixedId !== undefined) {
         pick = { recipeId: fixedId, relaxed: [] };
       } else {
-        const best = rankCandidates({
-          recipes: input.recipes, day, slot, usages, previousMainProteinFamily: previousFamily, seed: input.weekStart,
-        })[0];
+        const best = rankCandidates({ recipes: input.recipes, day, slot, usages, seed: input.weekStart })[0];
         pick = best ? { recipeId: best.recipe.id, relaxed: best.relaxed } : { recipeId: null, relaxed: [] };
       }
       menu[day.date]![slot] = pick;
-      if (pick.recipeId !== null) {
-        usages.push({ date: day.date, slot, recipeId: pick.recipeId });
-        const r = byId.get(pick.recipeId);
-        if (r && ALTERNATION_SLOTS.includes(slot)) previousFamily = PROTEIN_FAMILY[r.protein_main];
-      }
+      if (pick.recipeId !== null) usages.push({ date: day.date, slot, recipeId: pick.recipeId });
     }
   }
-  return menu;
-}
-
-function lastMainFamily(history: readonly MenuHistoryEntry[], byId: Map<number, MenuRecipe>): string | null {
-  const mains = history
-    .filter((h) => ALTERNATION_SLOTS.includes(h.slot))
-    .sort((a, b) => slotIndex(a.date, a.slot).localeCompare(slotIndex(b.date, b.slot)));
-  const last = mains.at(-1);
-  const r = last ? byId.get(last.recipeId) : undefined;
-  return r ? PROTEIN_FAMILY[r.protein_main] : null;
+  return annotateMenu(menu, input.recipes, input.history);
 }
 
 /** Usages d'un menu (pour l'historique 14 j et les « Changer »). */
@@ -188,23 +216,15 @@ export function swapPick(input: {
 }): WeekMenu {
   const day = input.days.find((d) => d.date === input.date);
   if (!day) return input.menu;
-  const byId = new Map(input.recipes.map((r) => [r.id, r]));
   const others = [...input.history, ...menuUsages(input.menu)].filter((u) => !(u.date === input.date && u.slot === input.slot));
-  const before = others
-    .filter((u) => ALTERNATION_SLOTS.includes(u.slot) && slotIndex(u.date, u.slot) < slotIndex(input.date, input.slot))
-    .sort((a, b) => slotIndex(a.date, a.slot).localeCompare(slotIndex(b.date, b.slot)))
-    .at(-1);
-  const prevRecipe = before ? byId.get(before.recipeId) : undefined;
-  const ranked = rankCandidates({
-    recipes: input.recipes, day, slot: input.slot, usages: others,
-    previousMainProteinFamily: prevRecipe ? PROTEIN_FAMILY[prevRecipe.protein_main] : null, seed: input.weekStart,
-  });
+  const ranked = rankCandidates({ recipes: input.recipes, day, slot: input.slot, usages: others, seed: input.weekStart });
   if (ranked.length === 0) return input.menu;
   const current = input.menu[input.date]?.[input.slot]?.recipeId ?? null;
   const i = ranked.findIndex((c) => c.recipe.id === current);
   const next = ranked[(i + 1) % ranked.length]!;
-  return {
+  const menu = {
     ...input.menu,
-    [input.date]: { ...(input.menu[input.date] ?? emptyDay()), [input.slot]: { recipeId: next.recipe.id, relaxed: next.relaxed } },
+    [input.date]: { ...(input.menu[input.date] ?? emptyDay()), [input.slot]: { recipeId: next.recipe.id, relaxed: [] } },
   };
+  return annotateMenu(menu, input.recipes, input.history);
 }

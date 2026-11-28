@@ -447,3 +447,49 @@ describe("enchaînement vélo / HT → natation rapprochés", () => {
     expect(intake(plan([ht({ discipline: "run", title: "Footing" }), swim()]), "pont")).toBeUndefined();
   });
 });
+
+describe("prises et plages d'effort successives (relecture)", () => {
+  const plan = (today: Workout[], office = false) =>
+    computeDayPlan(planInput({ office: { yesterday: false, today: office, tomorrow: false }, workouts: { yesterday: [], today, tomorrow: [] } }));
+
+  it("longue sortie l'après-midi : collation pas avancée avant le déjeuner, décalée après", () => {
+    const p = plan([wo({ discipline: "ride", startTime: "12:45", durationMin: 270, tssPlanned: 180 })]);
+    expect(intake(p, "collation")?.time).toBe("17:15");
+    expect(intake(p, "dejeuner")?.time).toBe("12:30");
+  });
+
+  it("collation avancée seulement si elle reste ≥ 1 h après le déjeuner", () => {
+    expect(intake(plan([wo({ discipline: "ride", startTime: "13:30", durationMin: 210, tssPlanned: 120 })]), "collation")?.time).toBe("17:00");
+    expect(intake(plan([wo({ discipline: "ride", startTime: "16:00", durationMin: 90, tssPlanned: 70 })]), "collation")?.time).toBe("15:30");
+  });
+
+  it("repas décalé qui retombe dans la séance suivante → décalé à nouveau", () => {
+    const p = plan([
+      wo({ discipline: "ride", startTime: "11:30", durationMin: 90, tssPlanned: 70 }),
+      wo({ discipline: "strength", startTime: "13:00", durationMin: 60 }),
+    ]);
+    expect(intake(p, "dejeuner")?.time).toBe("14:00");
+    const q = plan([
+      wo({ discipline: "strength", startTime: "15:00", durationMin: 60 }),
+      wo({ discipline: "run", startTime: "16:20", durationMin: 60, tssPlanned: 50 }),
+    ]);
+    expect(["15:00", "15:30", "15:50", "16:00"]).not.toContain(intake(q, "collation")?.time);
+  });
+
+  it("séances rapprochées (≤ 45 min) : une seule fenêtre post-effort, après la dernière", () => {
+    const p = plan([
+      wo({ id: "m", discipline: "strength", startTime: "17:00", durationMin: 45 }),
+      wo({ id: "s", discipline: "swim", startTime: "18:00", durationMin: 60, tssPlanned: 40 }),
+    ], true);
+    expect(p.intakes.filter((i) => i.kind === "shaker").map((i) => [i.time, i.workoutId])).toEqual([["19:00", "s"]]);
+  });
+
+  it("Bureau : HT 16h15 puis natation 17h45 → plage « fin de journée », dîner après le retour", () => {
+    const p = plan([
+      wo({ discipline: "ride", startTime: "16:15", durationMin: 60, tssPlanned: 50, title: "HT" }),
+      wo({ discipline: "swim", startTime: "17:45", durationMin: 70, tssPlanned: 40, title: "Natation" }),
+    ], true);
+    expect(intake(p, "diner")?.time).toBe("19:40");
+    expect(intake(p, "shaker")?.notes[0]).toContain("vestiaires");
+  });
+});
