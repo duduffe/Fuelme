@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { eq } from "drizzle-orm";
-import type { DayPlan } from "@/domain/dayPlan";
+import { buildConjointCard, type ConjointCard } from "@/domain/conjoint";
+import type { EaTrend } from "@/domain/ea";
 import { addDays, isoWeekday, weekStart } from "@/domain/time";
 import { IntakeRow } from "@/components/Intakes";
 import { MovementCard } from "@/components/Movement";
@@ -17,6 +18,9 @@ import { intervalsClientFromEnv } from "@/server/intervals/fromEnv";
 import { loadDayPlan } from "@/server/plan";
 import { getDb } from "@/server/runtime";
 import { mealLogsFor } from "@/server/services/day";
+import { loadEaTrend } from "@/server/services/ea";
+import { recipesForDate } from "@/server/services/menu";
+import { BottomNav } from "@/components/BottomNav";
 import { readFlash } from "@/server/flash";
 import { currentRole, currentView } from "@/server/session";
 import { FlashBanner } from "@/components/FlashBanner";
@@ -29,19 +33,66 @@ function syncLabel(at: string, tz: string): string {
   return new Intl.DateTimeFormat("fr-FR", { timeZone: tz, hour: "2-digit", minute: "2-digit", day: "numeric", month: "short" }).format(new Date(at));
 }
 
-function ConjointDinner({ plan }: { plan: DayPlan }) {
-  const d = plan.intakes.find((i) => i.kind === "diner");
+function ConjointCardView({ card }: { card: ConjointCard }) {
+  const a = card.athletePlate;
+  return (
+    <>
+      <Card>
+        <h2 className="text-sm font-semibold uppercase tracking-wide text-zinc-500">1 · Socle commun famille</h2>
+        <p className="mt-1 text-lg font-semibold">{card.familyBase.dish ?? "Pas de plat planifié (menu de la semaine)"}</p>
+        {card.familyBase.reheat && <p className="mt-1 text-sm">Réchauffage : {card.familyBase.reheat}</p>}
+      </Card>
+      <Card>
+        <h2 className="text-sm font-semibold uppercase tracking-wide text-zinc-500">2 · Assiette Athlète (Lego)</h2>
+        <p className="mt-1">
+          <strong>{a.proteinG} g</strong> de protéines
+          {a.starchG !== null && <> · <strong>{a.starchG} g</strong> de {a.starchLabel?.toLowerCase() ?? "féculents"} cuits, pesés à part</>}
+        </p>
+        {a.vegetables && <p className="mt-1 text-sm">{a.vegetables}</p>}
+        {a.lowFat && <p className="mt-1 text-sm">Pauvre en graisses (grosse séance demain matin)</p>}
+      </Card>
+      <Card>
+        <h2 className="text-sm font-semibold uppercase tracking-wide text-zinc-500">3 · Demain matin</h2>
+        {card.tomorrowMorning.length ? (
+          <ul className="mt-1 list-disc pl-5">{card.tomorrowMorning.map((t) => <li key={t}>{t}</li>)}</ul>
+        ) : (
+          <p className="mt-1 text-sm text-zinc-500">Rien à sortir du congélateur.</p>
+        )}
+      </Card>
+    </>
+  );
+}
+
+const EA_LABEL = {
+  basse: { text: "Basse (< 30 kcal/kg MM)", tone: "warn" },
+  moderee: { text: "Modérée (30–45)", tone: "neutral" },
+  optimale: { text: "Optimale (≥ 45)", tone: "ok" },
+  insuffisant: { text: "Pas assez de jours validés", tone: "muted" },
+} as const;
+
+function EaCard({ trend }: { trend: EaTrend }) {
+  const s = EA_LABEL[trend.status];
+  const delta = trend.average !== null && trend.previousAverage !== null ? trend.average - trend.previousAverage : null;
   return (
     <Card>
-      <h2 className="text-lg font-semibold">Dîner de ce soir</h2>
-      <p className="mt-2 text-sm text-zinc-500">Le plat sera affiché ici dès le menu hebdomadaire (jalon 3).</p>
-      {d?.starch && (
-        <p className="mt-2">
-          Assiette Athlète : <strong>{d.protein.value} g</strong> de protéines, <strong>{d.starch.value} g</strong> de féculents cuits
-          {d.cookedVegInsteadOfRaw ? ", légumes cuits (pas de crudités)" : ""}
-          {d.lowFat ? ", pauvre en graisses" : ""}.
-        </p>
-      )}
+      <div className="flex items-center justify-between gap-2">
+        <h2 className="font-semibold">Disponibilité énergétique · 7 j</h2>
+        <Badge tone={s.tone === "muted" ? "neutral" : s.tone}>{s.text}</Badge>
+      </div>
+      <p className="mt-1 text-sm">
+        {trend.average !== null ? <>Moyenne <strong>{trend.average}</strong> kcal/kg de masse maigre</> : "—"}
+        {delta !== null && <span className="text-zinc-500"> ({delta >= 0 ? "+" : ""}{delta.toFixed(1)} vs semaine précédente)</span>}
+      </p>
+      <div className="mt-2 flex items-end gap-1" aria-label="EA par jour">
+        {trend.days.map((d) => (
+          <div key={d.date} className="flex flex-1 flex-col items-center gap-1">
+            <div className={`w-full rounded-sm ${d.ea === null ? "bg-zinc-200 dark:bg-zinc-800" : d.ea < 30 ? "bg-amber-400" : d.ea < 45 ? "bg-zinc-400" : "bg-vert"}`}
+              style={{ height: `${d.ea === null ? 4 : Math.max(4, Math.min(48, d.ea))}px` }} title={d.ea === null ? "incomplet" : `${d.ea}`} />
+            <span className="text-[10px] text-zinc-500">{Number(d.date.slice(8))}</span>
+          </div>
+        ))}
+      </div>
+      <p className="mt-2 text-xs text-zinc-500">Indicateur de tendance (jours avec ≥ 3 prises validées), jamais une alerte sur une journée isolée.</p>
     </Card>
   );
 }
@@ -73,9 +124,12 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
   const zappable = (day: string) => day === now.date || day === addDays(now.date, 1);
   const c = plan.classification;
   const flash = await readFlash();
+  const recipesToday = recipesForDate(db, date);
+  const card = buildConjointCard({ plan, dinner: recipesToday.diner ?? null, tomorrow: recipesForDate(db, tomorrow) });
+  const ea = date === now.date ? loadEaTrend(db, now.date) : null;
 
   return (
-    <div className="flex flex-col gap-4 pb-8">
+    <div className="flex flex-col gap-4 pb-24">
       {flash && <FlashBanner message={flash} />}
       <header className="flex items-center justify-between gap-2">
         <h1 className="text-2xl font-bold">Fuelme</h1>
@@ -118,7 +172,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
       </section>
 
       {view === "conjoint" ? (
-        <ConjointDinner plan={plan} />
+        <ConjointCardView card={card} />
       ) : (
         <>
           <Link href="/sos" className="flex min-h-12 items-center justify-center rounded-2xl bg-amber-400 font-semibold text-zinc-900 active:scale-[0.98]">
@@ -164,11 +218,14 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
 
           <ul className="flex flex-col gap-3">
             {plan.intakes.map((i) => (
-              <IntakeRow key={`${i.kind}-${i.time}`} i={i} date={date} log={logs.get(i.kind)} canEdit={canEdit} />
+              <IntakeRow key={`${i.kind}-${i.time}`} i={i} date={date} log={logs.get(i.kind)} canEdit={canEdit}
+                recipe={i.kind in recipesToday ? recipesToday[i.kind as keyof typeof recipesToday] : undefined} />
             ))}
           </ul>
 
           <MovementCard plan={plan} tendonStiffness={stiffness} canEdit={canEdit} />
+
+          {ea && <EaCard trend={ea} />}
 
           <p className="text-center text-xs text-zinc-500">
             Cibles : {plan.targets.proteinG.join("–")} g prot. · {plan.targets.plateCarbsG.join("–")} g gluc./j (hors effort) · {plan.targets.fatG.join("–")} g lip.
@@ -176,6 +233,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
           </p>
         </>
       )}
+      <BottomNav active="/" />
     </div>
   );
 }

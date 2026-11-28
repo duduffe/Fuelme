@@ -1,11 +1,12 @@
 import { and, eq } from "drizzle-orm";
 import type { Intake } from "@/domain/dayPlan";
 import { addDays, type IsoDate, type LocalNow } from "@/domain/time";
-import type { MovementSlot, MovementStatus, SessionTiming } from "@/domain/types";
+import type { MealSlot, MovementSlot, MovementStatus, SessionTiming } from "@/domain/types";
 import type { Db } from "../db/client";
 import { dayOverrides, mealLogs, workoutOverrides, workouts } from "../db/schema";
 import { listWorkoutsBetween } from "../db/workouts";
 import { loadDayPlan } from "../plan";
+import { recipesForDate } from "./menu";
 
 export type Result = { ok: true } | { ok: false; error: string };
 const fail = (error: string): Result => ({ ok: false, error });
@@ -67,9 +68,10 @@ export function logMeal(db: Db, date: IsoDate, slot: Intake["kind"], status: Mea
   const intake = loadDayPlan(db, date, now).intakes.find((i) => i.kind === slot);
   if (!intake) return fail("Prise introuvable pour ce jour");
   const snapshot = { time: intake.time, protein: intake.protein, starch: intake.starch, lowFat: intake.lowFat };
+  const recipeId = recipesForDate(db, date)[intake.kind as MealSlot]?.id ?? null;
   db.insert(mealLogs)
-    .values({ date, slot, status, snapshot })
-    .onConflictDoUpdate({ target: [mealLogs.date, mealLogs.slot], set: { status, snapshot, updatedAt: new Date().toISOString() } })
+    .values({ date, slot, status, snapshot, recipeId })
+    .onConflictDoUpdate({ target: [mealLogs.date, mealLogs.slot], set: { status, snapshot, recipeId, updatedAt: new Date().toISOString() } })
     .run();
   return OK;
 }

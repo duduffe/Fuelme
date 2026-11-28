@@ -1,0 +1,52 @@
+import { and, eq, gte, lte } from "drizzle-orm";
+import { eaTrend, type EaDayInput, type EaTrend, type IntakeKindForEa, type LogStatus } from "@/domain/ea";
+import type { Starch } from "@/domain/shopping";
+import { addDays, type IsoDate } from "@/domain/time";
+import type { Db } from "../db/client";
+import { mealLogs, workouts } from "../db/schema";
+import { getSetting } from "../db/settings";
+import { getRecipe } from "./recipes";
+
+interface Snapshot {
+  starch?: { value: number } | null;
+}
+
+/** Tendance EA sur les 7 derniers jours clos (jusqu'à la veille), comparée aux 7 précédents. */
+export function loadEaTrend(db: Db, today: IsoDate): EaTrend {
+  const end = addDays(today, -1);
+  const from = addDays(end, -13);
+  const logs = db.select().from(mealLogs).where(and(gte(mealLogs.date, from), lte(mealLogs.date, end))).all();
+  const acts = db
+    .select()
+    .from(workouts)
+    .where(and(gte(workouts.date, from), lte(workouts.date, end), eq(workouts.status, "completed")))
+    .all();
+  const recipeCache = new Map<number, ReturnType<typeof getRecipe>>();
+  const recipe = (id: number | null) => {
+    if (id === null) return null;
+    if (!recipeCache.has(id)) recipeCache.set(id, getRecipe(db, id));
+    return recipeCache.get(id) ?? null;
+  };
+
+  const days: EaDayInput[] = Array.from({ length: 14 }, (_, i) => {
+    const date = addDays(from, i);
+    return {
+      date,
+      logged: logs
+        .filter((l) => l.date === date)
+        .map((l) => {
+          const r = recipe(l.recipeId);
+          const snap = l.snapshot as Snapshot;
+          return {
+            kind: l.slot as IntakeKindForEa,
+            status: l.status as LogStatus,
+            macros: r ? r.macros_athlete : null,
+            starch: (r?.lego.starch_options[0] ?? (snap.starch ? "riz_basmati" : null)) as Starch | null,
+            starchCookedG: snap.starch?.value ?? 0,
+          };
+        }),
+      exercise: acts.filter((a) => a.date === date).map((a) => ({ kcal: a.kcalActive, durationMin: a.durationMin })),
+    };
+  });
+  return eaTrend(days, end, getSetting(db, "athlete_ffm_kg"));
+}

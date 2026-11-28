@@ -1,0 +1,54 @@
+import Link from "next/link";
+import { notFound, redirect } from "next/navigation";
+import { RecipeForm } from "@/components/RecipeForm";
+import { lintRecipe } from "@/domain/recipe.lint";
+import { getDb } from "@/server/runtime";
+import { getRecipe } from "@/server/services/recipes";
+import { currentRole } from "@/server/session";
+import { deleteRecipeAction, duplicateRecipeAction } from "../actions";
+
+export const dynamic = "force-dynamic";
+
+export default async function EditRecipePage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ saved?: string }> }) {
+  const role = await currentRole();
+  if (!role) redirect("/login");
+  const id = Number((await params).id);
+  const recipe = Number.isInteger(id) ? getRecipe(getDb(), id) : null;
+  if (!recipe) notFound();
+  const { saved } = await searchParams;
+  const warnings = lintRecipe(recipe);
+  const { id: _, ...data } = recipe;
+
+  return (
+    <div className="flex flex-col gap-4 pb-24">
+      <header className="flex items-center gap-2">
+        <Link href="/recettes" className="flex min-h-11 min-w-11 items-center justify-center text-2xl" aria-label="Retour">‹</Link>
+        <h1 className="text-xl font-bold">{recipe.title}</h1>
+      </header>
+      {saved && <p role="status" className="rounded-xl bg-green-50 p-3 text-sm text-green-800 dark:bg-green-950 dark:text-green-300">Recette enregistrée.</p>}
+      {warnings.length > 0 && (
+        <div className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-200">
+          <p className="font-semibold">À vérifier (non bloquant) :</p>
+          <ul className="mt-1 list-disc pl-5">{warnings.map((w, i) => <li key={i}>{w.message}</li>)}</ul>
+        </div>
+      )}
+      {role === "athlete" ? (
+        <>
+          <RecipeForm initial={data} id={recipe.id} />
+          <div className="flex gap-2">
+            <form action={duplicateRecipeAction} className="flex-1">
+              <input type="hidden" name="id" value={recipe.id} />
+              <button className="min-h-12 w-full rounded-2xl bg-zinc-100 font-medium dark:bg-zinc-800">Dupliquer</button>
+            </form>
+            <form action={deleteRecipeAction} className="flex-1">
+              <input type="hidden" name="id" value={recipe.id} />
+              <button className="min-h-12 w-full rounded-2xl border border-rouge font-medium text-rouge">Supprimer</button>
+            </form>
+          </div>
+        </>
+      ) : (
+        <p className="whitespace-pre-line text-sm">{recipe.steps_md}</p>
+      )}
+    </div>
+  );
+}

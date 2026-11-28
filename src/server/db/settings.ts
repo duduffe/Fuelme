@@ -34,6 +34,8 @@ export const SETTINGS_SCHEMA = {
   notify_athlete_evening: hhmm.default("18:00"),
   notify_conjoint: hhmm.default("17:30"),
   intervals_sync_status: SyncStatusSchema.default(null),
+  /** Masse maigre (kg) pour la disponibilité énergétique. */
+  athlete_ffm_kg: z.number().min(30).max(120).default(50.4),
 } as const;
 
 export type SettingKey = keyof typeof SETTINGS_SCHEMA;

@@ -1,5 +1,8 @@
 import { z } from "zod";
 import { normalizeText } from "./text";
+
+// Messages de validation génériques en français (formulaire, import JSON).
+z.config(z.locales.fr());
 import { DAY_COLORS, MEAL_SLOTS } from "./types";
 
 export const SOS_KINDS = ["placard_5min", "batch_express_35min", "secours_bureau"] as const;
@@ -253,13 +256,15 @@ export function applyAliasesAndUnits(raw: unknown): unknown {
 
 export const RecipeSchema = z.preprocess(applyAliasesAndUnits, RecipeObject.superRefine(checkRecipe));
 
-/** Fichier seed / import : tableau brut OU enveloppe `{ version: 1, recipes }`. Slugs uniques. */
+/**
+ * Fichier seed / import : tableau brut OU enveloppe `{ version: 1, recipes }`. Slugs uniques.
+ * L'enveloppe est dépliée avant validation pour que chaque erreur pointe la recette fautive (`3.title`).
+ */
 export const RecipeFileSchema = z
-  .union([
-    z.array(RecipeSchema).max(1000),
-    z.object({ version: z.literal(1), recipes: z.array(RecipeSchema).max(1000) }),
-  ])
-  .transform((v) => (Array.isArray(v) ? v : v.recipes))
+  .preprocess(
+    (v) => (isRecord(v) && "recipes" in v && (v.version === undefined || v.version === 1) ? v.recipes : v),
+    z.array(RecipeSchema, { error: "Format attendu : un tableau de recettes ou { \"version\": 1, \"recipes\": [ … ] }" }).max(1000),
+  )
   .superRefine((list, ctx) => {
     const seen = new Set<string>();
     list.forEach((r, i) => {

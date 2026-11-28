@@ -11,7 +11,7 @@ const LOG_LABEL: Record<MealLogStatus, string> = {
   hors_plan: "Hors-plan",
 };
 
-export function IntakeRow({ i, date, log, canEdit }: { i: Intake; date: string; log?: MealLogStatus; canEdit: boolean }) {
+export function IntakeRow({ i, date, log, canEdit, recipe }: { i: Intake; date: string; log?: MealLogStatus; canEdit: boolean; recipe?: { id: number; title: string; cooked_veg_swap: string | null } }) {
   const isMeal = i.kind !== "tampon" && i.kind !== "shaker" && i.kind !== "pont";
   return (
     <li className={`rounded-2xl border bg-white p-4 dark:bg-zinc-900 ${log ? "border-green-300 dark:border-green-900" : "border-zinc-200 dark:border-zinc-800"} ${i.locked && !log ? "opacity-60" : ""}`}>
@@ -22,6 +22,12 @@ export function IntakeRow({ i, date, log, canEdit }: { i: Intake; date: string; 
         </span>
         {i.protein.value > 0 && <span className="shrink-0 text-sm tabular-nums">{i.protein.value} g prot.</span>}
       </div>
+      {recipe && (
+        <a href={`/recettes/${recipe.id}`} className="mt-1 block font-medium text-sky-700 dark:text-sky-400">{recipe.title}</a>
+      )}
+      {recipe && i.cookedVegInsteadOfRaw && recipe.cooked_veg_swap && (
+        <p className="text-sm">Légumes cuits : {recipe.cooked_veg_swap}</p>
+      )}
       {i.starch && (
         <p className="mt-1 text-sm">
           Féculents cuits : <strong className="text-base">{i.starch.value} g</strong>{" "}

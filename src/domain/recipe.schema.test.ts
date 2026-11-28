@@ -168,6 +168,12 @@ describe("RecipeFileSchema", () => {
     expect(RecipeFileSchema.parse([base])).toHaveLength(1);
     expect(RecipeFileSchema.parse({ version: 1, recipes: [base] })).toHaveLength(1);
   });
+  it("erreurs localisées par recette, même dans l'enveloppe versionnée, en français", () => {
+    const r = RecipeFileSchema.safeParse({ version: 1, recipes: [base, { ...base, slug: "b", title: "x" }] });
+    expect(r.error?.issues.map((i) => [i.path.join("."), i.message])).toEqual([["1.title", expect.stringMatching(/trop petit|caractères/i)]]);
+    expect(RecipeFileSchema.safeParse({ foo: 1 }).error?.issues[0]?.message).toMatch(/^Format attendu/);
+  });
+
   it("refuse les slugs dupliqués avec le chemin de l'erreur", () => {
     const r = RecipeFileSchema.safeParse([base, base]);
     expect(r.success).toBe(false);
