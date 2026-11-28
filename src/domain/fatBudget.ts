@@ -34,7 +34,8 @@ const fmt = (n: number) => String(n).replace(".", ",");
  */
 export function oilMargin(fatBySlot: Partial<Record<MealSlot, number>>, lowFatSlots: Iterable<MealSlot>): OilAdvice | null {
   const values = Object.values(fatBySlot).filter((v): v is number => typeof v === "number");
-  if (values.length === 0) return null;
+  // Sans déjeuner ET dîner planifiés, la marge serait gonflée : pas de consigne.
+  if (values.length === 0 || fatBySlot.dejeuner === undefined || fatBySlot.diner === undefined) return null;
   const sum = Math.round(values.reduce((s, v) => s + v, 0) * 10) / 10;
   const margin = Math.round((FAT_BUDGET.target - sum) * 10) / 10;
   const low = new Set(lowFatSlots);
@@ -43,7 +44,9 @@ export function oilMargin(fatBySlot: Partial<Record<MealSlot, number>>, lowFatSl
 
   if (sum > FAT_BUDGET.dailyCap)
     return { ...base, status: "surplus", tablespoons: null, slots: [], text: `Surplus lipides (+${fmt(Math.round((sum - FAT_BUDGET.dailyCap) * 10) / 10)} g)` };
-  if (margin >= FAT_BUDGET.tablespoonG && slots.length > 0) {
+  if (margin >= FAT_BUDGET.tablespoonG && slots.length === 0)
+    return { ...base, status: "quota", tablespoons: null, slots: [], text: "Repas allégés aujourd'hui (grosse séance) → pas d'huile ajoutée" };
+  if (margin >= FAT_BUDGET.tablespoonG) {
     const tbsp = Math.floor((margin / FAT_BUDGET.tablespoonG) * 2) / 2;
     const where = slots.length === 2 ? "à répartir midi/soir" : slots[0] === "dejeuner" ? "au déjeuner" : "au dîner";
     return { ...base, status: "huile", tablespoons: tbsp, text: `Marge bons lipides : +${fmt(margin)} g → ajouter ~${fmt(tbsp)} c. à s. d'huile crue (colza/olive) ${where}` };

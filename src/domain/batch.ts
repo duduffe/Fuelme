@@ -93,7 +93,7 @@ export function scheduleBatch(input: {
     if (!r.batch_cooking) continue;
     const mult = p.preparations > 1 ? ` (×${p.preparations})` : "";
     const steps = [
-      { label: `${r.title}${mult}`, appliance: r.appliance as BatchAppliance, active: r.prep_active_min, auto: r.temps_cuisson_autonome_min, temp: r.oven_temp_c, kids: r.kids_task },
+      { label: `${r.title}${mult}${r.egg_status === "athlete_seule" ? " 🥚 œufs libres (portions sans le conjoint)" : ""}`, appliance: r.appliance as BatchAppliance, active: r.prep_active_min, auto: r.temps_cuisson_autonome_min, temp: r.oven_temp_c, kids: r.kids_task },
       ...r.extra_tasks.map((t) => ({ label: `${t.label} — ${r.title}`, appliance: t.appliance as BatchAppliance, active: t.prep_active_min, auto: t.temps_cuisson_autonome_min, temp: t.oven_temp_c, kids: null })),
     ];
     steps.forEach((s, i) => {

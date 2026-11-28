@@ -106,7 +106,9 @@ describe("menu, allergie et Marge Huile Crue", () => {
     const outbox: { chatId: string; msg: OutgoingMessage }[] = [];
     const notifier: Notifier = { chatIds: { athlete: "1", conjoint: "2" }, transport: { send: async (chatId, msg) => void outbox.push({ chatId, msg }) } };
     const at = (time: string) => ({ date: "2026-12-08", time });
-    expect(await alertAllergyIfNeeded(db, notifier, at("16:00"))).toBe(false); // avant la carte : bandeau dans la carte
+    expect(await alertAllergyIfNeeded(db, notifier, at("16:00"))).toBe(false); // Conjoint : pas avant la carte…
+    expect(outbox.map((o) => o.chatId)).toEqual(["1"]); // …mais l'Athlète est prévenue tout de suite
+    outbox.length = 0;
     await runNotifications(db, notifier, at("17:30"));
     expect(outbox.filter((o) => o.chatId === "2").map((o) => o.msg.text)).toEqual([expect.stringContaining("ALLERGIE ŒUFS")]); // pas de doublon
     expect(await alertAllergyIfNeeded(db, notifier, at("17:31"))).toBe(false);
@@ -117,8 +119,8 @@ describe("menu, allergie et Marge Huile Crue", () => {
     outbox.length = 0;
     setPartnerOverride(db, "2026-12-08", "diner", true);
     expect(await alertAllergyIfNeeded(db, notifier, at("18:30"))).toBe(true);
-    expect(outbox.map((o) => o.chatId)).toEqual(["2", "1"]);
-    expect(outbox[1]!.msg.keyboard?.inline_keyboard[0]?.[0]?.callback_data).toBe("swap:2026-12-08:diner");
+    expect(outbox.map((o) => o.chatId)).toEqual(["1", "2"]);
+    expect(outbox[0]!.msg.keyboard?.inline_keyboard[0]?.[0]?.callback_data).toBe("swap:2026-12-08:diner");
     expect(await alertAllergyIfNeeded(db, notifier, at("18:31"))).toBe(false); // une seule fois
   });
 
@@ -139,5 +141,46 @@ describe("menu, allergie et Marge Huile Crue", () => {
     const fat = Object.values(recipesForDate(db, "2026-12-08")).reduce((s, r) => s + r!.macros_athlete.fat_g, 0);
     expect(oilAdviceFor(db, "2026-12-08", plan)).toMatchObject({ sumFatG: fat, marginG: 70 - fat });
     expect(oilAdviceFor(db, "2026-12-20", plan)).toBeNull();
+  });
+});
+
+describe("relecture jalon 5 : agenda périmé", () => {
+  it("synchro en échec ou de plus de 6 h : les absences ne sont plus appliquées (verrou allergie actif)", async () => {
+    const db = fresh();
+    const feed = icsFeed("UID:a\nDTSTART;TZID=Europe/Paris:20261208T190000\nDTEND;TZID=Europe/Paris:20261208T230000\nSUMMARY:Soirée rugby");
+    await syncPartnerCalendar(db, "https://cal/x.ics", "2026-12-07", TZ, fakeFetch(feed));
+    expect(loadPresence(db, "2026-12-08").diner.present).toBe(false);
+    await syncPartnerCalendar(db, "https://cal/x.ics", "2026-12-07", TZ, fakeFetch("", 404));
+    expect(loadPresence(db, "2026-12-08").diner).toMatchObject({ present: true, source: "defaut" });
+    const { setSetting } = await import("./db/settings");
+    setSetting(db, "partner_sync_status", { at: new Date(Date.now() - 7 * 3_600_000).toISOString(), ok: true, message: "ok" });
+    expect(loadPresence(db, "2026-12-08").diner.present).toBe(true);
+  });
+});
+
+describe("relecture jalon 5 : filet de sécurité Conjoint", () => {
+  it("dîner « œufs libres » car absent : la carte le signale avec « Je dîne à la maison » ; sans chat Conjoint, l'Athlète est quand même alertée", async () => {
+    const db = fresh();
+    saveRecipe(db, OMELETTE);
+    const omelette = listRecipes(db).find((r) => r.slug === "omelette-herbes")!;
+    setPartnerOverride(db, "2026-12-08", "diner", false);
+    generateWeek(db, WEEK, NOW);
+    const { weeklyMenus } = await import("./db/schema");
+    const w = getWeek(db, WEEK)!;
+    w.menu["2026-12-08"]!.diner = { recipeId: omelette.id, relaxed: [] };
+    db.update(weeklyMenus).set({ meals: w.menu }).run();
+
+    const outbox: { chatId: string; msg: OutgoingMessage }[] = [];
+    const notifier: Notifier = { chatIds: { athlete: "1", conjoint: "2" }, transport: { send: async (chatId, msg) => void outbox.push({ chatId, msg }) } };
+    await runNotifications(db, notifier, { date: "2026-12-08", time: "17:30" });
+    const card = outbox.find((o) => o.chatId === "2")!.msg;
+    expect(card.text).toContain("Plat aux œufs (œufs libres) : ne pas en manger");
+    expect(card.keyboard?.inline_keyboard[0]?.[0]?.callback_data).toBe("present:2026-12-08");
+
+    const athleteOnly: Notifier = { chatIds: { athlete: "1" }, transport: notifier.transport };
+    outbox.length = 0;
+    setPartnerOverride(db, "2026-12-08", "diner", true);
+    await alertAllergyIfNeeded(db, athleteOnly, { date: "2026-12-08", time: "18:00" });
+    expect(outbox.map((o) => o.chatId)).toEqual(["1"]);
   });
 });

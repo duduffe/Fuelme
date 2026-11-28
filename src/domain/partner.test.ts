@@ -97,3 +97,43 @@ describe("présence du conjoint par créneau", () => {
     expect(partnerPresence({ ...base, slot: "dejeuner", isOfficeDay: true, override: true })).toMatchObject({ present: true, source: "manuel" });
   });
 });
+
+describe("relecture jalon 5 : lecture iCal", () => {
+  it("FREQ=DAILY;BYDAY=MO,TU,WE,TH,FR : pas d'occurrence le week-end", () => {
+    const e = events(ics("UID:b\nDTSTART;TZID=Europe/Paris:20261130T090000\nDTEND;TZID=Europe/Paris:20261130T180000\nRRULE:FREQ=DAILY;BYDAY=MO,TU,WE,TH,FR\nSUMMARY:Bureau"));
+    expect(e.map((x) => x.start.date)).not.toContain("2026-12-05");
+    expect(e.map((x) => x.start.date)).toContain("2026-12-04");
+  });
+  it("VALARM imbriqué : n'écrase ni le titre ni la durée", () => {
+    const e = events(ics("UID:a\nDTSTART;TZID=Europe/Paris:20261201T190000\nDTEND;TZID=Europe/Paris:20261201T230000\nSUMMARY:Soirée foot\nBEGIN:VALARM\nTRIGGER:-PT30M\nDURATION:PT15M\nSUMMARY:Rappel\nEND:VALARM"));
+    expect(e[0]).toMatchObject({ summary: "Soirée foot", end: { time: "23:00" } });
+  });
+  it("UNTIL et RECURRENCE-ID en UTC comparés en date locale", () => {
+    const e = events(ics(
+      "UID:r\nDTSTART;TZID=Europe/Paris:20261130T000000\nDTEND;TZID=Europe/Paris:20261130T013000\nRRULE:FREQ=DAILY;UNTIL=20261201T230000Z\nSUMMARY:Absent",
+    ));
+    // 2 décembre 00:00 Paris = 1er décembre 23:00 UTC → incluse.
+    expect(e.map((x) => x.start.date)).toEqual(["2026-11-30", "2026-12-01", "2026-12-02"]);
+    const f = events(ics(
+      "UID:s\nDTSTART;TZID=Europe/Paris:20261130T003000\nDTEND;TZID=Europe/Paris:20261130T013000\nRRULE:FREQ=DAILY;COUNT=3\nSUMMARY:Absent",
+      "UID:s\nRECURRENCE-ID:20261130T233000Z\nDTSTART;TZID=Europe/Paris:20261201T200000\nDTEND;TZID=Europe/Paris:20261201T210000\nSUMMARY:Absent (déplacé)",
+    ));
+    expect(f.map((x) => `${x.start.date} ${x.start.time}`).sort()).toEqual(["2026-11-30 00:30", "2026-12-01 20:00", "2026-12-02 00:30"]);
+  });
+});
+
+describe("relecture jalon 5 : absences prudentes (dans le doute, présent)", () => {
+  const ev = (summary: string, start: string | null, end: string | null, date = "2026-12-01", endDate = date) =>
+    ({ uid: summary, summary, start: { date, time: start }, end: { date: start === null ? "2026-12-02" : endDate, time: end } });
+  it("« Bureau » toute la journée : absent au déjeuner seulement", () => {
+    expect(absencesFor("2026-12-01", [ev("Bureau", null, null)], KW)).toEqual({ dejeuner: "Bureau", diner: null });
+  });
+  it("« à la maison » / « annulé » : jamais une absence", () => {
+    expect(absencesFor("2026-12-01", [ev("Soirée raclette à la maison", "19:00", "23:00")], KW).diner).toBeNull();
+    expect(absencesFor("2026-12-01", [ev("Resto annulé", "19:00", "22:00")], KW).diner).toBeNull();
+  });
+  it("rappel de moins de 30 min ignoré", () => {
+    expect(absencesFor("2026-12-01", [ev("Réserver resto", "19:00", "19:15")], KW).diner).toBeNull();
+    expect(absencesFor("2026-12-01", [ev("Resto", "19:00", "19:30")], KW).diner).toBe("Resto");
+  });
+});

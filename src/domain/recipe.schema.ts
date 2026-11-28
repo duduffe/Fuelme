@@ -149,11 +149,37 @@ const EXCLUDED_TERMS = [
 ];
 export const EXCLUDED_RE = new RegExp(`\\b(${EXCLUDED_TERMS.join("|")})\\b`);
 /** Tout ce qui contient (ou est) de l'œuf. */
-export const EGG_RE =
-  /\b(oeufs?|jaunes? d'oeufs?|blancs? d'oeufs?|omelettes?|mayonnaises?|mayo|aioli|bearnaise|hollandaise|carbonara|quiches?|clafoutis|flans?|tiramisu|mousse au chocolat|frittata|tortilla de patatas|brioche|creme anglaise|meringues?)\b/;
-/** Préparations d'œuf jamais cuites à cœur au four : interdites dans la part famille, quel que soit le statut. */
-export const RAW_EGG_RE =
-  /\b(crus?|mollets?|poches?|coque|au plat|brouilles?|mayonnaises?|mayo|aioli|bearnaise|hollandaise|carbonara|tiramisu|mousse au chocolat)\b/;
+/** Tout ce qui contient (ou est) de l'œuf — titre, ingrédients, étapes. */
+export const EGG_RE = new RegExp(
+  `\\b(${[
+    "oeufs?", "jaunes? d'oeufs?", "blancs? d'oeufs?", "eggs?", "omelettes?", "frittata", "tortilla de patatas",
+    "mayonnaises?", "mayo", "aioli", "bearnaise", "hollandaise", "carbonara", "remoulade", "gribiche", "(sauce )?tartare",
+    "(sauce )?cesar", "caesar", "sabayon", "lemon curd", "creme anglaise", "creme patissiere", "mousse au chocolat", "tiramisu",
+    "quiches?", "clafoutis", "flans?", "far breton", "crepes?", "pancakes?", "blinis?", "gaufres?", "pain perdu", "brioches?",
+    "meringues?", "genoise", "madeleines?", "financiers?", "cakes?", "muffins?", "beignets?", "pates fraiches", "nouilles aux oeufs",
+    "cordons? bleus?", "panure a l'anglaise", "nuggets?", "gougeres?", "souffles?",
+  ].join("|")})\\b`,
+);
+/**
+ * Préparations d'œuf non cuites à cœur au four (crues, mollets, durs, omelette…) : jamais compatibles
+ * avec le conjoint → interdites hors statut « Sans conjoint / œufs libres » (titre, ingrédients, étapes).
+ */
+export const RAW_EGG_RE = new RegExp(
+  `\\b(${[
+    "crus?", "mollets?", "poches?", "coque", "au plat", "brouilles?", "durs?", "cocotte", "baveu(x|se)",
+    "oeufs? (mollets?|poches?|a la coque|au plat|brouilles?|durs?|cocotte|crus?)", "omelettes?", "frittata",
+    "mayonnaises?", "mayo", "aioli", "bearnaise", "hollandaise", "carbonara", "remoulade", "gribiche", "sabayon",
+    "tiramisu", "mousse au chocolat", "(sauce )?cesar", "caesar", "pain perdu", "crepes?", "pancakes?", "gaufres?", "blinis?",
+  ].join("|")})\\b`,
+);
+/** Dans un texte libre, seules les tournures propres à l'œuf comptent (« œufs durs », « omelette »…, pas « légumes crus »). */
+export const RAW_EGG_TEXT_RE = new RegExp(
+  `\\b(${[
+    "oeufs? (mollets?|poches?|a la coque|au plat|brouilles?|durs?|cocotte|crus?|baveux)", "jaunes? d'oeufs? crus?", "omelettes?",
+    "frittata", "mayonnaises?", "mayo", "aioli", "bearnaise", "hollandaise", "carbonara", "remoulade", "gribiche", "sabayon",
+    "tiramisu", "mousse au chocolat", "sauce cesar", "caesar", "pain perdu", "crepes?", "pancakes?", "gaufres?", "blinis?",
+  ].join("|")})\\b`,
+);
 export const RAW_ONLY_RE = /\b(epinards?|endives?)\b/;
 
 function checkRecipe(r: Recipe, ctx: z.RefinementCtx): void {
@@ -162,8 +188,15 @@ function checkRecipe(r: Recipe, ctx: z.RefinementCtx): void {
   const excludedTitle = normalizeText(r.title).match(EXCLUDED_RE);
   if (excludedTitle) err(["title"], `Aliment exclu : « ${excludedTitle[1]} »`);
 
-  const titleHasEgg = EGG_RE.test(normalizeText(r.title)) || r.protein_main === "oeuf";
+  // Textes libres : titre, étapes, instructions Lego, remplacement J-1, réchauffage.
+  const freeText = normalizeText([r.title, r.steps_md, r.lego.instructions, r.cooked_veg_swap ?? "", r.reheat_steps ?? ""].join(" \n "));
+  const titleHasEgg = EGG_RE.test(freeText) || r.protein_main === "oeuf";
   let eggStatusMissing = titleHasEgg;
+  if (r.egg_status !== "athlete_seule") {
+    const raw = freeText.match(RAW_EGG_TEXT_RE);
+    if (raw)
+      err(["egg_status"], `Allergie conjoint : préparation d'œuf non cuite au four (« ${raw[1]} ») → statut « Sans conjoint / œufs libres » obligatoire`);
+  }
   r.ingredients.forEach((ing, idx) => {
     const n = normalizeText(ing.name);
     const excluded = n.match(EXCLUDED_RE);

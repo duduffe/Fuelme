@@ -92,9 +92,9 @@ describe("RecipeSchema — allergie œufs (bloquant)", () => {
     ]);
   });
   it("œuf détecté dans le titre ou via la protéine principale", () => {
-    expect(messages({ ...base, title: "Omelette du dimanche" })).toEqual(["egg_status: Contient des œufs : précise le statut œuf (allergie conjoint)"]);
+    expect(messages({ ...base, title: "Omelette du dimanche" })).toContain("egg_status: Contient des œufs : précise le statut œuf (allergie conjoint)");
     expect(messages({ ...base, protein_main: "oeuf" })).toEqual(["egg_status: Contient des œufs : précise le statut œuf (allergie conjoint)"]);
-    expect(messages({ ...base, ingredients: [{ name: "Omelette nature", quantity: 2, unit: "piece", store: "gms", scope: "famille" }] })).toHaveLength(1);
+    expect(messages({ ...base, ingredients: [{ name: "Omelette nature", quantity: 2, unit: "piece", store: "gms", scope: "famille" }] }).some((m) => m.startsWith("egg_status: Contient des œufs"))).toBe(true);
   });
   it("cuit à cœur au four ne couvre pas une mayonnaise crue dans la part famille", () => {
     const quiche = {
@@ -129,7 +129,7 @@ describe("RecipeSchema — allergie œufs (bloquant)", () => {
     expect(messages(omelette)).toEqual([]);
   });
   it("sans statut, ou « cuit à cœur » avec préparation crue en part famille : toujours bloqué", () => {
-    expect(messages({ ...base, title: "Omelette aux herbes", protein_main: "oeuf" })).toEqual(["egg_status: Contient des œufs : précise le statut œuf (allergie conjoint)"]);
+    expect(messages({ ...base, title: "Omelette aux herbes", protein_main: "oeuf" })).toContain("egg_status: Contient des œufs : précise le statut œuf (allergie conjoint)");
     expect(messages({ ...withEggs, egg_status: "cuit_a_coeur_four" })[0]).toMatch(/four ≥ 180 °C/);
   });
 });
@@ -207,5 +207,30 @@ describe("lintRecipe — avertissements non bloquants", () => {
   });
   it("recette conforme → aucun avertissement", () => {
     expect(lintRecipe(RecipeSchema.parse(base))).toEqual([]);
+  });
+});
+
+describe("détection des œufs élargie (relecture jalon 5)", () => {
+  it.each(["Crêpes jambon-fromage", "Pancakes protéinés", "Gaufres", "Pâtes fraîches carbonara", "Céleri rémoulade", "Salade César", "Pain perdu", "Cordon bleu maison", "Eggs benedict", "Lemon curd"])(
+    "« %s » sans statut œuf → refusé",
+    (title) => {
+      expect(messages({ ...base, title }).some((m) => m.startsWith("egg_status"))).toBe(true);
+    },
+  );
+  it("œuf mentionné seulement dans les étapes → statut obligatoire", () => {
+    expect(messages({ ...base, steps_md: "Servir avec un œuf mollet." }).some((m) => m.startsWith("egg_status"))).toBe(true);
+  });
+  it("« cuit à cœur » ne couvre pas un œuf mollet / dur / omelette, même avec une tâche au four valide", () => {
+    const oven = { appliance: "four_180", oven_temp_c: 180, temps_cuisson_autonome_min: 40, egg_status: "cuit_a_coeur_four" };
+    expect(messages({ ...base, ...oven, title: "Bowl œuf mollet & légumes rôtis" })[0]).toMatch(/préparation d'œuf non cuite au four/);
+    expect(messages({ ...base, ...oven, title: "Salade et œufs durs" })[0]).toMatch(/« oeufs durs »/);
+    expect(messages({ ...base, ...oven, title: "Légumes rôtis", steps_md: "Ajouter une omelette baveuse." })[0]).toMatch(/omelette/);
+  });
+  it("pas de faux positif : quiche cuite à cœur dont les étapes parlent de légumes crus", () => {
+    const quiche = {
+      ...base, title: "Quiche lorraine", appliance: "four_180", oven_temp_c: 180, temps_cuisson_autonome_min: 40, egg_status: "cuit_a_coeur_four",
+      ingredients: [{ name: "œufs", quantity: 4, unit: "piece", store: "gms", scope: "famille" }], steps_md: "Servir avec des légumes crus.",
+    };
+    expect(messages(quiche)).toEqual([]);
   });
 });

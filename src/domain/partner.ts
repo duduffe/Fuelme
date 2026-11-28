@@ -10,6 +10,12 @@ export const PARTNER_RULES = {
   lunchWindow: ["11:30", "14:30"] as const,
   dinnerWindow: ["18:30", "22:00"] as const,
   defaultKeywords: ["bureau", "déplacement", "voyage", "absent", "soirée", "resto", "extérieur"],
+  /** Mots-clés qui ne valent absence qu'au déjeuner (on rentre du bureau pour dîner). */
+  lunchOnlyKeywords: ["bureau"],
+  /** Le titre indique qu'il est à la maison ou que c'est annulé : jamais une absence. */
+  presentRe: /\b(a la maison|maison|domicile|chez nous|a la casa|annule|annulee|reporte)\b/,
+  /** Un événement minuté plus court (rappel, « réserver le resto ») n'est pas une absence. */
+  minEventMin: 30,
 } as const;
 
 export type PresenceSource = "manuel" | "bureau" | "agenda" | "defaut";
@@ -132,7 +138,15 @@ function parseDuration(v: string): number | null {
 export function parseIcs(text: string): RawEvent[] {
   const events: RawEvent[] = [];
   let cur: Partial<RawEvent> & { exdates?: IcsDate[] } | null = null;
+  let inAlarm = false;
   for (const line of unfold(text)) {
+    // Les rappels (VALARM) ont leurs propres SUMMARY / DURATION : ignorés.
+    if (line === "BEGIN:VALARM") inAlarm = true;
+    if (line === "END:VALARM") {
+      inAlarm = false;
+      continue;
+    }
+    if (inAlarm) continue;
     if (line === "BEGIN:VEVENT") {
       cur = { exdates: [], rrule: null, recurrenceId: null, cancelled: false, end: null, durationMin: null, summary: "" };
       continue;
@@ -173,7 +187,6 @@ const withDate = (v: IcsDate, date: IsoDate): IcsDate => {
   const [y, m, d] = date.split("-").map(Number) as [number, number, number];
   return { ...v, y, m, d };
 };
-const key = (v: IcsDate) => `${isoOf(v)}T${pad(v.h)}:${pad(v.mi)}`;
 const BYDAY: Record<string, number> = { MO: 1, TU: 2, WE: 3, TH: 4, FR: 5, SA: 6, SU: 7 };
 
 function shiftMinutes(l: LocalDateTime, minutes: number): LocalDateTime {
@@ -187,10 +200,11 @@ function shiftMinutes(l: LocalDateTime, minutes: number): LocalDateTime {
 
 /** Occurrences (récurrences comprises) chevauchant la période [from, to], en heure locale. */
 export function expandEvents(raw: readonly RawEvent[], from: IsoDate, to: IsoDate, toLocal: ToLocal): CalendarEvent[] {
+  // Occurrences remplacées (RECURRENCE-ID), comparées en date locale (gère un RECURRENCE-ID en UTC).
   const overridden = new Map<string, Set<string>>();
   for (const e of raw) if (e.recurrenceId) {
     const s = overridden.get(e.uid) ?? new Set();
-    s.add(key(e.recurrenceId));
+    s.add(toLocal(e.recurrenceId).date);
     overridden.set(e.uid, s);
   }
 
@@ -226,26 +240,28 @@ export function expandEvents(raw: readonly RawEvent[], from: IsoDate, to: IsoDat
     const interval = Math.max(1, Number(e.rrule.INTERVAL ?? 1));
     const count = e.rrule.COUNT ? Number(e.rrule.COUNT) : Infinity;
     const until = e.rrule.UNTIL ? parseIcsDate(e.rrule.UNTIL, {}) : null;
-    const untilDate = until ? isoOf(until) : null;
-    const days = freq === "WEEKLY" && e.rrule.BYDAY
+    // UNTIL en UTC (…T225959Z) : comparé en date locale.
+    const untilDate = until ? (until.kind === "date" ? isoOf(until) : toLocal(until).date) : null;
+    const days = e.rrule.BYDAY
       ? e.rrule.BYDAY.split(",").map((d) => BYDAY[d.replace(/^[+-]?\d+/, "")]).filter((x): x is number => x !== undefined)
       : null;
-    const excluded = new Set([...e.exdates.map((x) => isoOf(x)), ...[...(overridden.get(e.uid) ?? [])].map((k) => k.slice(0, 10))]);
+    const excluded = new Set([...e.exdates.map((x) => toLocal(x).date), ...(overridden.get(e.uid) ?? [])]);
     const first = isoOf(e.start);
     const firstMonday = addDays(first, 1 - isoWeekday(first));
     let n = 0;
     for (let i = 0, date = first; i < 3660 && n < count; i++, date = addDays(first, i)) {
       if (date > to || (untilDate && date > untilDate)) break;
       let match: boolean;
-      if (freq === "DAILY") match = i % interval === 0;
+      if (freq === "DAILY") match = i % interval === 0 && (!days || days.includes(isoWeekday(date)));
       else {
         const weekIndex = Math.floor((Date.parse(date) - Date.parse(firstMonday)) / (7 * 86_400_000));
         match = weekIndex % interval === 0 && (days ? days.includes(isoWeekday(date)) : isoWeekday(date) === isoWeekday(first));
       }
       if (!match) continue;
       n += 1;
-      if (excluded.has(date) || addDays(date, 1) < from) continue;
-      emit(e, withDate(e.start, date));
+      const instance = withDate(e.start, date);
+      if (excluded.has(toLocal(instance).date) || addDays(date, 1) < from) continue;
+      emit(e, instance);
     }
   }
   return out;
@@ -258,19 +274,32 @@ function keywordRe(keywords: readonly string[]): RegExp | null {
 
 const toKey = (l: LocalDateTime, fallback: HHMM) => `${l.date}T${l.time ?? fallback}`;
 
-/** Absences du conjoint pour un jour : premier événement d'absence chevauchant le déjeuner / le dîner. */
+function durationMin(e: CalendarEvent): number {
+  if (e.start.time === null || e.end.time === null) return Infinity;
+  return (Date.parse(`${e.end.date}T${e.end.time}:00Z`) - Date.parse(`${e.start.date}T${e.start.time}:00Z`)) / 60_000;
+}
+
+/**
+ * Absences du conjoint pour un jour : premier événement d'absence chevauchant le déjeuner / le dîner.
+ * Règles prudentes (dans le doute, il est présent → verrou allergie actif) : « bureau » ne vaut qu'au
+ * déjeuner, un titre « à la maison » / « annulé » n'est jamais une absence, un rappel < 30 min est ignoré.
+ */
 export function absencesFor(
   date: IsoDate,
   events: readonly CalendarEvent[],
   keywords: readonly string[],
 ): { dejeuner: string | null; diner: string | null } {
-  const re = keywordRe(keywords);
+  const lunchOnly = new Set(PARTNER_RULES.lunchOnlyKeywords.map((k) => normalizeText(k)));
+  const allRe = keywordRe(keywords);
+  const dinnerRe = keywordRe(keywords.filter((k) => !lunchOnly.has(normalizeText(k))));
   const res: { dejeuner: string | null; diner: string | null } = { dejeuner: null, diner: null };
-  if (!re) return res;
+  if (!allRe) return res;
   for (const e of events) {
-    if (!re.test(normalizeText(e.summary))) continue;
+    const text = normalizeText(e.summary);
+    if (!allRe.test(text) || PARTNER_RULES.presentRe.test(text) || durationMin(e) < PARTNER_RULES.minEventMin) continue;
     for (const [slot, [from, to]] of [["dejeuner", PARTNER_RULES.lunchWindow], ["diner", PARTNER_RULES.dinnerWindow]] as const) {
       if (res[slot]) continue;
+      if (slot === "diner" && !dinnerRe?.test(text)) continue;
       const overlaps =
         e.start.time === null
           ? e.start.date <= date && e.end.date > date

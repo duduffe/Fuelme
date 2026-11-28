@@ -92,11 +92,11 @@ export function morningBrief(
   return { text: lines.join("\n"), keyboard: athleteKeyboard(plan, canZap) };
 }
 
-export function movementReminder(plan: DayPlan): OutgoingMessage {
+export function movementReminder(plan: DayPlan, inMinutes = 30): OutgoingMessage {
   const m = plan.movement;
   const fait = m.mode === "fast_walk" ? "✅ Fait Marche" : "✅ Fait Run/Walk";
   return {
-    text: `🏃 <b>Mouvement dans 30 min</b> : ${MOVEMENT[m.mode]} — 15 à 20 min\n<i>${esc(m.reasons.join(" · "))}</i>`,
+    text: `🏃 <b>Mouvement dans ${inMinutes} min</b> : ${MOVEMENT[m.mode]} — 15 à 20 min\n<i>${esc(m.reasons.join(" · "))}</i>`,
     keyboard: {
       inline_keyboard: [[
         { text: fait, callback_data: `move:done:${plan.date}` },
@@ -112,6 +112,7 @@ export function eveningBrief(today: DayPlan, tomorrow: DayPlan, card: ConjointCa
   const lines = [`🌙 <b>Demain</b> : ${COLOR_EMOJI[t.color]} ${COLOR_NAME[t.color]} · ${tomorrow.isOfficeDay ? "Bureau" : "Télétravail"}`];
   lines.push(...(tomorrow.sessions.length ? tomorrow.sessions.map(sessionLine) : ["Aucune séance prévue"]));
   const d = today.intakes.find((i) => i.kind === "diner");
+  for (const a of card.allergyAlerts) lines.push("", `<b>${esc(a)}</b>`);
   lines.push("", "<b>Dîner de ce soir</b>");
   if (today.j1.active) lines.push(`⬆️ Anticipation J-1 : ${esc(today.j1.reason ?? "")}`);
   if (d?.starch) lines.push(`${d.starch.value} g de ${esc(card.athletePlate.starchLabel?.toLowerCase() ?? "féculents")} cuits`);
@@ -134,6 +135,7 @@ export function conjointMessage(card: ConjointCard, date: string, title = "🍽 
     `<b>${title}</b> · ${dayLabel(date)}`,
     ...card.allergyAlerts.map((a) => `\n<b>${esc(a)}</b>`),
     ...(card.partnerAtDinner ? [] : ["", "ℹ️ Agenda : tu n'es pas au dîner ce soir"]),
+    ...(card.dinnerHasFreeEggs && card.allergyAlerts.length === 0 ? ["🥚 <b>Plat aux œufs (œufs libres) : ne pas en manger.</b> Tu dînes finalement à la maison ? Appuie sur le bouton."] : []),
     "",
     "<b>1. Socle commun famille</b>",
     esc(card.familyBase.dish ?? "Pas de plat planifié"),
@@ -148,7 +150,11 @@ export function conjointMessage(card: ConjointCard, date: string, title = "🍽 
     "<b>3. Demain matin</b>",
     ...(card.tomorrowMorning.length ? card.tomorrowMorning.map((s) => `🧊 ${esc(s)}`) : ["Rien à sortir du congélateur"]),
   ];
-  return { text: lines.join("\n") };
+  const keyboard =
+    card.dinnerHasFreeEggs && !card.partnerAtDinner
+      ? { inline_keyboard: [[{ text: "🏠 Je dîne à la maison ce soir", callback_data: `present:${date}` }]] }
+      : undefined;
+  return { text: lines.join("\n"), keyboard };
 }
 
 /** Alerte Athlète après un zap : ce qui a changé. */
@@ -184,13 +190,15 @@ export function zapAlert(
   return { text: lines.join("\n") };
 }
 
-export function sosMessage(recipes: readonly Pick<Recipe, "title" | "sos_kind" | "steps_md" | "prep_active_min" | "temps_cuisson_autonome_min">[]): OutgoingMessage {
+const EGG_MARK: Record<string, string> = { athlete_seule: " 🥚 œufs libres — sans le conjoint", cuit_a_coeur_four: " (œufs cuits à cœur)" };
+
+export function sosMessage(recipes: readonly (Pick<Recipe, "title" | "sos_kind" | "steps_md" | "prep_active_min" | "temps_cuisson_autonome_min"> & { egg_status?: Recipe["egg_status"] })[]): OutgoingMessage {
   const order = ["placard_5min", "batch_express_35min", "secours_bureau"];
   const sorted = [...recipes].sort((a, b) => order.indexOf(a.sos_kind ?? "") - order.indexOf(b.sos_kind ?? ""));
   if (!sorted.length) return { text: "Aucune fiche SOS dans le catalogue." };
   return {
     text: sorted
-      .map((r) => `🆘 <b>${esc(r.title)}</b> (${r.prep_active_min + r.temps_cuisson_autonome_min} min)\n${esc(r.steps_md)}`)
+      .map((r) => `🆘 <b>${esc(r.title)}</b> (${r.prep_active_min + r.temps_cuisson_autonome_min} min)${EGG_MARK[r.egg_status ?? ""] ?? ""}\n${esc(r.steps_md)}`)
       .join("\n\n"),
   };
 }

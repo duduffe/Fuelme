@@ -3,7 +3,7 @@ import { allergyConflicts } from "../services/menu";
 import { esc } from "./format";
 import { dinnerSignature } from "@/domain/dayPlan";
 import { dueNotifications, toSend, type NotificationType } from "@/domain/notifications";
-import type { LocalNow } from "@/domain/time";
+import { toMinutes, type LocalNow } from "@/domain/time";
 import type { Db } from "../db/client";
 import { notificationsSent } from "../db/schema";
 import { getSetting } from "../db/settings";
@@ -48,7 +48,7 @@ async function runOnce(db: Db, notifier: Notifier | null, now: LocalNow): Promis
       n.type === "athlete_morning"
         ? morningBrief(ctx.plan, ctx.recipes, zappable(ctx.plan, ctx.tomorrowPlan).length > 0, { oil: ctx.oil, allergy: ctx.card.allergyAlerts })
         : n.type === "athlete_movement"
-          ? movementReminder(ctx.plan)
+          ? movementReminder(ctx.plan, n.expires ? toMinutes(n.expires) - toMinutes(n.due) : 30)
           : n.type === "conjoint_evening"
             ? conjointMessage(ctx.card, now.date)
             : eveningBrief(ctx.plan, ctx.tomorrowPlan, ctx.card, ctx.tomorrowRecipes);
@@ -61,13 +61,7 @@ async function runOnce(db: Db, notifier: Notifier | null, now: LocalNow): Promis
       .run();
     sent.push(n.type);
     // Conflits allergie déjà signalés dans la carte : pas d'alerte séparée en doublon.
-    if (n.type === "conjoint_evening" && ctx.allergy.length > 0) {
-      const key = allergyKey(ctx.allergy);
-      db.insert(notificationsSent)
-        .values({ date: now.date, type: "allergy_alert", payloadHash: key, sentAt })
-        .onConflictDoUpdate({ target: [notificationsSent.date, notificationsSent.type], set: { payloadHash: key, sentAt } })
-        .run();
-    }
+    if (n.type === "conjoint_evening" && ctx.allergy.length > 0) remember(db, now.date, "allergy_alert", allergyKey(ctx.allergy));
   }
   await alertAllergyIfNeeded(db, notifier, now);
   return sent;
@@ -76,34 +70,43 @@ async function runOnce(db: Db, notifier: Notifier | null, now: LocalNow): Promis
 const allergyKey = (conflicts: readonly { slot: string; recipe: { id: number } }[]) =>
   conflicts.map((c) => `${c.slot}:${c.recipe.id}`).sort().join(",");
 
+function remember(db: Db, date: string, type: string, key: string) {
+  const sentAt = new Date().toISOString();
+  db.insert(notificationsSent)
+    .values({ date, type, payloadHash: key, sentAt })
+    .onConflictDoUpdate({ target: [notificationsSent.date, notificationsSent.type], set: { payloadHash: key, sentAt } })
+    .run();
+}
+
 /**
  * Alerte allergie : un repas partagé avec le conjoint (agenda ou bascule) tombe sur un plat
- * « Sans conjoint / œufs libres ». Avant 17h30 la carte du soir porte le bandeau ; après, on
- * prévient le Conjoint (et l'Athlète, avec un bouton « Changer le plat »), une fois par conflit.
+ * « Sans conjoint / œufs libres ».
+ * - Athlète : prévenue dès que le conflit apparaît (à toute heure), avec un bouton « Changer le plat ».
+ * - Conjoint : prévenu si la carte de 17h30 est déjà partie (avant, la carte porte le bandeau).
+ * Une fois par conflit et par destinataire ; à nouveau s'il réapparaît après avoir été résolu.
  */
 export async function alertAllergyIfNeeded(db: Db, notifier: Notifier | null, now: LocalNow): Promise<boolean> {
-  if (!wasSent(db, now.date, "conjoint_evening")) return false;
   const conflicts = allergyConflicts(db, now.date);
-  const where = and(eq(notificationsSent.date, now.date), eq(notificationsSent.type, "allergy_alert"));
+  const whereOf = (type: string) => and(eq(notificationsSent.date, now.date), eq(notificationsSent.type, type));
   if (conflicts.length === 0) {
-    // Conflit résolu : s'il réapparaît plus tard, il sera de nouveau signalé.
-    db.delete(notificationsSent).where(where).run();
+    db.delete(notificationsSent).where(whereOf("allergy_alert")).run();
+    db.delete(notificationsSent).where(whereOf("allergy_alert_athlete")).run();
     return false;
   }
   const key = allergyKey(conflicts);
-  if (db.select().from(notificationsSent).where(where).get()?.payloadHash === key) return false;
   const lines = conflicts.map(
     (c) => `⚠️ <b>ALLERGIE ŒUFS</b> : « ${esc(c.recipe.title)} » (œufs libres) est prévu au ${c.slot === "diner" ? "dîner" : "déjeuner"}, que vous partagez (${esc(c.reason)}).`,
   );
+  if (db.select().from(notificationsSent).where(whereOf("allergy_alert_athlete")).get()?.payloadHash !== key) {
+    const ok = await notify(notifier, "athlete", {
+      text: `${lines.join("\n")}\nChange le plat en 1 tap :`,
+      keyboard: { inline_keyboard: conflicts.map((c) => [{ text: `🔄 Changer le ${c.slot === "diner" ? "dîner" : "déjeuner"}`, callback_data: `swap:${now.date}:${c.slot}` }]) },
+    });
+    if (ok) remember(db, now.date, "allergy_alert_athlete", key);
+  }
+  if (!wasSent(db, now.date, "conjoint_evening")) return false;
+  if (db.select().from(notificationsSent).where(whereOf("allergy_alert")).get()?.payloadHash === key) return false;
   const toConjoint = await notify(notifier, "conjoint", { text: `${lines.join("\n")}\nNe pas en manger : l'Athlète change le plat.` });
-  await notify(notifier, "athlete", {
-    text: `${lines.join("\n")}\nChange le plat en 1 tap :`,
-    keyboard: { inline_keyboard: conflicts.map((c) => [{ text: `🔄 Changer le ${c.slot === "diner" ? "dîner" : "déjeuner"}`, callback_data: `swap:${now.date}:${c.slot}` }]) },
-  });
-  if (toConjoint)
-    db.insert(notificationsSent)
-      .values({ date: now.date, type: "allergy_alert", payloadHash: key, sentAt: new Date().toISOString() })
-      .onConflictDoUpdate({ target: [notificationsSent.date, notificationsSent.type], set: { payloadHash: key, sentAt: new Date().toISOString() } })
-      .run();
+  if (toConjoint) remember(db, now.date, "allergy_alert", key);
   return toConjoint;
 }

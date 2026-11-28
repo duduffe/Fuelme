@@ -3,7 +3,7 @@ import type { DayPlan } from "./dayPlan";
 import type { Recipe } from "./recipe.schema";
 import type { MealSlot } from "./types";
 
-type R = Pick<Recipe, "title" | "reheat_steps" | "lego" | "cooked_veg_swap" | "crudites" | "storage">;
+type R = Pick<Recipe, "title" | "reheat_steps" | "lego" | "cooked_veg_swap" | "crudites" | "storage"> & { egg_status?: Recipe["egg_status"] };
 
 /** Carte Conjoint (17h30) en 3 blocs fixes — affichée sur le tableau de bord et envoyée par Telegram. */
 export interface ConjointCard {
@@ -22,6 +22,8 @@ export interface ConjointCard {
   partnerAtDinner: boolean;
   /** Alertes allergie (plat « œufs libres » prévu sur un repas partagé). */
   allergyAlerts: string[];
+  /** Plat du dîner « œufs libres » (prévu parce qu'il est noté absent) : à ne pas manger. */
+  dinnerHasFreeEggs: boolean;
 }
 
 export function buildConjointCard(input: {
@@ -58,6 +60,7 @@ export function buildConjointCard(input: {
     tomorrowMorning,
     oil: input.oil?.text ?? null,
     partnerAtDinner: input.partnerAtDinner ?? true,
+    dinnerHasFreeEggs: input.dinner?.egg_status === "athlete_seule",
     allergyAlerts: (input.allergy ?? []).map(
       (a) => `⚠️ ALLERGIE ŒUFS : « ${a.title} » (œufs libres) prévu au ${a.slot === "diner" ? "dîner" : "déjeuner"} partagé — changer le plat`,
     ),

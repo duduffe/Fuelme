@@ -42,7 +42,7 @@ export function AllergyBanner({ conflicts, week, canEdit }: {
   return (
     <section role="alert" className="rounded-2xl border-2 border-rouge bg-red-50 p-4 text-red-900 dark:bg-red-950 dark:text-red-100">
       {conflicts.map((c) => (
-        <div key={c.slot} className="flex flex-col gap-2">
+        <div key={`${c.date}-${c.slot}`} className="flex flex-col gap-2">
           <p className="font-semibold">
             ⚠️ Allergie œufs : « {c.title} » (œufs libres) est prévu au {c.slot === "diner" ? "dîner" : "déjeuner"}, partagé avec le conjoint ({c.reason}).
           </p>

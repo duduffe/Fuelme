@@ -9,11 +9,11 @@ import { isoWeekday, weekStart } from "@/domain/time";
 import { MEAL_SLOTS } from "@/domain/types";
 import { localNow } from "@/server/guard";
 import { getDb } from "@/server/runtime";
-import { defaultMenuWeek, liveWeek, menuDays, staleSlots } from "@/server/services/menu";
+import { allergyConflicts, defaultMenuWeek, liveWeek, menuDays, staleSlots } from "@/server/services/menu";
 import { listRecipes } from "@/server/services/recipes";
 import { currentRole } from "@/server/session";
 import { loadPresence } from "@/server/partner";
-import { PartnerToggle } from "@/components/Partner";
+import { AllergyBanner, PartnerToggle } from "@/components/Partner";
 import { generateMenuAction, swapMealAction } from "./actions";
 
 export const dynamic = "force-dynamic";
@@ -56,6 +56,11 @@ export default async function MenuPage({ searchParams }: { searchParams: Promise
           <Link href={`/batch?w=${week}`} className="flex min-h-11 items-center justify-center rounded-xl bg-zinc-100 text-sm font-medium dark:bg-zinc-800">⏱ Batch-cooking</Link>
         </div>
       )}
+      <AllergyBanner
+        conflicts={days.flatMap((d) => allergyConflicts(db, d.date).map((c) => ({ slot: c.slot, date: d.date, title: `${c.recipe.title} (${d.date.slice(8)}/${d.date.slice(5, 7)})`, reason: c.reason })))}
+        week={week}
+        canEdit={canEdit}
+      />
       {stale.size > 0 && (
         <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-200">
           ⚠ {stale.size} plat(s) ne correspondent plus à la couleur ou au mode Bureau du jour (séances modifiées depuis la génération) : utilise « Changer » ou régénère.

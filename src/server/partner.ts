@@ -28,7 +28,9 @@ export function makeToLocal(appTimeZone: string): ToLocal {
     else if (v.kind === "floating" || !v.tzid || v.tzid === appTimeZone) return { date, time: `${pad(v.h)}:${pad(v.mi)}` };
     else {
       try {
-        utc = wall - tzOffsetMin(wall, v.tzid) * 60_000;
+        // Deux passes : le décalage est recalculé à l'instant obtenu (jours de changement d'heure).
+        const first = wall - tzOffsetMin(wall, v.tzid) * 60_000;
+        utc = wall - tzOffsetMin(first, v.tzid) * 60_000;
       } catch {
         return { date, time: `${pad(v.h)}:${pad(v.mi)}` }; // fuseau inconnu : heure murale
       }
@@ -39,6 +41,12 @@ export function makeToLocal(appTimeZone: string): ToLocal {
 }
 
 export const PARTNER_WINDOW = { pastDays: 1, futureDays: 15 } as const;
+
+/** Plus d'agenda configuré : on oublie les absences enregistrées. */
+export function clearPartnerCalendar(db: Db): void {
+  db.delete(partnerEvents).run();
+  setSetting(db, "partner_sync_status", null);
+}
 
 /** Synchro du flux iCal privé du conjoint (toutes les 30 min + bouton Synchro). Ne lève jamais. */
 export async function syncPartnerCalendar(
@@ -53,6 +61,7 @@ export async function syncPartnerCalendar(
   try {
     const res = await fetchImpl(url, { signal: AbortSignal.timeout(15_000), cache: "no-store", headers: { Accept: "text/calendar" } });
     if (!res.ok) throw new Error(`agenda du conjoint : HTTP ${res.status}`);
+    if (Number(res.headers.get("content-length") ?? 0) > 10_000_000) throw new Error("agenda du conjoint : flux trop volumineux");
     const text = await res.text();
     if (text.length > 10_000_000) throw new Error("agenda du conjoint : flux trop volumineux");
     if (!text.includes("BEGIN:VCALENDAR")) throw new Error("agenda du conjoint : ce lien n'est pas un flux iCal");
@@ -92,10 +101,21 @@ function eventsOn(db: Db, date: IsoDate): CalendarEvent[] {
 
 export type DayPresence = Record<MealSlot, PartnerPresence>;
 
-/** Présence du conjoint pour chaque créneau d'un jour (règles par défaut + agenda + choix manuel). */
+/** Au-delà, l'agenda n'est plus jugé fiable : ses absences sont ignorées (conjoint présumé présent). */
+export const PARTNER_AGENDA_MAX_AGE_MS = 6 * 3_600_000;
+
+/** L'agenda est-il à jour (dernière synchro réussie il y a moins de 6 h) ? */
+export function agendaIsFresh(db: Db, nowMs = Date.now()): boolean {
+  const s = getSetting(db, "partner_sync_status");
+  return !!s && s.ok && nowMs - Date.parse(s.at) < PARTNER_AGENDA_MAX_AGE_MS;
+}
+
+/** Présence du conjoint pour chaque créneau d'un jour (règles par défaut + agenda à jour + choix manuel). */
 export function loadPresence(db: Db, date: IsoDate): DayPresence {
   const override = db.select().from(dayOverrides).where(eq(dayOverrides.date, date)).get();
-  const absences = absencesFor(date, eventsOn(db, date), getSetting(db, "partner_absence_keywords"));
+  // Synchro en échec ou trop ancienne (lien changé, flux retiré) : on n'ouvre jamais le verrou allergie.
+  const events = agendaIsFresh(db) ? eventsOn(db, date) : [];
+  const absences = absencesFor(date, events, getSetting(db, "partner_absence_keywords"));
   const common = {
     date,
     isOfficeDay: isOfficeDay(db, date),

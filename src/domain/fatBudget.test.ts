@@ -11,7 +11,7 @@ describe("Marge Huile Crue", () => {
   });
   it("créneau allégé exclu de la répartition", () => {
     expect(oilMargin({ dejeuner: 8, diner: 10 }, ["diner"])).toMatchObject({ slots: ["dejeuner"], text: expect.stringContaining("au déjeuner") });
-    expect(oilMargin({ dejeuner: 8, diner: 10 }, ["dejeuner", "diner"])).toMatchObject({ status: "quota" });
+    expect(oilMargin({ dejeuner: 8, diner: 10 }, ["dejeuner", "diner"])).toMatchObject({ status: "quota", text: "Repas allégés aujourd'hui (grosse séance) → pas d'huile ajoutée" });
   });
   it("marge entre 0 et 9 g, ou 70–75 g : quota atteint", () => {
     expect(oilMargin({ dejeuner: 30, diner: 31 }, [])).toMatchObject({ marginG: 9, status: "quota", text: "Quota lipides atteint via les plats → pas d'huile ajoutée" });
@@ -20,7 +20,9 @@ describe("Marge Huile Crue", () => {
   it("au-delà de 75 g : alerte surplus", () => {
     expect(oilMargin({ dejeuner: 40, diner: 38 }, [])).toMatchObject({ status: "surplus", text: "Surplus lipides (+3 g)" });
   });
-  it("aucun plat planifié : pas de consigne", () => {
+  it("aucun plat, ou menu incomplet (sans déjeuner ou dîner) : pas de consigne", () => {
     expect(oilMargin({}, [])).toBeNull();
+    expect(oilMargin({ petit_dejeuner: 8 }, [])).toBeNull();
+    expect(oilMargin({ petit_dejeuner: 8, dejeuner: 10 }, [])).toBeNull();
   });
 });
