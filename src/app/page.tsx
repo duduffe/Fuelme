@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { eq } from "drizzle-orm";
 import { buildConjointCard, type ConjointCard } from "@/domain/conjoint";
 import type { EaTrend } from "@/domain/ea";
+import { dayTotals } from "@/domain/dayTotals";
 import { addDays, isoWeekday, weekStart } from "@/domain/time";
 import { IntakeRow } from "@/components/Intakes";
 import { MovementCard } from "@/components/Movement";
@@ -141,6 +142,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
   const recipesToday = recipesForDate(db, date);
   const presence = loadPresence(db, date);
   const oil = oilAdviceFor(db, date, plan);
+  const totals = dayTotals(plan, recipesToday);
   const conflicts = allergyConflicts(db, date).map((c) => ({ slot: c.slot, date, title: c.recipe.title, reason: c.reason }));
   const card = buildConjointCard({
     plan, dinner: recipesToday.diner ?? null, tomorrow: recipesForDate(db, tomorrow), oil,
@@ -268,6 +270,14 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
               <h2 className="font-semibold">{oil.status === "surplus" ? "⚠️ Surplus lipides" : "🫒 Marge Huile Crue"}</h2>
               <p className="mt-1 text-sm">{oil.text}</p>
               <p className="mt-1 text-xs text-zinc-500">Lipides des plats du jour : {oil.sumFatG} g (cible 70 g, plafond 75 g)</p>
+              {totals.complete ? (
+                <p className="mt-2 text-sm tabular-nums">
+                  Bilan planifié : <strong>{totals.proteinG} g</strong> prot. (cible {totals.proteinTarget.join("–")}
+                  {totals.effortProteinG > 0 && <> + {totals.effortProteinG} g d'effort</>}) · <strong>{totals.carbsG} g</strong> gluc. d'assiette (cible {totals.carbsTarget.join("–")})
+                </p>
+              ) : (
+                <p className="mt-2 text-xs text-zinc-500">Bilan du jour : menu incomplet ({totals.planned}/4)</p>
+              )}
             </Card>
           )}
 

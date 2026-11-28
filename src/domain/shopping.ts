@@ -2,7 +2,8 @@ import { STARCH_INFO } from "./constants";
 import type { WeekMenu } from "./menu";
 import { STORE_LABELS, STORES, type Recipe } from "./recipe.schema";
 import { normalizeText } from "./text";
-import { MEAL_SLOTS } from "./types";
+import { isoWeekday, type IsoDate } from "./time";
+import { MEAL_SLOTS, type MealSlot } from "./types";
 
 export type Store = (typeof STORES)[number];
 export type Starch = keyof typeof STARCH_INFO;
@@ -12,23 +13,74 @@ export interface Preparation {
   recipe: RecipeWithId;
   /** Nombre de repas athlète planifiés avec cette recette dans la semaine. */
   occurrences: number;
-  /** Nombre de préparations = ⌈occurrences / yield_athlete_meals⌉. */
+  /** Nombre de préparations = ⌈occurrences / yield_athlete_meals⌉ (supplément athlète, batch). */
   preparations: number;
+  /**
+   * Multiplicateur de la part famille selon les présents (voir `familyFactor`).
+   * Absent : part famille × préparations (comportement historique).
+   */
+  familyFactor?: number;
+}
+
+/** Foyer (Réglages) : quantités selon les présents à chaque repas. */
+export interface Household {
+  adults: number;
+  children: number;
+  /** Part d'un enfant (une part adulte = 1). */
+  childPortion: number;
+  /** Jours (1 = lundi … 7 = dimanche) où les enfants déjeunent à la maison. */
+  childrenLunchWeekdays: readonly number[];
+}
+
+export const DEFAULT_HOUSEHOLD: Household = { adults: 2, children: 2, childPortion: 0.8, childrenLunchWeekdays: [3, 6, 7] };
+
+/** Poids du foyer complet (Athlète comprise) : 2 + 2 × 0,8 = 3,6. */
+export const fullHouseholdWeight = (h: Household) => h.adults + h.children * h.childPortion;
+
+/**
+ * Poids d'une occurrence : Athlète 1 (toujours) + conjoint s'il est présent + enfants au dîner,
+ * et au déjeuner les jours réglés (indépendamment du Bureau / Télétravail). Petit-déjeuner et
+ * collation : Athlète seule.
+ */
+export function occurrenceWeight(h: Household, date: IsoDate, slot: MealSlot, partnerPresent: boolean): number {
+  if (slot === "petit_dejeuner" || slot === "collation") return 1;
+  const partner = partnerPresent ? Math.max(0, h.adults - 1) : 0;
+  const kids = slot === "diner" || h.childrenLunchWeekdays.includes(isoWeekday(date)) ? h.children * h.childPortion : 0;
+  return 1 + partner + kids;
+}
+
+/**
+ * Part famille d'une recette sur la semaine = Σ poids des occurrences ÷ (foyer complet + yield − 1).
+ * Une préparation nourrit le foyer complet une fois ET couvre `yield` repas Athlète (ex. dîner en
+ * famille + boîte bureau du lendemain) : avec tout le monde présent, le résultat est identique à
+ * l'historique (1 préparation) ; il baisse quand le conjoint ou les enfants sont absents.
+ */
+export function familyFactor(weights: readonly number[], h: Household, yieldMeals: number): number {
+  const total = weights.reduce((s, w) => s + w, 0);
+  return total / (fullHouseholdWeight(h) + Math.max(1, yieldMeals) - 1);
 }
 
 /** Préparations de la semaine : une préparation couvre `yield_athlete_meals` repas athlète. */
-export function weekPreparations(menu: WeekMenu, recipes: readonly RecipeWithId[]): Preparation[] {
+export function weekPreparations(
+  menu: WeekMenu,
+  recipes: readonly RecipeWithId[],
+  household?: { household: Household; partnerPresent: (date: IsoDate, slot: MealSlot) => boolean },
+): Preparation[] {
   const byId = new Map(recipes.map((r) => [r.id, r]));
-  const count = new Map<number, number>();
-  for (const day of Object.values(menu))
+  const occ = new Map<number, number[]>();
+  for (const [date, day] of Object.entries(menu))
     for (const slot of MEAL_SLOTS) {
       const id = day[slot]?.recipeId;
-      if (id !== null && id !== undefined && byId.has(id)) count.set(id, (count.get(id) ?? 0) + 1);
+      if (id === null || id === undefined || !byId.has(id)) continue;
+      const w = household ? occurrenceWeight(household.household, date, slot, household.partnerPresent(date, slot)) : 1;
+      occ.set(id, [...(occ.get(id) ?? []), w]);
     }
-  return [...count.entries()]
-    .map(([id, occurrences]) => {
+  return [...occ.entries()]
+    .map(([id, weights]) => {
       const recipe = byId.get(id)!;
-      return { recipe, occurrences, preparations: Math.ceil(occurrences / recipe.yield_athlete_meals) };
+      const p: Preparation = { recipe, occurrences: weights.length, preparations: Math.ceil(weights.length / recipe.yield_athlete_meals) };
+      if (household) p.familyFactor = familyFactor(weights, household.household, recipe.yield_athlete_meals);
+      return p;
     })
     .sort((a, b) => a.recipe.slug.localeCompare(b.recipe.slug));
 }
@@ -83,7 +135,11 @@ export function buildShoppingList(input: {
   };
 
   for (const p of input.preparations)
-    for (const ing of p.recipe.ingredients) add(ing.name, ing.quantity * p.preparations, ing.unit, ing.store, ing.pantry, p.recipe.title);
+    for (const ing of p.recipe.ingredients) {
+      // Part famille selon les présents ; supplément athlète inchangé (× préparations).
+      const factor = ing.scope === "famille" && p.familyFactor !== undefined ? p.familyFactor : p.preparations;
+      add(ing.name, ing.quantity * factor, ing.unit, ing.store, ing.pantry, p.recipe.title);
+    }
 
   for (const [starch, cooked] of input.starchCookedG) {
     const info = STARCH_INFO[starch];

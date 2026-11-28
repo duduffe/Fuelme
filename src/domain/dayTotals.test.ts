@@ -1,0 +1,22 @@
+import { describe, expect, it } from "vitest";
+import { computeDayPlan } from "./dayPlan";
+import { dayTotals } from "./dayTotals";
+import { planInput, wo } from "./fixtures.test-utils";
+
+const r = (protein_g: number, carbs_g: number) => ({ macros_athlete: { protein_g, carbs_g } });
+
+describe("bilan du jour planifié", () => {
+  it("somme des plats + féculents Lego × 0,28 ; protéines d'effort à part", () => {
+    const late = wo({ discipline: "run", durationMin: 50, startTime: "14:00" });
+    const plan = computeDayPlan(planInput({ workouts: { yesterday: [], today: [late], tomorrow: [] } }));
+    const t = dayTotals(plan, { petit_dejeuner: r(40, 50), dejeuner: r(40, 20), collation: r(30, 25), diner: r(40, 20) });
+    expect(t).toMatchObject({ complete: true, planned: 4, proteinG: 150, proteinTarget: [145, 160], effortProteinG: 40 });
+    // 115 g des recettes + (90 + 90) × 0,28 = 50,4
+    expect(t.carbsG).toBe(165);
+    expect(t.carbsTarget).toEqual([120, 145]);
+  });
+  it("menu incomplet : signalé (pas de faux déficit)", () => {
+    const plan = computeDayPlan(planInput());
+    expect(dayTotals(plan, { dejeuner: r(40, 20), diner: r(40, 20), collation: r(30, 20) })).toMatchObject({ complete: false, planned: 3 });
+  });
+});

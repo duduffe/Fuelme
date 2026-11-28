@@ -9,6 +9,7 @@ import { weeklyMenus } from "../db/schema";
 import { loadDayPlan } from "../plan";
 import { loadPresence } from "../partner";
 import { oilMargin } from "@/domain/fatBudget";
+import { getSetting } from "../db/settings";
 import { listRecipes, type RecipeWithId } from "./recipes";
 
 export interface ShoppingState {
@@ -117,7 +118,13 @@ function weekStarch(db: Db, menu: WeekMenu, recipes: readonly RecipeWithId[], no
 }
 
 function derive(db: Db, menu: WeekMenu, recipes: readonly RecipeWithId[], now: LocalNow, checked: string[]) {
-  const preparations = weekPreparations(menu, recipes);
+  // Part famille selon les présents (conjoint calculé, enfants selon les jours réglés).
+  const presence = new Map<IsoDate, ReturnType<typeof loadPresence>>();
+  const partnerPresent = (date: IsoDate, slot: MealSlot) => {
+    if (!presence.has(date)) presence.set(date, loadPresence(db, date));
+    return presence.get(date)![slot].present;
+  };
+  const preparations = weekPreparations(menu, recipes, { household: getSetting(db, "household"), partnerPresent });
   const starchCookedG = weekStarch(db, menu, recipes, now);
   const groups = buildShoppingList({ preparations, starchCookedG });
   const keys = new Set(groups.flatMap((g) => g.items.map((i) => i.key)));

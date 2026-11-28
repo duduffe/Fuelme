@@ -29,6 +29,12 @@ export async function saveSettingsAction(fd: FormData) {
       setSetting(db, "notify_conjoint", String(fd.get("notify_conjoint")));
       setSetting(db, "partner_lunch_weekday", fd.get("partner_lunch_weekday") === "on");
       setSetting(db, "partner_lunch_weekend", fd.get("partner_lunch_weekend") === "on");
+      setSetting(db, "household", {
+        adults: Number(fd.get("household_adults")),
+        children: Number(fd.get("household_children")),
+        childPortion: Number(fd.get("household_child_portion")),
+        childrenLunchWeekdays: fd.getAll("children_lunch").map(Number).sort(),
+      });
       setSetting(db, "shaker_protein_g", Number(fd.get("shaker_protein_g") ?? 40));
       const today = localNow().date;
       const luteal = String(fd.get("luteal_mode") ?? "auto") as "auto" | "on" | "off";

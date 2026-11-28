@@ -3,6 +3,7 @@ import { z } from "zod";
 import { MEAL_SCHEDULE } from "@/domain/constants";
 import { PARTNER_RULES } from "@/domain/partner";
 import { WORK_MODE_RULES } from "@/domain/workMode";
+import { DEFAULT_HOUSEHOLD } from "@/domain/shopping";
 import type { Db } from "./client";
 import { settings } from "./schema";
 
@@ -52,6 +53,15 @@ export const SETTINGS_SCHEMA = {
   /** Phase lutéale : Auto (intervals.icu) / Forcer actif / Forcer inactif ; « on » expire après 14 jours. */
   luteal_mode: z.enum(["auto", "on", "off"]).default("auto"),
   luteal_forced_at: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable().default(null),
+  /** Foyer : quantités de la part famille selon les présents à chaque repas. */
+  household: z
+    .object({
+      adults: z.number().int().min(1).max(6),
+      children: z.number().int().min(0).max(8),
+      childPortion: z.number().min(0.3).max(1.2),
+      childrenLunchWeekdays: z.array(z.number().int().min(1).max(7)),
+    })
+    .default({ ...DEFAULT_HOUSEHOLD, childrenLunchWeekdays: [...DEFAULT_HOUSEHOLD.childrenLunchWeekdays] }),
   /** Masse maigre (kg) pour la disponibilité énergétique. */
   athlete_ffm_kg: z.number().min(30).max(120).default(50.4),
 } as const;

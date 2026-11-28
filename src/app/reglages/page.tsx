@@ -30,6 +30,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
   const today = localNow().date;
   const luteal = lutealFor(db, today);
   const forcedAt = getSetting(db, "luteal_forced_at");
+  const household = getSetting(db, "household");
 
   return (
     <div className="flex flex-col gap-4 pb-8">
@@ -111,6 +112,37 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
           <p className="text-xs text-zinc-500">
             Tampon avant le petit-déjeuner : 15 g de protéines seules (musculation, vélotaf, mouvement) ou + 30 g de glucides (cardio, intensité).
             Tampon et shaker sont des protéines d'effort, en plus de la cible de 145–160 g des plats.
+          </p>
+        </Card>
+
+        <Card>
+          <h2 className="font-semibold">Foyer (quantités des courses)</h2>
+          <div className="mt-2 grid grid-cols-3 gap-3">
+            <label className="flex flex-col gap-1 text-sm">
+              Adultes
+              <input type="number" name="household_adults" min={1} max={6} defaultValue={household.adults} required className={input} />
+            </label>
+            <label className="flex flex-col gap-1 text-sm">
+              Enfants
+              <input type="number" name="household_children" min={0} max={8} defaultValue={household.children} required className={input} />
+            </label>
+            <label className="flex flex-col gap-1 text-sm">
+              Part enfant
+              <input type="number" name="household_child_portion" min={0.3} max={1.2} step={0.1} defaultValue={household.childPortion} required className={input} />
+            </label>
+          </div>
+          <p className="mt-3 text-sm">Enfants à la maison le midi</p>
+          <div className="mt-1 grid grid-cols-7 gap-1">
+            {DAYS.map((label, i) => (
+              <label key={label} className="flex min-h-11 cursor-pointer flex-col items-center justify-center rounded-xl bg-zinc-100 text-sm has-[:checked]:bg-sky-600 has-[:checked]:text-white dark:bg-zinc-800">
+                <input type="checkbox" name="children_lunch" value={i + 1} defaultChecked={household.childrenLunchWeekdays.includes(i + 1)} className="sr-only" />
+                {label}
+              </label>
+            ))}
+          </div>
+          <p className="mt-2 text-xs text-zinc-500">
+            Part famille des recettes ajustée selon les présents (conjoint d'après sa présence, enfants au dîner et les midis cochés, indépendamment de Bureau / Télétravail).
+            Supplément athlète et féculents Lego inchangés.
           </p>
         </Card>
 
