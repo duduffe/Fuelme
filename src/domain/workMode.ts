@@ -1,0 +1,57 @@
+import { normalizeText } from "./text";
+import type { CalendarEvent } from "./partner";
+import type { IsoDate } from "./time";
+
+/**
+ * Bureau / Télétravail de l'Athlète déduit de son agenda (`ATHLETE_ICAL_URL`).
+ * Priorité (côté serveur) : bascule manuelle > agenda à jour > jours par défaut des Réglages.
+ */
+export const WORK_MODE_RULES = {
+  remoteKeywords: ["télétravail", "teletravail", "tt", "wfh", "congé", "conges", "rtt", "vacances"],
+  officeKeywords: ["bureau", "présentiel", "presentiel", "site"],
+  /** Titre annulé / reporté : jamais pris en compte. */
+  cancelledRe: /\b(annule|annulee|reporte|reportee)\b/,
+} as const;
+
+const clean = (s: string) => normalizeText(s).replace(/[-_–—/]/g, " ").replace(/\s+/g, " ").trim();
+const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+function matcher(keywords: readonly string[]): { word: RegExp | null; exact: Set<string> } {
+  const words = keywords.map(clean).filter(Boolean);
+  return { word: words.length ? new RegExp(`(?<![a-z0-9])(${words.map(escape).join("|")})(?![a-z0-9])`) : null, exact: new Set(words) };
+}
+
+export interface WorkModeSignal {
+  office: boolean;
+  reason: string;
+}
+
+/**
+ * Événement journée entière couvrant le jour dont le titre contient le mot-clé (mot entier), ou
+ * événement minuté commençant ce jour dont le TITRE ENTIER est le mot-clé (« Télétravail » 9h–17h).
+ * « Visite site client » ou « Point TT équipe » (minutés) sont ignorés.
+ * Les deux types le même jour → Télétravail (dans le doute, à la maison : verrou allergie actif).
+ */
+export function workModeFromAgenda(
+  date: IsoDate,
+  events: readonly CalendarEvent[],
+  remoteKeywords: readonly string[],
+  officeKeywords: readonly string[],
+): WorkModeSignal | null {
+  const remote = matcher(remoteKeywords);
+  const office = matcher(officeKeywords);
+  let remoteHit: string | null = null;
+  let officeHit: string | null = null;
+  for (const e of events) {
+    const t = clean(e.summary);
+    if (!t || WORK_MODE_RULES.cancelledRe.test(t)) continue;
+    const allDay = e.start.time === null;
+    if (allDay ? !(e.start.date <= date && e.end.date > date) : e.start.date !== date) continue;
+    const hit = (m: ReturnType<typeof matcher>) => (allDay ? !!m.word?.test(t) : m.exact.has(t));
+    if (!remoteHit && hit(remote)) remoteHit = e.summary;
+    if (!officeHit && hit(office)) officeHit = e.summary;
+  }
+  if (remoteHit) return { office: false, reason: `« ${remoteHit} »` };
+  if (officeHit) return { office: true, reason: `« ${officeHit} »` };
+  return null;
+}

@@ -23,6 +23,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
   const schedules = { office: getSetting(db, "meal_schedule_office"), remote: getSetting(db, "meal_schedule_remote") };
   const readOnly = role !== "athlete";
   const partnerSync = getSetting(db, "partner_sync_status");
+  const athleteSync = getSetting(db, "athlete_sync_status");
 
   return (
     <div className="flex flex-col gap-4 pb-8">
@@ -37,7 +38,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
       <fieldset disabled={readOnly} className="contents">
         <Card>
           <h2 className="font-semibold">Jours de Bureau par défaut</h2>
-          <p className="text-sm text-zinc-500">Modifiable jour par jour depuis le tableau de bord.</p>
+          <p className="text-sm text-zinc-500">Modifiable jour par jour depuis le tableau de bord (prioritaire sur l'agenda).</p>
           <div className="mt-3 grid grid-cols-7 gap-1">
             {DAYS.map((label, i) => (
               <label key={label} className="flex min-h-11 cursor-pointer flex-col items-center justify-center rounded-xl bg-zinc-100 text-sm has-[:checked]:bg-sky-600 has-[:checked]:text-white dark:bg-zinc-800">
@@ -46,6 +47,21 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
               </label>
             ))}
           </div>
+          <h3 className="mt-4 text-sm font-semibold">Depuis mon agenda (facultatif)</h3>
+          <p className="text-xs text-zinc-500">
+            Événement journée entière contenant le mot-clé, ou événement dont le titre est exactement le mot-clé. Les deux le même jour → Télétravail.
+          </p>
+          <label className="mt-2 flex flex-col gap-1 text-sm">
+            Télétravail / Maison
+            <textarea name="athlete_remote_keywords" rows={2} defaultValue={getSetting(db, "athlete_remote_keywords").join(", ")} className={`${input} py-2`} />
+          </label>
+          <label className="mt-2 flex flex-col gap-1 text-sm">
+            Bureau
+            <textarea name="athlete_office_keywords" rows={1} defaultValue={getSetting(db, "athlete_office_keywords").join(", ")} className={`${input} py-2`} />
+          </label>
+          <p className="mt-1 text-xs text-zinc-500">
+            {athleteSync ? `Dernière synchro de mon agenda : ${athleteSync.ok ? athleteSync.message : `échec — ${athleteSync.message}`}` : "Agenda : renseigner ATHLETE_ICAL_URL dans .env (lien secret iCal), sinon jours par défaut."}
+          </p>
         </Card>
 
         {(["office", "remote"] as const).map((kind) => (
@@ -85,6 +101,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
           <h2 className="font-semibold">Présence du conjoint (allergie œufs)</h2>
           <p className="text-sm text-zinc-500">
             Petit-déjeuner et collation : toujours seule. Déjeuner un jour de Bureau : seule. Dîner : ensemble, sauf absence dans son agenda.
+            Postes reconnus (titre entier) : matin, atelier, après-midi, nuit, formation.
             Bascule 1 tap possible sur chaque repas.
           </p>
           <label className="mt-3 flex min-h-11 items-center justify-between gap-3 text-sm">

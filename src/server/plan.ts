@@ -1,15 +1,32 @@
 import { and, gte, lte, eq } from "drizzle-orm";
 import { computeDayPlan, type DayPlan } from "@/domain/dayPlan";
 import { addDays, isoWeekday, type IsoDate, type LocalNow } from "@/domain/time";
+import { workModeFromAgenda } from "@/domain/workMode";
+import { athleteAgendaIsFresh, athleteEventsOn } from "./athleteCalendar";
 import type { Db } from "./db/client";
 import { dayOverrides, wellness } from "./db/schema";
 import { getSetting } from "./db/settings";
 import { listWorkoutsBetween } from "./db/workouts";
 
-export function isOfficeDay(db: Db, date: IsoDate): boolean {
+export interface OfficeDayInfo {
+  office: boolean;
+  source: "manuel" | "agenda" | "defaut";
+  reason: string | null;
+}
+
+/** Bureau / Télétravail : bascule manuelle > agenda Athlète à jour (< 6 h) > jours par défaut. */
+export function officeDayInfo(db: Db, date: IsoDate): OfficeDayInfo {
   const o = db.select().from(dayOverrides).where(eq(dayOverrides.date, date)).get();
-  if (o?.isOfficeDay !== null && o?.isOfficeDay !== undefined) return o.isOfficeDay;
-  return getSetting(db, "office_default_weekdays").includes(isoWeekday(date));
+  if (o?.isOfficeDay !== null && o?.isOfficeDay !== undefined) return { office: o.isOfficeDay, source: "manuel", reason: null };
+  if (athleteAgendaIsFresh(db)) {
+    const s = workModeFromAgenda(date, athleteEventsOn(db, date), getSetting(db, "athlete_remote_keywords"), getSetting(db, "athlete_office_keywords"));
+    if (s) return { office: s.office, source: "agenda", reason: s.reason };
+  }
+  return { office: getSetting(db, "office_default_weekdays").includes(isoWeekday(date)), source: "defaut", reason: null };
+}
+
+export function isOfficeDay(db: Db, date: IsoDate): boolean {
+  return officeDayInfo(db, date).office;
 }
 
 /** Plan du jour recalculé à la volée (aucun cache) à partir des séances + choix locaux. */

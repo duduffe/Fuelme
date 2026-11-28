@@ -86,6 +86,21 @@ export const partnerEvents = sqliteTable(
   (t) => [index("partner_events_dates_idx").on(t.startDate, t.endDate)],
 );
 
+/** Agenda de l'Athlète (`ATHLETE_ICAL_URL`) : Bureau / Télétravail. Remplacé à chaque synchro. */
+export const athleteEvents = sqliteTable(
+  "athlete_events",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    uid: text("uid").notNull(),
+    summary: text("summary").notNull(),
+    startDate: text("start_date").notNull(),
+    startTime: text("start_time"),
+    endDate: text("end_date").notNull(),
+    endTime: text("end_time"),
+  },
+  (t) => [index("athlete_events_dates_idx").on(t.startDate, t.endDate)],
+);
+
 export const wellness = sqliteTable("wellness", {
   date: text("date").primaryKey(),
   hrv: real("hrv"),

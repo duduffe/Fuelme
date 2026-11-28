@@ -3,6 +3,7 @@ import { toLocalNow } from "./clock";
 import { getEnv } from "./env";
 import { intervalsClientFromEnv } from "./intervals/fromEnv";
 import { runSync } from "./intervals/sync";
+import { clearAthleteCalendar, syncAthleteCalendar } from "./athleteCalendar";
 import { clearPartnerCalendar, syncPartnerCalendar } from "./partner";
 import { getDb } from "./runtime";
 import { BOT_COMMANDS, botTransport, createBot } from "./telegram/bot";
@@ -42,6 +43,19 @@ export function startScheduler(): void {
     console.info("[fuelme] agenda du conjoint synchronisé toutes les 30 min");
   } else {
     clearPartnerCalendar(getDb());
+  }
+
+  // --- Agenda de l'Athlète (Bureau / Télétravail) ---
+  if (env.ATHLETE_ICAL_URL) {
+    const url = env.ATHLETE_ICAL_URL;
+    const syncAthlete = async () => {
+      await syncAthleteCalendar(getDb(), url, now().date, env.APP_TIMEZONE);
+    };
+    g.__fuelmeTasks.push(cron.schedule("*/30 * * * *", syncAthlete, { timezone: env.APP_TIMEZONE, name: "athlete-ical", noOverlap: true }));
+    setTimeout(() => void syncAthlete(), 6_000);
+    console.info("[fuelme] agenda Athlète (Bureau / Télétravail) synchronisé toutes les 30 min");
+  } else {
+    clearAthleteCalendar(getDb());
   }
 
   // --- Telegram (long-polling) ---

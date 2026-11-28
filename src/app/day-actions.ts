@@ -17,6 +17,7 @@ import {
 import { unzapWithAlerts, zapWithAlerts } from "@/server/telegram/alerts";
 import { alertAllergyIfNeeded } from "@/server/telegram/runner";
 import { setPartnerOverride, syncPartnerCalendar } from "@/server/partner";
+import { syncAthleteCalendar } from "@/server/athleteCalendar";
 import { getNotifier } from "@/server/telegram/notifier";
 
 const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
@@ -83,12 +84,12 @@ export async function syncAction() {
   await requireRole();
   const env = getEnv();
   const client = intervalsClientFromEnv(env);
-  if (!client && !env.PARTNER_ICAL_URL) {
-    await setFlash("Ni intervals.icu ni l'agenda du conjoint ne sont configurés dans .env");
+  if (!client && !env.PARTNER_ICAL_URL && !env.ATHLETE_ICAL_URL) {
+    await setFlash("Ni intervals.icu ni les agendas ne sont configurés dans .env");
     return done();
   }
   const db = getDb();
-  const last = getSetting(db, "intervals_sync_status") ?? getSetting(db, "partner_sync_status");
+  const last = getSetting(db, "intervals_sync_status") ?? getSetting(db, "partner_sync_status") ?? getSetting(db, "athlete_sync_status");
   if (last && Date.now() - Date.parse(last.at) < 60_000) {
     await setFlash("Synchro déjà faite il y a moins d'une minute");
     return done();
@@ -99,11 +100,16 @@ export async function syncAction() {
     const s = await runSync(db, client, now.date);
     messages.push(s?.ok ? `Séances : ${s.message}` : `Échec séances : ${s?.message ?? "inconnu"}`);
   }
+  if (env.ATHLETE_ICAL_URL) {
+    const s = await syncAthleteCalendar(db, env.ATHLETE_ICAL_URL, now.date, env.APP_TIMEZONE);
+    messages.push(s?.ok ? `Agenda Athlète : ${s.message}` : `Échec agenda Athlète : ${s?.message ?? "inconnu"}`);
+  }
   if (env.PARTNER_ICAL_URL) {
     const s = await syncPartnerCalendar(db, env.PARTNER_ICAL_URL, now.date, env.APP_TIMEZONE);
     messages.push(s?.ok ? `Agenda : ${s.message}` : `Échec agenda : ${s?.message ?? "inconnu"}`);
-    await alertAllergyIfNeeded(db, getNotifier(), now);
   }
+  // Agenda du conjoint ou Bureau / Télétravail modifiés : un repas peut être devenu partagé.
+  if (env.PARTNER_ICAL_URL || env.ATHLETE_ICAL_URL) await alertAllergyIfNeeded(db, getNotifier(), now);
   await setFlash(messages.join(" · "));
   done();
 }

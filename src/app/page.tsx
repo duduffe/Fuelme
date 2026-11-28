@@ -15,7 +15,7 @@ import { getSetting } from "@/server/db/settings";
 import { getEnv } from "@/server/env";
 import { localNow } from "@/server/guard";
 import { intervalsClientFromEnv } from "@/server/intervals/fromEnv";
-import { loadDayPlan } from "@/server/plan";
+import { loadDayPlan, officeDayInfo } from "@/server/plan";
 import { getDb } from "@/server/runtime";
 import { mealLogsFor } from "@/server/services/day";
 import { loadEaTrend } from "@/server/services/ea";
@@ -27,7 +27,7 @@ import { readFlash } from "@/server/flash";
 import { currentRole, currentView } from "@/server/session";
 import { FlashBanner } from "@/components/FlashBanner";
 import { setViewAction } from "./actions";
-import { syncAction } from "./day-actions";
+import { officeAction, syncAction } from "./day-actions";
 
 export const dynamic = "force-dynamic";
 
@@ -122,6 +122,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
   const tomorrow = addDays(date, 1);
 
   const plan = loadDayPlan(db, date, now);
+  const office = officeDayInfo(db, date);
   const tomorrowPlan = loadDayPlan(db, tomorrow, now);
   const monday = weekStart(date);
   const week: WeekDay[] = Array.from({ length: 7 }, (_, i) => {
@@ -176,7 +177,17 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
       <WeekStrip days={week} selected={date} today={now.date} canEdit={canEdit} />
 
       <section className={`rounded-3xl p-5 ${COLOR_BG[c.color]}`}>
-        <p className="text-sm opacity-80">{plan.isOfficeDay ? "Bureau" : "Télétravail"}</p>
+        <div className="flex flex-wrap items-center gap-2 text-sm opacity-80">
+          <span>{plan.isOfficeDay ? "Bureau" : "Télétravail"}</span>
+          {office.source === "agenda" && <span className="text-xs">· agenda {office.reason}</span>}
+          {office.source === "manuel" && <span className="text-xs">· choix manuel</span>}
+          {office.source === "manuel" && canEdit && (
+            <form action={officeAction}>
+              <input type="hidden" name="date" value={date} />
+              <button name="value" value="defaut" className="min-h-8 rounded-full bg-black/15 px-3 text-xs">Auto</button>
+            </form>
+          )}
+        </div>
         <p className="text-3xl font-bold">{COLOR_LABEL[c.color]}</p>
         <p className="mt-1 text-sm">
           TSS cardio {Math.round(c.cardioTss)}

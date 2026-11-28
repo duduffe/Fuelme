@@ -2,6 +2,7 @@ import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { MEAL_SCHEDULE } from "@/domain/constants";
 import { PARTNER_RULES } from "@/domain/partner";
+import { WORK_MODE_RULES } from "@/domain/workMode";
 import type { Db } from "./client";
 import { settings } from "./schema";
 
@@ -42,6 +43,10 @@ export const SETTINGS_SCHEMA = {
   /** Mots-clés d'absence du conjoint dans son agenda (insensibles à la casse et aux accents). */
   partner_absence_keywords: z.array(z.string().trim().min(1).max(40)).max(50).default([...PARTNER_RULES.defaultKeywords]),
   partner_sync_status: SyncStatusSchema.default(null),
+  /** Agenda de l'Athlète (`ATHLETE_ICAL_URL`) : mots-clés Télétravail / Maison et Bureau. */
+  athlete_remote_keywords: z.array(z.string().trim().min(1).max(40)).max(50).default([...WORK_MODE_RULES.remoteKeywords]),
+  athlete_office_keywords: z.array(z.string().trim().min(1).max(40)).max(50).default([...WORK_MODE_RULES.officeKeywords]),
+  athlete_sync_status: SyncStatusSchema.default(null),
   /** Masse maigre (kg) pour la disponibilité énergétique. */
   athlete_ffm_kg: z.number().min(30).max(120).default(50.4),
 } as const;

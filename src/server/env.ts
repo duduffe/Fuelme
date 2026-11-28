@@ -54,6 +54,13 @@ export const EnvSchema = z
       .refine((u) => u === "" || /^https:\/\//i.test(u) || /^http:\/\/(localhost|127\.0\.0\.1)[:/]/i.test(u), "https obligatoire")
       .optional()
       .transform((u) => (u ? u : undefined)),
+    /** Lien secret iCal de l'Athlète (facultatif) : Bureau / Télétravail détectés automatiquement. */
+    ATHLETE_ICAL_URL: z
+      .string()
+      .transform((u) => u.trim().replace(/^webcal:\/\//i, "https://"))
+      .refine((u) => u === "" || /^https:\/\//i.test(u) || /^http:\/\/(localhost|127\.0\.0\.1)[:/]/i.test(u), "https obligatoire")
+      .optional()
+      .transform((u) => (u ? u : undefined)),
     // Jalon 4
     TELEGRAM_BOT_TOKEN: optionalStr,
     TELEGRAM_ATHLETE_CHAT_ID: optionalStr,

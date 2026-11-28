@@ -12,6 +12,11 @@ export async function saveSettingsAction(fd: FormData) {
   const db = getDb();
   const schedule = (prefix: string) =>
     Object.fromEntries(MEAL_SLOTS.map((s) => [s, String(fd.get(`${prefix}_${s}`) ?? "")])) as Record<(typeof MEAL_SLOTS)[number], string>;
+  const keywords = (name: string) =>
+    String(fd.get(name) ?? "")
+      .split(/[,\n]/)
+      .map((k) => k.trim())
+      .filter(Boolean);
   try {
     db.transaction(() => {
       setSetting(db, "office_default_weekdays", fd.getAll("office").map(Number).sort());
@@ -22,14 +27,9 @@ export async function saveSettingsAction(fd: FormData) {
       setSetting(db, "notify_conjoint", String(fd.get("notify_conjoint")));
       setSetting(db, "partner_lunch_weekday", fd.get("partner_lunch_weekday") === "on");
       setSetting(db, "partner_lunch_weekend", fd.get("partner_lunch_weekend") === "on");
-      setSetting(
-        db,
-        "partner_absence_keywords",
-        String(fd.get("partner_absence_keywords") ?? "")
-          .split(/[,\n]/)
-          .map((k) => k.trim())
-          .filter(Boolean),
-      );
+      setSetting(db, "partner_absence_keywords", keywords("partner_absence_keywords"));
+      setSetting(db, "athlete_remote_keywords", keywords("athlete_remote_keywords"));
+      setSetting(db, "athlete_office_keywords", keywords("athlete_office_keywords"));
     });
   } catch (e) {
     const issues = (e as { issues?: { message: string }[] }).issues;
