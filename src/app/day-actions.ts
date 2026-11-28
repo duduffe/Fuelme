@@ -14,7 +14,7 @@ import {
   clearMealLog, logMeal, MEAL_LOG_STATUSES, setMovementSlot, setMovementStatus, setTendonStiffness, setWorkMode,
   setWorkoutTiming,
 } from "@/server/services/day";
-import { unzapWithAlerts, zapWithAlerts } from "@/server/telegram/alerts";
+import { alertConjointIfDinnerChanged, unzapWithAlerts, zapWithAlerts } from "@/server/telegram/alerts";
 import { alertAllergyIfNeeded } from "@/server/telegram/runner";
 import { setPartnerOverride, syncPartnerCalendar } from "@/server/partner";
 import { syncAthleteCalendar } from "@/server/athleteCalendar";
@@ -51,7 +51,13 @@ export async function officeAction(fd: FormData) {
   await requireRole();
   const value = z.enum(["bureau", "teletravail", "deplacement", "defaut"]).parse(fd.get("value"));
   const mode = ({ bureau: "office", teletravail: "remote", deplacement: "travel", defaut: null } as const)[value];
-  setWorkMode(getDb(), date.parse(fd.get("date")), mode);
+  const db = getDb();
+  setWorkMode(db, date.parse(fd.get("date")), mode);
+  // Déplacement / retour basculé après la carte de 17h30 : le Conjoint reçoit la carte à jour ;
+  // un repas devenu partagé déclenche l'alerte allergie.
+  const now = localNow();
+  await alertConjointIfDinnerChanged(db, getNotifier(), now);
+  await alertAllergyIfNeeded(db, getNotifier(), now);
   done();
 }
 

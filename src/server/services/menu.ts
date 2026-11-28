@@ -259,7 +259,10 @@ export function recipesForDate(db: Db, date: IsoDate): Partial<Record<MealSlot, 
   if (!ids.length) return {};
   const byId = new Map(listRecipes(db).filter((r) => ids.includes(r.id)).map((r) => [r.id, r]));
   const out: Partial<Record<MealSlot, RecipeWithId>> = {};
+  // Déplacement : petit-déjeuner, déjeuner et collation hors maison → non planifiés (même un ancien choix).
+  const travel = officeDayInfo(db, date).travel;
   for (const s of MEAL_SLOTS) {
+    if (travel && s !== "diner") continue;
     const r = day[s]?.recipeId != null ? byId.get(day[s]!.recipeId!) : undefined;
     if (r) out[s] = r;
   }

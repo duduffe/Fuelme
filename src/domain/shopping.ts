@@ -84,8 +84,8 @@ export function weekPreparations(
       const id = day[slot]?.recipeId;
       if (id === null || id === undefined || !byId.has(id)) continue;
       const away = household?.athleteAway?.(date, slot) ?? false;
-      // Petit-déjeuner / collation hors maison : personne ne mange ce plat à la maison.
-      if (away && (slot === "petit_dejeuner" || slot === "collation")) continue;
+      // Déplacement : seul le dîner familial est servi à la maison (les autres créneaux ne sont pas planifiés).
+      if (away && slot !== "diner") continue;
       const weight = household ? occurrenceWeight(household.household, date, slot, household.partnerPresent(date, slot), !away) : 1;
       occ.set(id, [...(occ.get(id) ?? []), { slot, weight, athlete: !away }]);
     }
@@ -95,10 +95,12 @@ export function weekPreparations(
       const athleteMeals = list.filter((o) => o.athlete).length;
       const athletePreparations = Math.ceil(athleteMeals / recipe.yield_athlete_meals);
       // Batch : au moins une préparation dès qu'un repas est servi (ex. dîner familial pendant un déplacement).
-      const p: Preparation = { recipe, occurrences: list.length, preparations: Math.max(athletePreparations, list.length > 0 ? 1 : 0) };
+      const p: Preparation = { recipe, occurrences: list.length, preparations: Math.ceil(list.length / recipe.yield_athlete_meals) };
       if (household) {
         p.familyFactor = familyFactor(list, household.household, recipe.yield_athlete_meals);
         p.athletePreparations = athletePreparations;
+        // Batch : préparations à cuire = au moins la part famille (arrondie) ou les repas Athlète.
+        p.preparations = Math.max(1, athletePreparations, Math.ceil(p.familyFactor - 1e-9));
       }
       return p;
     })

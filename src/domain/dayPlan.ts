@@ -398,42 +398,6 @@ export function computeDayPlan(rawInput: DayPlanInput): DayPlan {
     });
   }
 
-  // --- Mini-tampon pré-séance : séance ≥ 3 h après la dernière prise du jour (repas ou collation) ---
-  // Musculation / mouvement → protéines seules ; cardio ou intense → + compote (+10 g en phase lutéale).
-  // Rien avant le petit-déjeuner (tampon anti-cortisol), ni pour le vélotaf. Un seul par jour.
-  const mealTimes = intakes.filter((i) => MEAL_SLOTS.includes(i.kind as MealSlot)).map((i) => toMinutes(i.time));
-  const between = [
-    ...spans.map((sp) => {
-      const inSpan = sessions.filter((e) => sp.starts.includes(e.start) && (e.category === "cardio" || e.category === "strength"));
-      return { start: toMinutes(sp.start), title: sp.title, id: sp.lastId, cardio: inSpan.some((e) => e.category === "cardio" || e.intense) };
-    }),
-    ...sessions
-      .filter((e) => e.category === "movement")
-      .map((e) => ({ start: toMinutes(e.start), title: e.workout.title, id: e.workout.id, cardio: e.intense })),
-  ].sort((a, b) => a.start - b.start);
-  for (const s of between) {
-    const last = Math.max(...mealTimes.filter((t) => t <= s.start));
-    if (!Number.isFinite(last) || s.start - last < PRE_SESSION_BUFFER.minGapMin) continue;
-    const kind = s.cardio ? PRE_SESSION_BUFFER.cardio : PRE_SESSION_BUFFER.light;
-    const carbs = s.cardio && lutealApplied ? kind.carbsG + LUTEAL_RULES.bufferExtraCarbsG : kind.carbsG;
-    intakes.push({
-      kind: "tampon_seance",
-      time: fromMinutes(s.start - PRE_SESSION_BUFFER.leadMin),
-      label: "Mini-tampon pré-séance",
-      protein: PROTEIN.buffer,
-      carbsG: carbs,
-      starch: null,
-      lowFat: false,
-      cookedVegInsteadOfRaw: false,
-      officeFriendlyRequired: false,
-      postEffort: false,
-      notes: [`${kind.content}${carbs !== kind.carbsG ? ` (phase lutéale : ${carbs} g de glucides)` : ""} — 30–45 min avant « ${s.title} » (dernière prise il y a ${Math.floor((s.start - last) / 60)} h ${String((s.start - last) % 60).padStart(2, "0")})`],
-      workoutId: s.id,
-      locked: false,
-    });
-    break;
-  }
-
   // --- Pont énergétique liquide entre vélo/HT et natation rapprochés ---
   for (const sp of spans) {
     if (!sp.bridge) continue;
@@ -501,6 +465,46 @@ export function computeDayPlan(rawInput: DayPlanInput): DayPlan {
     }
   });
 
+  // --- Mini-tampon pré-séance : séance ≥ 3 h après la dernière prise du jour (repas ou collation) ---
+  // Musculation / mouvement → protéines seules ; cardio ou intense → + compote (+10 g en phase lutéale).
+  // Rien avant le petit-déjeuner (tampon anti-cortisol), ni pour le vélotaf. Un seul par jour.
+  // « Prise » : repas, collation, mais aussi shaker / pont (jamais 55 g de protéines en 5 min).
+  const mealTimes = intakes.filter((i) => MEAL_SLOTS.includes(i.kind as MealSlot) || i.kind === "shaker" || i.kind === "pont").map((i) => toMinutes(i.time));
+  const between = [
+    ...spans.map((sp) => {
+      const inSpan = sessions.filter((e) => sp.starts.includes(e.start) && (e.category === "cardio" || e.category === "strength"));
+      return { start: toMinutes(sp.start), title: sp.title, id: sp.lastId, cardio: inSpan.some((e) => e.category === "cardio" || e.intense) };
+    }),
+    ...sessions
+      .filter((e) => e.category === "movement")
+      .map((e) => ({ start: toMinutes(e.start), title: e.workout.title, id: e.workout.id, cardio: e.intense })),
+  ].sort((a, b) => a.start - b.start);
+  for (const s of between) {
+    const last = Math.max(...mealTimes.filter((t) => t <= s.start));
+    if (!Number.isFinite(last) || s.start - last < PRE_SESSION_BUFFER.minGapMin) continue;
+    // Jamais pendant une séance précédente (ex. vélo 09h00–10h15 puis musculation 10h45).
+    const at = s.start - PRE_SESSION_BUFFER.leadMin;
+    if (spans.some((sp) => toMinutes(sp.start) < s.start && toMinutes(sp.end) > at)) continue;
+    const kind = s.cardio ? PRE_SESSION_BUFFER.cardio : PRE_SESSION_BUFFER.light;
+    const carbs = s.cardio && lutealApplied ? kind.carbsG + LUTEAL_RULES.bufferExtraCarbsG : kind.carbsG;
+    intakes.push({
+      kind: "tampon_seance",
+      time: fromMinutes(s.start - PRE_SESSION_BUFFER.leadMin),
+      label: "Mini-tampon pré-séance",
+      protein: PROTEIN.buffer,
+      carbsG: carbs,
+      starch: null,
+      lowFat: false,
+      cookedVegInsteadOfRaw: false,
+      officeFriendlyRequired: false,
+      postEffort: false,
+      notes: [`${kind.content}${carbs !== kind.carbsG ? ` (phase lutéale : ${carbs} g de glucides)` : ""} — 30–45 min avant « ${s.title} » (dernière prise il y a ${Math.floor((s.start - last) / 60)} h ${String((s.start - last) % 60).padStart(2, "0")})`],
+      workoutId: s.id,
+      locked: false,
+    });
+    break;
+  }
+
   intakes.sort((a, b) => toMinutes(a.time) - toMinutes(b.time));
   for (const i of intakes) i.locked = compareLocal({ date: input.date, time: i.time }, input.now) < 0;
 
@@ -563,5 +567,7 @@ export function dinnerSignature(plan: DayPlan): string {
     starchG: d?.starch ? d.starch.value - (d.starch.bonusG ?? 0) : null,
     cookedVeg: d?.cookedVegInsteadOfRaw ?? false,
     lowFat: d?.lowFat ?? false,
+    // Athlète en déplacement : pas d'assiette Athlète (carte Conjoint différente).
+    away: plan.isTravelDay,
   });
 }

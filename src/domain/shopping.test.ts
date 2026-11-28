@@ -99,7 +99,8 @@ describe("quantités selon les présents (foyer)", () => {
     const fm = id("filet-mignon-basse-temp-moutarde"); // 900 g famille + 120 g athlète, yield 2
     const menu: WeekMenu = { "2026-12-01": day({ diner: fm }), "2026-12-02": day({ dejeuner: fm }) };
     const full = weekPreparations(menu, seed, { household: H, partnerPresent: () => true });
-    expect(full[0]).toMatchObject({ preparations: 1 });
+    // Mercredi midi en famille complète : 1,57 part famille → 2 préparations à cuire (1 seule côté Athlète).
+    expect(full[0]).toMatchObject({ preparations: 2, athletePreparations: 1 });
     expect(full[0]!.familyFactor).toBeCloseTo((3.6 + 3.6) / 4.6); // mercredi midi : conjoint + enfants
     const away = weekPreparations(menu, seed, { household: H, partnerPresent: () => false });
     const filet = (p: typeof away) =>
@@ -146,5 +147,18 @@ describe("batch : quantités à cuire = liste de courses", () => {
     expect(ath.quantity).toBe(120);
     const shop = buildShoppingList({ preparations: preps, starchCookedG: new Map() }).flatMap((g) => g.items).find((i) => i.name.startsWith("filet mignon"))!;
     expect(shop.quantity).toBe(1140);
+  });
+});
+
+describe("relecture : batch en déplacement", () => {
+  it("3 dîners (yield 2), Athlète absente à 2 : préparations ≥ part famille arrondie ; déjeuner hors maison ignoré", () => {
+    const H = { adults: 2, children: 2, childPortion: 0.8, childrenLunchWeekdays: [3, 6, 7] };
+    const fm = id("filet-mignon-basse-temp-moutarde");
+    const menu: WeekMenu = { "2026-12-01": day({ diner: fm }), "2026-12-02": day({ diner: fm }), "2026-12-03": day({ diner: fm, dejeuner: fm }) };
+    const away = (date: string) => date !== "2026-12-01";
+    const p = weekPreparations(menu, seed, { household: H, partnerPresent: () => true, athleteAway: away })[0]!;
+    expect(p.occurrences).toBe(3); // le déjeuner hors maison n'est pas compté
+    expect(p.familyFactor).toBeCloseTo((3.6 + 2.6 + 2.6) / 4.6);
+    expect(p).toMatchObject({ athletePreparations: 1, preparations: 2 });
   });
 });

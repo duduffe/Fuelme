@@ -627,3 +627,19 @@ describe("mode Déplacement dans le plan du jour", () => {
     expect(intake(p, "dejeuner")?.starch?.value).toBe(90);
   });
 });
+
+describe("relecture : mini-tampon jamais pendant une séance ni juste après un shaker", () => {
+  it("vélo 09h00–10h15 puis musculation 10h45 → pas de mini-tampon à 10h05", () => {
+    const ride = wo({ discipline: "ride", durationMin: 75, startTime: "09:00", tssPlanned: 55 });
+    const strength = wo({ discipline: "strength", durationMin: 45, startTime: "10:45" });
+    const p = computeDayPlan(planInput({ workouts: { yesterday: [], today: [ride, strength], tomorrow: [] } }));
+    expect(intake(p, "tampon_seance")).toBeUndefined();
+  });
+  it("vélo 09h00–10h00 (shaker 10h15) puis musculation 11h00 → le shaker compte comme une prise", () => {
+    const ride = wo({ discipline: "ride", durationMin: 60, startTime: "09:00", tssPlanned: 45 });
+    const strength = wo({ discipline: "strength", durationMin: 45, startTime: "11:00" });
+    const p = computeDayPlan(planInput({ workouts: { yesterday: [], today: [ride, strength], tomorrow: [] } }));
+    expect(intake(p, "shaker")).toBeDefined();
+    expect(intake(p, "tampon_seance")).toBeUndefined();
+  });
+});

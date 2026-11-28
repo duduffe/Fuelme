@@ -75,4 +75,27 @@ describe("mode Déplacement (SQLite)", () => {
     expect(msg2).toMatch(/Boîte bureau.*(peser \d+ g|pas de plat planifié)/);
     expect(loadDayPlan(db, "2026-12-10", NOW).isTravelDay).toBe(false);
   });
+
+  it("relecture : un ancien déjeuner « Sans conjoint » sur un jour basculé en Déplacement est ignoré partout (pas d'alerte bloquée)", async () => {
+    const db = fresh();
+    generateWeek(db, WEEK, NOW);
+    const { weeklyMenus } = await import("./db/schema");
+    const { getWeek, allergyConflicts, recipesForDate } = await import("./services/menu");
+    const { listRecipes } = await import("./services/recipes");
+    const muffins = listRecipes(db).find((r) => r.slug === "muffins-sales-jambon-brocoli")!;
+    const w = getWeek(db, WEEK)!;
+    w.menu["2026-12-08"]!.dejeuner = { recipeId: muffins.id, relaxed: [] };
+    db.update(weeklyMenus).set({ meals: w.menu }).run();
+    setWorkMode(db, "2026-12-08", "travel");
+    expect(recipesForDate(db, "2026-12-08").dejeuner).toBeUndefined();
+    expect(allergyConflicts(db, "2026-12-08")).toEqual([]);
+  });
+
+  it("relecture : la carte Conjoint change d'empreinte quand l'Athlète part en déplacement", async () => {
+    const db = fresh();
+    const { dinnerSignature } = await import("@/domain/dayPlan");
+    const before = dinnerSignature(loadDayPlan(db, "2026-12-08", NOW));
+    setWorkMode(db, "2026-12-08", "travel");
+    expect(dinnerSignature(loadDayPlan(db, "2026-12-08", NOW))).not.toBe(before);
+  });
 });
