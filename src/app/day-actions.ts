@@ -11,7 +11,7 @@ import { intervalsClientFromEnv } from "@/server/intervals/fromEnv";
 import { runSync } from "@/server/intervals/sync";
 import { getDb } from "@/server/runtime";
 import {
-  clearMealLog, logMeal, MEAL_LOG_STATUSES, setMovementSlot, setMovementStatus, setOfficeDay, setTendonStiffness,
+  clearMealLog, logMeal, MEAL_LOG_STATUSES, setMovementSlot, setMovementStatus, setTendonStiffness, setWorkMode,
   setWorkoutTiming,
 } from "@/server/services/day";
 import { unzapWithAlerts, zapWithAlerts } from "@/server/telegram/alerts";
@@ -49,8 +49,9 @@ export async function timingAction(fd: FormData) {
 
 export async function officeAction(fd: FormData) {
   await requireRole();
-  const value = z.enum(["bureau", "teletravail", "defaut"]).parse(fd.get("value"));
-  setOfficeDay(getDb(), date.parse(fd.get("date")), value === "defaut" ? null : value === "bureau");
+  const value = z.enum(["bureau", "teletravail", "deplacement", "defaut"]).parse(fd.get("value"));
+  const mode = ({ bureau: "office", teletravail: "remote", deplacement: "travel", defaut: null } as const)[value];
+  setWorkMode(getDb(), date.parse(fd.get("date")), mode);
   done();
 }
 

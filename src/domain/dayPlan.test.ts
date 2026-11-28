@@ -615,3 +615,15 @@ describe("EA : mini-tampon validé", () => {
     expect(intakeKcal({ kind: "tampon_seance", status: "valide", macros: null, starch: null, starchCookedG: 0, effort: { protein_g: 15, carbs_g: 15 } })).toEqual({ kcal: 120, estimated: false });
   });
 });
+
+describe("mode Déplacement dans le plan du jour", () => {
+  it("pas de vélotaf ni de boîte bureau ; prises hors maison ; la veille, l'anticipation de demain reste", () => {
+    const p = computeDayPlan(planInput({ office: { yesterday: false, today: true, tomorrow: true }, travel: { today: true, tomorrow: false } }));
+    expect(p.isTravelDay).toBe(true);
+    expect(p.isOfficeDay).toBe(false);
+    expect(intake(p, "tampon")).toBeUndefined(); // pas de vélotaf aller
+    expect(p.intakes.some((i) => i.officeFriendlyRequired)).toBe(false);
+    expect(intake(p, "dejeuner")?.notes.join(" ")).toContain("Hors maison");
+    expect(intake(p, "dejeuner")?.starch?.value).toBe(90);
+  });
+});

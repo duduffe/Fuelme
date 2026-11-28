@@ -73,6 +73,8 @@ export interface IntraFueling {
 export interface DayPlan {
   date: IsoDate;
   isOfficeDay: boolean;
+  /** Déplacement : prises hors maison (encart kit nomade + 3 Ancreurs). */
+  isTravelDay: boolean;
   classification: DayClassification;
   sessions: SessionEval[];
   lunchColor: DayColor;
@@ -100,6 +102,8 @@ export interface DayPlanInput {
   now: LocalNow;
   workouts: { yesterday: readonly Workout[]; today: readonly Workout[]; tomorrow: readonly Workout[] };
   office: { yesterday: boolean; today: boolean; tomorrow: boolean };
+  /** Mode Déplacement (repas hors maison, pas de vélotaf ni de boîte bureau). */
+  travel?: { today: boolean; tomorrow: boolean };
   hrvSeries: readonly WellnessPoint[];
   tendonStiffness: boolean;
   movementSlot: MovementSlot | null;
@@ -213,7 +217,12 @@ export function plateCarbs(dayColor: DayColor, dinnerColor: DayColor): readonly 
 
 const shiftRange = (r: readonly [number, number], d: number): readonly [number, number] => (d === 0 ? r : [r[0] + d, r[1] + d]);
 
-export function computeDayPlan(input: DayPlanInput): DayPlan {
+export function computeDayPlan(rawInput: DayPlanInput): DayPlan {
+  // Déplacement : jamais de vélotaf ni de boîte bureau ce jour-là.
+  const travel = rawInput.travel?.today ?? false;
+  const input: DayPlanInput = rawInput.travel
+    ? { ...rawInput, office: { ...rawInput.office, today: rawInput.office.today && !travel, tomorrow: rawInput.office.tomorrow && !rawInput.travel.tomorrow } }
+    : rawInput;
   const schedules = input.schedules ?? MEAL_SCHEDULE;
   const schedule = input.office.today ? schedules.office : schedules.remote;
   const tomorrowSchedule = input.office.tomorrow ? schedules.office : schedules.remote;
@@ -257,6 +266,7 @@ export function computeDayPlan(input: DayPlanInput): DayPlan {
     if (slot === "dejeuner" && input.movementSlot === "apres_dejeuner")
       notes.push("Mouvement juste après : alléger graisses et crudités (reportées au dîner)");
     if (slot === "collation" && input.office.today) notes.push("Goûter pré-côte avant le vélotaf retour");
+    if (travel) notes.push("Hors maison (déplacement) : protéines d'abord, puis légumes, puis glucides");
     return {
       kind: slot,
       time: schedule[slot],
@@ -513,7 +523,8 @@ export function computeDayPlan(input: DayPlanInput): DayPlan {
 
   return {
     date: input.date,
-    isOfficeDay: input.office.today,
+    isOfficeDay: input.office.today && !travel,
+    isTravelDay: travel,
     classification,
     sessions,
     lunchColor,

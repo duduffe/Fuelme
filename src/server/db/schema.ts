@@ -61,7 +61,10 @@ export const workoutOverrides = sqliteTable("workout_overrides", {
 /** Choix locaux sur une journée. Le plan du jour est recalculé à la volée à partir de ces données. */
 export const dayOverrides = sqliteTable("day_overrides", {
   date: text("date").primaryKey(),
+  /** Ancienne bascule Bureau (true) / Télétravail (false), lue si `work_mode` est vide. */
   isOfficeDay: integer("is_office_day", { mode: "boolean" }),
+  /** Bascule manuelle Bureau / Télétravail / Déplacement ; `null` = automatique (agenda, puis Réglages). */
+  workMode: text("work_mode", { enum: ["office", "remote", "travel"] }),
   movementSlot: text("movement_slot", { enum: ["matin", "avant_dejeuner", "apres_dejeuner", "fin_journee", "apres_diner"] }),
   movementStatus: text("movement_status", { enum: ["pending", "done", "skipped"] }).notNull().default("pending"),
   tendonStiffness: integer("tendon_stiffness", { mode: "boolean" }).notNull().default(false),

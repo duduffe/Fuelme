@@ -6,8 +6,11 @@ import type { IsoDate } from "./time";
  * Bureau / Télétravail de l'Athlète déduit de son agenda (`ATHLETE_ICAL_URL`).
  * Priorité (côté serveur) : bascule manuelle > agenda à jour > jours par défaut des Réglages.
  */
+export type WorkMode = "office" | "remote" | "travel";
+
 export const WORK_MODE_RULES = {
-  remoteKeywords: ["télétravail", "teletravail", "tt", "wfh", "congé", "conges", "rtt", "vacances"],
+  remoteKeywords: ["télétravail", "teletravail", "tt", "wfh", "congé", "congés", "conges", "rtt", "vacances"],
+  travelKeywords: ["déplacement", "déplacements", "voyage"],
   officeKeywords: ["bureau", "présentiel", "presentiel", "site"],
   /** Titre annulé / reporté : jamais pris en compte. */
   cancelledRe: /\b(annule|annulee|reporte|reportee)\b/,
@@ -22,6 +25,7 @@ function matcher(keywords: readonly string[]): { word: RegExp | null; exact: Set
 }
 
 export interface WorkModeSignal {
+  mode: WorkMode;
   office: boolean;
   reason: string;
 }
@@ -37,11 +41,14 @@ export function workModeFromAgenda(
   events: readonly CalendarEvent[],
   remoteKeywords: readonly string[],
   officeKeywords: readonly string[],
+  travelKeywords: readonly string[] = [],
 ): WorkModeSignal | null {
   const remote = matcher(remoteKeywords);
   const office = matcher(officeKeywords);
+  const travel = matcher(travelKeywords);
   let remoteHit: string | null = null;
   let officeHit: string | null = null;
+  let travelHit: string | null = null;
   for (const e of events) {
     const t = clean(e.summary);
     if (!t || WORK_MODE_RULES.cancelledRe.test(t)) continue;
@@ -50,9 +57,12 @@ export function workModeFromAgenda(
     // Télétravail : mot entier sur une journée entière. Bureau : TOUJOURS le titre entier (« Bureau de
     // vote », « Pas de bureau », « Visite site client » ne doivent jamais retirer le conjoint du déjeuner).
     if (!remoteHit && (allDay ? !!remote.word?.test(t) : remote.exact.has(t))) remoteHit = e.summary;
+    if (!travelHit && (allDay ? !!travel.word?.test(t) : travel.exact.has(t))) travelHit = e.summary;
     if (!officeHit && office.exact.has(t)) officeHit = e.summary;
   }
-  if (remoteHit) return { office: false, reason: `« ${remoteHit} »` };
-  if (officeHit) return { office: true, reason: `« ${officeHit} »` };
+  // Télétravail > Déplacement > Bureau (dans le doute, à la maison).
+  if (remoteHit) return { mode: "remote", office: false, reason: `« ${remoteHit} »` };
+  if (travelHit) return { mode: "travel", office: false, reason: `« ${travelHit} »` };
+  if (officeHit) return { mode: "office", office: true, reason: `« ${officeHit} »` };
   return null;
 }

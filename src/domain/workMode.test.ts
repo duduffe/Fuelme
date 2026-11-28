@@ -48,8 +48,29 @@ describe("Bureau / Télétravail depuis l'agenda de l'Athlète", () => {
   });
 
   it("mots-clés personnalisés", () => {
-    expect(workModeFromAgenda("2026-12-02", [allDay("Home office")], ["home office"], ["agence"])).toEqual({ office: false, reason: "« Home office »" });
+    expect(workModeFromAgenda("2026-12-02", [allDay("Home office")], ["home office"], ["agence"])).toEqual({ mode: "remote", office: false, reason: "« Home office »" });
     expect(workModeFromAgenda("2026-12-02", [allDay("Agence")], ["home office"], ["agence"])?.office).toBe(true);
     expect(workModeFromAgenda("2026-12-02", [allDay("Télétravail")], [], [])).toBeNull();
+  });
+});
+
+describe("mode Déplacement", () => {
+  const T = WORK_MODE_RULES.travelKeywords;
+  const m = (evs: CalendarEvent[], date = "2026-12-02") => workModeFromAgenda(date, evs, R, O, T)?.mode ?? null;
+  it("déplacement / déplacements / voyage (journée entière, mot entier ; minuté : titre exact)", () => {
+    expect(m([allDay("Déplacement Lyon")])).toBe("travel");
+    expect(m([allDay("Déplacements clients")])).toBe("travel");
+    expect(m([allDay("Voyage", "2026-12-01", "2026-12-04")])).toBe("travel");
+    expect(m([timed("Voyage")])).toBe("travel");
+    expect(m([timed("Réserver voyage", "12:00", "12:45")])).toBeNull();
+  });
+  it("priorité : Télétravail > Déplacement > Bureau", () => {
+    expect(m([allDay("Déplacement"), allDay("Congés")])).toBe("remote");
+    expect(m([allDay("Déplacement"), allDay("Bureau")])).toBe("travel");
+  });
+  it("TT et congés (avec ou sans s) restent Télétravail", () => {
+    expect(m([allDay("TT")])).toBe("remote");
+    expect(m([allDay("Congé")])).toBe("remote");
+    expect(m([allDay("Conges")])).toBe("remote");
   });
 });

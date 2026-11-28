@@ -134,6 +134,13 @@ export const PRE_EFFORT_BUFFER = {
   cardio: { carbsG: 30, content: "15 g Clear Whey + 30 g de glucides (½ banane + compote, ou boisson)" },
 } as const;
 
+/** Mode Déplacement : repas hors maison. */
+export const TRAVEL = {
+  title: "Mode Déplacement",
+  kit: "Kit nomade : Clear Whey (doses pré-pesées) + compotes sans sucre ajouté + shaker",
+  anchors: "Au restaurant, règle des 3 Ancreurs : protéines d'abord, puis légumes, puis glucides",
+} as const;
+
 /** Mini-tampon entre deux repas : séance ≥ 3 h après la dernière prise. */
 export const PRE_SESSION_BUFFER = {
   minGapMin: 180,

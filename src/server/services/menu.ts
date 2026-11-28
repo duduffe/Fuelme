@@ -6,7 +6,7 @@ import { addDays, weekStart as mondayOf, type IsoDate, type LocalNow } from "@/d
 import { MEAL_SLOTS, type MealSlot } from "@/domain/types";
 import type { Db } from "../db/client";
 import { weeklyMenus } from "../db/schema";
-import { loadDayPlan } from "../plan";
+import { loadDayPlan, officeDayInfo } from "../plan";
 import { loadPresence } from "../partner";
 import { oilMargin } from "@/domain/fatBudget";
 import { getSetting } from "../db/settings";
@@ -47,6 +47,7 @@ export function menuDays(db: Db, weekStart: IsoDate, now: LocalNow): MenuDay[] {
     return {
       date,
       isOffice: p.isOfficeDay,
+      travel: p.isTravelDay,
       colors: { petit_dejeuner: p.lunchColor, dejeuner: p.lunchColor, collation: p.lunchColor, diner: p.dinnerColor },
       lowFat,
       partnerPresent: Object.fromEntries(MEAL_SLOTS.map((s) => [s, presence[s].present])),
@@ -105,6 +106,8 @@ function weekStarch(db: Db, menu: WeekMenu, recipes: readonly RecipeWithId[], no
   const meals: { starch: Starch | null; cookedG: number }[] = [];
   for (const date of Object.keys(menu)) {
     const plan = loadDayPlan(db, date, now);
+    // Déplacement : pas de féculents Lego Athlète à cuire ce jour-là (repas hors maison).
+    if (plan.isTravelDay) continue;
     for (const slot of ["dejeuner", "diner"] as const) {
       const st = plan.intakes.find((i) => i.kind === slot)?.starch;
       // Bonus « Vert entretien » (décidé le matin même) exclu des courses.
@@ -124,7 +127,12 @@ function derive(db: Db, menu: WeekMenu, recipes: readonly RecipeWithId[], now: L
     if (!presence.has(date)) presence.set(date, loadPresence(db, date));
     return presence.get(date)![slot].present;
   };
-  const preparations = weekPreparations(menu, recipes, { household: getSetting(db, "household"), partnerPresent });
+  const travel = new Map<IsoDate, boolean>();
+  const athleteAway = (date: IsoDate) => {
+    if (!travel.has(date)) travel.set(date, officeDayInfo(db, date).travel);
+    return travel.get(date)!;
+  };
+  const preparations = weekPreparations(menu, recipes, { household: getSetting(db, "household"), partnerPresent, athleteAway });
   const starchCookedG = weekStarch(db, menu, recipes, now);
   const groups = buildShoppingList({ preparations, starchCookedG });
   const keys = new Set(groups.flatMap((g) => g.items.map((i) => i.key)));

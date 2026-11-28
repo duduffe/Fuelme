@@ -77,7 +77,7 @@ export default async function MenuPage({ searchParams }: { searchParams: Promise
             <div className="flex items-center gap-2 text-sm">
               <span className={`h-3 w-3 rounded-full ${COLOR_DOT[day.colors.dejeuner]}`} aria-label={`midi ${day.colors.dejeuner}`} />
               {day.colors.diner !== day.colors.dejeuner && <span className="text-xs">→ dîner <span className={`inline-block h-3 w-3 rounded-full align-middle ${COLOR_DOT[day.colors.diner]}`} /></span>}
-              <span>{day.isOffice ? "🏢" : "🏠"}</span>
+              <span>{day.travel ? "🧳" : day.isOffice ? "🏢" : "🏠"}</span>
             </div>
           </div>
           <ul className="flex flex-col divide-y divide-zinc-100 dark:divide-zinc-800">
@@ -105,7 +105,11 @@ export default async function MenuPage({ searchParams }: { searchParams: Promise
                     <div className="flex flex-wrap gap-1">
                       {stale.has(`${day.date}#${slot}`) && (
                         <Badge tone="warn">
-                          {recipe?.egg_status === "athlete_seule" && presences[day.date]![slot].present ? "⚠ Allergie : œufs avec conjoint" : "⚠ Incompatible"}
+                          {recipe?.egg_status === "athlete_seule" && presences[day.date]![slot].present
+                            ? "⚠ Allergie : œufs avec conjoint"
+                            : day.travel && slot !== "diner"
+                              ? "Déplacement : hors maison"
+                              : "⚠ Incompatible"}
                         </Badge>
                       )}
                       {pick?.manual && <Badge tone="neutral">Choix manuel</Badge>}

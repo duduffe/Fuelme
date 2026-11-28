@@ -20,6 +20,8 @@ export interface ConjointCard {
   oil: string | null;
   /** Le conjoint partage-t-il le dîner ce soir ? */
   partnerAtDinner: boolean;
+  /** Athlète en déplacement ce soir : pas d'assiette Athlète à préparer. */
+  athleteAway: boolean;
   /** Alertes allergie (plat « contient des œufs » prévu sur un repas partagé). */
   allergyAlerts: string[];
   /** Plat du dîner « contient des œufs » (prévu parce qu'il est noté absent) : à ne pas manger. */
@@ -60,6 +62,7 @@ export function buildConjointCard(input: {
     tomorrowMorning,
     oil: input.oil?.text ?? null,
     partnerAtDinner: input.partnerAtDinner ?? true,
+    athleteAway: input.plan.isTravelDay ?? false,
     dinnerHasEggs: input.dinner?.egg_status === "athlete_seule",
     allergyAlerts: (input.allergy ?? []).map(
       (a) => `⚠️ ALLERGIE ŒUFS : « ${a.title} » (contient des œufs) prévu au ${a.slot === "diner" ? "dîner" : "déjeuner"} partagé — changer le plat`,

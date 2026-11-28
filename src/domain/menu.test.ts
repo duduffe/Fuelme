@@ -232,3 +232,15 @@ describe("choisir un plat précis", () => {
     expect(keptManualPicks(m, nowShared, all)).toEqual({});
   });
 });
+
+describe("mode Déplacement dans le menu", () => {
+  it("seul le dîner familial est planifié, verrou allergie actif", () => {
+    const poulet = recipe({ slug: "poulet-t", slots: ["petit_dejeuner", "dejeuner", "collation", "diner"] });
+    const quiche = recipe({ slug: "quiche-t", egg_status: "athlete_seule" });
+    const day = { ...week()[0]!, travel: true, partnerPresent: { diner: true } };
+    for (const slot of ["petit_dejeuner", "dejeuner", "collation"] as const) expect(hardCandidates([poulet, quiche], day, slot)).toEqual([]);
+    expect(hardCandidates([poulet, quiche], day, "diner").map((r) => r.slug)).toEqual(["poulet-t"]);
+    // Présence inconnue → conjoint présent : verrou toujours actif.
+    expect(hardCandidates([quiche], { ...week()[0]!, travel: true }, "diner")).toEqual([]);
+  });
+});

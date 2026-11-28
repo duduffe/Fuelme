@@ -47,6 +47,7 @@ export async function saveSettingsAction(fd: FormData) {
       setSetting(db, "partner_absence_keywords", keywords("partner_absence_keywords"));
       setSetting(db, "athlete_remote_keywords", keywords("athlete_remote_keywords"));
       setSetting(db, "athlete_office_keywords", keywords("athlete_office_keywords"));
+      setSetting(db, "athlete_travel_keywords", keywords("athlete_travel_keywords"));
     });
   } catch (e) {
     const issues = (e as { issues?: { message: string }[] }).issues;

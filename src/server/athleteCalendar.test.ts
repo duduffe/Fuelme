@@ -30,7 +30,7 @@ describe("Bureau / Télétravail depuis ATHLETE_ICAL_URL", () => {
   it("l'agenda remplace les jours par défaut ; le reste suit les Réglages", async () => {
     const db = fresh();
     expect(await syncAthleteCalendar(db, "https://cal/secret.ics", "2026-12-07", TZ, fakeFetch(FEED))).toMatchObject({ ok: true });
-    expect(officeDayInfo(db, "2026-12-07")).toEqual({ office: false, source: "agenda", reason: "« Télétravail »", uncertain: false });
+    expect(officeDayInfo(db, "2026-12-07")).toMatchObject({ mode: "remote", office: false, source: "agenda", reason: "« Télétravail »", uncertain: false });
     expect(isOfficeDay(db, "2026-12-09")).toBe(false);
     expect(isOfficeDay(db, "2026-12-12")).toBe(true);
     expect(officeDayInfo(db, "2026-12-10")).toMatchObject({ office: true, source: "defaut" });

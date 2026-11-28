@@ -9,11 +9,18 @@ export interface WeekDay {
   weekday: number;
   color: DayColor;
   isOffice: boolean;
+  isTravel?: boolean;
 }
+
+const MODE = {
+  office: { icon: "🏢", label: "Bureau", next: "teletravail", cls: "bg-sky-100 dark:bg-sky-950" },
+  remote: { icon: "🏠", label: "Télétravail", next: "deplacement", cls: "bg-zinc-100 dark:bg-zinc-800" },
+  travel: { icon: "🧳", label: "Déplacement", next: "bureau", cls: "bg-amber-100 dark:bg-amber-950" },
+} as const;
 
 const LETTERS = ["", "L", "M", "M", "J", "V", "S", "D"];
 
-/** Semaine : couleur du jour + bascule Bureau / Télétravail en 1 tap. */
+/** Semaine : couleur du jour + bascule Bureau → Télétravail → Déplacement en 1 tap. */
 export function WeekStrip({ days, selected, today, canEdit }: { days: WeekDay[]; selected: string; today: string; canEdit: boolean }) {
   return (
     <div className="grid grid-cols-7 gap-1">
@@ -27,21 +34,19 @@ export function WeekStrip({ days, selected, today, canEdit }: { days: WeekDay[];
             <span className={`text-sm font-semibold ${d.date === today ? "underline" : ""}`}>{Number(d.date.slice(8))}</span>
             <span className={`mt-0.5 h-2 w-2 rounded-full ${COLOR_DOT[d.color]}`} aria-label={`Jour ${d.color}`} />
           </Link>
-          {canEdit ? (
-            <form action={officeAction} className="w-full">
-              <input type="hidden" name="date" value={d.date} />
-              <TapButton
-                name="value"
-                value={d.isOffice ? "teletravail" : "bureau"}
-                ariaLabel={`${d.date} : ${d.isOffice ? "Bureau" : "Télétravail"} (changer)`}
-                className={`w-full px-0 text-base ${d.isOffice ? "bg-sky-100 dark:bg-sky-950" : "bg-zinc-100 dark:bg-zinc-800"}`}
-              >
-                {d.isOffice ? "🏢" : "🏠"}
-              </TapButton>
-            </form>
-          ) : (
-            <span className="text-base">{d.isOffice ? "🏢" : "🏠"}</span>
-          )}
+          {(() => {
+            const m = MODE[d.isTravel ? "travel" : d.isOffice ? "office" : "remote"];
+            return canEdit ? (
+              <form action={officeAction} className="w-full">
+                <input type="hidden" name="date" value={d.date} />
+                <TapButton name="value" value={m.next} ariaLabel={`${d.date} : ${m.label} (changer)`} className={`w-full px-0 text-base ${m.cls}`}>
+                  {m.icon}
+                </TapButton>
+              </form>
+            ) : (
+              <span className="text-base" aria-label={m.label}>{m.icon}</span>
+            );
+          })()}
         </div>
       ))}
     </div>

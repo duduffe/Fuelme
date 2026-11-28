@@ -1,7 +1,7 @@
 import { and, gte, lte, eq } from "drizzle-orm";
 import { computeDayPlan, type DayPlan } from "@/domain/dayPlan";
 import { addDays, isoWeekday, type IsoDate, type LocalNow } from "@/domain/time";
-import { workModeFromAgenda } from "@/domain/workMode";
+import { workModeFromAgenda, type WorkMode } from "@/domain/workMode";
 import { lutealState, type LutealState } from "@/domain/luteal";
 import { athleteAgendaIsFresh, athleteEventsOn } from "./athleteCalendar";
 import type { Db } from "./db/client";
@@ -10,7 +10,9 @@ import { getSetting } from "./db/settings";
 import { listWorkoutsBetween } from "./db/workouts";
 
 export interface OfficeDayInfo {
+  mode: WorkMode;
   office: boolean;
+  travel: boolean;
   source: "manuel" | "agenda" | "defaut";
   reason: string | null;
   /**
@@ -23,16 +25,26 @@ export interface OfficeDayInfo {
 /** Bureau / Télétravail : bascule manuelle > agenda Athlète à jour (< 6 h) > jours par défaut. */
 export function officeDayInfo(db: Db, date: IsoDate): OfficeDayInfo {
   const o = db.select().from(dayOverrides).where(eq(dayOverrides.date, date)).get();
-  if (o?.isOfficeDay !== null && o?.isOfficeDay !== undefined) return { office: o.isOfficeDay, source: "manuel", reason: null, uncertain: false };
+  const info = (mode: WorkMode, source: OfficeDayInfo["source"], reason: string | null, uncertain = false): OfficeDayInfo => ({
+    mode, office: mode === "office", travel: mode === "travel", source, reason, uncertain,
+  });
+  const manual = o?.workMode ?? (o?.isOfficeDay === null || o?.isOfficeDay === undefined ? null : o.isOfficeDay ? "office" : "remote");
+  if (manual) return info(manual, "manuel", null);
   const fresh = athleteAgendaIsFresh(db);
   if (fresh) {
-    const s = workModeFromAgenda(date, athleteEventsOn(db, date), getSetting(db, "athlete_remote_keywords"), getSetting(db, "athlete_office_keywords"));
-    if (s) return { office: s.office, source: "agenda", reason: s.reason, uncertain: false };
+    const s = workModeFromAgenda(
+      date,
+      athleteEventsOn(db, date),
+      getSetting(db, "athlete_remote_keywords"),
+      getSetting(db, "athlete_office_keywords"),
+      getSetting(db, "athlete_travel_keywords"),
+    );
+    if (s) return info(s.mode, "agenda", s.reason);
   }
   // Statut présent = ATHLETE_ICAL_URL configuré (effacé quand le lien est retiré).
   const configured = getSetting(db, "athlete_sync_status") !== null;
   const office = getSetting(db, "office_default_weekdays").includes(isoWeekday(date));
-  return { office, source: "defaut", reason: null, uncertain: configured && !fresh && office };
+  return info(office ? "office" : "remote", "defaut", null, configured && !fresh && office);
 }
 
 /** Phase lutéale du jour : bascule des Réglages (prioritaire, « Forcer actif » ≤ 14 j) puis intervals.icu. */
@@ -70,6 +82,7 @@ export function loadDayPlan(db: Db, date: IsoDate, now: LocalNow): DayPlan {
       tomorrow: all.filter((w) => w.date === t),
     },
     office: { yesterday: isOfficeDay(db, y), today: isOfficeDay(db, date), tomorrow: isOfficeDay(db, t) },
+    travel: { today: officeDayInfo(db, date).travel, tomorrow: officeDayInfo(db, t).travel },
     hrvSeries,
     tendonStiffness: override?.tendonStiffness ?? false,
     movementSlot: override?.movementSlot ?? null,

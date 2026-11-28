@@ -4,6 +4,7 @@ import { eq } from "drizzle-orm";
 import { buildConjointCard, type ConjointCard } from "@/domain/conjoint";
 import type { EaTrend } from "@/domain/ea";
 import { dayTotals } from "@/domain/dayTotals";
+import { TRAVEL } from "@/domain/constants";
 import { addDays, isoWeekday, weekStart } from "@/domain/time";
 import { IntakeRow } from "@/components/Intakes";
 import { MovementCard } from "@/components/Movement";
@@ -53,6 +54,9 @@ function ConjointCardView({ card }: { card: ConjointCard }) {
       </Card>
       <Card>
         <h2 className="text-sm font-semibold uppercase tracking-wide text-zinc-500">2 · Assiette Athlète (Lego)</h2>
+        {card.athleteAway ? (
+          <p className="mt-1 text-sm">🧳 Athlète en déplacement ce soir : pas d'assiette à préparer.</p>
+        ) : (<>
         <p className="mt-1">
           <strong>{a.proteinG} g</strong> de protéines
           {a.starchG !== null && <> · <strong>{a.starchG} g</strong> de {a.starchLabel?.toLowerCase() ?? "féculents"} cuits, pesés à part</>}
@@ -60,6 +64,7 @@ function ConjointCardView({ card }: { card: ConjointCard }) {
         {a.vegetables && <p className="mt-1 text-sm">{a.vegetables}</p>}
         {a.lowFat && <p className="mt-1 text-sm">Pauvre en graisses (grosse séance demain matin)</p>}
         {card.oil && <p className="mt-1 text-sm">🫒 {card.oil}</p>}
+        </>)}
       </Card>
       <Card>
         <h2 className="text-sm font-semibold uppercase tracking-wide text-zinc-500">3 · Demain matin</h2>
@@ -129,7 +134,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
   const week: WeekDay[] = Array.from({ length: 7 }, (_, i) => {
     const day = addDays(monday, i);
     const p = day === date ? plan : day === tomorrow ? tomorrowPlan : loadDayPlan(db, day, now);
-    return { date: day, weekday: isoWeekday(day), color: p.classification.color, isOffice: p.isOfficeDay };
+    return { date: day, weekday: isoWeekday(day), color: p.classification.color, isOffice: p.isOfficeDay, isTravel: p.isTravelDay };
   });
   const logs = mealLogsFor(db, date);
   const stiffness = db.select().from(dayOverrides).where(eq(dayOverrides.date, date)).get()?.tendonStiffness ?? false;
@@ -180,7 +185,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
 
       <section className={`rounded-3xl p-5 ${COLOR_BG[c.color]}`}>
         <div className="flex flex-wrap items-center gap-2 text-sm opacity-80">
-          <span>{plan.isOfficeDay ? "Bureau" : "Télétravail"}</span>
+          <span>{plan.isTravelDay ? "Déplacement" : plan.isOfficeDay ? "Bureau" : "Télétravail"}</span>
           {office.source === "agenda" && <span className="text-xs">· agenda {office.reason}</span>}
           {office.source === "manuel" && <span className="text-xs">· choix manuel</span>}
           {office.source === "manuel" && canEdit && (
@@ -207,6 +212,13 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
           </div>
         )}
         {plan.luteal.notes.map((n) => <p key={n} className="mt-1 text-sm">{n}</p>)}
+        {plan.isTravelDay && (
+          <div className="mt-3 rounded-2xl bg-black/10 p-3 text-sm">
+            <p className="font-semibold">🧳 {TRAVEL.title}</p>
+            <p className="mt-1">{TRAVEL.kit}</p>
+            <p className="mt-1">{TRAVEL.anchors}</p>
+          </div>
+        )}
         {plan.intraFueling.map((f) => (
           <p key={f.workoutId} className="mt-2 text-sm">
             Fueling « {f.title} » : {f.carbsPerHour.join("–")} g/h glucides ({f.totalCarbsG.join("–")} g) + {f.sodiumMgPerL.join("–")} mg/L sodium

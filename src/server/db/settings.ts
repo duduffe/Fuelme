@@ -50,6 +50,7 @@ export const SETTINGS_SCHEMA = {
   /** Agenda de l'Athlète (`ATHLETE_ICAL_URL`) : mots-clés Télétravail / Maison et Bureau. */
   athlete_remote_keywords: z.array(z.string().trim().min(1).max(40)).max(50).default([...WORK_MODE_RULES.remoteKeywords]),
   athlete_office_keywords: z.array(z.string().trim().min(1).max(40)).max(50).default([...WORK_MODE_RULES.officeKeywords]),
+  athlete_travel_keywords: z.array(z.string().trim().min(1).max(40)).max(50).default([...WORK_MODE_RULES.travelKeywords]),
   athlete_sync_status: SyncStatusSchema.default(null),
   /** Dose du shaker post-effort (g de protéines, ≥ 3 g de leucine). */
   shaker_protein_g: z.number().int().min(30).max(40).default(40),

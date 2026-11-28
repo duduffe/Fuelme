@@ -56,14 +56,18 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
           </div>
           <h3 className="mt-4 text-sm font-semibold">Depuis mon agenda (facultatif)</h3>
           <p className="text-xs text-zinc-500">
-            Événement journée entière contenant le mot-clé, ou événement dont le titre est exactement le mot-clé. Les deux le même jour → Télétravail.
+            Événement journée entière contenant le mot-clé, ou événement dont le titre est exactement le mot-clé. Plusieurs le même jour : Télétravail, puis Déplacement, puis Bureau.
           </p>
           <label className="mt-2 flex flex-col gap-1 text-sm">
             Télétravail / Maison
             <textarea name="athlete_remote_keywords" rows={2} defaultValue={getSetting(db, "athlete_remote_keywords").join(", ")} className={`${input} py-2`} />
           </label>
           <label className="mt-2 flex flex-col gap-1 text-sm">
-            Bureau
+            Déplacement (repas hors maison, kit nomade)
+            <textarea name="athlete_travel_keywords" rows={1} defaultValue={getSetting(db, "athlete_travel_keywords").join(", ")} className={`${input} py-2`} />
+          </label>
+          <label className="mt-2 flex flex-col gap-1 text-sm">
+            Bureau (titre exact, rarement utile : Bureau est le défaut en semaine)
             <textarea name="athlete_office_keywords" rows={1} defaultValue={getSetting(db, "athlete_office_keywords").join(", ")} className={`${input} py-2`} />
           </label>
           <p className="mt-1 text-xs text-zinc-500">

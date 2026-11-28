@@ -112,3 +112,39 @@ describe("quantités selon les présents (foyer)", () => {
     expect(filet(weekPreparations({ "2026-12-01": day({ diner: fm }), "2026-12-03": day({ dejeuner: fm }) }, seed, { household: H, partnerPresent: office }))).toBe(1020);
   });
 });
+
+describe("courses en mode Déplacement", () => {
+  const H = { adults: 2, children: 2, childPortion: 0.8, childrenLunchWeekdays: [3, 6, 7] };
+  it("dîner familial pendant un déplacement : part famille selon les présents, supplément athlète retiré", () => {
+    const fm = id("filet-mignon-basse-temp-moutarde"); // 900 g famille + 120 g athlète, yield 2
+    const menu: WeekMenu = { "2026-12-01": day({ diner: fm }) };
+    const away = weekPreparations(menu, seed, { household: H, partnerPresent: () => true, athleteAway: () => true });
+    expect(away[0]).toMatchObject({ preparations: 1, athletePreparations: 0 });
+    expect(away[0]!.familyFactor).toBeCloseTo(2.6 / 4.6);
+    const filet = buildShoppingList({ preparations: away, starchCookedG: new Map() }).flatMap((g) => g.items).find((i) => i.name.startsWith("filet mignon"))!;
+    expect(filet.quantity).toBe(510); // 900 × 2,6 / 4,6 = 508,7 → 510, sans les 120 g athlète
+  });
+  it("petit-déjeuner / collation hors maison : rien n'est acheté", () => {
+    const muffins = id("muffins-sales-jambon-brocoli");
+    const menu: WeekMenu = { "2026-12-01": day({ collation: muffins }) };
+    expect(weekPreparations(menu, seed, { household: H, partnerPresent: () => true, athleteAway: () => true })).toEqual([]);
+  });
+});
+
+describe("batch : quantités à cuire = liste de courses", () => {
+  it("facteur foyer appliqué à chaque plat", async () => {
+    const { scheduleBatch } = await import("./batch");
+    const H = { adults: 2, children: 2, childPortion: 0.8, childrenLunchWeekdays: [3, 6, 7] };
+    const fm = id("filet-mignon-basse-temp-moutarde");
+    const menu: WeekMenu = { "2026-12-01": day({ diner: fm }), "2026-12-02": day({ dejeuner: fm }) };
+    const preps = weekPreparations(menu, seed, { household: H, partnerPresent: () => false });
+    const batch = scheduleBatch({ preparations: preps, starchCookedG: new Map() });
+    const dish = batch.dishes!.find((d) => d.slug === "filet-mignon-basse-temp-moutarde")!;
+    const fam = dish.ingredients.find((i) => i.name.startsWith("filet mignon") && i.scope === "famille")!;
+    const ath = dish.ingredients.find((i) => i.name.startsWith("filet mignon") && i.scope === "athlete")!;
+    expect(fam.quantity).toBe(1020); // (2,6 + 2,6) / 4,6 × 900 = 1017 → 1020
+    expect(ath.quantity).toBe(120);
+    const shop = buildShoppingList({ preparations: preps, starchCookedG: new Map() }).flatMap((g) => g.items).find((i) => i.name.startsWith("filet mignon"))!;
+    expect(shop.quantity).toBe(1140);
+  });
+});

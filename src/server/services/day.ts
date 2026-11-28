@@ -3,6 +3,7 @@ import type { Intake } from "@/domain/dayPlan";
 import { addDays, type IsoDate, type LocalNow } from "@/domain/time";
 import type { MealSlot, MovementSlot, MovementStatus, SessionTiming } from "@/domain/types";
 import type { Db } from "../db/client";
+import type { WorkMode } from "@/domain/workMode";
 import { dayOverrides, mealLogs, workoutOverrides, workouts } from "../db/schema";
 import { listWorkoutsBetween } from "../db/workouts";
 import { loadDayPlan } from "../plan";
@@ -58,7 +59,11 @@ function upsertDay(db: Db, date: IsoDate, set: Partial<typeof dayOverrides.$infe
     .run();
 }
 
-export const setOfficeDay = (db: Db, date: IsoDate, isOffice: boolean | null): Result => (upsertDay(db, date, { isOfficeDay: isOffice }), OK);
+/** Bascule manuelle Bureau / Télétravail / Déplacement (`null` = automatique). */
+export const setWorkMode = (db: Db, date: IsoDate, mode: WorkMode | null): Result =>
+  (upsertDay(db, date, { workMode: mode, isOfficeDay: mode === null ? null : mode === "office" }), OK);
+export const setOfficeDay = (db: Db, date: IsoDate, isOffice: boolean | null): Result =>
+  setWorkMode(db, date, isOffice === null ? null : isOffice ? "office" : "remote");
 export const setMovementSlot = (db: Db, date: IsoDate, slot: MovementSlot | null): Result => (upsertDay(db, date, { movementSlot: slot }), OK);
 export const setMovementStatus = (db: Db, date: IsoDate, status: MovementStatus): Result => (upsertDay(db, date, { movementStatus: status }), OK);
 export const setTendonStiffness = (db: Db, date: IsoDate, on: boolean): Result => (upsertDay(db, date, { tendonStiffness: on }), OK);
