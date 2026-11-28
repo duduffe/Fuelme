@@ -1,6 +1,6 @@
-import { EA_RULES, INTRA_FUELING, STARCH_INFO } from "./constants";
-import { effortSpans } from "./dayPlan";
-import { cardioBlocks, evaluateSessions } from "./sessions";
+import { EA_RULES, STARCH_INFO } from "./constants";
+import { fuelingBlocks } from "./dayPlan";
+import { evaluateSessions } from "./sessions";
 import type { Starch } from "./shopping";
 import { addDays, type IsoDate } from "./time";
 import type { MealSlot, Workout } from "./types";
@@ -59,13 +59,9 @@ export interface FuelingEstimate {
  */
 export function estimatedFueling(workouts: readonly Workout[], isOfficeDay: boolean): FuelingEstimate[] {
   const evals = evaluateSessions(workouts.filter((w) => w.status === "completed"), isOfficeDay);
-  const chainStarts = new Set(effortSpans(evals, isOfficeDay).filter((sp) => sp.bridge).map((sp) => sp.start));
-  return cardioBlocks(evals).flatMap((b) => {
-    const chained = chainStarts.has(b.start) && b.disciplines.every((d) => d === "ride");
-    const due = b.durationMin > INTRA_FUELING.aboveDurationMin || (b.intense && b.durationMin >= EA_RULES.fuelingIntenseMinMin) || chained;
-    if (!due) return [];
+  return fuelingBlocks(evals, isOfficeDay).map((b) => {
     const carbsG = Math.round((b.durationMin / 60) * EA_RULES.fuelingCarbsPerHour);
-    return [{ workoutId: b.workoutIds[0] ?? b.id, title: b.title, carbsG, kcal: carbsG * 4, chained }];
+    return { workoutId: b.workoutIds[0] ?? b.id, title: b.title, carbsG, kcal: carbsG * 4, chained: b.chained };
   });
 }
 

@@ -71,6 +71,8 @@ describe("phase lutéale", () => {
     expect(lutealState({ date: D, mode: "off", forcedAt: null, phase: "LUTEAL", predicted: null }).active).toBe(false);
     expect(lutealState({ date: D, mode: "on", forcedAt: addDays(D, -13), phase: null, predicted: null })).toMatchObject({ active: true, mode: "on" });
     expect(lutealState({ date: D, mode: "on", forcedAt: addDays(D, -14), phase: null, predicted: null })).toMatchObject({ active: false, mode: "auto" });
+    // Stérilet hormonal : champ absent, vide ou inconnu → Auto inactif, sans erreur.
+    for (const v of [null, undefined, "", "NONE", "   "]) expect(lutealState({ date: D, mode: "auto", forcedAt: null, phase: v, predicted: v })).toEqual({ active: false, source: null, mode: "auto" });
   });
 
   const ht = wo({ discipline: "ride", durationMin: 90, startTime: "06:00", tssPlanned: 60 });

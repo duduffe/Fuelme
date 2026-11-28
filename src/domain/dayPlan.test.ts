@@ -86,11 +86,18 @@ describe("tampon, post-effort, fueling", () => {
     expect(p.targets.effortCarbsG).toEqual([60, 90]);
   });
 
-  it("pas de fueling pour 60 min en Jaune, mais oui en Jour Rouge", () => {
+  it("fueling : 3 cas seulement (> 60 min, intense ≥ 45 min, vélo enchaîné natation), jamais une séance facile courte même en Rouge", () => {
     const short = wo({ discipline: "ride", durationMin: 60, startTime: "10:00", tssPlanned: 70 });
     expect(computeDayPlan(planInput({ workouts: { yesterday: [], today: [short], tomorrow: [] } })).intraFueling).toHaveLength(0);
     const red = [short, wo({ discipline: "run", durationMin: 50, startTime: "17:00", tssPlanned: 60 })];
-    expect(computeDayPlan(planInput({ workouts: { yesterday: [], today: red, tomorrow: [] } })).intraFueling).toHaveLength(2);
+    const pRed = computeDayPlan(planInput({ workouts: { yesterday: [], today: red, tomorrow: [] } }));
+    expect(pRed.classification.color).toBe("rouge");
+    expect(pRed.intraFueling).toHaveLength(0);
+    const vma = wo({ discipline: "run", durationMin: 45, startTime: "17:00", title: "VMA 10x400", tssPlanned: 55 });
+    expect(computeDayPlan(planInput({ workouts: { yesterday: [], today: [vma], tomorrow: [] } })).intraFueling).toHaveLength(1);
+    const chain = [wo({ discipline: "ride", durationMin: 45, startTime: "17:00", tssPlanned: 35 }), wo({ discipline: "swim", durationMin: 40, startTime: "18:00", tssPlanned: 30 })];
+    const pc = computeDayPlan(planInput({ workouts: { yesterday: [], today: chain, tomorrow: [] } }));
+    expect(pc.intraFueling.map((f) => f.totalCarbsG)).toEqual([[30, 45]]);
   });
 });
 

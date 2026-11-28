@@ -185,6 +185,19 @@ export function effortSpans(sessions: readonly SessionEval[], isOfficeDay: boole
   return spans.map(({ lastIsRide: _, ...sp }) => sp);
 }
 
+/**
+ * Blocs cardio où un fueling intra-effort est prévu (plan ET EA, mêmes règles) : cardio > 60 min,
+ * cardio intense ≥ 45 min, ou vélo / HT d'un enchaînement vélo → natation.
+ */
+export function fuelingBlocks(sessions: readonly SessionEval[], isOfficeDay: boolean): (EffortBlock & { chained: boolean })[] {
+  const chainStarts = new Set(effortSpans(sessions, isOfficeDay).filter((sp) => sp.bridge).map((sp) => sp.start));
+  return cardioBlocks(sessions).flatMap((b) => {
+    const chained = chainStarts.has(b.start) && b.disciplines.every((d) => d === "ride");
+    const due = b.durationMin > INTRA_FUELING.aboveDurationMin || (b.intense && b.durationMin >= INTRA_FUELING.intenseFromMin) || chained;
+    return due ? [{ ...b, chained }] : [];
+  });
+}
+
 /** Glucides d'assiette du jour : la montée J-1 du dîner décale la fourchette d'autant. */
 export function plateCarbs(dayColor: DayColor, dinnerColor: DayColor): readonly [number, number] {
   const [lo, hi] = DAILY_PLATE_CARBS[dayColor];
@@ -442,8 +455,7 @@ export function computeDayPlan(input: DayPlanInput): DayPlan {
   for (const i of intakes) i.locked = compareLocal({ date: input.date, time: i.time }, input.now) < 0;
 
   // --- Fueling intra-effort ---
-  const intraFueling: IntraFueling[] = cardioBlocks(sessions)
-    .filter((b) => color === "rouge" || b.durationMin > INTRA_FUELING.aboveDurationMin)
+  const intraFueling: IntraFueling[] = fuelingBlocks(sessions, input.office.today)
     .map((b) => {
       const h = b.durationMin / 60;
       return {

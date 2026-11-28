@@ -119,6 +119,8 @@ export const FAT = {
 
 export const INTRA_FUELING = {
   aboveDurationMin: 60,
+  /** Séance cardio intense : fueling dès 45 min. */
+  intenseFromMin: 45,
   carbsPerHour: [40, 60] as const,
   sodiumMgPerL: [500, 750] as const,
 } as const;
@@ -181,8 +183,6 @@ export const EA_RULES = {
   kcalPerMinFallback: 7,
   /** Fueling intra-effort estimé (bas de la fourchette 40–60 g/h, hypothèse prudente). */
   fuelingCarbsPerHour: 40,
-  /** Une séance cardio intense reçoit du fueling dès 45 min. */
-  fuelingIntenseMinMin: 45,
 } as const;
 
 /** Début présumé du mouvement quotidien selon le créneau choisi (rappel Telegram 30 min avant). */
