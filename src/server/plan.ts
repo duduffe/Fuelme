@@ -55,5 +55,6 @@ export function loadDayPlan(db: Db, date: IsoDate, now: LocalNow): DayPlan {
     movementSlot: override?.movementSlot ?? null,
     movementManualStatus: override?.movementStatus ?? "pending",
     schedules: { office: getSetting(db, "meal_schedule_office"), remote: getSetting(db, "meal_schedule_remote") },
+    options: { shakerProteinG: getSetting(db, "shaker_protein_g") },
   });
 }

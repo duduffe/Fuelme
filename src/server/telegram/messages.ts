@@ -31,6 +31,7 @@ function intakeLine(i: Intake, recipes: DayRecipes): string {
   const r = recipes[i.kind as MealSlot];
   const parts = [`${i.time} <b>${esc(i.label)}</b>`];
   if (i.protein.value > 0) parts.push(`${i.protein.value} g prot.`);
+  if (i.carbsG > 0) parts.push(`${i.carbsG} g gluc.`);
   if (i.starch) parts.push(`${i.starch.value} g féculents cuits`);
   let line = parts.join(" · ");
   if (r) line += ` — ${esc(r.title)}`;
@@ -82,7 +83,7 @@ export function morningBrief(
         const r = recipes[s];
         return `☐ ${i?.label ?? s}${r ? ` : ${esc(r.title)}` : ""}${i?.starch ? ` + ${i.starch.value} g féculents` : ""}`;
       }),
-      ...(plan.intakes.some((i) => i.kind === "shaker") ? ["☐ Shaker + 30 g Clear Whey / HiPRO"] : []),
+      ...plan.intakes.filter((i) => i.kind === "shaker").slice(0, 1).map((i) => `☐ Shaker + ${i.protein.value} g Clear Whey / HiPRO`),
       ...(plan.intakes.some((i) => i.kind === "pont") || plan.intraFueling.length ? ["☐ Gels / boisson glucidique"] : []),
     ];
     lines.push("", "<b>Sac bureau</b>", ...bag);

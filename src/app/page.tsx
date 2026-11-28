@@ -269,7 +269,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
           {ea && <EaCard trend={ea} />}
 
           <p className="text-center text-xs text-zinc-500">
-            Cibles : {plan.targets.proteinG.join("–")} g prot. · {plan.targets.plateCarbsG.join("–")} g gluc./j (hors effort) · {plan.targets.fatG.join("–")} g lip.
+            Cibles : {plan.targets.proteinG.join("–")} g prot.{plan.targets.effortProteinG > 0 && <> + {plan.targets.effortProteinG} g d'effort</>} · {plan.targets.plateCarbsG.join("–")} g gluc./j (hors effort) · {plan.targets.fatG.join("–")} g lip.
             {plan.targets.effortCarbsG[1] > 0 && <> · + {plan.targets.effortCarbsG.join("–")} g gluc. d'effort</>}
           </p>
         </>

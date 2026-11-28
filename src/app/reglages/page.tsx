@@ -80,8 +80,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
 
         <Card>
           <h2 className="font-semibold">Notifications Telegram</h2>
-          <p className="text-sm text-zinc-500">Utilisées à partir du jalon 4.</p>
-          <div className="mt-3 grid grid-cols-3 gap-3">
+                    <div className="mt-3 grid grid-cols-3 gap-3">
             {(
               [
                 ["notify_athlete_morning", "Athlète matin"],
@@ -95,6 +94,18 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
               </label>
             ))}
           </div>
+        </Card>
+
+        <Card>
+          <h2 className="font-semibold">Protocole autour de l'effort</h2>
+          <label className="mt-2 flex min-h-11 items-center justify-between gap-3 text-sm">
+            Shaker post-effort (g de protéines, 30–40)
+            <input type="number" name="shaker_protein_g" min={30} max={40} step={1} defaultValue={getSetting(db, "shaker_protein_g")} required className={`${input} w-24`} />
+          </label>
+          <p className="text-xs text-zinc-500">
+            Tampon avant le petit-déjeuner : 15 g de protéines seules (musculation, vélotaf, mouvement) ou + 30 g de glucides (cardio, intensité).
+            Tampon et shaker sont des protéines d'effort, en plus de la cible de 145–160 g des plats.
+          </p>
         </Card>
 
         <Card>

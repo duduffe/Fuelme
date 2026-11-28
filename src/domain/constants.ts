@@ -95,9 +95,11 @@ export const PROTEIN = {
   dailyRange: [145, 160] as const,
   mainMeal: { value: 40, range: [35, 40] } as GramTarget,
   collation: { value: 30, range: [25, 35] } as GramTarget,
-  buffer: { value: 11, range: [10, 12] } as GramTarget,
-  /** 30 g pour sécuriser ≥ 3 g de leucine. */
-  postEffort: { value: 30, range: [25, 35] } as GramTarget,
+  /** Tampon anti-cortisol (protocole périménopause) : 15 g. */
+  buffer: { value: 15, range: [15, 15] } as GramTarget,
+  /** Shaker post-effort : réglable de 30 à 40 g, 40 g par défaut (≥ 3 g de leucine). */
+  postEffort: { value: 40, range: [30, 40] } as GramTarget,
+  shakerSetting: { min: 30, max: 40, default: 40 },
   leucineMinG: 3,
 } as const;
 
@@ -124,15 +126,17 @@ export const INTRA_FUELING = {
 
 export const PRE_EFFORT_BUFFER = {
   leadMin: 15,
-  content: "½ banane ou compote + 10–12 g Clear Whey (ou ⅓ HiPRO)",
+  /** Musculation, vélotaf, mouvement du matin : protéines seules. */
+  light: { carbsG: 0, content: "15 g Clear Whey (ou ½ HiPRO), sans glucides" },
+  /** Cardio (vélo / HT, course, natation, Brick) ou séance intense : + 30 g de glucides. */
+  cardio: { carbsG: 30, content: "15 g Clear Whey + 30 g de glucides (½ banane + compote, ou boisson)" },
 } as const;
 
 export const POST_EFFORT = {
   /** Prise protéique dans les 30–45 min après l'effort. */
   windowMaxMin: 45,
-  /** Un repas principal (≥ 35 g de protéines) servi dans les 30 min couvre la fenêtre : pas de shaker. */
+  /** Un repas principal apportant au moins la dose du shaker, servi dans les 30 min, couvre la fenêtre. */
   mealCoversWithinMin: 30,
-  mealCoversMinProteinG: 35,
   shakerOffsetMin: 15,
   content: "Shaker Clear Whey / HiPRO (prise rapide liquide)",
 } as const;

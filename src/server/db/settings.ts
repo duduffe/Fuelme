@@ -47,6 +47,8 @@ export const SETTINGS_SCHEMA = {
   athlete_remote_keywords: z.array(z.string().trim().min(1).max(40)).max(50).default([...WORK_MODE_RULES.remoteKeywords]),
   athlete_office_keywords: z.array(z.string().trim().min(1).max(40)).max(50).default([...WORK_MODE_RULES.officeKeywords]),
   athlete_sync_status: SyncStatusSchema.default(null),
+  /** Dose du shaker post-effort (g de protéines, ≥ 3 g de leucine). */
+  shaker_protein_g: z.number().int().min(30).max(40).default(40),
   /** Masse maigre (kg) pour la disponibilité énergétique. */
   athlete_ffm_kg: z.number().min(30).max(120).default(50.4),
 } as const;

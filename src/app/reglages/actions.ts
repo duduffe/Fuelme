@@ -27,6 +27,7 @@ export async function saveSettingsAction(fd: FormData) {
       setSetting(db, "notify_conjoint", String(fd.get("notify_conjoint")));
       setSetting(db, "partner_lunch_weekday", fd.get("partner_lunch_weekday") === "on");
       setSetting(db, "partner_lunch_weekend", fd.get("partner_lunch_weekend") === "on");
+      setSetting(db, "shaker_protein_g", Number(fd.get("shaker_protein_g") ?? 40));
       setSetting(db, "partner_absence_keywords", keywords("partner_absence_keywords"));
       setSetting(db, "athlete_remote_keywords", keywords("athlete_remote_keywords"));
       setSetting(db, "athlete_office_keywords", keywords("athlete_office_keywords"));

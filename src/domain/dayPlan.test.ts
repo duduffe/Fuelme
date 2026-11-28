@@ -333,9 +333,9 @@ describe("séance sans heure : bascule Matin / Midi / Soir", () => {
     const w = wo({ date: "2026-12-02", discipline: "ride", durationMin: 60, title: "VO2", timingOverride: "midi" });
     expect(computeDayPlan(planInput({ workouts: { yesterday: [], today: [], tomorrow: [w] } })).j1.active).toBe(false);
   });
-  it("shaker post-effort à 30 g de protéines", () => {
+  it("shaker post-effort à 40 g de protéines par défaut", () => {
     const w = wo({ discipline: "run", durationMin: 50, startTime: "14:00", tssPlanned: 45 });
-    expect(intake(computeDayPlan(planInput({ workouts: { yesterday: [], today: [w], tomorrow: [] } })), "shaker")?.protein.value).toBe(30);
+    expect(intake(computeDayPlan(planInput({ workouts: { yesterday: [], today: [w], tomorrow: [] } })), "shaker")?.protein.value).toBe(40);
   });
 });
 
@@ -411,9 +411,9 @@ describe("jour de Bureau : séance du soir puis vélotaf retour", () => {
     expect(computeDayPlan(planInput({ office, workouts: { yesterday: [], today: [late], tomorrow: [] } })).sessions[0]?.category).toBe("cardio");
   });
 
-  it("shaker 30 g dès la fin de séance (vestiaires), dîner après le retour (fin + 45 min)", () => {
+  it("shaker 40 g dès la fin de séance (vestiaires), dîner après le retour (fin + 45 min)", () => {
     const p = computeDayPlan(planInput({ office, workouts: { yesterday: [], today: [swim(), commuteHome], tomorrow: [] } }));
-    expect(intake(p, "shaker")).toMatchObject({ time: "19:15", protein: { value: 30 }, workoutId: "swim" });
+    expect(intake(p, "shaker")).toMatchObject({ time: "19:15", protein: { value: 40 }, workoutId: "swim" });
     expect(intake(p, "shaker")?.notes[0]).toContain("vestiaires");
     expect(intake(p, "diner")).toMatchObject({ time: "20:00", postEffort: false });
     expect(intake(p, "collation")?.notes).toContain("Goûter pré-séance avant « Natation »");
@@ -450,7 +450,7 @@ describe("enchaînement vélo / HT → natation rapprochés", () => {
     expect(intake(p, "shaker")).toBeUndefined();
   });
 
-  it("natation qui finit loin du prochain repas → shaker 30 g juste après la natation", () => {
+  it("natation qui finit loin du prochain repas → shaker 40 g juste après la natation", () => {
     const p = plan([ht({ startTime: "08:30" }), swim({ startTime: "09:45", durationMin: 45 })]);
     expect(intake(p, "shaker")).toMatchObject({ time: "10:30", workoutId: "swim" });
     expect(p.intakes.filter((i) => i.kind === "shaker")).toHaveLength(1);
@@ -522,6 +522,50 @@ describe("fenêtre post-effort : repas principal ≤ 30 min ou shaker", () => {
   it("une collation (30 g) ne couvre pas la fenêtre : shaker", () => {
     const p = plan([wo({ discipline: "strength", startTime: "15:30", durationMin: 50 })]);
     expect(intake(p, "collation")?.time).toBe("16:30");
-    expect(intake(p, "shaker")).toMatchObject({ time: "16:35", protein: { value: 30 } });
+    expect(intake(p, "shaker")).toMatchObject({ time: "16:35", protein: { value: 40 } });
+  });
+});
+
+describe("protocole périménopause : tampon différencié et shaker réglable", () => {
+  const tampon = (p: ReturnType<typeof computeDayPlan>) => intake(p, "tampon");
+  it("Home-Trainer à 06h00 → 15 g de protéines + 30 g de glucides", () => {
+    const w = wo({ discipline: "ride", durationMin: 60, startTime: "06:00", tssPlanned: 45 });
+    const t = tampon(computeDayPlan(planInput({ workouts: { yesterday: [], today: [w], tomorrow: [] } })));
+    expect(t).toMatchObject({ time: "05:45", protein: { value: 15 }, carbsG: 30 });
+  });
+  it("musculation à 06h30 → 15 g de protéines seules (plus de ½ banane)", () => {
+    const w = wo({ discipline: "strength", durationMin: 45, startTime: "06:30" });
+    const t = tampon(computeDayPlan(planInput({ workouts: { yesterday: [], today: [w], tomorrow: [] } })));
+    expect(t).toMatchObject({ protein: { value: 15 }, carbsG: 0 });
+    expect(t?.notes[0]).toContain("sans glucides");
+  });
+  it("vélotaf seul un jour de Bureau → 15 g de protéines seules", () => {
+    const t = tampon(computeDayPlan(planInput({ office: { yesterday: false, today: true, tomorrow: false } })));
+    expect(t).toMatchObject({ time: "07:00", protein: { value: 15 }, carbsG: 0 });
+  });
+  it("musculation puis course avant le petit-déjeuner → la plus exigeante décide (+ 30 g)", () => {
+    const m = wo({ discipline: "strength", durationMin: 30, startTime: "06:00" });
+    const r = wo({ discipline: "run", durationMin: 40, startTime: "06:40", title: "Footing" });
+    const t = tampon(computeDayPlan(planInput({ workouts: { yesterday: [], today: [m, r], tomorrow: [] } })));
+    expect(t).toMatchObject({ time: "05:45", carbsG: 30 });
+  });
+  it("mouvement du matin seul → protéines seules", () => {
+    const t = tampon(computeDayPlan(planInput({ movementSlot: "matin" })));
+    expect(t).toMatchObject({ carbsG: 0 });
+  });
+  it("shaker réglable 30–40 g (borné) ; protéines d'effort comptées à part", () => {
+    const w = wo({ discipline: "ride", durationMin: 60, startTime: "06:00", tssPlanned: 45 });
+    const base = planInput({ workouts: { yesterday: [], today: [w], tomorrow: [] } });
+    const p40 = computeDayPlan(base);
+    expect(p40.targets.proteinG).toEqual([145, 160]);
+    // Petit-déjeuner à 07h30 = 30 min après la fin → couvre la fenêtre (40 g ≥ 40 g) : pas de shaker.
+    expect(intake(p40, "shaker")).toBeUndefined();
+    expect(p40.targets.effortProteinG).toBe(15);
+    const late = wo({ discipline: "run", durationMin: 50, startTime: "14:00" });
+    const p35 = computeDayPlan(planInput({ workouts: { yesterday: [], today: [late], tomorrow: [] }, options: { shakerProteinG: 35 } }));
+    expect(intake(p35, "shaker")?.protein.value).toBe(35);
+    expect(p35.targets.effortProteinG).toBe(35);
+    expect(intake(computeDayPlan(planInput({ workouts: { yesterday: [], today: [late], tomorrow: [] }, options: { shakerProteinG: 60 } })), "shaker")?.protein.value).toBe(40);
+    expect(intake(computeDayPlan(planInput({ workouts: { yesterday: [], today: [late], tomorrow: [] }, options: { shakerProteinG: 10 } })), "shaker")?.protein.value).toBe(30);
   });
 });

@@ -74,7 +74,7 @@ export function logMeal(db: Db, date: IsoDate, slot: Intake["kind"], status: Mea
   const recipeId = recipe?.id ?? null;
   // Les macros et le féculent sont figés : modifier la recette ne réécrit pas l'EA passée.
   const snapshot = {
-    time: intake.time, protein: intake.protein, starch: intake.starch, lowFat: intake.lowFat,
+    time: intake.time, protein: intake.protein, carbsG: intake.carbsG, starch: intake.starch, lowFat: intake.lowFat,
     recipeTitle: recipe?.title ?? null, macros: recipe?.macros_athlete ?? null, starchType: recipe?.lego.starch_options[0] ?? null,
   };
   db.insert(mealLogs)

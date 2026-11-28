@@ -39,6 +39,8 @@ export interface Intake {
   time: HHMM;
   label: string;
   protein: GramTarget;
+  /** Glucides de la prise d'effort (tampon), en g ; 0 pour les repas (cibles portées par les recettes). */
+  carbsG: number;
   /** Féculents Lego cuits (déjeuner / dîner uniquement). */
   starch: (GramTarget & { color: DayColor }) | null;
   /** Repas pauvre en graisses (vidange gastrique avant grosse séance en Jour Rouge). */
@@ -76,6 +78,8 @@ export interface DayPlan {
     proteinG: readonly [number, number];
     plateCarbsG: readonly [number, number];
     effortCarbsG: [number, number];
+    /** Protéines d'effort (tampon + shaker), affichées EN PLUS de la cible des plats. */
+    effortProteinG: number;
     fatG: readonly [number, number];
   };
   movement: { mode: MovementMode; reasons: string[]; slot: MovementSlot | null; status: MovementStatus };
@@ -91,6 +95,12 @@ export interface DayPlanInput {
   movementSlot: MovementSlot | null;
   movementManualStatus: MovementStatus;
   schedules?: { office: MealSchedule; remote: MealSchedule };
+  options?: DayPlanOptions;
+}
+
+export interface DayPlanOptions {
+  /** Dose du shaker post-effort (30–40 g, défaut 40). */
+  shakerProteinG?: number;
 }
 
 const MAIN_MEALS: readonly MealSlot[] = ["petit_dejeuner", "dejeuner", "diner"];
@@ -223,6 +233,7 @@ export function computeDayPlan(input: DayPlanInput): DayPlan {
       time: schedule[slot],
       label: MEAL_LABELS[slot],
       protein: slot === "collation" ? PROTEIN.collation : PROTEIN.mainMeal,
+      carbsG: 0,
       starch: isLegoMeal ? { ...STARCH_PER_MEAL[mealColor], color: mealColor } : null,
       lowFat: false,
       cookedVegInsteadOfRaw: cookedVeg,
@@ -293,33 +304,39 @@ export function computeDayPlan(input: DayPlanInput): DayPlan {
   }
 
   // --- Tampon anti-cortisol : toute séance (vélotaf, mouvement compris) avant le petit-déjeuner ---
+  // Différencié (périménopause) : protéines seules avant musculation / vélotaf / mouvement,
+  // + 30 g de glucides avant une séance cardio ou intense (la plus exigeante décide).
   const breakfast = mealTime("petit_dejeuner");
   const preBreakfast = sessions
     .filter((e) => e.category !== "skipped" && toMinutes(e.start) < breakfast)
-    .map((e) => ({ start: toMinutes(e.start), title: e.workout.title, id: e.workout.id as string | null }));
+    .map((e) => ({ start: toMinutes(e.start), title: e.workout.title, id: e.workout.id as string | null, cardio: e.category === "cardio" || e.intense }));
   if (input.office.today && toMinutes(COMMUTE_RULES.outbound) < breakfast) {
-    preBreakfast.push({ start: toMinutes(COMMUTE_RULES.outbound), title: "Vélotaf aller", id: null });
+    preBreakfast.push({ start: toMinutes(COMMUTE_RULES.outbound), title: "Vélotaf aller", id: null, cardio: false });
   }
   if (input.movementSlot === "matin" && proposal.mode !== "covered" && movementState === "pending") {
     preBreakfast.push({
       start: toMinutes(movementSlotTiming("matin", input.office.today, schedule).start),
       title: "Mouvement du matin",
       id: null,
+      cardio: false,
     });
   }
   const first = preBreakfast.sort((a, b) => a.start - b.start)[0];
   if (first) {
+    const demanding = preBreakfast.find((p) => p.cardio);
+    const kind = demanding ? PRE_EFFORT_BUFFER.cardio : PRE_EFFORT_BUFFER.light;
     intakes.push({
       kind: "tampon",
       time: fromMinutes(first.start - PRE_EFFORT_BUFFER.leadMin),
       label: "Tampon anti-cortisol",
       protein: PROTEIN.buffer,
+      carbsG: kind.carbsG,
       starch: null,
       lowFat: false,
       cookedVegInsteadOfRaw: false,
       officeFriendlyRequired: false,
       postEffort: false,
-      notes: [`${PRE_EFFORT_BUFFER.content} — 10–15 min avant « ${first.title} »`],
+      notes: [`${kind.content} — 10–15 min avant « ${first.title} »${demanding && demanding !== first ? ` (puis « ${demanding.title} »)` : ""}`],
       workoutId: first.id,
       locked: false,
     });
@@ -333,6 +350,7 @@ export function computeDayPlan(input: DayPlanInput): DayPlan {
       time: sp.bridge.time,
       label: "Pont énergétique liquide",
       protein: { value: 0, range: [0, 0] },
+      carbsG: 0,
       starch: null,
       lowFat: false,
       cookedVegInsteadOfRaw: false,
@@ -345,17 +363,22 @@ export function computeDayPlan(input: DayPlanInput): DayPlan {
   }
 
   // --- Fenêtre post-effort (une fois par plage d'effort) ---
+  const shakerG = Math.min(
+    PROTEIN.shakerSetting.max,
+    Math.max(PROTEIN.shakerSetting.min, Math.round(input.options?.shakerProteinG ?? PROTEIN.shakerSetting.default)),
+  );
   const shaker = (time: number, note: string, id: string): Intake => ({
     kind: "shaker",
     time: fromMinutes(time),
     label: "Shaker post-effort",
-    protein: PROTEIN.postEffort,
+    protein: { value: shakerG, range: PROTEIN.postEffort.range },
+    carbsG: 0,
     starch: null,
     lowFat: false,
     cookedVegInsteadOfRaw: false,
     officeFriendlyRequired: false,
     postEffort: true,
-    notes: [`${POST_EFFORT.content} — ${note}`],
+    notes: [`${POST_EFFORT.content}, ${shakerG} g de protéines — ${note}`],
     workoutId: id,
     locked: false,
   });
@@ -364,11 +387,11 @@ export function computeDayPlan(input: DayPlanInput): DayPlan {
     // Une autre séance démarre dans les 45 min : la fenêtre post-effort est reportée après celle-ci.
     const next = spans[k + 1];
     if (next && toMinutes(next.start) - end <= POST_EFFORT.windowMaxMin) return;
-    // Repas principal (≥ 35 g prot.) dans les 30 min : il couvre la fenêtre post-effort, pas de shaker.
+    // Repas principal apportant au moins la dose du shaker dans les 30 min : il couvre la fenêtre.
     const meal = intakes.find(
       (i) =>
         MAIN_MEALS.includes(i.kind as MealSlot) &&
-        i.protein.value >= POST_EFFORT.mealCoversMinProteinG &&
+        i.protein.value >= shakerG &&
         toMinutes(i.time) >= end &&
         toMinutes(i.time) <= end + POST_EFFORT.mealCoversWithinMin,
     );
@@ -419,6 +442,7 @@ export function computeDayPlan(input: DayPlanInput): DayPlan {
       proteinG: PROTEIN.dailyRange,
       plateCarbsG: plateCarbs(color, dinnerColor),
       effortCarbsG,
+      effortProteinG: intakes.filter((i) => i.kind === "tampon" || i.kind === "shaker").reduce((s, i) => s + i.protein.value, 0),
       // Allègement porté par les repas concernés (≤ 12 g chacun) ; retour aux lipides normaux après la séance.
       fatG: FAT.normalDailyRange,
     },
