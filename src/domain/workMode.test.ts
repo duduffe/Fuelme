@@ -15,11 +15,16 @@ describe("Bureau / Télétravail depuis l'agenda de l'Athlète", () => {
     expect(mode([allDay("WFH")])).toBe(false);
     expect(mode([allDay("Congés")])).toBe(false);
     expect(mode([allDay("RTT")])).toBe(false);
-    expect(mode([allDay("Présentiel Lyon")])).toBe(true);
+    expect(mode([allDay("Présentiel")])).toBe(true);
     expect(mode([allDay("Bureau")])).toBe(true);
-    expect(mode([allDay("Sur site")])).toBe(true);
+    expect(mode([allDay("Site")])).toBe(true);
     expect(mode([allDay("Anniversaire Léa")])).toBeNull();
     expect(mode([allDay("Attente")])).toBeNull(); // « tt » n'est pas un mot entier
+  });
+
+  it("Bureau : titre entier uniquement, même en journée entière (fail-safe allergie)", () => {
+    for (const t of ["Bureau de vote", "Pas de bureau", "Bureau fermé", "Fermeture du site", "Visite site client", "Présentiel Lyon"])
+      expect(mode([allDay(t)])).toBeNull();
   });
 
   it("vacances sur plusieurs jours : chaque jour couvert, fin exclusive", () => {

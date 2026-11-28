@@ -55,9 +55,12 @@ export function occurrenceWeight(h: Household, date: IsoDate, slot: MealSlot, pa
  * famille + boîte bureau du lendemain) : avec tout le monde présent, le résultat est identique à
  * l'historique (1 préparation) ; il baisse quand le conjoint ou les enfants sont absents.
  */
-export function familyFactor(weights: readonly number[], h: Household, yieldMeals: number): number {
-  const total = weights.reduce((s, w) => s + w, 0);
-  return total / (fullHouseholdWeight(h) + Math.max(1, yieldMeals) - 1);
+export function familyFactor(occurrences: readonly { slot: MealSlot; weight: number }[], h: Household, yieldMeals: number): number {
+  const y = Math.max(1, yieldMeals);
+  const divisor = fullHouseholdWeight(h) + y - 1;
+  // Petit-déjeuner / collation (Athlète seule) : chaque occurrence consomme 1 / yield d'une préparation,
+  // comme historiquement (ex. muffins : 4 collations = 1 fournée).
+  return occurrences.reduce((s, o) => s + (o.slot === "dejeuner" || o.slot === "diner" ? o.weight / divisor : 1 / y), 0);
 }
 
 /** Préparations de la semaine : une préparation couvre `yield_athlete_meals` repas athlète. */
@@ -67,13 +70,13 @@ export function weekPreparations(
   household?: { household: Household; partnerPresent: (date: IsoDate, slot: MealSlot) => boolean },
 ): Preparation[] {
   const byId = new Map(recipes.map((r) => [r.id, r]));
-  const occ = new Map<number, number[]>();
+  const occ = new Map<number, { slot: MealSlot; weight: number }[]>();
   for (const [date, day] of Object.entries(menu))
     for (const slot of MEAL_SLOTS) {
       const id = day[slot]?.recipeId;
       if (id === null || id === undefined || !byId.has(id)) continue;
-      const w = household ? occurrenceWeight(household.household, date, slot, household.partnerPresent(date, slot)) : 1;
-      occ.set(id, [...(occ.get(id) ?? []), w]);
+      const weight = household ? occurrenceWeight(household.household, date, slot, household.partnerPresent(date, slot)) : 1;
+      occ.set(id, [...(occ.get(id) ?? []), { slot, weight }]);
     }
   return [...occ.entries()]
     .map(([id, weights]) => {

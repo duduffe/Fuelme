@@ -21,7 +21,7 @@ const FEED = feed(
   // Mercredi 9 : « TT » minuté au titre exact
   "UID:b\nDTSTART;TZID=Europe/Paris:20261209T090000\nDTEND;TZID=Europe/Paris:20261209T170000\nSUMMARY:TT",
   // Samedi 12 : présentiel exceptionnel
-  "UID:c\nDTSTART;VALUE=DATE:20261212\nDTEND;VALUE=DATE:20261213\nSUMMARY:Présentiel salon",
+  "UID:c\nDTSTART;VALUE=DATE:20261212\nDTEND;VALUE=DATE:20261213\nSUMMARY:Présentiel",
   // Jeudi 10 : « Visite site client » minuté → ignoré
   "UID:d\nDTSTART;TZID=Europe/Paris:20261210T140000\nDTEND;TZID=Europe/Paris:20261210T160000\nSUMMARY:Visite site client",
 );
@@ -30,7 +30,7 @@ describe("Bureau / Télétravail depuis ATHLETE_ICAL_URL", () => {
   it("l'agenda remplace les jours par défaut ; le reste suit les Réglages", async () => {
     const db = fresh();
     expect(await syncAthleteCalendar(db, "https://cal/secret.ics", "2026-12-07", TZ, fakeFetch(FEED))).toMatchObject({ ok: true });
-    expect(officeDayInfo(db, "2026-12-07")).toEqual({ office: false, source: "agenda", reason: "« Télétravail »" });
+    expect(officeDayInfo(db, "2026-12-07")).toEqual({ office: false, source: "agenda", reason: "« Télétravail »", uncertain: false });
     expect(isOfficeDay(db, "2026-12-09")).toBe(false);
     expect(isOfficeDay(db, "2026-12-12")).toBe(true);
     expect(officeDayInfo(db, "2026-12-10")).toMatchObject({ office: true, source: "defaut" });
@@ -67,6 +67,17 @@ describe("Bureau / Télétravail depuis ATHLETE_ICAL_URL", () => {
     expect(officeDayInfo(db, "2026-12-07").source).toBe("defaut");
     clearAthleteCalendar(db);
     expect(getSetting(db, "athlete_sync_status")).toBeNull();
+  });
+
+  it("agenda en échec : Bureau par défaut non confirmé → le conjoint reste au déjeuner (verrou actif)", async () => {
+    const db = fresh();
+    await syncAthleteCalendar(db, "https://cal/secret.ics", "2026-12-07", TZ, fakeFetch(FEED));
+    await syncAthleteCalendar(db, "https://cal/secret.ics", "2026-12-07", TZ, fakeFetch("nope", 503));
+    expect(officeDayInfo(db, "2026-12-08")).toMatchObject({ office: true, source: "defaut", uncertain: true });
+    expect(loadPresence(db, "2026-12-08").dejeuner.present).toBe(true);
+    // Sans ATHLETE_ICAL_URL : règle Bureau habituelle.
+    clearAthleteCalendar(db);
+    expect(loadPresence(db, "2026-12-08").dejeuner).toMatchObject({ present: false, source: "bureau" });
   });
 
   it("URL secrète jamais dans le message d'erreur", async () => {

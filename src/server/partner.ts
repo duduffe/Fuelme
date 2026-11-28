@@ -6,7 +6,7 @@ import { fetchIcalEvents, makeToLocal, redactUrl } from "./ical";
 import type { Db } from "./db/client";
 import { dayOverrides, partnerEvents } from "./db/schema";
 import { getSetting, setSetting, type SyncStatus } from "./db/settings";
-import { isOfficeDay } from "./plan";
+import { officeDayInfo } from "./plan";
 
 export { makeToLocal };
 export const PARTNER_WINDOW = { pastDays: 1, futureDays: 15 } as const;
@@ -76,7 +76,9 @@ export function loadPresence(db: Db, date: IsoDate): DayPresence {
   const override = db.select().from(dayOverrides).where(eq(dayOverrides.date, date)).get();
   // Synchro en échec ou trop ancienne (lien changé, flux retiré) : on n'ouvre jamais le verrou allergie.
   const events = agendaIsFresh(db) ? eventsOn(db, date) : [];
-  const office = isOfficeDay(db, date);
+  const info = officeDayInfo(db, date);
+  // Agenda Athlète en échec : Bureau non confirmé → la règle « déjeuner au bureau » ne s'applique pas.
+  const office = info.office && !info.uncertain;
   const agenda = agendaSignals(date, events, getSetting(db, "partner_absence_keywords"), office);
   const common = {
     date,

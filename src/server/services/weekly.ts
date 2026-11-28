@@ -8,6 +8,7 @@ import { mealLogs } from "../db/schema";
 import { loadDayPlan } from "../plan";
 import { loadEaTrend } from "./ea";
 import { getWeek } from "./menu";
+import { getRecipe } from "./recipes";
 
 /** Jours clos résumés : du lundi de la semaine à la veille (lundi → semaine précédente complète). */
 export function summaryRange(today: IsoDate): { from: IsoDate; to: IsoDate } {
@@ -26,7 +27,9 @@ export function loadWeeklySummary(db: Db, now: LocalNow): { summary: WeeklySumma
     const mealProteinG = dayLogs
       .filter((l) => MEAL_SLOTS.includes(l.slot as MealSlot) && l.status !== "hors_plan")
       .reduce((s, l) => {
-        const macros = (l.snapshot as { macros?: { protein_g: number } | null }).macros;
+        // Anciens logs sans macros figées : repli sur la recette (comme l'EA).
+        const snap = (l.snapshot as { macros?: { protein_g: number } | null }).macros;
+        const macros = snap === undefined && l.recipeId !== null ? getRecipe(db, l.recipeId)?.macros_athlete : snap;
         return s + (macros?.protein_g ?? 0) * EA_RULES.portionFactor[l.status as keyof typeof EA_RULES.portionFactor];
       }, 0);
     const plan = loadDayPlan(db, date, now);

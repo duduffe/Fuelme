@@ -161,6 +161,9 @@ export function generateWeek(db: Db, weekStart: IsoDate, now: LocalNow): StoredW
   const generated = generateWeekMenu({ weekStart, days, recipes, history: menuHistory(db, weekStart), fixed });
   for (const [date, slots] of Object.entries(manual))
     for (const slot of Object.keys(slots ?? {}) as MealSlot[]) if (generated[date]?.[slot]) generated[date]![slot]!.manual = true;
+  // Jours passés : le badge « Choix manuel » est conservé.
+  for (const [date, slots] of Object.entries(previous?.menu ?? {}))
+    if (date < now.date) for (const slot of MEAL_SLOTS) if (slots[slot]?.manual && generated[date]?.[slot]) generated[date]![slot]!.manual = true;
   return writeWeek(db, weekStart, generated, now, previous?.shopping.checked ?? []);
 }
 

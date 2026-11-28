@@ -6,7 +6,8 @@ import { athleteEvents } from "./db/schema";
 import { getSetting, setSetting, type SyncStatus } from "./db/settings";
 import { fetchIcalEvents, redactUrl } from "./ical";
 
-export const ATHLETE_WINDOW = { pastDays: 1, futureDays: 15 } as const;
+/** 14 jours passés : l'EA (14 j) et le bilan du dimanche recalculent les jours clos avec le bon mode. */
+export const ATHLETE_WINDOW = { pastDays: 14, futureDays: 15 } as const;
 /** Au-delà, l'agenda de l'Athlète n'est plus suivi : retour aux jours par défaut des Réglages. */
 export const ATHLETE_AGENDA_MAX_AGE_MS = 6 * 3_600_000;
 

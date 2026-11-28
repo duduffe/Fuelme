@@ -27,9 +27,9 @@ export interface WorkModeSignal {
 }
 
 /**
- * Événement journée entière couvrant le jour dont le titre contient le mot-clé (mot entier), ou
- * événement minuté commençant ce jour dont le TITRE ENTIER est le mot-clé (« Télétravail » 9h–17h).
- * « Visite site client » ou « Point TT équipe » (minutés) sont ignorés.
+ * Télétravail : événement journée entière dont le titre contient le mot-clé (mot entier), ou événement
+ * minuté commençant ce jour dont le TITRE ENTIER est le mot-clé. Bureau : titre entier uniquement
+ * (journée entière ou minuté) — fail-safe allergie. « Point TT équipe », « Bureau de vote » ignorés.
  * Les deux types le même jour → Télétravail (dans le doute, à la maison : verrou allergie actif).
  */
 export function workModeFromAgenda(
@@ -47,9 +47,10 @@ export function workModeFromAgenda(
     if (!t || WORK_MODE_RULES.cancelledRe.test(t)) continue;
     const allDay = e.start.time === null;
     if (allDay ? !(e.start.date <= date && e.end.date > date) : e.start.date !== date) continue;
-    const hit = (m: ReturnType<typeof matcher>) => (allDay ? !!m.word?.test(t) : m.exact.has(t));
-    if (!remoteHit && hit(remote)) remoteHit = e.summary;
-    if (!officeHit && hit(office)) officeHit = e.summary;
+    // Télétravail : mot entier sur une journée entière. Bureau : TOUJOURS le titre entier (« Bureau de
+    // vote », « Pas de bureau », « Visite site client » ne doivent jamais retirer le conjoint du déjeuner).
+    if (!remoteHit && (allDay ? !!remote.word?.test(t) : remote.exact.has(t))) remoteHit = e.summary;
+    if (!officeHit && office.exact.has(t)) officeHit = e.summary;
   }
   if (remoteHit) return { office: false, reason: `« ${remoteHit} »` };
   if (officeHit) return { office: true, reason: `« ${officeHit} »` };

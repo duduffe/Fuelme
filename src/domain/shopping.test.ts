@@ -84,12 +84,16 @@ describe("quantités selon les présents (foyer)", () => {
     expect(occurrenceWeight(H, "2026-12-05", "petit_dejeuner", true)).toBe(1);
   });
   it("famille complète + boîte bureau (yield 2) → facteur 1 (identique à l'historique)", () => {
-    expect(familyFactor([3.6, 1], H, 2)).toBeCloseTo(1);
-    expect(familyFactor([3.6], H, 1)).toBeCloseTo(1);
+    expect(familyFactor([{ slot: "diner", weight: 3.6 }, { slot: "dejeuner", weight: 1 }], H, 2)).toBeCloseTo(1);
+    expect(familyFactor([{ slot: "diner", weight: 3.6 }], H, 1)).toBeCloseTo(1);
   });
   it("conjoint absent → baisse ; boîte bureau seule → environ 0,28", () => {
-    expect(familyFactor([2.6, 1], H, 2)).toBeCloseTo(3.6 / 4.6);
-    expect(familyFactor([1], H, 1)).toBeCloseTo(1 / 3.6);
+    expect(familyFactor([{ slot: "diner", weight: 2.6 }, { slot: "dejeuner", weight: 1 }], H, 2)).toBeCloseTo(3.6 / 4.6);
+    expect(familyFactor([{ slot: "dejeuner", weight: 1 }], H, 1)).toBeCloseTo(1 / 3.6);
+  });
+  it("petit-déjeuner / collation : 1 / yield par occurrence (muffins : 4 collations = 1 fournée)", () => {
+    expect(familyFactor(Array.from({ length: 4 }, () => ({ slot: "collation" as const, weight: 1 })), H, 4)).toBeCloseTo(1);
+    expect(familyFactor([{ slot: "petit_dejeuner", weight: 1 }], H, 1)).toBeCloseTo(1);
   });
   it("liste : part famille × facteur, supplément athlète × préparations, arrondi d'achat conservé", () => {
     const fm = id("filet-mignon-basse-temp-moutarde"); // 900 g famille + 120 g athlète, yield 2

@@ -73,3 +73,32 @@ describe("réglages", () => {
     expect(() => setSetting(h.db, "office_default_weekdays", [9])).toThrow();
   });
 });
+
+describe("migration 0006 (fail-safe allergie)", () => {
+  it("un ancien « déjeuner télétravail semaine : seule » enregistré repasse à « ensemble »", async () => {
+    const { openDb, runMigrations } = await import("./client");
+    const { getSetting } = await import("./settings");
+    const Database = (await import("better-sqlite3")).default;
+    const fs = await import("node:fs");
+    const os = await import("node:os");
+    const path = await import("node:path");
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "fuelme-"));
+    const file = path.join(dir, "db.sqlite");
+    // Base existante migrée jusqu'à 0005, avec l'ancien réglage enregistré.
+    const raw = new Database(file);
+    const journal = JSON.parse(fs.readFileSync("./drizzle/meta/_journal.json", "utf8"));
+    fs.mkdirSync(path.join(dir, "mig/meta"), { recursive: true });
+    for (const e of journal.entries.filter((x: { idx: number }) => x.idx <= 5)) fs.copyFileSync(`./drizzle/${e.tag}.sql`, path.join(dir, "mig", `${e.tag}.sql`));
+    fs.writeFileSync(path.join(dir, "mig/meta/_journal.json"), JSON.stringify({ ...journal, entries: journal.entries.filter((x: { idx: number }) => x.idx <= 5) }));
+    raw.close();
+    const h1 = openDb(file);
+    runMigrations(h1, path.join(dir, "mig"));
+    h1.sqlite.prepare("insert into settings (key, value) values ('partner_lunch_weekday', 'false')").run();
+    expect(getSetting(h1.db, "partner_lunch_weekday")).toBe(false);
+    h1.sqlite.close();
+    const h2 = openDb(file);
+    runMigrations(h2, "./drizzle");
+    expect(getSetting(h2.db, "partner_lunch_weekday")).toBe(true);
+    h2.sqlite.close();
+  });
+});

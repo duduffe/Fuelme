@@ -13,17 +13,26 @@ export interface OfficeDayInfo {
   office: boolean;
   source: "manuel" | "agenda" | "defaut";
   reason: string | null;
+  /**
+   * Agenda Athlète configuré mais en échec / périmé : le mode par défaut sert au plan, mais la présence
+   * du conjoint n'applique PAS « Bureau → déjeuner sans conjoint » (dans le doute, verrou allergie actif).
+   */
+  uncertain: boolean;
 }
 
 /** Bureau / Télétravail : bascule manuelle > agenda Athlète à jour (< 6 h) > jours par défaut. */
 export function officeDayInfo(db: Db, date: IsoDate): OfficeDayInfo {
   const o = db.select().from(dayOverrides).where(eq(dayOverrides.date, date)).get();
-  if (o?.isOfficeDay !== null && o?.isOfficeDay !== undefined) return { office: o.isOfficeDay, source: "manuel", reason: null };
-  if (athleteAgendaIsFresh(db)) {
+  if (o?.isOfficeDay !== null && o?.isOfficeDay !== undefined) return { office: o.isOfficeDay, source: "manuel", reason: null, uncertain: false };
+  const fresh = athleteAgendaIsFresh(db);
+  if (fresh) {
     const s = workModeFromAgenda(date, athleteEventsOn(db, date), getSetting(db, "athlete_remote_keywords"), getSetting(db, "athlete_office_keywords"));
-    if (s) return { office: s.office, source: "agenda", reason: s.reason };
+    if (s) return { office: s.office, source: "agenda", reason: s.reason, uncertain: false };
   }
-  return { office: getSetting(db, "office_default_weekdays").includes(isoWeekday(date)), source: "defaut", reason: null };
+  // Statut présent = ATHLETE_ICAL_URL configuré (effacé quand le lien est retiré).
+  const configured = getSetting(db, "athlete_sync_status") !== null;
+  const office = getSetting(db, "office_default_weekdays").includes(isoWeekday(date));
+  return { office, source: "defaut", reason: null, uncertain: configured && !fresh && office };
 }
 
 /** Phase lutéale du jour : bascule des Réglages (prioritaire, « Forcer actif » ≤ 14 j) puis intervals.icu. */

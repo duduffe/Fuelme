@@ -43,6 +43,13 @@
       "when": 1795887098013,
       "tag": "0005_wellness_sleep_cycle",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1795888106223,
+      "tag": "0006_partner_lunch_weekday_failsafe",
+      "breakpoints": true
     }
   ]
 }
