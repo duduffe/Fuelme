@@ -1,0 +1,55 @@
+import type { HHMM, IsoDate } from "./time";
+
+export const DAY_COLORS = ["vert", "jaune", "rouge"] as const;
+export type DayColor = (typeof DAY_COLORS)[number];
+
+export const DISCIPLINES = ["ride", "run", "swim", "brick", "walk", "strength", "other"] as const;
+export type Discipline = (typeof DISCIPLINES)[number];
+
+/** Moment présumé d'une séance sans heure (cf. arbitrage J-1 : « matin » par défaut). */
+export const SESSION_TIMINGS = ["matin", "midi", "soir"] as const;
+export type SessionTiming = (typeof SESSION_TIMINGS)[number];
+
+/**
+ * Séance telle que vue par le moteur, après déduplication events/activities
+ * et application des choix locaux (zappée, moment forcé).
+ */
+export interface Workout {
+  id: string;
+  date: IsoDate;
+  /** Heure de début locale, `null` si l'event intervals.icu n'a pas d'heure. */
+  startTime: HHMM | null;
+  /** Moment forcé par l'utilisatrice pour une séance sans heure. */
+  timingOverride?: SessionTiming | null;
+  title: string;
+  description?: string | null;
+  discipline: Discipline;
+  /** Durée de mouvement (TSS, seuils de durée). */
+  durationMin: number;
+  /** Durée écoulée, arrêts compris (chronologie : fin de séance, transitions de Brick). */
+  elapsedMin?: number | null;
+  /** Compétition (event RACE_A/B/C) : toujours traitée comme intense. */
+  isRace?: boolean;
+  tssPlanned: number | null;
+  tssActual: number | null;
+  /** `completed` = activité réalisée (prime sur l'event planifié). */
+  status: "planned" | "completed" | "skipped";
+  /** Instant local où la séance a été zappée (pour la règle des 19h00). */
+  skippedAt?: { date: IsoDate; time: HHMM } | null;
+  /** Flag `commute` éventuellement fourni par l'API. */
+  commuteFlag?: boolean;
+}
+
+export const MEAL_SLOTS = ["petit_dejeuner", "dejeuner", "collation", "diner"] as const;
+export type MealSlot = (typeof MEAL_SLOTS)[number];
+
+export const MOVEMENT_SLOTS = ["matin", "avant_dejeuner", "apres_dejeuner", "fin_journee", "apres_diner"] as const;
+export type MovementSlot = (typeof MOVEMENT_SLOTS)[number];
+
+export type MovementMode = "run_walk" | "fast_walk" | "covered";
+export type MovementStatus = "pending" | "done" | "skipped";
+
+export interface WellnessPoint {
+  date: IsoDate;
+  hrv: number | null;
+}

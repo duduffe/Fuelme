@@ -1,0 +1,119 @@
+# Décisions techniques et arbitrages métier validés (V1)
+
+Ce document complète `SPEC_V1.md`. En cas de conflit, **ce document fait foi** (arbitrages validés par la product owner).
+
+## Architecture
+- Le plan du jour est une **fonction pure** `computeDayPlan(séances, choix locaux, now, fuseau)`, recalculée à chaque requête. Aucun cache, aucune table `daily_plans` : seuls les **choix utilisateur** sont stockés (`workout_overrides`, `day_overrides`, `meal_logs`).
+- La synchro intervals.icu peut réécrire `workouts` ; elle ne touche jamais aux choix locaux. Une activité réalisée annule un « zappé ».
+- Secrets uniquement dans `.env`. La table `settings` ne contient que des réglages modifiables.
+- Bot Telegram en **long-polling** (pas de webhook → pas d'exception Cloudflare Access). `node-cron` avec `timezone: Europe/Paris`, idempotence via `notifications_sent`.
+- Auth : `AUTH_MODE=pin` (PIN Athlète / Conjoint de 6 à 12 chiffres + cookie JWT HS256 ; changer un PIN révoque les sessions de ce rôle ; 5 échecs / 15 min par IP et 20 au total) ou `AUTH_MODE=cloudflare` (JWT `Cf-Access-Jwt-Assertion` vérifié via JWKS + AUD + émetteur, puis e-mail → rôle).
+- Ordre des jalons : 1 Socle + moteur · 2 intervals.icu + dashboard · **3 Recettes / Menu / Courses / Batch + EA** · **4 Telegram**.
+
+## Classification Vert / Jaune / Rouge (`src/domain/color.ts`)
+| Couleur | Règle (TSS cardio, hors vélotaf / musculation / mouvement quotidien / zappé) |
+|---|---|
+| Vert | TSS < 50 et aucune intensité |
+| Jaune | 50 ≤ TSS ≤ 115, ou mot-clé d'intensité |
+| Rouge | TSS > 115, ou cardio cumulé > 120 min |
+
+- Seuils appliqués sur le TSS exact (49,6 → Vert ; 115,4 → Rouge), arrondi seulement à l'affichage.
+- Intensité : `VO2(max)`, `Seuil(s)`, `VMA`, `PMA`, `Tempo`, `Sweet spot` / `Sweet-Spot`, `Z4`, `Z5` — titre + description, sans casse ni accents, mots entiers ; négations neutralisées (« sans Z4 », « pas de VMA »).
+- TSS absent ou à 0 → estimé **50 TSS/h** (endurance) ou **65 TSS/h** (intensité), badge « TSS estimé ».
+- Vélotaf : vélo avec flag `commute`, ou titre `vélotaf|commute`, ou jour de Bureau + ≤ 35 min + départ entre **06h15–08h15** ou **17h00–20h30** (retour après une séance du soir) **sans mot-clé d'intensité** (un Home-Trainer VO2 de 30 min à 6h20 reste une séance).
+- Mouvement quotidien (exclu du TSS) : marche ≤ 45 min, ou course ≤ 25 min sans intensité.
+- Séance sans heure : présumée **matin (06h00)**, basculable en **Midi (12h15)** ou **Soir (18h00)** depuis le tableau de bord.
+- **Brick en deux séances** : vélo puis course démarrant ≤ **30 min** après la fin **réelle** du vélo (le temps de se changer) (durée écoulée, arrêts compris) = un seul bloc d'effort. Séances planifiées sans heure : reliées si même moment (Matin/Midi/Soir) et l'une est intitulée « Brick » / « Enchaînement » (la course est placée juste après le vélo). La course d'un Brick n'est jamais du « mouvement » ; le bloc compte pour le J-1 (> 90 min cumulées), le fueling (> 60 min), une seule fenêtre post-effort (après la course), le mouvement « couvert » et la marche rapide du lendemain. Un titre « Brick » / « Enchaînement » garde la discipline vélo / course (pour pouvoir relier les deux parties) mais compte comme CAP/Brick pour le mouvement.
+- **Compétitions** (events RACE_A/B/C) : synchronisées et toujours traitées comme intenses (J-1 la veille). Un repas qui tombe pendant la transition d'un Brick est décalé après la course.
+
+## Féculents Lego (déjeuner + dîner uniquement)
+| Couleur | Par repas (affiché) | Fourchette | Glucides d'assiette / jour |
+|---|---|---|---|
+| Vert | **90 g** cuits | 80–100 g | 120–145 g |
+| Jaune | **160 g** cuits | 150–180 g | 175–215 g |
+| Rouge | **220 g** cuits | 200–250 g | 250–280 g + effort (40–60 g/h, comptés à part) |
+
+Avec l'anticipation J-1, la fourchette journalière est décalée de l'écart de féculents du dîner × 0,28 (part de glucides des féculents cuits) : Vert + dîner Jaune → 140–165 g.
+
+## Protéines
+Repas principaux **40 g** (35–40), collation **30 g** (25–35) → 150 g/j (cible 145–160). Tampon 10–12 g, shaker post-effort **30 g** (≥ 3 g de leucine).
+
+## Règle J-1
+- Déclencheurs indépendants : séance intense de J+1 **avant 10h00** (sans heure = matin), ou cardio de J+1 **> 90 min**.
+- Effet : **dîner uniquement**, +1 cran (plafond Rouge), légumes cuits à la place des crudités.
+- Zap de la séance de J+1 **avant 19h00** → anticipation annulée ; à partir de 19h00 → dîner inchangé.
+
+## Lipides
+- Normal : 65–75 g/j.
+- Jour Rouge : les **repas principaux du jour dans les 6 h précédant la grosse séance** (séance cardio au TSS max) sont pauvres en graisses (≤ 12 g chacun). Séance avant 10h00 → le **dîner de la veille** aussi. Ex. séance à 17h00 → déjeuner ; à 13h00 → petit-déjeuner + déjeuner.
+- La cible journalière reste 65–75 g : l'allègement est porté par les repas concernés et on revient aux lipides normaux après la séance.
+
+## Tampon, post-effort, fueling
+- Tampon anti-cortisol 15 min avant toute séance précédant le petit-déjeuner (vélotaf compris : 07h00 les jours de Bureau ; mouvement quotidien au créneau « matin » compris).
+- Un repas principal qui tombe **pendant** une séance (cardio ou musculation) est décalé à la fin de la séance (et devient le repas post-effort) ; une **collation** est avancée 30 min avant la séance si elle reste ≥ 1 h après le déjeuner, sinon décalée à la fin. Répété tant qu'une prise retombe dans une autre séance.
+- Séances rapprochées (la suivante démarre ≤ 45 min après la fin de la précédente) : **une seule fenêtre post-effort**, après la dernière.
+- **Séance du soir un jour de Bureau** (une des séances de la plage démarre entre 17h00 et 19h30) : le vélotaf retour (25 min avec côte) se fait après → **shaker 30 g dès la fin de séance (vestiaires)** et **dîner au plus tôt fin de séance + 45 min** ; la collation devient le goûter pré-séance.
+- **Vélo / HT → natation rapprochés** (≤ 45 min entre la fin du vélo et le début de la natation) : aucun repas solide entre les deux (décalés après), prise « **Pont énergétique liquide** — glucides fluides / gel, zéro gras ni fibres » à la fin du vélo, **shaker 30 g juste après la natation**, sauf si un repas principal suit dans les 30 min (une seule fenêtre post-effort).
+- Fenêtre post-effort (cardio + musculation) : si un **repas principal (≥ 35 g de protéines) tombe dans les 30 min** après la fin de la séance (ou de la natation d'un enchaînement), il couvre la fenêtre → **pas de shaker**. Sinon shaker 30 g (fin + 15 min ; dès la fin pour la séance du soir au Bureau et après une natation enchaînée). Une collation ne couvre pas la fenêtre.
+- Fueling intra-effort : séance cardio > 60 min, ou toute séance cardio d'un Jour Rouge.
+
+## Horaires des prises (modifiables dans Réglages)
+| | Petit-déj | Déjeuner | Collation | Dîner |
+|---|---|---|---|---|
+| Bureau | 08h30 | 12h30 | 17h00 (pré-côte) | 19h30 |
+| Télétravail | 07h30 | 12h30 | 16h30 | 19h30 |
+
+Jour de Bureau : petit-déjeuner, déjeuner et collation en mode « boîte bureau ». Jours de Bureau par défaut : lundi → vendredi (Réglages), basculables jour par jour en 1 tap.
+
+## Synchro intervals.icu
+- Toutes les 30 min (`node-cron`, Europe/Paris) + au démarrage + bouton « Synchro » (1 / min max). Fenêtre J-8 → J+14 ; activités et wellness jusqu'à aujourd'hui.
+- Déduplication : `paired_event_id` d'intervals.icu d'abord, sinon appariement 1-1 même jour + discipline compatible, à l'heure la plus proche (event sans heure : à la durée la plus proche). Un vélotaf (flag `commute` ou titre) n'est jamais apparié à une séance planifiée. Events lus dès J-9 pour garder l'appariement d'une activité passée minuit. L'activité écrase les mesures (heure, durée, TSS réel) ; le titre planifié est conservé (mots-clés d'intensité). Un event Brick peut être réalisé en vélo ou en course.
+- Les choix locaux (zap, moment Matin/Midi/Soir) restent attachés à la ligne ; une activité réalisée annule un zap ; une séance déplacée à un autre jour perd son zap (le moment est conservé) ; un event supprimé dans intervals.icu supprime la ligne et ses choix.
+- `INTERVALS_BASE_URL` (tests locaux uniquement) : https obligatoire hors localhost, la clé API y étant envoyée.
+- Activités importées de Strava : non exposées par l'API intervals.icu → ignorées (privilégier la synchro Garmin directe).
+
+## Profils
+- Athlète : toutes les actions (zap, moment, Bureau/Télétravail, validation repas, mouvement, réglages).
+- Conjoint : lecture seule (aucun bouton d'action ; les Server Actions vérifient le rôle côté serveur).
+
+## Mouvement quotidien
+- Séance CAP/Brick le jour même → **couvert**.
+- Sinon Marche rapide GLUT4 si : CAP/Brick **réalisée** la veille (ou prévue, si la veille est encore dans le futur), VFC < moyenne 7 j − 1 écart-type (ignorée si absente ou < 4 points), ou raideur signalée.
+- Sinon Course/Marche ≤ 140 bpm. Validation auto : activité Run/Walk/Brick réalisée ≥ 12 min (une séance « couvrante » seulement planifiée reste en attente).
+
+## Recettes (`src/domain/recipe.schema.ts`)
+- Bloquant : allergie œufs — voir « Présence du conjoint et allergie œufs » (deux statuts seulement, aucune exception de cuisson). Exclusions alimentaires (liste étendue : tous poissons, gigot, falafels, coco…), dîner avec crudités ⇒ remplacement cuit (jamais épinards / endives), `office_friendly` ⇒ petit-déjeuner, déjeuner ou collation.
+- Avertissements (`lintRecipe`) : protéines hors cible, leucine < 3 g, épinards / endives avec cuisson, dîner batch sans conservation.
+- Phase de batch-cooking déduite de l'appareil. Four Samsung **Dual Cook** (2 cavités simultanées) ; 1 exemplaire de chaque autre appareil. Féculents Lego de la semaine batch-cookés en phase 2.
+
+## Recettes, menu, courses, batch-cooking (jalon 3)
+- **CRUD + import JSON** : même schéma Zod que `seed_recipes.json` (alias français acceptés, messages en français). Un import est validé en entier avant écriture (atomique) ; slug existant ignoré, ou mis à jour avec « Écraser ». Export JSON réimportable à l'identique.
+- **Menu** (bouton chaque vendredi → S+1 ; semaine en cours du lundi au jeudi) : pour chaque créneau, contraintes dures = créneau, couleur du créneau (dîner = couleur anticipée J-1), boîte bureau un jour de Bureau (petit-déj, déjeuner, collation), jamais de fiche SOS. Préférences dans l'ordre : pas servi à moins de 14 j (avant comme après dans le planning), alternance des familles de protéines avec les repas principaux voisins, moins récemment servi, puis départage par hash (déterministe). Si le catalogue ne suffit pas : on relâche d'abord l'anti-répétition, puis l'alternance (badge visible) ; jamais la couleur, le bureau ni l'allergie. « Changer » = candidat suivant du classement, circulaire ; les badges de toute la semaine sont recalculés. Un plat devenu incompatible (séances / Bureau modifiés) est signalé. Régénérer la semaine en cours garde les jours passés. Supprimer une recette la retire des menus.
+- **Courses et batch recalculés à chaque affichage** depuis le menu et les plans du jour actuels (une synchro qui fait passer un jour en Rouge met à jour les féculents) ; seules les cases cochées sont mémorisées.
+- **Courses** : quantités d'une recette = pour une préparation (part famille et supplément athlète) ; une préparation couvre `yield_athlete_meals` repas athlète (préparations = ⌈repas / yield⌉) ; quantités famille + athlète additionnées par nom normalisé + unité ; féculents Lego athlète ajoutés en cru (pesées cuites de la semaine ÷ rendement : riz 2,5, pâtes 2,3, quinoa 2,7, lentilles 2,5, semoule 2,5, pommes de terre / patate douce 1) ; arrondi au-dessus par 10 g / 10 ml / pièce ; groupes dans l'ordre Ferme de Collonges → Grand Frais → Picard → GMS ; fonds de placard masqués par défaut ; cases cochées conservées après « Changer ».
+- **Batch-cooking** : phases T+0 / T+20 / T+50 / T+75 déduites de l'appareil, tri par cuisson autonome décroissante ; four Samsung Dual Cook = 2 cavités, 1 exemplaire des autres appareils (Monsieur Cuisine : bol et Varoma séparés) ; féculents de la semaine en phase 2 ; assemblage + pesée + sous vide de chaque plat après la fin de ses cuissons (décalé pour les cuissons longues) ; ateliers enfants mis en avant.
+- **EA** : (apport des prises validées − dépense des activités réalisées, vélotaf compris) ÷ masse maigre (50,4 kg, réglable). Apport = macros de la recette **figées au moment de la validation** (4/4/9) + féculents Lego (kcal/100 g cuits), ±20 % pour Portion +/− ; « Hors-plan » = forfait du créneau ; prise sans recette = forfait + féculents pesés. Jour pris en compte si ≥ 3 prises validées ; moyenne 7 jours clos (< 30 basse, 30–45 modérée, ≥ 45 optimale), comparée aux 7 jours précédents ; « pas assez de jours validés » sous 3 jours.
+- **Carte Conjoint** (tableau de bord, puis Telegram ; profil Conjoint 100 % en lecture seule) : 1. plat + réchauffage, 2. assiette Athlète (protéines, féculent de la recette en grammes cuits, légumes cuits de la recette si J-1, pauvre en graisses), 3. demain matin (plats congelés à sortir ce soir).
+
+## Bot Telegram (jalon 4)
+- **grammY en long-polling** (aucune URL publique, pas d'exception Cloudflare Access), démarré avec le serveur et **relancé automatiquement** toutes les 60 s en cas d'erreur (409 : autre processus sur le même token → utiliser un autre bot en développement ; 401 : token invalide). Messages en HTML échappé, **découpés au-delà de 4000 caractères**, envoi limité à 10 s. Les boutons tapés pendant une coupure du serveur sont ignorés (un zap rejoué des heures plus tard fausserait la règle des 19h00).
+- **Sécurité** : seules les conversations privées `TELEGRAM_ATHLETE_CHAT_ID` et `TELEGRAM_CONJOINT_CHAT_ID` sont servies (identifiants positifs ; groupes refusés) ; tout autre chat est ignoré silencieusement (identifiant écrit dans les logs au plus une fois par heure). Les boutons d'action sont réservés à l'Athlète et portent la date du message : un **bouton d'un jour précédent est refusé** (« Bouton périmé »).
+- **Rappel mouvement** : 30 min avant le créneau ; créneau **Matin un jour de Bureau : rappel à 06h30**, mouvement 06h40 avant le départ en vélotaf (tampon 06h25) ; créneau **Avant déjeuner** : rappel 45 min avant le déjeuner (course vers 12h15).
+- **Notifications** (heures réglables dans Réglages) : Athlète 06h15 (brief : couleur, séances, prises avec plats, fueling, sac bureau, mouvement + boutons « Passer en Télétravail » / « Zapper une séance »), rappel mouvement 30 min avant le créneau choisi s'il n'est ni fait ni couvert (boutons Fait / Zappé), Conjoint 17h30 (carte en 3 blocs), Athlète 18h00 (demain, dîner de ce soir, à préparer : décongélation, boîte bureau, tampon).
+- **Envoi unique et rattrapage** : vérification chaque minute (un seul passage à la fois) ; chaque notification est envoyée une fois par jour (`notifications_sent`), réessayée si l'envoi échoue, et **rattrapée après une coupure seulement si elle a moins de 2 h de retard**. Le rappel mouvement n'est jamais envoyé après le début du créneau, et il est renvoyé si le créneau change.
+- **Zapper** : séances prévues aujourd'hui ou demain matin (avant 10h00) ; une seule → zappée directement ; plusieurs → sous-menu avec le titre de chaque séance (+ Annuler). Une séance déjà zappée ne peut pas l'être une seconde fois (l'heure du zap ne bouge jamais). Après un zap **ou son annulation** (web ou Telegram) : récapitulatif Athlète (aujourd'hui / demain : couleur, féculents, tampon / shaker / fueling, J-1, dîner de ce soir) ; **alerte Conjoint quand le dîner de ce soir diffère de la dernière version qui lui a été envoyée** (rien avant la carte de 17h30).
+- **Commandes** : `/today` (brief Athlète), `/conjoint` (carte du dîner, deux rôles), `/sos` (3 fiches secours), `/aide`.
+
+## Budget lipidique — « Marge Huile Crue » (jalon 5)
+- **Menu** : créneau « lipides allégés » (avant grosse séance en Jour Rouge, dîner J-1) → uniquement des recettes ≤ 12 g de lipides (contrainte dure). Au plus **un repas dense (> 14 g) par jour** et **75 g maximum** pour les plats du jour : contrainte prioritaire (avant l'anti-répétition et l'alternance), badge « ⚠ Surplus lipides » si inévitable ou si un « Changer » la dépasse.
+- **Marge** (seulement si déjeuner ET dîner sont planifiés) = 70 g − lipides des plats planifiés du jour (part athlète) : ≥ 10 g → « Marge bons lipides : +X g → ajouter ~N c. à s. d'huile crue (colza/olive) » (1 c. à s. = 10 g, arrondi à la demi-cuillère inférieure), répartie sur les déjeuner/dîner **non allégés** (les deux allégés → « Repas allégés aujourd'hui → pas d'huile ajoutée ») ; 0–9 g (ou 70–75 g) → « Quota lipides atteint via les plats → pas d'huile ajoutée » ; > 75 g → alerte « Surplus lipides (+X g) ». Affichée sur le tableau de bord, le brief Telegram de 06h15 et la carte Conjoint.
+
+## Présence du conjoint et allergie œufs (jalon 5)
+- **Présence par créneau** : petit-déjeuner et collation → seule ; déjeuner → seule un jour de Bureau, sinon agenda puis réglage (télétravail semaine : seule ; week-end : ensemble) ; dîner → ensemble, sauf absence dans l'agenda. **Bascule manuelle 1 tap** (tableau de bord + menu), prioritaire, avec retour « Auto ».
+- **Agenda** : flux iCal privé `PARTNER_ICAL_URL` (Google Agenda, sans OAuth), toutes les 30 min + bouton Synchro ; récurrences DAILY/WEEKLY (BYDAY, INTERVAL, COUNT, UNTIL, EXDATE, occurrences modifiées / annulées), fuseaux convertis en heure de Paris. Un événement (journée entière, ou chevauchant 11h30–14h30 / 18h30–22h00) dont le titre contient un **mot-clé d'absence** (Réglages ; défaut : bureau, déplacement, voyage, absent, soirée, resto, extérieur ; sans casse ni accents, mot entier) rend le conjoint absent à ce repas. Le lien secret n'apparaît jamais dans les messages. **Dans le doute, il est présent** (verrou allergie actif) : « bureau » ne vaut qu'au déjeuner ; un titre « à la maison » / « chez nous » / « annulé » n'est jamais une absence ; un événement de moins de 30 min (rappel) est ignoré ; un agenda dont la dernière synchro a échoué ou date de plus de 6 h n'est plus pris en compte (et il est effacé si `PARTNER_ICAL_URL` est retiré). Les rappels (VALARM) sont ignorés ; récurrences quotidiennes avec BYDAY (jours ouvrés) prises en compte.
+- **Allergie du conjoint : aucun plat contenant des œufs, quelle que soit la cuisson, sauf des exceptions médicalement tolérées** (œuf dilué dans une pâte ou coagulé à haute température) : **crêpes, pancakes, œufs durs et tous types de gâteaux** (gâteau, cake, génoise, madeleines, financiers, brownies, quatre-quarts, moelleux / fondant au chocolat, cannelés). Plus d'exception « cuit à cœur au four » : quiches, clafoutis, muffins aux œufs ne sont pas partageables. `egg_status` n'a que deux valeurs : `"aucun"` = « **Partageable (sans œuf ou crêpes / pancakes / œufs durs / gâteaux)** », autorisé sur tous les repas, et `"athlete_seule"` = « **Sans conjoint (autres plats avec œufs)** », interdit sur tout repas où le conjoint est présent. Validateur : une recette dont les œufs n'apparaissent QUE dans un contexte crêpe(s), pancake(s), œuf(s) dur(s) ou gâteau(x) peut être « Partageable » ; le moindre autre terme (quiche, clafoutis, muffins, omelette, mollet, mayo, crème anglaise / pâtissière…) ou des œufs hors de ce contexte imposent « Sans conjoint ». Les œufs sont autorisés dans toutes les parts (famille / enfants) d'une recette « Sans conjoint ». Un ancien statut `cuit_a_coeur_four` (import d'un vieux JSON, base existante — migration 0003) est converti en `athlete_seule`.
+- **Détection des œufs** (bloquante) dans le titre, les étapes, les instructions Lego, le remplacement J-1, le réchauffage, l'atelier enfants, les tâches secondaires et les ingrédients — texte normalisé (accents, ligatures, caractères invisibles, « _ » / « - »), détecté même collé à un chiffre (« 2oeufs ») : œufs (sauf contexte crêpes / pancakes / œufs durs / gâteaux), œufs mollets / pochés / brouillés / au plat / cocotte / coque, blancs en neige, mimosa, albumine, ovoproduits ; mayo, aïoli, carbonara, rémoulade, gribiche, César, sabayon, lemon curd ; pâte(s) fraîche(s), tagliatelles fraîches, raviolis, gnocchis, spaetzle, lasagnes, nouilles ; panure, escalope panée / milanaise, cordon bleu, nuggets, tempura, beignets, nems, wontons, pad thaï, quenelles, croque-madame, farce, dorure ; quiche, clafoutis, flan, gaufres, pain perdu, brioche, viennoiseries, muffins, cookies, sablés, pâte sablée / à tarte, galette des rois / complète / de sarrasin, biscuits cuillère, boudoirs, crème brûlée, île flottante, choux, éclairs, macarons, cannelés… → statut « Sans conjoint » obligatoire. Dans le doute, le plat est considéré comme contenant des œufs. Volontairement non détectés (sans œuf en général) : « tortilla » de blé seule, « galettes de riz », « choux de Bruxelles », « poireaux fondants ».
+- **Présence inconnue = présent** : si le générateur ne reçoit pas l'information de présence, le conjoint est supposé présent au déjeuner et au dîner (verrou actif).
+- **Verrou du menu et de « Changer »** : repas partagé → jamais de recette « contient des œufs » (contrainte dure, même si c'est la seule recette compatible : le créneau reste vide). Si l'agenda ou une bascule rend partagé un repas déjà planifié avec un plat « contient des œufs » : **bandeau rouge** (tableau de bord, menu, carte Conjoint) avec bouton « Changer le plat », **alerte Telegram à l'Athlète dès que le conflit apparaît** (à toute heure, bouton « Changer le plat ») et **au Conjoint si la carte de 17h30 est déjà partie** (avant, la carte porte le bandeau) — une fois par conflit et par destinataire, à nouveau s'il réapparaît après avoir été résolu.
+- **Profil Conjoint 100 % en lecture seule** : si son dîner est un plat « contient des œufs » parce qu'il est noté absent, sa carte (web et Telegram) l'indique seulement (« ne pas en manger »), sans bouton ; les bascules de présence sont faites par l'Athlète.
+- Plats « contient des œufs » signalés 🥚 aussi sur les fiches SOS (web, `/sos`) et dans le plan de batch-cooking.

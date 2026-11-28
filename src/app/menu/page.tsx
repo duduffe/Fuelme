@@ -1,0 +1,121 @@
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { BottomNav } from "@/components/BottomNav";
+import { SLOT_LABEL } from "@/components/labels";
+import { TapButton } from "@/components/TapButton";
+import { Badge, Card, COLOR_DOT, formatDay } from "@/components/ui";
+import { parseWeek, WeekNav } from "@/components/WeekNav";
+import { isoWeekday, weekStart } from "@/domain/time";
+import { MEAL_SLOTS } from "@/domain/types";
+import { localNow } from "@/server/guard";
+import { getDb } from "@/server/runtime";
+import { allergyConflicts, defaultMenuWeek, liveWeek, menuDays, staleSlots } from "@/server/services/menu";
+import { listRecipes } from "@/server/services/recipes";
+import { currentRole } from "@/server/session";
+import { loadPresence } from "@/server/partner";
+import { AllergyBanner, PartnerToggle } from "@/components/Partner";
+import { generateMenuAction, swapMealAction } from "./actions";
+
+export const dynamic = "force-dynamic";
+
+const RELAX_LABEL = {
+  surplus_lipides: "⚠ Surplus lipides",
+  anti_repetition_14j: "Déjà servi < 14 j",
+  alternance_proteines: "Même protéine qu'au repas voisin",
+} as const;
+
+export default async function MenuPage({ searchParams }: { searchParams: Promise<{ w?: string }> }) {
+  const role = await currentRole();
+  if (!role) redirect("/login");
+  const now = localNow();
+  const week = parseWeek((await searchParams).w, defaultMenuWeek(now.date), weekStart);
+  const db = getDb();
+  const stored = liveWeek(db, week, now);
+  const days = menuDays(db, week, now);
+  const recipes = listRecipes(db);
+  const byId = new Map(recipes.map((r) => [r.id, r]));
+  const stale = stored ? staleSlots(stored.menu, days, recipes) : new Set<string>();
+  const presences = Object.fromEntries(days.map((d) => [d.date, loadPresence(db, d.date)]));
+  const canEdit = role === "athlete";
+
+  return (
+    <div className="flex flex-col gap-4 pb-24">
+      <h1 className="text-2xl font-bold">Menu de la semaine</h1>
+      <WeekNav base="/menu" week={week} />
+      {canEdit && (
+        <form action={generateMenuAction}>
+          <input type="hidden" name="week" value={week} />
+          <TapButton className="w-full bg-zinc-900 text-base text-white dark:bg-zinc-100 dark:text-zinc-900">
+            {stored ? "↻ Régénérer tout le menu" : "Générer le menu"}
+          </TapButton>
+        </form>
+      )}
+      {stored && (
+        <div className="grid grid-cols-2 gap-2">
+          <Link href={`/courses?w=${week}`} className="flex min-h-11 items-center justify-center rounded-xl bg-zinc-100 text-sm font-medium dark:bg-zinc-800">🛒 Liste de courses</Link>
+          <Link href={`/batch?w=${week}`} className="flex min-h-11 items-center justify-center rounded-xl bg-zinc-100 text-sm font-medium dark:bg-zinc-800">⏱ Batch-cooking</Link>
+        </div>
+      )}
+      <AllergyBanner
+        conflicts={days.flatMap((d) => allergyConflicts(db, d.date).map((c) => ({ slot: c.slot, date: d.date, title: `${c.recipe.title} (${d.date.slice(8)}/${d.date.slice(5, 7)})`, reason: c.reason })))}
+        week={week}
+        canEdit={canEdit}
+      />
+      {stale.size > 0 && (
+        <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-200">
+          ⚠ {stale.size} plat(s) ne correspondent plus à la couleur ou au mode Bureau du jour (séances modifiées depuis la génération) : utilise « Changer » ou régénère.
+        </p>
+      )}
+      {days.map((day) => (
+        <Card key={day.date}>
+          <div className="mb-2 flex items-center justify-between">
+            <h2 className="font-semibold">{formatDay(day.date, isoWeekday(day.date))}</h2>
+            <div className="flex items-center gap-2 text-sm">
+              <span className={`h-3 w-3 rounded-full ${COLOR_DOT[day.colors.dejeuner]}`} aria-label={`midi ${day.colors.dejeuner}`} />
+              {day.colors.diner !== day.colors.dejeuner && <span className="text-xs">→ dîner <span className={`inline-block h-3 w-3 rounded-full align-middle ${COLOR_DOT[day.colors.diner]}`} /></span>}
+              <span>{day.isOffice ? "🏢" : "🏠"}</span>
+            </div>
+          </div>
+          <ul className="flex flex-col divide-y divide-zinc-100 dark:divide-zinc-800">
+            {MEAL_SLOTS.map((slot) => {
+              const pick = stored?.menu[day.date]?.[slot];
+              const recipe = pick?.recipeId != null ? byId.get(pick.recipeId) : undefined;
+              return (
+                <li key={slot} className="flex items-center justify-between gap-2 py-2">
+                  <div className="min-w-0">
+                    <p className="text-xs text-zinc-500">{SLOT_LABEL[slot]}</p>
+                    {recipe ? (
+                      <Link href={`/recettes/${recipe.id}`} className="block truncate font-medium">{recipe.title}</Link>
+                    ) : (
+                      <p className="text-sm text-zinc-400">{stored ? "Aucune recette (compatible ou supprimée)" : "—"}</p>
+                    )}
+                    {(slot === "dejeuner" || slot === "diner") && (
+                      <div className="mt-1"><PartnerToggle date={day.date} slot={slot} presence={presences[day.date]![slot]} canEdit={canEdit} compact /></div>
+                    )}
+                    <div className="flex flex-wrap gap-1">
+                      {stale.has(`${day.date}#${slot}`) && (
+                        <Badge tone="warn">
+                          {recipe?.egg_status === "athlete_seule" && presences[day.date]![slot].present ? "⚠ Allergie : œufs avec conjoint" : "⚠ Incompatible"}
+                        </Badge>
+                      )}
+                      {pick?.relaxed.map((r) => <Badge key={r} tone="neutral">{RELAX_LABEL[r]}</Badge>)}
+                    </div>
+                  </div>
+                  {canEdit && stored && (
+                    <form action={swapMealAction} className="shrink-0">
+                      <input type="hidden" name="week" value={week} />
+                      <input type="hidden" name="date" value={day.date} />
+                      <input type="hidden" name="slot" value={slot} />
+                      <TapButton className="bg-zinc-100 dark:bg-zinc-800">Changer</TapButton>
+                    </form>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </Card>
+      ))}
+      <BottomNav active="/menu" />
+    </div>
+  );
+}

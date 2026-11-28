@@ -1,0 +1,121 @@
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { MEAL_SLOTS } from "@/domain/types";
+import { Card } from "@/components/ui";
+import { getSetting } from "@/server/db/settings";
+import { getDb } from "@/server/runtime";
+import { currentRole } from "@/server/session";
+import { logoutAction } from "../actions";
+import { saveSettingsAction } from "./actions";
+
+export const dynamic = "force-dynamic";
+
+const DAYS = ["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"];
+const SLOT_LABEL = { petit_dejeuner: "Petit-déjeuner", dejeuner: "Déjeuner", collation: "Collation", diner: "Dîner" } as const;
+const input = "min-h-11 rounded-xl border border-zinc-300 bg-white px-3 tabular-nums dark:border-zinc-700 dark:bg-zinc-950";
+
+export default async function SettingsPage({ searchParams }: { searchParams: Promise<{ error?: string; saved?: string }> }) {
+  const role = await currentRole();
+  if (!role) redirect("/login");
+  const { error, saved } = await searchParams;
+  const db = getDb();
+  const office = getSetting(db, "office_default_weekdays");
+  const schedules = { office: getSetting(db, "meal_schedule_office"), remote: getSetting(db, "meal_schedule_remote") };
+  const readOnly = role !== "athlete";
+  const partnerSync = getSetting(db, "partner_sync_status");
+
+  return (
+    <div className="flex flex-col gap-4 pb-8">
+    <form action={saveSettingsAction} className="flex flex-col gap-4">
+      <header className="flex items-center gap-2">
+        <Link href="/" className="flex min-h-11 min-w-11 items-center justify-center text-2xl" aria-label="Retour">‹</Link>
+        <h1 className="text-2xl font-bold">Réglages</h1>
+      </header>
+      {error && <p className="rounded-xl bg-red-50 p-3 text-sm text-rouge dark:bg-red-950">{error}</p>}
+      {saved && <p className="rounded-xl bg-green-50 p-3 text-sm text-green-800 dark:bg-green-950 dark:text-green-300">Réglages enregistrés.</p>}
+
+      <fieldset disabled={readOnly} className="contents">
+        <Card>
+          <h2 className="font-semibold">Jours de Bureau par défaut</h2>
+          <p className="text-sm text-zinc-500">Modifiable jour par jour depuis le tableau de bord.</p>
+          <div className="mt-3 grid grid-cols-7 gap-1">
+            {DAYS.map((label, i) => (
+              <label key={label} className="flex min-h-11 cursor-pointer flex-col items-center justify-center rounded-xl bg-zinc-100 text-sm has-[:checked]:bg-sky-600 has-[:checked]:text-white dark:bg-zinc-800">
+                <input type="checkbox" name="office" value={i + 1} defaultChecked={office.includes(i + 1)} className="sr-only" />
+                {label}
+              </label>
+            ))}
+          </div>
+        </Card>
+
+        {(["office", "remote"] as const).map((kind) => (
+          <Card key={kind}>
+            <h2 className="font-semibold">Horaires des prises — {kind === "office" ? "Bureau" : "Télétravail"}</h2>
+            <div className="mt-3 grid grid-cols-2 gap-3">
+              {MEAL_SLOTS.map((s) => (
+                <label key={s} className="flex flex-col gap-1 text-sm">
+                  {SLOT_LABEL[s]}
+                  <input type="time" name={`${kind}_${s}`} defaultValue={schedules[kind][s]} required className={input} />
+                </label>
+              ))}
+            </div>
+          </Card>
+        ))}
+
+        <Card>
+          <h2 className="font-semibold">Notifications Telegram</h2>
+          <p className="text-sm text-zinc-500">Utilisées à partir du jalon 4.</p>
+          <div className="mt-3 grid grid-cols-3 gap-3">
+            {(
+              [
+                ["notify_athlete_morning", "Athlète matin"],
+                ["notify_conjoint", "Conjoint"],
+                ["notify_athlete_evening", "Athlète soir"],
+              ] as const
+            ).map(([key, label]) => (
+              <label key={key} className="flex flex-col gap-1 text-sm">
+                {label}
+                <input type="time" name={key} defaultValue={getSetting(db, key)} required className={input} />
+              </label>
+            ))}
+          </div>
+        </Card>
+
+        <Card>
+          <h2 className="font-semibold">Présence du conjoint (allergie œufs)</h2>
+          <p className="text-sm text-zinc-500">
+            Petit-déjeuner et collation : toujours seule. Déjeuner un jour de Bureau : seule. Dîner : ensemble, sauf absence dans son agenda.
+            Bascule 1 tap possible sur chaque repas.
+          </p>
+          <label className="mt-3 flex min-h-11 items-center justify-between gap-3 text-sm">
+            Déjeuner ensemble en télétravail (semaine)
+            <input type="checkbox" name="partner_lunch_weekday" defaultChecked={getSetting(db, "partner_lunch_weekday")} className="h-6 w-6" />
+          </label>
+          <label className="flex min-h-11 items-center justify-between gap-3 text-sm">
+            Déjeuner ensemble le week-end
+            <input type="checkbox" name="partner_lunch_weekend" defaultChecked={getSetting(db, "partner_lunch_weekend")} className="h-6 w-6" />
+          </label>
+          <label className="mt-2 flex flex-col gap-1 text-sm">
+            Mots-clés d'absence dans son agenda (séparés par des virgules)
+            <textarea name="partner_absence_keywords" rows={2} defaultValue={getSetting(db, "partner_absence_keywords").join(", ")} className={`${input} py-2`} />
+          </label>
+          <p className="mt-1 text-xs text-zinc-500">
+            {partnerSync ? `Dernière synchro de l'agenda : ${partnerSync.ok ? partnerSync.message : `échec — ${partnerSync.message}`}` : "Agenda : renseigner PARTNER_ICAL_URL dans .env (lien secret iCal de Google Agenda)."}
+          </p>
+        </Card>
+
+        {!readOnly && (
+          <button type="submit" className="min-h-12 rounded-2xl bg-zinc-900 font-semibold text-white active:scale-[0.98] dark:bg-zinc-100 dark:text-zinc-900">
+            Enregistrer
+          </button>
+        )}
+      </fieldset>
+    </form>
+    <form action={logoutAction}>
+      <button type="submit" className="min-h-12 w-full rounded-2xl border border-zinc-300 font-medium text-zinc-600 dark:border-zinc-700 dark:text-zinc-300">
+        Se déconnecter
+      </button>
+    </form>
+    </div>
+  );
+}

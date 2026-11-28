@@ -2,9 +2,10 @@
 
 ## Foyer & Allergie Critique
 - Foyer de 4 personnes (2 adultes + enfants qui aiment participer aux tâches simples en cuisine).
-- ALLERGIE CRITIQUE CONJOINT : allergie aux œufs non cuits à cœur.
-  - Interdit dans les plats partagés : œufs coque, mollets, pochés, au plat, mayonnaise maison crue si partagée.
-  - Autorisé : œufs uniquement dans des préparations familiales cuites à cœur au four à 180°C pendant au moins 35 min (quiches, clafoutis, muffins salés), ou œufs réservés strictement à l'athlète seule.
+- ALLERGIE CRITIQUE CONJOINT : allergie aux œufs, **quelle que soit la cuisson**.
+  - Exceptions médicalement tolérées (œuf dilué dans une pâte, ou coagulé à haute température) : **crêpes, pancakes, œufs durs et tous types de gâteaux** — partageables.
+  - Interdit sur tout repas partagé avec lui : tout autre plat contenant des œufs (œufs coque, mollets, pochés, brouillés, au plat, omelette, mayonnaise, mais aussi quiches, clafoutis, muffins, crèmes, pâtes fraîches… même cuits au four à 180 °C).
+  - Autorisé : plats aux œufs uniquement sur les repas pris sans lui (petit-déjeuner, collation, déjeuner au bureau, repas où il est absent) — l'athlète et les enfants peuvent alors en manger.
 
 ## Préférences & Évictions Alimentaires (Strict)
 - EXCLUSIONS ABSOLUES : poisson (tous), tofu, veau, mouton, agneau, pois chiches, cuisine indienne / curry, lait de coco.

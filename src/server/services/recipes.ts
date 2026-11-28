@@ -1,0 +1,110 @@
+import { eq, ne, and } from "drizzle-orm";
+import { lintRecipe, type LintWarning } from "@/domain/recipe.lint";
+import { RecipeFileSchema, RecipeSchema, type Recipe } from "@/domain/recipe.schema";
+import type { Db } from "../db/client";
+import { recipeToRow, rowToRecipe } from "../db/recipes";
+import { recipes, weeklyMenus } from "../db/schema";
+
+export type RecipeWithId = Recipe & { id: number };
+export interface Issue {
+  path: string;
+  message: string;
+}
+export type SaveResult = { ok: true; id: number; warnings: LintWarning[] } | { ok: false; issues: Issue[] };
+
+const toIssues = (issues: readonly { path: readonly PropertyKey[]; message: string }[]): Issue[] =>
+  issues.map((i) => ({ path: i.path.map(String).join("."), message: i.message }));
+
+export function listRecipes(db: Db): RecipeWithId[] {
+  return db.select().from(recipes).all().map(rowToRecipe).sort((a, b) => a.title.localeCompare(b.title, "fr"));
+}
+
+export function getRecipe(db: Db, id: number): RecipeWithId | null {
+  const row = db.select().from(recipes).where(eq(recipes.id, id)).get();
+  return row ? rowToRecipe(row) : null;
+}
+
+/** Création (`id` absent) ou modification, validée par Zod (règles bloquantes) + avertissements. */
+export function saveRecipe(db: Db, raw: unknown, id?: number): SaveResult {
+  const parsed = RecipeSchema.safeParse(raw);
+  if (!parsed.success) return { ok: false, issues: toIssues(parsed.error.issues) };
+  const r = parsed.data;
+  const clash = db
+    .select({ id: recipes.id })
+    .from(recipes)
+    .where(id === undefined ? eq(recipes.slug, r.slug) : and(eq(recipes.slug, r.slug), ne(recipes.id, id)))
+    .get();
+  if (clash) return { ok: false, issues: [{ path: "slug", message: `Le slug « ${r.slug} » est déjà utilisé` }] };
+  const now = new Date().toISOString();
+  if (id === undefined) {
+    const row = db.insert(recipes).values(recipeToRow(r)).returning({ id: recipes.id }).get();
+    return { ok: true, id: row.id, warnings: lintRecipe(r) };
+  }
+  const res = db.update(recipes).set({ ...recipeToRow(r), updatedAt: now }).where(eq(recipes.id, id)).run();
+  if (res.changes === 0) return { ok: false, issues: [{ path: "", message: "Recette introuvable" }] };
+  return { ok: true, id, warnings: lintRecipe(r) };
+}
+
+/** Suppression : la recette est aussi retirée des menus enregistrés (créneau vide, à « Changer »). */
+export function deleteRecipe(db: Db, id: number): boolean {
+  return db.transaction((tx) => {
+    for (const w of tx.select().from(weeklyMenus).all()) {
+      const menu = w.meals as Record<string, Record<string, { recipeId: number | null; relaxed: string[] }>>;
+      let changed = false;
+      for (const day of Object.values(menu))
+        for (const pick of Object.values(day))
+          if (pick.recipeId === id) {
+            pick.recipeId = null;
+            pick.relaxed = [];
+            changed = true;
+          }
+      if (changed) tx.update(weeklyMenus).set({ meals: menu }).where(eq(weeklyMenus.weekStartDate, w.weekStartDate)).run();
+    }
+    return tx.delete(recipes).where(eq(recipes.id, id)).run().changes > 0;
+  });
+}
+
+export function duplicateRecipe(db: Db, id: number): number | null {
+  const r = getRecipe(db, id);
+  if (!r) return null;
+  const taken = new Set(db.select({ slug: recipes.slug }).from(recipes).all().map((x) => x.slug));
+  let slug = `${r.slug}-copie`;
+  for (let n = 2; taken.has(slug); n++) slug = `${r.slug}-copie-${n}`;
+  const { id: _, ...rest } = r;
+  const res = saveRecipe(db, { ...rest, slug, title: `${r.title} (copie)`.slice(0, 120) });
+  return res.ok ? res.id : null;
+}
+
+export type ImportResult =
+  | { ok: true; created: string[]; updated: string[]; skipped: string[] }
+  | { ok: false; issues: Issue[] };
+
+/**
+ * Import d'un lot JSON (tableau ou `{ version: 1, recipes }`), validé en entier avant écriture.
+ * Slug existant : ignoré, ou mis à jour si `overwrite`. Atomique.
+ */
+export function importRecipes(db: Db, raw: unknown, overwrite: boolean): ImportResult {
+  const parsed = RecipeFileSchema.safeParse(raw);
+  if (!parsed.success) return { ok: false, issues: toIssues(parsed.error.issues).slice(0, 50) };
+  const created: string[] = [];
+  const updated: string[] = [];
+  const skipped: string[] = [];
+  db.transaction((tx) => {
+    for (const r of parsed.data) {
+      const existing = tx.select({ id: recipes.id }).from(recipes).where(eq(recipes.slug, r.slug)).get();
+      if (!existing) {
+        tx.insert(recipes).values(recipeToRow(r)).run();
+        created.push(r.slug);
+      } else if (overwrite) {
+        tx.update(recipes).set({ ...recipeToRow(r), updatedAt: new Date().toISOString() }).where(eq(recipes.id, existing.id)).run();
+        updated.push(r.slug);
+      } else skipped.push(r.slug);
+    }
+  });
+  return { ok: true, created, updated, skipped };
+}
+
+/** Export JSON du catalogue (même format que seed_recipes.json). */
+export function exportRecipes(db: Db): { version: 1; recipes: Recipe[] } {
+  return { version: 1, recipes: listRecipes(db).map(({ id: _, ...r }) => r) };
+}

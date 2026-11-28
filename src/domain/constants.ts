@@ -1,0 +1,198 @@
+import type { DayColor, MealSlot, SessionTiming } from "./types";
+import type { HHMM } from "./time";
+
+/** Toutes les constantes métier en un seul endroit (source : SPEC_V1 §2 + arbitrages validés). */
+
+export const COLOR_RULES = {
+  /** Jaune dès 50 TSS cardio (inclus). */
+  jauneMinTss: 50,
+  /** Rouge strictement au-dessus de 115 TSS cardio. */
+  rougeAboveTss: 115,
+  /** Rouge strictement au-dessus de 2 h de cardio cumulé (hors vélotaf / musculation / mouvement). */
+  rougeAboveDurationMin: 120,
+} as const;
+
+/** Mots-clés d'intensité (titre + description, insensible à la casse et aux accents, mots entiers). */
+export const INTENSITY_RE = /\b(vo2(?:\s?max)?|seuils?|vma|pma|tempo|sweet\s?spot|z4|z5)\b/i;
+/** Négations neutralisées avant la recherche (« Endurance sans Z4 » n'est pas intense). */
+export const NEGATION_RE = /\b(sans|pas de|hors|aucune?)\s+\S+/g;
+
+/** Estimation du TSS quand intervals.icu n'en fournit pas (badge « TSS estimé »). */
+export const TSS_ESTIMATE_PER_HOUR = { endurance: 50, intense: 65 } as const;
+
+export const COMMUTE_RULES = {
+  titleRe: /\b(v[eé]lo\s?taf|commute)\b/i,
+  maxDurationMin: 35,
+  /** Départ habituel du vélotaf aller (tampon anti-cortisol). */
+  outbound: "07:15" as HHMM,
+  /** Créneaux de détection (jour de Bureau, vélo ≤ 35 min sans intensité). */
+  morningWindow: ["06:15", "08:15"] as const,
+  /** Le retour peut suivre une séance du soir (ex. natation 18h15) : jusqu'à 20h30. */
+  eveningWindow: ["17:00", "20:30"] as const,
+  /** Durée du vélotaf retour (5 km, côte D+ 57 m). */
+  inboundDurationMin: 25,
+} as const;
+
+/** Brick saisi en deux séances : course démarrant au plus 30 min après la fin réelle du vélo. */
+export const BRICK_RULES = { maxTransitionMin: 30, titleRe: /\b(brick|enchainement|enchaine)\b/i } as const;
+
+/** Séance de fin de journée un jour de Bureau : vélotaf retour APRÈS la séance. */
+export const EVENING_OFFICE_SESSION = {
+  startWindow: ["17:00", "19:30"] as const,
+  /** Dîner au plus tôt fin de séance + 45 min (vestiaires + 25 min de vélotaf retour). */
+  dinnerAfterEndMin: 45,
+} as const;
+
+/** Vélo / HT puis natation rapprochés : pas de repas solide entre les deux. */
+export const RIDE_SWIM_CHAIN = {
+  maxGapMin: 45,
+  bridge: "Pont énergétique liquide : glucides fluides / gel, zéro gras ni fibres",
+} as const;
+
+/** Collation tombant pendant une séance : avancée avant le début. */
+export const PRE_SESSION_SNACK_LEAD_MIN = 30;
+
+/** Le mouvement quotidien (15–20 min) n'entre pas dans le TSS cardio. */
+export const MOVEMENT_RULES = {
+  runMaxMin: 25,
+  walkMaxMin: 45,
+  /** Détection automatique « mouvement fait » : activité Run/Walk ≥ 12 min. */
+  detectionMinMin: 12,
+  hrvWindowDays: 7,
+  hrvMinPoints: 4,
+} as const;
+
+export const J1_RULES = {
+  intenseBefore: "10:00" as HHMM,
+  longCardioAboveMin: 90,
+  /** Un zap de la séance de demain APRÈS cette heure ne modifie plus le dîner de ce soir. */
+  zapCutoff: "19:00" as HHMM,
+} as const;
+
+/** Heure présumée d'une séance sans heure. */
+export const UNTIMED_START: Record<SessionTiming, HHMM> = { matin: "06:00", midi: "12:15", soir: "18:00" };
+
+export interface GramTarget {
+  value: number;
+  range: readonly [number, number];
+}
+
+/** Féculents Lego cuits, déjeuner ET dîner uniquement. */
+export const STARCH_PER_MEAL: Record<DayColor, GramTarget> = {
+  vert: { value: 90, range: [80, 100] },
+  jaune: { value: 160, range: [150, 180] },
+  rouge: { value: 220, range: [200, 250] },
+};
+
+/** Glucides d'assiette / jour (hors glucides d'effort, comptés à part). */
+export const DAILY_PLATE_CARBS: Record<DayColor, readonly [number, number]> = {
+  vert: [120, 145],
+  jaune: [175, 215],
+  rouge: [250, 280],
+};
+
+export const PROTEIN = {
+  dailyRange: [145, 160] as const,
+  mainMeal: { value: 40, range: [35, 40] } as GramTarget,
+  collation: { value: 30, range: [25, 35] } as GramTarget,
+  buffer: { value: 11, range: [10, 12] } as GramTarget,
+  /** 30 g pour sécuriser ≥ 3 g de leucine. */
+  postEffort: { value: 30, range: [25, 35] } as GramTarget,
+  leucineMinG: 3,
+} as const;
+
+/** Part de glucides dans les féculents cuits (≈ riz, pâtes, pommes de terre). */
+export const COOKED_STARCH_CARB_RATIO = 0.28;
+
+export const FAT = {
+  normalDailyRange: [65, 75] as const,
+  /** Journée contenant un repas allégé avant grosse séance en Jour Rouge. */
+  lightDailyRange: [45, 55] as const,
+  lowFatMealMaxG: 12,
+  /** Repas principaux du même jour dans les 6 h précédant la grosse séance. */
+  lowFatWindowMin: 360,
+  /** Grosse séance avant cette heure = « matinale » → le dîner de la veille est aussi allégé. */
+  morningBefore: "10:00" as HHMM,
+} as const;
+
+export const INTRA_FUELING = {
+  aboveDurationMin: 60,
+  carbsPerHour: [40, 60] as const,
+  sodiumMgPerL: [500, 750] as const,
+} as const;
+
+
+export const PRE_EFFORT_BUFFER = {
+  leadMin: 15,
+  content: "½ banane ou compote + 10–12 g Clear Whey (ou ⅓ HiPRO)",
+} as const;
+
+export const POST_EFFORT = {
+  /** Prise protéique dans les 30–45 min après l'effort. */
+  windowMaxMin: 45,
+  /** Un repas principal (≥ 35 g de protéines) servi dans les 30 min couvre la fenêtre : pas de shaker. */
+  mealCoversWithinMin: 30,
+  mealCoversMinProteinG: 35,
+  shakerOffsetMin: 15,
+  content: "Shaker Clear Whey / HiPRO (prise rapide liquide)",
+} as const;
+
+export type MealSchedule = Record<MealSlot, HHMM>;
+
+export const MEAL_SCHEDULE: { office: MealSchedule; remote: MealSchedule } = {
+  office: { petit_dejeuner: "08:30", dejeuner: "12:30", collation: "17:00", diner: "19:30" },
+  remote: { petit_dejeuner: "07:30", dejeuner: "12:30", collation: "16:30", diner: "19:30" },
+};
+
+/** Créneaux à préparer en mode « boîte bureau » un jour de Bureau. */
+export const OFFICE_SLOTS: readonly MealSlot[] = ["petit_dejeuner", "dejeuner", "collation"];
+
+/**
+ * Féculents Lego batch-cookés (phase 2) : rendement cuit / cru, appareil, durée et enseigne.
+ * Pommes de terre et patate douce : poids cuit ≈ poids cru.
+ */
+export const STARCH_INFO = {
+  riz_basmati: { label: "Riz basmati", cookedPerRaw: 2.5, appliance: "monsieur_cuisine", cookMin: 20, store: "gms", kcalPer100Cooked: 130 },
+  pates_semi_completes: { label: "Pâtes semi-complètes", cookedPerRaw: 2.3, appliance: "plaque_induction", cookMin: 12, store: "gms", kcalPer100Cooked: 150 },
+  quinoa: { label: "Quinoa", cookedPerRaw: 2.7, appliance: "monsieur_cuisine", cookMin: 15, store: "gms", kcalPer100Cooked: 120 },
+  lentilles: { label: "Lentilles", cookedPerRaw: 2.5, appliance: "monsieur_cuisine", cookMin: 25, store: "gms", kcalPer100Cooked: 115 },
+  semoule: { label: "Semoule", cookedPerRaw: 2.5, appliance: "plaque_induction", cookMin: 5, store: "gms", kcalPer100Cooked: 112 },
+  pomme_de_terre: { label: "Pommes de terre (vapeur)", cookedPerRaw: 1, appliance: "monsieur_cuisine_varoma", cookMin: 30, store: "grand_frais", kcalPer100Cooked: 86 },
+  patate_douce: { label: "Patate douce (rôtie)", cookedPerRaw: 1, appliance: "air_fry", cookMin: 25, store: "grand_frais", kcalPer100Cooked: 90 },
+} as const;
+
+/** Disponibilité énergétique (EA) : indicateur de tendance 7 jours, jamais une alerte quotidienne. */
+export const EA_RULES = {
+  /** kcal / kg de masse maigre / jour. */
+  lowBelow: 30,
+  optimalFrom: 45,
+  windowDays: 7,
+  /** Une journée compte si au moins 3 des 4 prises principales sont validées. */
+  minLoggedMeals: 3,
+  minCompleteDays: 3,
+  /** Estimation d'une prise sans recette (ou « Hors-plan »). */
+  defaultKcal: { petit_dejeuner: 450, dejeuner: 650, collation: 280, diner: 650, tampon: 90, shaker: 120, pont: 100 },
+  portionFactor: { valide: 1, portion_plus: 1.2, portion_moins: 0.8, hors_plan: 1 },
+  /** Dépense estimée si l'activité n'a pas de calories. */
+  kcalPerMinFallback: 7,
+} as const;
+
+/** Début présumé du mouvement quotidien selon le créneau choisi (rappel Telegram 30 min avant). */
+export const MOVEMENT_SLOT_START = {
+  /** Télétravail : terminé 30 min avant le petit-déjeuner (20 min de mouvement). */
+  matin: { after: "petit_dejeuner", offsetMin: -50 },
+  /** Course vers 12h15 : début 15 min avant le déjeuner, rappel 45 min avant le déjeuner. */
+  avant_dejeuner: { after: "dejeuner", offsetMin: -15 },
+  apres_dejeuner: { after: "dejeuner", offsetMin: 30 },
+  fin_journee: { after: "collation", offsetMin: 60 },
+  apres_diner: { after: "diner", offsetMin: 45 },
+} as const;
+
+/** Jour de Bureau, créneau Matin : mouvement AVANT le départ en vélotaf (07h15), rappel à 06h30. */
+export const OFFICE_MORNING_MOVEMENT = { start: "06:40" as HHMM, reminder: "06:30" as HHMM } as const;
+
+export const NOTIFICATION_RULES = {
+  movementReminderLeadMin: 30,
+  /** Après une coupure, une notification manquée n'est rattrapée que si elle a moins de 2 h de retard. */
+  maxCatchUpMin: 120,
+} as const;

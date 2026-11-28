@@ -1,0 +1,446 @@
+import { classifyDay, upgradeColor, type DayClassification } from "./color";
+import {
+  DAILY_PLATE_CARBS,
+  FAT,
+  INTRA_FUELING,
+  MEAL_SCHEDULE,
+  OFFICE_SLOTS,
+  POST_EFFORT,
+  PRE_EFFORT_BUFFER,
+  PROTEIN,
+  STARCH_PER_MEAL,
+  COMMUTE_RULES,
+  COOKED_STARCH_CARB_RATIO,
+  EVENING_OFFICE_SESSION,
+  PRE_SESSION_SNACK_LEAD_MIN,
+  RIDE_SWIM_CHAIN,
+  type GramTarget,
+  type MealSchedule,
+} from "./constants";
+import { computeJ1, workoutsForTonightsDinner, type J1Result } from "./j1";
+import { hrvIsLow, movementSlotTiming, movementStatus, proposeMovement } from "./movement";
+import { cardioBlocks, evaluateSessions, type EffortBlock, type SessionEval } from "./sessions";
+import { addDays, compareLocal, fromMinutes, toMinutes, type HHMM, type IsoDate, type LocalNow } from "./time";
+import {
+  MEAL_SLOTS,
+  type DayColor,
+  type MealSlot,
+  type MovementMode,
+  type MovementSlot,
+  type MovementStatus,
+  type WellnessPoint,
+  type Workout,
+} from "./types";
+
+export type IntakeKind = "tampon" | MealSlot | "shaker" | "pont";
+
+export interface Intake {
+  kind: IntakeKind;
+  time: HHMM;
+  label: string;
+  protein: GramTarget;
+  /** Féculents Lego cuits (déjeuner / dîner uniquement). */
+  starch: (GramTarget & { color: DayColor }) | null;
+  /** Repas pauvre en graisses (vidange gastrique avant grosse séance en Jour Rouge). */
+  lowFat: boolean;
+  /** Règle J-1 : légumes cuits digestes à la place des crudités. */
+  cookedVegInsteadOfRaw: boolean;
+  officeFriendlyRequired: boolean;
+  /** Ce repas tombe dans la fenêtre post-effort (30–45 min). */
+  postEffort: boolean;
+  notes: string[];
+  workoutId: string | null;
+  /** Repas passé : on ne le recalcule plus (le snapshot fait foi dans meal_logs). */
+  locked: boolean;
+}
+
+export interface IntraFueling {
+  workoutId: string;
+  title: string;
+  carbsPerHour: readonly [number, number];
+  sodiumMgPerL: readonly [number, number];
+  totalCarbsG: [number, number];
+}
+
+export interface DayPlan {
+  date: IsoDate;
+  isOfficeDay: boolean;
+  classification: DayClassification;
+  sessions: SessionEval[];
+  lunchColor: DayColor;
+  dinnerColor: DayColor;
+  j1: J1Result;
+  intakes: Intake[];
+  intraFueling: IntraFueling[];
+  targets: {
+    proteinG: readonly [number, number];
+    plateCarbsG: readonly [number, number];
+    effortCarbsG: [number, number];
+    fatG: readonly [number, number];
+  };
+  movement: { mode: MovementMode; reasons: string[]; slot: MovementSlot | null; status: MovementStatus };
+}
+
+export interface DayPlanInput {
+  date: IsoDate;
+  now: LocalNow;
+  workouts: { yesterday: readonly Workout[]; today: readonly Workout[]; tomorrow: readonly Workout[] };
+  office: { yesterday: boolean; today: boolean; tomorrow: boolean };
+  hrvSeries: readonly WellnessPoint[];
+  tendonStiffness: boolean;
+  movementSlot: MovementSlot | null;
+  movementManualStatus: MovementStatus;
+  schedules?: { office: MealSchedule; remote: MealSchedule };
+}
+
+const MAIN_MEALS: readonly MealSlot[] = ["petit_dejeuner", "dejeuner", "diner"];
+
+const MEAL_LABELS: Record<MealSlot, string> = {
+  petit_dejeuner: "Petit-déjeuner",
+  dejeuner: "Déjeuner",
+  collation: "Collation",
+  diner: "Dîner",
+};
+
+/** Grosse séance d'un Jour Rouge = bloc cardio (séance ou Brick) au TSS le plus élevé. */
+export function bigSession(evals: readonly SessionEval[], color: DayColor): EffortBlock | null {
+  if (color !== "rouge") return null;
+  const blocks = cardioBlocks(evals);
+  if (blocks.length === 0) return null;
+  return blocks.reduce((best, b) =>
+    b.tss > best.tss || (b.tss === best.tss && b.durationMin > best.durationMin) ? b : best,
+  );
+}
+
+/** Plage d'effort : bloc cardio, musculation, ou enchaînement vélo/HT → natation. */
+export interface EffortSpan {
+  start: HHMM;
+  end: HHMM;
+  title: string;
+  lastTitle: string;
+  lastId: string;
+  /** Début de chaque séance composant la plage. */
+  starts: HHMM[];
+  /** Séance de fin de journée un jour de Bureau (vélotaf retour après). */
+  evening: boolean;
+  /** Enchaînement vélo/HT → natation : pont liquide à la fin du vélo. */
+  bridge: { time: HHMM; before: string } | null;
+}
+
+export function effortSpans(sessions: readonly SessionEval[], isOfficeDay: boolean): EffortSpan[] {
+  const raw = [
+    ...cardioBlocks(sessions).map((b) => ({
+      start: b.start, end: b.end, title: b.title, lastId: b.workoutIds.at(-1) ?? b.id,
+      ride: b.disciplines.every((d) => d === "ride"), swim: b.disciplines.every((d) => d === "swim"),
+    })),
+    ...sessions
+      .filter((e) => e.category === "strength")
+      .map((e) => ({ start: e.start, end: e.end, title: e.workout.title, lastId: e.workout.id, ride: false, swim: false })),
+  ].sort((a, b) => toMinutes(a.start) - toMinutes(b.start));
+
+  const spans: (EffortSpan & { lastIsRide: boolean })[] = [];
+  for (const e of raw) {
+    const prev = spans.at(-1);
+    const gap = prev ? toMinutes(e.start) - toMinutes(prev.end) : Infinity;
+    if (prev && prev.lastIsRide && e.swim && gap >= -5 && gap <= RIDE_SWIM_CHAIN.maxGapMin) {
+      prev.bridge = { time: prev.end, before: e.title };
+      prev.title = `${prev.title} + ${e.title}`;
+      prev.end = e.end;
+      prev.lastTitle = e.title;
+      prev.lastId = e.lastId;
+      prev.starts.push(e.start);
+      prev.lastIsRide = false;
+      continue;
+    }
+    spans.push({ start: e.start, end: e.end, title: e.title, lastTitle: e.title, lastId: e.lastId, starts: [e.start], evening: false, bridge: null, lastIsRide: e.ride });
+  }
+  // Fin de journée au Bureau : une des séances de la plage démarre entre 17h00 et 19h30.
+  for (const sp of spans) {
+    sp.evening =
+      isOfficeDay &&
+      sp.starts.some(
+        (s) => toMinutes(s) >= toMinutes(EVENING_OFFICE_SESSION.startWindow[0]) && toMinutes(s) <= toMinutes(EVENING_OFFICE_SESSION.startWindow[1]),
+      );
+  }
+  return spans.map(({ lastIsRide: _, ...sp }) => sp);
+}
+
+/** Glucides d'assiette du jour : la montée J-1 du dîner décale la fourchette d'autant. */
+export function plateCarbs(dayColor: DayColor, dinnerColor: DayColor): readonly [number, number] {
+  const [lo, hi] = DAILY_PLATE_CARBS[dayColor];
+  const extra = Math.round(
+    (STARCH_PER_MEAL[dinnerColor].value - STARCH_PER_MEAL[dayColor].value) * COOKED_STARCH_CARB_RATIO,
+  );
+  return extra === 0 ? DAILY_PLATE_CARBS[dayColor] : [lo + extra, hi + extra];
+}
+
+export function computeDayPlan(input: DayPlanInput): DayPlan {
+  const schedules = input.schedules ?? MEAL_SCHEDULE;
+  const schedule = input.office.today ? schedules.office : schedules.remote;
+  const tomorrowSchedule = input.office.tomorrow ? schedules.office : schedules.remote;
+
+  const sessions = evaluateSessions(input.workouts.today, input.office.today);
+  // Hier : une séance seulement planifiée et jamais synchronisée comme réalisée n'a pas eu lieu
+  // (sauf si « hier » est encore dans le futur, ex. génération du menu de la semaine suivante).
+  const yesterdayDate = addDays(input.date, -1);
+  const yesterdayEvals = evaluateSessions(
+    input.workouts.yesterday.filter((w) => w.status === "completed" || yesterdayDate >= input.now.date),
+    input.office.yesterday,
+  );
+  const tomorrowForDinner = evaluateSessions(
+    workoutsForTonightsDinner(input.workouts.tomorrow, input.date),
+    input.office.tomorrow,
+  );
+
+  const classification = classifyDay(sessions);
+  const color = classification.color;
+  const j1 = computeJ1(tomorrowForDinner);
+  const lunchColor = color;
+  const dinnerColor = j1.active ? upgradeColor(color) : color;
+
+  // --- Mouvement quotidien ---
+  const proposal = proposeMovement({
+    todayEvals: sessions,
+    yesterdayEvals,
+    hrvLow: hrvIsLow(input.hrvSeries, input.date),
+    tendonStiffness: input.tendonStiffness,
+  });
+  const movementState = movementStatus(input.movementManualStatus, input.workouts.today, proposal.mode);
+
+  // --- Repas principaux ---
+  const intakes: Intake[] = MEAL_SLOTS.map((slot) => {
+    const isLegoMeal = slot === "dejeuner" || slot === "diner";
+    const mealColor = slot === "diner" ? dinnerColor : lunchColor;
+    const notes: string[] = [];
+    const cookedVeg = slot === "diner" && j1.active;
+    if (cookedVeg) notes.push("Légumes cuits digestes à la place des crudités (anticipation J-1)");
+    if (slot === "diner" && j1.active && j1.reason) notes.push(j1.reason);
+    if (slot === "dejeuner" && input.movementSlot === "apres_dejeuner")
+      notes.push("Mouvement juste après : alléger graisses et crudités (reportées au dîner)");
+    if (slot === "collation" && input.office.today) notes.push("Goûter pré-côte avant le vélotaf retour");
+    return {
+      kind: slot,
+      time: schedule[slot],
+      label: MEAL_LABELS[slot],
+      protein: slot === "collation" ? PROTEIN.collation : PROTEIN.mainMeal,
+      starch: isLegoMeal ? { ...STARCH_PER_MEAL[mealColor], color: mealColor } : null,
+      lowFat: false,
+      cookedVegInsteadOfRaw: cookedVeg,
+      officeFriendlyRequired: input.office.today && OFFICE_SLOTS.includes(slot),
+      postEffort: false,
+      notes,
+      workoutId: null,
+      locked: false,
+    };
+  });
+
+  // --- Plages d'effort : blocs cardio (Brick = 1 bloc) + musculation, puis enchaînements ---
+  const spans = effortSpans(sessions, input.office.today);
+  const eveningSpan = spans.filter((sp) => sp.evening).at(-1) ?? null;
+
+  // Repas tombant pendant une plage d'effort : repas principal décalé à la fin ; collation avancée
+  // 30 min avant si elle reste ≥ 1 h après le déjeuner, sinon décalée à la fin. Répété jusqu'à ce
+  // qu'aucune prise ne tombe dans une plage (plages successives).
+  const inside = (t: number) => spans.find((e) => t >= toMinutes(e.start) && t < toMinutes(e.end));
+  for (let pass = 0; pass < 10; pass++) {
+    let moved = false;
+    for (const meal of intakes) {
+      const during = inside(toMinutes(meal.time));
+      if (!during) continue;
+      moved = true;
+      const before = toMinutes(during.start) - PRE_SESSION_SNACK_LEAD_MIN;
+      const lunch = toMinutes(intakes.find((i) => i.kind === "dejeuner")?.time ?? schedule.dejeuner);
+      if (meal.kind === "collation" && before >= lunch + 60 && !inside(before)) {
+        meal.notes.push(`Avancée avant « ${during.title} » (prévue à ${meal.time})`);
+        meal.time = fromMinutes(before);
+      } else {
+        meal.notes.push(`Décalé après « ${during.title} » (prévu à ${meal.time})`);
+        meal.time = during.end;
+      }
+    }
+    if (!moved) break;
+  }
+
+  // Séance du soir un jour de Bureau : vélotaf retour après la séance → dîner après le retour.
+  if (eveningSpan) {
+    const dinner = intakes.find((i) => i.kind === "diner");
+    const earliest = toMinutes(eveningSpan.end) + EVENING_OFFICE_SESSION.dinnerAfterEndMin;
+    if (dinner && toMinutes(dinner.time) < earliest) {
+      dinner.notes.push(`Après « ${eveningSpan.title} » et le vélotaf retour (prévu à ${dinner.time})`);
+      dinner.time = fromMinutes(earliest);
+    }
+    const collation = intakes.find((i) => i.kind === "collation");
+    if (collation) collation.notes = collation.notes.map((n) => (n.startsWith("Goûter pré-côte") ? `Goûter pré-séance avant « ${eveningSpan.title} »` : n));
+  }
+  const mealTime = (slot: MealSlot) => toMinutes(intakes.find((i) => i.kind === slot)?.time ?? schedule[slot]);
+
+  // --- Lipides allégés avant grosse séance (Jour Rouge) ---
+  const lowFatSlots = new Set<MealSlot>();
+  const big = bigSession(sessions, color);
+  if (big) {
+    const start = toMinutes(big.start);
+    for (const slot of MAIN_MEALS) {
+      const t = mealTime(slot);
+      if (t < start && start - t <= FAT.lowFatWindowMin) lowFatSlots.add(slot);
+    }
+  }
+  const tomorrowBig = bigSession(tomorrowForDinner, classifyDay(tomorrowForDinner).color);
+  if (tomorrowBig && toMinutes(tomorrowBig.start) < toMinutes(FAT.morningBefore)) lowFatSlots.add("diner");
+  for (const meal of intakes) {
+    if (!MEAL_SLOTS.includes(meal.kind as MealSlot) || !lowFatSlots.has(meal.kind as MealSlot)) continue;
+    meal.lowFat = true;
+    meal.notes.unshift(`Repas pauvre en graisses (≤ ${FAT.lowFatMealMaxG} g) avant la grosse séance`);
+  }
+
+  // --- Tampon anti-cortisol : toute séance (vélotaf, mouvement compris) avant le petit-déjeuner ---
+  const breakfast = mealTime("petit_dejeuner");
+  const preBreakfast = sessions
+    .filter((e) => e.category !== "skipped" && toMinutes(e.start) < breakfast)
+    .map((e) => ({ start: toMinutes(e.start), title: e.workout.title, id: e.workout.id as string | null }));
+  if (input.office.today && toMinutes(COMMUTE_RULES.outbound) < breakfast) {
+    preBreakfast.push({ start: toMinutes(COMMUTE_RULES.outbound), title: "Vélotaf aller", id: null });
+  }
+  if (input.movementSlot === "matin" && proposal.mode !== "covered" && movementState === "pending") {
+    preBreakfast.push({
+      start: toMinutes(movementSlotTiming("matin", input.office.today, schedule).start),
+      title: "Mouvement du matin",
+      id: null,
+    });
+  }
+  const first = preBreakfast.sort((a, b) => a.start - b.start)[0];
+  if (first) {
+    intakes.push({
+      kind: "tampon",
+      time: fromMinutes(first.start - PRE_EFFORT_BUFFER.leadMin),
+      label: "Tampon anti-cortisol",
+      protein: PROTEIN.buffer,
+      starch: null,
+      lowFat: false,
+      cookedVegInsteadOfRaw: false,
+      officeFriendlyRequired: false,
+      postEffort: false,
+      notes: [`${PRE_EFFORT_BUFFER.content} — 10–15 min avant « ${first.title} »`],
+      workoutId: first.id,
+      locked: false,
+    });
+  }
+
+  // --- Pont énergétique liquide entre vélo/HT et natation rapprochés ---
+  for (const sp of spans) {
+    if (!sp.bridge) continue;
+    intakes.push({
+      kind: "pont",
+      time: sp.bridge.time,
+      label: "Pont énergétique liquide",
+      protein: { value: 0, range: [0, 0] },
+      starch: null,
+      lowFat: false,
+      cookedVegInsteadOfRaw: false,
+      officeFriendlyRequired: false,
+      postEffort: false,
+      notes: [`${RIDE_SWIM_CHAIN.bridge} — avant « ${sp.bridge.before} »`],
+      workoutId: null,
+      locked: false,
+    });
+  }
+
+  // --- Fenêtre post-effort (une fois par plage d'effort) ---
+  const shaker = (time: number, note: string, id: string): Intake => ({
+    kind: "shaker",
+    time: fromMinutes(time),
+    label: "Shaker post-effort",
+    protein: PROTEIN.postEffort,
+    starch: null,
+    lowFat: false,
+    cookedVegInsteadOfRaw: false,
+    officeFriendlyRequired: false,
+    postEffort: true,
+    notes: [`${POST_EFFORT.content} — ${note}`],
+    workoutId: id,
+    locked: false,
+  });
+  spans.forEach((e, k) => {
+    const end = toMinutes(e.end);
+    // Une autre séance démarre dans les 45 min : la fenêtre post-effort est reportée après celle-ci.
+    const next = spans[k + 1];
+    if (next && toMinutes(next.start) - end <= POST_EFFORT.windowMaxMin) return;
+    // Repas principal (≥ 35 g prot.) dans les 30 min : il couvre la fenêtre post-effort, pas de shaker.
+    const meal = intakes.find(
+      (i) =>
+        MAIN_MEALS.includes(i.kind as MealSlot) &&
+        i.protein.value >= POST_EFFORT.mealCoversMinProteinG &&
+        toMinutes(i.time) >= end &&
+        toMinutes(i.time) <= end + POST_EFFORT.mealCoversWithinMin,
+    );
+    if (meal) {
+      meal.postEffort = true;
+      meal.notes.push(`Couvre la fenêtre post-effort après « ${e.bridge ? e.lastTitle : e.title} »`);
+    } else if (e.evening) {
+      intakes.push(shaker(end, `dès la fin de « ${e.title} » (vestiaires), avant le vélotaf retour`, e.lastId));
+    } else if (e.bridge) {
+      intakes.push(shaker(end, `juste après « ${e.lastTitle} »`, e.lastId));
+    } else {
+      intakes.push(shaker(end + POST_EFFORT.shakerOffsetMin, `dans les 30–45 min après « ${e.title} » (prochain repas trop éloigné)`, e.lastId));
+    }
+  });
+
+  intakes.sort((a, b) => toMinutes(a.time) - toMinutes(b.time));
+  for (const i of intakes) i.locked = compareLocal({ date: input.date, time: i.time }, input.now) < 0;
+
+  // --- Fueling intra-effort ---
+  const intraFueling: IntraFueling[] = cardioBlocks(sessions)
+    .filter((b) => color === "rouge" || b.durationMin > INTRA_FUELING.aboveDurationMin)
+    .map((b) => {
+      const h = b.durationMin / 60;
+      return {
+        workoutId: b.workoutIds[0] ?? b.id,
+        title: b.title,
+        carbsPerHour: INTRA_FUELING.carbsPerHour,
+        sodiumMgPerL: INTRA_FUELING.sodiumMgPerL,
+        totalCarbsG: [Math.round(h * INTRA_FUELING.carbsPerHour[0]), Math.round(h * INTRA_FUELING.carbsPerHour[1])],
+      };
+    });
+  const effortCarbsG = intraFueling.reduce<[number, number]>(
+    (acc, f) => [acc[0] + f.totalCarbsG[0], acc[1] + f.totalCarbsG[1]],
+    [0, 0],
+  );
+
+  return {
+    date: input.date,
+    isOfficeDay: input.office.today,
+    classification,
+    sessions,
+    lunchColor,
+    dinnerColor,
+    j1,
+    intakes,
+    intraFueling,
+    targets: {
+      proteinG: PROTEIN.dailyRange,
+      plateCarbsG: plateCarbs(color, dinnerColor),
+      effortCarbsG,
+      // Allègement porté par les repas concernés (≤ 12 g chacun) ; retour aux lipides normaux après la séance.
+      fatG: FAT.normalDailyRange,
+    },
+    movement: {
+      mode: proposal.mode,
+      reasons: proposal.reasons,
+      slot: input.movementSlot,
+      status: movementState,
+    },
+  };
+}
+
+/**
+ * Empreinte du dîner telle que vue par le Conjoint (plat exclu, ajouté au jalon menu).
+ * Une alerte Conjoint n'est envoyée que si cette empreinte change.
+ */
+export function dinnerSignature(plan: DayPlan): string {
+  const d = plan.intakes.find((i) => i.kind === "diner");
+  return JSON.stringify({
+    color: plan.dinnerColor,
+    starchG: d?.starch?.value ?? null,
+    cookedVeg: d?.cookedVegInsteadOfRaw ?? false,
+    lowFat: d?.lowFat ?? false,
+  });
+}

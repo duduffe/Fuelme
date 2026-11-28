@@ -1,0 +1,257 @@
+import { OFFICE_SLOTS } from "./constants";
+import { FAT_BUDGET } from "./fatBudget";
+import { fnv1a } from "./hash";
+import { PROTEIN_FAMILY, type Recipe } from "./recipe.schema";
+import { addDays, type IsoDate } from "./time";
+import { MEAL_SLOTS, type DayColor, type MealSlot } from "./types";
+
+export type MenuRecipe = Pick<
+  Recipe,
+  "slug" | "title" | "slots" | "allowed_colors" | "office_friendly" | "is_sos" | "protein_main" | "egg_status"
+> & { id: number; macros_athlete: Pick<Recipe["macros_athlete"], "fat_g"> };
+
+/** Contexte d'un jour pour le générateur (issu du plan du jour : couleurs, J-1, Bureau, présence conjoint). */
+export interface MenuDay {
+  date: IsoDate;
+  isOffice: boolean;
+  /** Couleur applicable à chaque créneau (dîner = couleur anticipée J-1). */
+  colors: Record<MealSlot, DayColor>;
+  /** Créneaux « lipides allégés » (avant grosse séance en Jour Rouge, dîner J-1). */
+  lowFat?: Partial<Record<MealSlot, boolean>>;
+  /** Le conjoint (allergique aux œufs, quelle que soit la cuisson) partage ce repas. */
+  partnerPresent?: Partial<Record<MealSlot, boolean>>;
+}
+
+export interface MenuHistoryEntry {
+  date: IsoDate;
+  slot: MealSlot;
+  recipeId: number;
+}
+
+/** Contraintes souples relâchées pour remplir un créneau (dans cet ordre, jamais couleur / bureau / allergie / allègement). */
+export type Relaxation = "surplus_lipides" | "anti_repetition_14j" | "alternance_proteines";
+
+export interface MenuPick {
+  recipeId: number | null;
+  relaxed: Relaxation[];
+}
+
+export type WeekMenu = Record<IsoDate, Record<MealSlot, MenuPick>>;
+
+export const ANTI_REPEAT_DAYS = 14;
+/** L'alternance des protéines s'applique aux repas principaux (déjeuner → dîner → déjeuner…). */
+const ALTERNATION_SLOTS: readonly MealSlot[] = ["dejeuner", "diner"];
+
+/**
+ * Contraintes dures : créneau, couleur, boîte bureau, hors fiches SOS, créneau allégé (≤ 12 g de lipides),
+ * et verrou allergie : en présence du conjoint, jamais de recette « Sans conjoint (autres plats avec œufs) ».
+ */
+export function hardCandidates(recipes: readonly MenuRecipe[], day: MenuDay, slot: MealSlot): MenuRecipe[] {
+  const officeRequired = day.isOffice && OFFICE_SLOTS.includes(slot);
+  const lowFat = day.lowFat?.[slot] === true;
+  // Sans information de présence : conjoint supposé présent au déjeuner et au dîner (verrou actif).
+  const partner = day.partnerPresent?.[slot] ?? (slot === "dejeuner" || slot === "diner");
+  return recipes.filter(
+    (r) =>
+      !r.is_sos &&
+      r.slots.includes(slot) &&
+      r.allowed_colors.includes(day.colors[slot]) &&
+      (!officeRequired || r.office_friendly) &&
+      (!lowFat || r.macros_athlete.fat_g <= FAT_BUDGET.lowFatSlotMax) &&
+      (!partner || r.egg_status !== "athlete_seule"),
+  );
+}
+
+/** Surplus lipidique d'un jour : plus d'un repas dense (> 14 g) ou plus de 75 g au total. */
+function fatSurplus(recipe: MenuRecipe, sameDayOthers: readonly MenuRecipe[]): boolean {
+  const total = sameDayOthers.reduce((s, r) => s + r.macros_athlete.fat_g, recipe.macros_athlete.fat_g);
+  const dense = recipe.macros_athlete.fat_g > FAT_BUDGET.denseAbove && sameDayOthers.some((r) => r.macros_athlete.fat_g > FAT_BUDGET.denseAbove);
+  return dense || total > FAT_BUDGET.dailyCap;
+}
+
+interface Usage {
+  date: IsoDate;
+  slot: MealSlot;
+  recipeId: number;
+}
+
+function slotIndex(date: IsoDate, slot: MealSlot): string {
+  return `${date}#${MEAL_SLOTS.indexOf(slot)}`;
+}
+
+const dayDiff = (a: IsoDate, b: IsoDate) => Math.round(Math.abs(Date.parse(`${a}T00:00:00Z`) - Date.parse(`${b}T00:00:00Z`)) / 86_400_000);
+
+/** Familles de protéines du repas principal précédent et suivant le créneau (alternance). */
+function neighbourFamilies(
+  usages: readonly Usage[],
+  byId: ReadonlyMap<number, MenuRecipe>,
+  date: IsoDate,
+  slot: MealSlot,
+): { prev: string | null; next: string | null } {
+  const here = slotIndex(date, slot);
+  const mains = usages
+    .filter((u) => ALTERNATION_SLOTS.includes(u.slot) && slotIndex(u.date, u.slot) !== here)
+    .sort((a, b) => slotIndex(a.date, a.slot).localeCompare(slotIndex(b.date, b.slot)));
+  const fam = (u: Usage | undefined) => {
+    const r = u ? byId.get(u.recipeId) : undefined;
+    return r ? PROTEIN_FAMILY[r.protein_main] : null;
+  };
+  return {
+    prev: fam(mains.filter((u) => slotIndex(u.date, u.slot) < here).at(-1)),
+    next: fam(mains.find((u) => slotIndex(u.date, u.slot) > here)),
+  };
+}
+
+/** Contraintes souples non respectées par une recette sur un créneau, compte tenu des autres usages. */
+export function relaxationsFor(
+  recipe: MenuRecipe,
+  date: IsoDate,
+  slot: MealSlot,
+  others: readonly Usage[],
+  neighbours: { prev: string | null; next: string | null },
+  byId: ReadonlyMap<number, MenuRecipe>,
+): { relaxed: Relaxation[]; nearestDays: number } {
+  const here = slotIndex(date, slot);
+  const sameDay = others
+    .filter((u) => u.date === date && u.slot !== slot)
+    .map((u) => byId.get(u.recipeId))
+    .filter((r): r is MenuRecipe => r !== undefined);
+  let nearest = Infinity;
+  for (const u of others) if (u.recipeId === recipe.id && slotIndex(u.date, u.slot) !== here) nearest = Math.min(nearest, dayDiff(u.date, date));
+  const family = PROTEIN_FAMILY[recipe.protein_main];
+  const clash =
+    ALTERNATION_SLOTS.includes(slot) && family !== "mixte" && (family === neighbours.prev || family === neighbours.next);
+  const relaxed: Relaxation[] = [];
+  if (fatSurplus(recipe, sameDay)) relaxed.push("surplus_lipides");
+  if (nearest < ANTI_REPEAT_DAYS) relaxed.push("anti_repetition_14j");
+  if (clash) relaxed.push("alternance_proteines");
+  return { relaxed, nearestDays: nearest };
+}
+
+/**
+ * Classement déterministe des candidats d'un créneau, en tenant compte des usages avant ET après :
+ * 1. pas servi à moins de 14 j, 2. alternance avec les repas principaux voisins,
+ * 3. servi le plus loin possible, 4. départage par hash(semaine, jour, créneau, recette).
+ */
+export function rankCandidates(input: {
+  recipes: readonly MenuRecipe[];
+  day: MenuDay;
+  slot: MealSlot;
+  usages: readonly Usage[];
+  seed: string;
+}): { recipe: MenuRecipe; relaxed: Relaxation[] }[] {
+  const { day, slot } = input;
+  const byId = new Map(input.recipes.map((r) => [r.id, r]));
+  const neighbours = neighbourFamilies(input.usages, byId, day.date, slot);
+  const current = slotIndex(day.date, slot);
+  return hardCandidates(input.recipes, day, slot)
+    .map((recipe) => {
+      const { relaxed, nearestDays } = relaxationsFor(recipe, day.date, slot, input.usages, neighbours, byId);
+      return { recipe, relaxed, nearestDays, tie: fnv1a(`${input.seed}|${current}|${recipe.slug}`) };
+    })
+    .sort(
+      (a, b) =>
+        Number(a.relaxed.includes("surplus_lipides")) - Number(b.relaxed.includes("surplus_lipides")) ||
+        Number(a.relaxed.includes("anti_repetition_14j")) - Number(b.relaxed.includes("anti_repetition_14j")) ||
+        Number(a.relaxed.includes("alternance_proteines")) - Number(b.relaxed.includes("alternance_proteines")) ||
+        b.nearestDays - a.nearestDays ||
+        a.tie - b.tie ||
+        a.recipe.slug.localeCompare(b.recipe.slug),
+    )
+    .map(({ recipe, relaxed }) => ({ recipe, relaxed }));
+}
+
+/** Recalcule les badges de contraintes relâchées de toute la semaine (après un « Changer »). */
+export function annotateMenu(menu: WeekMenu, recipes: readonly MenuRecipe[], history: readonly MenuHistoryEntry[]): WeekMenu {
+  const byId = new Map(recipes.map((r) => [r.id, r]));
+  const usages = [...history, ...menuUsages(menu)];
+  const out: WeekMenu = {};
+  for (const [date, slots] of Object.entries(menu)) {
+    out[date] = { ...slots };
+    for (const slot of MEAL_SLOTS) {
+      const id = slots[slot]?.recipeId;
+      const r = id !== null && id !== undefined ? byId.get(id) : undefined;
+      out[date]![slot] = r
+        ? { recipeId: r.id, relaxed: relaxationsFor(r, date, slot, usages, neighbourFamilies(usages, byId, date, slot), byId).relaxed }
+        : { recipeId: id ?? null, relaxed: [] };
+    }
+  }
+  return out;
+}
+
+function emptyDay(): Record<MealSlot, MenuPick> {
+  const none = (): MenuPick => ({ recipeId: null, relaxed: [] });
+  return { petit_dejeuner: none(), dejeuner: none(), collation: none(), diner: none() };
+}
+
+/**
+ * Remplit la semaine créneau par créneau, dans l'ordre chronologique.
+ * `fixed` : créneaux déjà choisis à conserver (ex. après un « Changer »).
+ */
+export function generateWeekMenu(input: {
+  weekStart: IsoDate;
+  days: readonly MenuDay[];
+  recipes: readonly MenuRecipe[];
+  history: readonly MenuHistoryEntry[];
+  fixed?: Partial<Record<IsoDate, Partial<Record<MealSlot, number | null>>>>;
+}): WeekMenu {
+  const usages: Usage[] = [...input.history];
+  const byId = new Map(input.recipes.map((r) => [r.id, r]));
+  const menu: WeekMenu = {};
+
+  for (const day of [...input.days].sort((a, b) => a.date.localeCompare(b.date))) {
+    menu[day.date] = emptyDay();
+    for (const slot of MEAL_SLOTS) {
+      const fixedId = input.fixed?.[day.date]?.[slot];
+      let pick: MenuPick;
+      if (fixedId !== undefined) {
+        pick = { recipeId: fixedId, relaxed: [] };
+      } else {
+        const best = rankCandidates({ recipes: input.recipes, day, slot, usages, seed: input.weekStart })[0];
+        pick = best ? { recipeId: best.recipe.id, relaxed: best.relaxed } : { recipeId: null, relaxed: [] };
+      }
+      menu[day.date]![slot] = pick;
+      if (pick.recipeId !== null) usages.push({ date: day.date, slot, recipeId: pick.recipeId });
+    }
+  }
+  return annotateMenu(menu, input.recipes, input.history);
+}
+
+/** Usages d'un menu (pour l'historique 14 j et les « Changer »). */
+export function menuUsages(menu: WeekMenu): MenuHistoryEntry[] {
+  const out: MenuHistoryEntry[] = [];
+  for (const [date, slots] of Object.entries(menu))
+    for (const slot of MEAL_SLOTS) {
+      const id = slots[slot]?.recipeId;
+      if (id !== null && id !== undefined) out.push({ date, slot, recipeId: id });
+    }
+  return out;
+}
+
+/**
+ * Bouton « Changer » : prochain candidat du classement (circulaire) pour ce créneau,
+ * le reste de la semaine étant conservé tel quel.
+ */
+export function swapPick(input: {
+  menu: WeekMenu;
+  weekStart: IsoDate;
+  days: readonly MenuDay[];
+  recipes: readonly MenuRecipe[];
+  history: readonly MenuHistoryEntry[];
+  date: IsoDate;
+  slot: MealSlot;
+}): WeekMenu {
+  const day = input.days.find((d) => d.date === input.date);
+  if (!day) return input.menu;
+  const others = [...input.history, ...menuUsages(input.menu)].filter((u) => !(u.date === input.date && u.slot === input.slot));
+  const ranked = rankCandidates({ recipes: input.recipes, day, slot: input.slot, usages: others, seed: input.weekStart });
+  if (ranked.length === 0) return input.menu;
+  const current = input.menu[input.date]?.[input.slot]?.recipeId ?? null;
+  const i = ranked.findIndex((c) => c.recipe.id === current);
+  const next = ranked[(i + 1) % ranked.length]!;
+  const menu = {
+    ...input.menu,
+    [input.date]: { ...(input.menu[input.date] ?? emptyDay()), [input.slot]: { recipeId: next.recipe.id, relaxed: [] } },
+  };
+  return annotateMenu(menu, input.recipes, input.history);
+}

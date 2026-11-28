@@ -1,0 +1,79 @@
+import { eq, sql } from "drizzle-orm";
+import type { Recipe } from "@/domain/recipe.schema";
+import type { Db } from "./client";
+import { recipes } from "./schema";
+
+export type RecipeRow = typeof recipes.$inferSelect;
+
+export function recipeToRow(r: Recipe): typeof recipes.$inferInsert {
+  return {
+    slug: r.slug,
+    title: r.title,
+    slots: r.slots,
+    allowedColors: r.allowed_colors,
+    officeFriendly: r.office_friendly,
+    eatenCold: r.eaten_cold,
+    isSos: r.is_sos,
+    sosKind: r.sos_kind,
+    proteinMain: r.protein_main,
+    eggStatus: r.egg_status,
+    appliance: r.appliance,
+    ovenTempC: r.oven_temp_c,
+    prepActiveMin: r.prep_active_min,
+    tempsCuissonAutonomeMin: r.temps_cuisson_autonome_min,
+    extraTasks: r.extra_tasks,
+    batchCooking: r.batch_cooking,
+    kidsTask: r.kids_task,
+    servingsFamille: r.servings_famille,
+    yieldAthleteMeals: r.yield_athlete_meals,
+    ingredients: r.ingredients,
+    lego: r.lego,
+    crudites: r.crudites,
+    cookedVegSwap: r.cooked_veg_swap,
+    macrosAthlete: r.macros_athlete,
+    storage: r.storage,
+    reheatSteps: r.reheat_steps,
+    stepsMd: r.steps_md,
+  };
+}
+
+export function rowToRecipe(row: RecipeRow): Recipe & { id: number } {
+  return {
+    id: row.id,
+    slug: row.slug,
+    title: row.title,
+    slots: row.slots,
+    allowed_colors: row.allowedColors,
+    office_friendly: row.officeFriendly,
+    eaten_cold: row.eatenCold,
+    is_sos: row.isSos,
+    sos_kind: row.sosKind ?? null,
+    protein_main: row.proteinMain,
+    egg_status: row.eggStatus,
+    appliance: row.appliance,
+    oven_temp_c: row.ovenTempC,
+    prep_active_min: row.prepActiveMin,
+    temps_cuisson_autonome_min: row.tempsCuissonAutonomeMin,
+    extra_tasks: row.extraTasks,
+    batch_cooking: row.batchCooking,
+    kids_task: row.kidsTask,
+    servings_famille: row.servingsFamille,
+    yield_athlete_meals: row.yieldAthleteMeals,
+    ingredients: row.ingredients,
+    lego: row.lego,
+    crudites: row.crudites,
+    cooked_veg_swap: row.cookedVegSwap,
+    macros_athlete: row.macrosAthlete,
+    storage: row.storage ?? null,
+    reheat_steps: row.reheatSteps,
+    steps_md: row.stepsMd,
+  };
+}
+
+export function countRecipes(db: Db): number {
+  return db.select({ n: sql<number>`count(*)` }).from(recipes).get()?.n ?? 0;
+}
+
+export function listSosRecipes(db: Db) {
+  return db.select().from(recipes).where(eq(recipes.isSos, true)).all().map(rowToRecipe);
+}

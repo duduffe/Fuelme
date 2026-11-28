@@ -1,0 +1,30 @@
+@import "tailwindcss";
+
+@theme {
+  --color-vert: #16a34a;
+  --color-jaune: #eab308;
+  --color-rouge: #dc2626;
+}
+
+:root {
+  color-scheme: light dark;
+}
+
+html,
+body {
+  background: var(--color-zinc-50);
+  color: var(--color-zinc-900);
+}
+
+@media (prefers-color-scheme: dark) {
+  html,
+  body {
+    background: var(--color-zinc-950);
+    color: var(--color-zinc-100);
+  }
+}
+
+body {
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  -webkit-tap-highlight-color: transparent;
+}

@@ -24,3 +24,7 @@
 
 ## Méthode de Travail
 - Ne jamais tout coder d'un bloc : valider le plan technique, construire par étape incrémentale et exécuter les tests + build TypeScript (`npm run typecheck && npm test`) à la fin de chaque étape.
+
+## Décisions validées
+- Les arbitrages métier et techniques validés (seuils, J-1, lipides, horaires, schéma recette, ordre des jalons) sont dans `docs/DECISIONS.md` : ce fichier prime sur `SPEC_V1.md` en cas de conflit.
+- Le moteur métier vit dans `src/domain/` (fonctions pures, sans E/S, heure injectée) ; toute nouvelle règle y est ajoutée avec ses tests.

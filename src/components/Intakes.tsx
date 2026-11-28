@@ -1,0 +1,85 @@
+import type { Intake } from "@/domain/dayPlan";
+import { mealAction } from "@/app/day-actions";
+import type { MealLogStatus } from "@/server/services/day";
+import type { PartnerPresence } from "@/domain/partner";
+import { PartnerToggle } from "./Partner";
+import { TapButton } from "./TapButton";
+import { Badge } from "./ui";
+
+const LOG_LABEL: Record<MealLogStatus, string> = {
+  valide: "Validé ✓",
+  portion_plus: "Portion +",
+  portion_moins: "Portion −",
+  hors_plan: "Hors-plan",
+};
+
+export function IntakeRow({ i, date, log, canEdit, recipe, presence }: {
+  i: Intake;
+  date: string;
+  log?: MealLogStatus;
+  canEdit: boolean;
+  recipe?: { id: number; title: string; cooked_veg_swap: string | null };
+  presence?: PartnerPresence;
+}) {
+  const isMeal = i.kind !== "tampon" && i.kind !== "shaker" && i.kind !== "pont";
+  return (
+    <li className={`rounded-2xl border bg-white p-4 dark:bg-zinc-900 ${log ? "border-green-300 dark:border-green-900" : "border-zinc-200 dark:border-zinc-800"} ${i.locked && !log ? "opacity-60" : ""}`}>
+      <div className="flex items-baseline justify-between gap-2">
+        <span className="font-semibold">
+          <span className="mr-2 tabular-nums text-zinc-500">{i.time}</span>
+          {i.label}
+        </span>
+        {i.protein.value > 0 && <span className="shrink-0 text-sm tabular-nums">{i.protein.value} g prot.</span>}
+      </div>
+      {recipe && (
+        <a href={`/recettes/${recipe.id}`} className="mt-1 block font-medium text-sky-700 dark:text-sky-400">{recipe.title}</a>
+      )}
+      {recipe && i.cookedVegInsteadOfRaw && recipe.cooked_veg_swap && (
+        <p className="text-sm">Légumes cuits : {recipe.cooked_veg_swap}</p>
+      )}
+      {i.starch && (
+        <p className="mt-1 text-sm">
+          Féculents cuits : <strong className="text-base">{i.starch.value} g</strong>{" "}
+          <span className="text-zinc-500">({i.starch.range[0]}–{i.starch.range[1]} g)</span>
+        </p>
+      )}
+      <div className="mt-1 flex flex-wrap gap-1">
+        {i.officeFriendlyRequired && <Badge>Boîte bureau</Badge>}
+        {i.lowFat && <Badge tone="warn">Pauvre en graisses</Badge>}
+        {i.cookedVegInsteadOfRaw && <Badge tone="warn">Légumes cuits</Badge>}
+        {i.postEffort && <Badge tone="ok">Post-effort</Badge>}
+      </div>
+      {presence && (i.kind === "dejeuner" || i.kind === "diner") && (
+        <div className="mt-2"><PartnerToggle date={date} slot={i.kind} presence={presence} canEdit={canEdit} /></div>
+      )}
+      {i.notes.map((n) => (
+        <p key={n} className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">{n}</p>
+      ))}
+      {canEdit && (
+        <form action={mealAction} className="mt-3 flex gap-1">
+          <input type="hidden" name="date" value={date} />
+          <input type="hidden" name="slot" value={i.kind} />
+          {log ? (
+            <>
+              <span className="flex min-h-11 flex-1 items-center rounded-xl bg-green-50 px-3 text-sm font-semibold text-green-800 dark:bg-green-950 dark:text-green-300">
+                {LOG_LABEL[log]}
+              </span>
+              <TapButton name="status" value="clear" className="bg-zinc-100 dark:bg-zinc-800">Annuler</TapButton>
+            </>
+          ) : (
+            <>
+              <TapButton name="status" value="valide" className="flex-1 bg-vert text-white">Validé</TapButton>
+              {isMeal && (
+                <>
+                  <TapButton name="status" value="portion_moins" ariaLabel="Portion moins" className="bg-zinc-100 dark:bg-zinc-800">−</TapButton>
+                  <TapButton name="status" value="portion_plus" ariaLabel="Portion plus" className="bg-zinc-100 dark:bg-zinc-800">+</TapButton>
+                  <TapButton name="status" value="hors_plan" className="bg-zinc-100 dark:bg-zinc-800">Hors-plan</TapButton>
+                </>
+              )}
+            </>
+          )}
+        </form>
+      )}
+    </li>
+  );
+}
