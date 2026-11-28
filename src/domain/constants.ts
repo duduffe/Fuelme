@@ -145,3 +145,33 @@ export const MEAL_SCHEDULE: { office: MealSchedule; remote: MealSchedule } = {
 
 /** Créneaux à préparer en mode « boîte bureau » un jour de Bureau. */
 export const OFFICE_SLOTS: readonly MealSlot[] = ["petit_dejeuner", "dejeuner", "collation"];
+
+/**
+ * Féculents Lego batch-cookés (phase 2) : rendement cuit / cru, appareil, durée et enseigne.
+ * Pommes de terre et patate douce : poids cuit ≈ poids cru.
+ */
+export const STARCH_INFO = {
+  riz_basmati: { label: "Riz basmati", cookedPerRaw: 2.5, appliance: "monsieur_cuisine", cookMin: 20, store: "gms", kcalPer100Cooked: 130 },
+  pates_semi_completes: { label: "Pâtes semi-complètes", cookedPerRaw: 2.3, appliance: "plaque_induction", cookMin: 12, store: "gms", kcalPer100Cooked: 150 },
+  quinoa: { label: "Quinoa", cookedPerRaw: 2.7, appliance: "monsieur_cuisine", cookMin: 15, store: "gms", kcalPer100Cooked: 120 },
+  lentilles: { label: "Lentilles", cookedPerRaw: 2.5, appliance: "monsieur_cuisine", cookMin: 25, store: "gms", kcalPer100Cooked: 115 },
+  semoule: { label: "Semoule", cookedPerRaw: 2.5, appliance: "plaque_induction", cookMin: 5, store: "gms", kcalPer100Cooked: 112 },
+  pomme_de_terre: { label: "Pommes de terre (vapeur)", cookedPerRaw: 1, appliance: "monsieur_cuisine_varoma", cookMin: 30, store: "grand_frais", kcalPer100Cooked: 86 },
+  patate_douce: { label: "Patate douce (rôtie)", cookedPerRaw: 1, appliance: "air_fry", cookMin: 25, store: "grand_frais", kcalPer100Cooked: 90 },
+} as const;
+
+/** Disponibilité énergétique (EA) : indicateur de tendance 7 jours, jamais une alerte quotidienne. */
+export const EA_RULES = {
+  /** kcal / kg de masse maigre / jour. */
+  lowBelow: 30,
+  optimalFrom: 45,
+  windowDays: 7,
+  /** Une journée compte si au moins 3 des 4 prises principales sont validées. */
+  minLoggedMeals: 3,
+  minCompleteDays: 3,
+  /** Estimation d'une prise sans recette (ou « Hors-plan »). */
+  defaultKcal: { petit_dejeuner: 450, dejeuner: 650, collation: 280, diner: 650, tampon: 90, shaker: 120, pont: 100 },
+  portionFactor: { valide: 1, portion_plus: 1.2, portion_moins: 0.8, hors_plan: 1 },
+  /** Dépense estimée si l'activité n'a pas de calories. */
+  kcalPerMinFallback: 7,
+} as const;
