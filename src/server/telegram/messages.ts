@@ -1,4 +1,5 @@
 import type { ConjointCard } from "@/domain/conjoint";
+import { weeklySummaryLines, type WeeklySummary } from "@/domain/weeklySummary";
 import type { DayPlan, Intake } from "@/domain/dayPlan";
 import type { Recipe } from "@/domain/recipe.schema";
 import type { SessionEval } from "@/domain/sessions";
@@ -201,6 +202,11 @@ export function sosMessage(recipes: readonly (Pick<Recipe, "title" | "sos_kind" 
       .map((r) => `🆘 <b>${esc(r.title)}</b> (${r.prep_active_min + r.temps_cuisson_autonome_min} min)${EGG_MARK[r.egg_status ?? ""] ?? ""}\n${esc(r.steps_md)}`)
       .join("\n\n"),
   };
+}
+
+/** Bilan du dimanche (avant le batch). */
+export function weeklySummaryMessage(summary: WeeklySummary, nextWeekMenuReady: boolean): OutgoingMessage {
+  return { text: ["📊 <b>Bilan de la semaine</b>", "", ...weeklySummaryLines(summary, nextWeekMenuReady).map((l) => `• ${esc(l)}`)].join("\n") };
 }
 
 export const HELP_TEXT = [

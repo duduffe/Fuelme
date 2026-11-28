@@ -8,7 +8,8 @@ import type { Db } from "../db/client";
 import { notificationsSent } from "../db/schema";
 import { getSetting } from "../db/settings";
 import { loadContext } from "./context";
-import { conjointMessage, eveningBrief, morningBrief, movementReminder, zappable } from "./messages";
+import { conjointMessage, eveningBrief, morningBrief, movementReminder, weeklySummaryMessage, zappable } from "./messages";
+import { loadWeeklySummary } from "../services/weekly";
 import { notify, type Notifier } from "./notifier";
 
 export function sentToday(db: Db, date: string): Map<NotificationType, string | null> {
@@ -41,6 +42,7 @@ async function runOnce(db: Db, notifier: Notifier | null, now: LocalNow): Promis
     morning: getSetting(db, "notify_athlete_morning"),
     evening: getSetting(db, "notify_athlete_evening"),
     conjoint: getSetting(db, "notify_conjoint"),
+    weekly: { weekday: getSetting(db, "weekly_summary_day"), time: getSetting(db, "weekly_summary_time") },
   });
   const sent: NotificationType[] = [];
   for (const n of toSend(due, now.date, now, sentToday(db, now.date))) {
@@ -51,7 +53,12 @@ async function runOnce(db: Db, notifier: Notifier | null, now: LocalNow): Promis
           ? movementReminder(ctx.plan, n.expires ? toMinutes(n.expires) - toMinutes(n.due) : 30)
           : n.type === "conjoint_evening"
             ? conjointMessage(ctx.card, now.date)
-            : eveningBrief(ctx.plan, ctx.tomorrowPlan, ctx.card, ctx.tomorrowRecipes);
+            : n.type === "weekly_summary"
+              ? (() => {
+                  const w = loadWeeklySummary(db, now);
+                  return weeklySummaryMessage(w.summary, w.nextWeekMenuReady);
+                })()
+              : eveningBrief(ctx.plan, ctx.tomorrowPlan, ctx.card, ctx.tomorrowRecipes);
     if (!(await notify(notifier, n.role, msg))) continue;
     const payloadHash = n.type === "conjoint_evening" ? dinnerSignature(ctx.plan) : (n.key ?? null);
     const sentAt = new Date().toISOString();

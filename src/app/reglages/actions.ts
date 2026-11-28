@@ -27,6 +27,8 @@ export async function saveSettingsAction(fd: FormData) {
       setSetting(db, "notify_athlete_morning", String(fd.get("notify_athlete_morning")));
       setSetting(db, "notify_athlete_evening", String(fd.get("notify_athlete_evening")));
       setSetting(db, "notify_conjoint", String(fd.get("notify_conjoint")));
+      setSetting(db, "weekly_summary_day", Number(fd.get("weekly_summary_day") ?? 7));
+      setSetting(db, "weekly_summary_time", String(fd.get("weekly_summary_time")));
       setSetting(db, "partner_lunch_weekday", fd.get("partner_lunch_weekday") === "on");
       setSetting(db, "partner_lunch_weekend", fd.get("partner_lunch_weekend") === "on");
       setSetting(db, "household", {

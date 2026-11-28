@@ -101,6 +101,18 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
               </label>
             ))}
           </div>
+          <div className="mt-3 grid grid-cols-2 gap-3">
+            <label className="flex flex-col gap-1 text-sm">
+              Bilan de la semaine
+              <select name="weekly_summary_day" defaultValue={getSetting(db, "weekly_summary_day")} className={input}>
+                {DAYS.map((label, i) => <option key={label} value={i + 1}>{label}</option>)}
+              </select>
+            </label>
+            <label className="flex flex-col gap-1 text-sm">
+              Heure
+              <input type="time" name="weekly_summary_time" defaultValue={getSetting(db, "weekly_summary_time")} required className={input} />
+            </label>
+          </div>
         </Card>
 
         <Card>
