@@ -365,23 +365,23 @@ export function computeDayPlan(input: DayPlanInput): DayPlan {
     // Une autre séance démarre dans les 45 min : la fenêtre post-effort est reportée après celle-ci.
     const next = spans[k + 1];
     if (next && toMinutes(next.start) - end <= POST_EFFORT.windowMaxMin) return;
-    if (e.evening) {
-      intakes.push(shaker(end, `dès la fin de « ${e.title} » (vestiaires), avant le vélotaf retour`, e.lastId));
-      return;
-    }
-    if (e.bridge) {
-      // Règle validée : shaker 30 g juste après la natation, même si un repas suit.
-      intakes.push(shaker(end, `juste après « ${e.lastTitle} »`, e.lastId));
-      return;
-    }
+    // Repas principal (≥ 35 g prot.) dans les 30 min : il couvre la fenêtre post-effort, pas de shaker.
     const meal = intakes.find(
-      (i) => MEAL_SLOTS.includes(i.kind as MealSlot) && toMinutes(i.time) >= end && toMinutes(i.time) <= end + POST_EFFORT.windowMaxMin,
+      (i) =>
+        MAIN_MEALS.includes(i.kind as MealSlot) &&
+        i.protein.value >= POST_EFFORT.mealCoversMinProteinG &&
+        toMinutes(i.time) >= end &&
+        toMinutes(i.time) <= end + POST_EFFORT.mealCoversWithinMin,
     );
     if (meal) {
       meal.postEffort = true;
-      meal.notes.push(`Fenêtre post-effort après « ${e.title} »`);
+      meal.notes.push(`Couvre la fenêtre post-effort après « ${e.bridge ? e.lastTitle : e.title} »`);
+    } else if (e.evening) {
+      intakes.push(shaker(end, `dès la fin de « ${e.title} » (vestiaires), avant le vélotaf retour`, e.lastId));
+    } else if (e.bridge) {
+      intakes.push(shaker(end, `juste après « ${e.lastTitle} »`, e.lastId));
     } else {
-      intakes.push(shaker(end + POST_EFFORT.shakerOffsetMin, `dans les 30–45 min après « ${e.title} »`, e.lastId));
+      intakes.push(shaker(end + POST_EFFORT.shakerOffsetMin, `dans les 30–45 min après « ${e.title} » (prochain repas trop éloigné)`, e.lastId));
     }
   });
 

@@ -132,6 +132,9 @@ export const PRE_EFFORT_BUFFER = {
 export const POST_EFFORT = {
   /** Prise protéique dans les 30–45 min après l'effort. */
   windowMaxMin: 45,
+  /** Un repas principal (≥ 35 g de protéines) servi dans les 30 min couvre la fenêtre : pas de shaker. */
+  mealCoversWithinMin: 30,
+  mealCoversMinProteinG: 35,
   shakerOffsetMin: 15,
   content: "Shaker Clear Whey / HiPRO (prise rapide liquide)",
 } as const;

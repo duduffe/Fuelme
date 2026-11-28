@@ -428,12 +428,17 @@ describe("enchaînement vélo / HT → natation rapprochés", () => {
     wo({ id: "swim", discipline: "swim", title: "Natation", startTime: "07:30", durationMin: 45, tssPlanned: 35, ...p });
   const plan = (today: Workout[]) => computeDayPlan(planInput({ workouts: { yesterday: [], today, tomorrow: [] } }));
 
-  it("≤ 45 min d'écart : pont liquide à la fin du vélo, petit-déj décalé, shaker juste après la natation", () => {
+  it("≤ 45 min d'écart : pont liquide à la fin du vélo, petit-déj décalé après la natation (il couvre le post-effort)", () => {
     const p = plan([ht(), swim()]);
     expect(intake(p, "pont")).toMatchObject({ time: "07:00", protein: { value: 0 } });
     expect(intake(p, "pont")?.notes[0]).toContain("zéro gras ni fibres");
-    expect(intake(p, "petit_dejeuner")?.time).toBe("08:15");
-    expect(intake(p, "shaker")).toMatchObject({ time: "08:15", workoutId: "swim" });
+    expect(intake(p, "petit_dejeuner")).toMatchObject({ time: "08:15", postEffort: true });
+    expect(intake(p, "shaker")).toBeUndefined();
+  });
+
+  it("natation qui finit loin du prochain repas → shaker 30 g juste après la natation", () => {
+    const p = plan([ht({ startTime: "08:30" }), swim({ startTime: "09:45", durationMin: 45 })]);
+    expect(intake(p, "shaker")).toMatchObject({ time: "10:30", workoutId: "swim" });
     expect(p.intakes.filter((i) => i.kind === "shaker")).toHaveLength(1);
   });
 
@@ -491,5 +496,18 @@ describe("prises et plages d'effort successives (relecture)", () => {
     ], true);
     expect(intake(p, "diner")?.time).toBe("19:40");
     expect(intake(p, "shaker")?.notes[0]).toContain("vestiaires");
+  });
+});
+
+describe("fenêtre post-effort : repas principal ≤ 30 min ou shaker", () => {
+  const plan = (today: Workout[]) => computeDayPlan(planInput({ workouts: { yesterday: [], today, tomorrow: [] } }));
+  it("déjeuner 30 min après la fin → pas de shaker ; 31 min → shaker", () => {
+    expect(intake(plan([wo({ discipline: "run", startTime: "11:15", durationMin: 45, tssPlanned: 40 })]), "shaker")).toBeUndefined();
+    expect(intake(plan([wo({ discipline: "run", startTime: "11:14", durationMin: 45, tssPlanned: 40 })]), "shaker")).toMatchObject({ time: "12:14" });
+  });
+  it("une collation (30 g) ne couvre pas la fenêtre : shaker", () => {
+    const p = plan([wo({ discipline: "strength", startTime: "15:30", durationMin: 50 })]);
+    expect(intake(p, "collation")?.time).toBe("16:30");
+    expect(intake(p, "shaker")).toMatchObject({ time: "16:35", protein: { value: 30 } });
   });
 });
