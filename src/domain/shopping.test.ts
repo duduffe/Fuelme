@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import type { WeekMenu } from "./menu";
 import { RecipeFileSchema } from "./recipe.schema";
-import { buildShoppingList, familyFactor, occurrenceWeight, starchNeeds, weekPreparations } from "./shopping";
+import { buildShoppingList, familyFactor, occurrenceWeight, shoppingExport, starchNeeds, weekPreparations } from "./shopping";
 import type { MealSlot } from "./types";
 
 const seed = RecipeFileSchema.parse(JSON.parse(readFileSync("seed_recipes.json", "utf8"))).map((r, i) => ({ ...r, id: i + 1 }));
@@ -172,5 +172,23 @@ describe("Déplacement le mercredi : déjeuner des enfants", () => {
     expect(p.occurrences).toBe(1);
     expect(p.familyFactor).toBeCloseTo(2.6 / 4.6);
     expect(p.athletePreparations).toBe(0);
+  });
+});
+
+describe("export de la liste de courses", () => {
+  const groups = [
+    { store: "grand_frais" as const, label: "Grand Frais", items: [
+      { key: "a|g", name: "haricots verts", quantity: 600, unit: "g" as const, store: "grand_frais" as const, pantry: false, sources: [] },
+      { key: "b|g", name: "brocoli", quantity: 1140, unit: "g" as const, store: "grand_frais" as const, pantry: false, sources: [] },
+    ] },
+    { store: "gms" as const, label: "GMS", items: [
+      { key: "c|ml", name: "huile d'olive", quantity: 20, unit: "ml" as const, store: "gms" as const, pantry: true, sources: [] },
+      { key: "d|piece", name: "œufs", quantity: 6, unit: "piece" as const, store: "gms" as const, pantry: false, sources: [] },
+      { key: "e|g", name: "skyr", quantity: 300, unit: "g" as const, store: "gms" as const, pantry: false, sources: [] },
+    ] },
+  ];
+  it("seulement ce qui reste à acheter : hors placard, hors « Déjà à la maison », hors chariot ; préfixe enseigne", () => {
+    expect(shoppingExport(groups, { checked: ["e|g"], home: ["a|g"] })).toEqual(["[Grand Frais] brocoli — 1,14 kg", "[GMS] œufs — 6 pc"]);
+    expect(shoppingExport(groups, { checked: [] })).toHaveLength(4);
   });
 });

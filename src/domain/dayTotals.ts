@@ -18,7 +18,7 @@ export interface DayTotals {
 /** Bilan planifié du jour (fusionné avec la carte Marge Huile Crue). `complete` : les 4 prises sont planifiées. */
 export function dayTotals(
   plan: Pick<DayPlan, "intakes" | "targets">,
-  recipes: Partial<Record<MealSlot, { macros_athlete: { protein_g: number; carbs_g: number } }>>,
+  recipes: Partial<Record<MealSlot, { macros_athlete: { protein_g: number; carbs_g: number }; starch_included?: boolean }>>,
 ): DayTotals {
   let protein = 0;
   let carbs = 0;
@@ -30,7 +30,8 @@ export function dayTotals(
     protein += r.macros_athlete.protein_g;
     carbs += r.macros_athlete.carbs_g;
     const starch = plan.intakes.find((i) => i.kind === slot)?.starch;
-    if (starch) carbs += starch.value * COOKED_STARCH_CARB_RATIO;
+    // Plat complet : glucides déjà dans les macros de la recette, pas de féculent Lego.
+    if (starch && !r.starch_included) carbs += starch.value * COOKED_STARCH_CARB_RATIO;
   }
   return {
     planned,

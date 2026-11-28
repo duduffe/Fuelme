@@ -2,13 +2,28 @@ import { OFFICE_SLOTS } from "./constants";
 import { FAT_BUDGET } from "./fatBudget";
 import { fnv1a } from "./hash";
 import { PROTEIN_FAMILY, type Recipe } from "./recipe.schema";
-import { addDays, type IsoDate } from "./time";
+import { addDays, weekStart, type IsoDate } from "./time";
 import { MEAL_SLOTS, type DayColor, type MealSlot } from "./types";
 
 export type MenuRecipe = Pick<
   Recipe,
   "slug" | "title" | "slots" | "allowed_colors" | "office_friendly" | "is_sos" | "protein_main" | "egg_status"
-> & { id: number; macros_athlete: Pick<Recipe["macros_athlete"], "fat_g"> };
+> & { id: number; macros_athlete: Pick<Recipe["macros_athlete"], "fat_g">; starch_included?: boolean };
+
+/** Plats complets hors-Lego (féculent inclus) : au plus 2 créneaux par semaine (contrainte dure). */
+export const STARCH_INCLUDED_WEEK_MAX = 2;
+
+/** Le plafond hebdomadaire des plats complets est-il atteint par les AUTRES créneaux de la semaine ? */
+function starchIncludedCapReached(date: IsoDate, slot: MealSlot, usages: readonly Usage[], byId: ReadonlyMap<number, MenuRecipe>): boolean {
+  const from = weekStart(date);
+  const to = addDays(from, 6);
+  const n = usages.filter(
+    (u) =>
+      (u.slot === "dejeuner" || u.slot === "diner") &&
+      u.date >= from && u.date <= to && !(u.date === date && u.slot === slot) && byId.get(u.recipeId)?.starch_included,
+  ).length;
+  return n >= STARCH_INCLUDED_WEEK_MAX;
+}
 
 /** Contexte d'un jour pour le générateur (issu du plan du jour : couleurs, J-1, Bureau, présence conjoint). */
 export interface MenuDay {
@@ -152,7 +167,9 @@ export function rankCandidates(input: {
   const byId = new Map(input.recipes.map((r) => [r.id, r]));
   const neighbours = neighbourFamilies(input.usages, byId, day.date, slot);
   const current = slotIndex(day.date, slot);
+  const capped = (slot === "dejeuner" || slot === "diner") && starchIncludedCapReached(day.date, slot, input.usages, byId);
   return hardCandidates(input.recipes, day, slot)
+    .filter((r) => !(capped && r.starch_included))
     .map((recipe) => {
       const { relaxed, nearestDays } = relaxationsFor(recipe, day.date, slot, input.usages, neighbours, byId);
       return { recipe, relaxed, nearestDays, tie: fnv1a(`${input.seed}|${current}|${recipe.slug}`) };
@@ -204,7 +221,11 @@ export function generateWeekMenu(input: {
   history: readonly MenuHistoryEntry[];
   fixed?: Partial<Record<IsoDate, Partial<Record<MealSlot, number | null>>>>;
 }): WeekMenu {
-  const usages: Usage[] = [...input.history];
+  // Créneaux imposés connus d'avance (plafond des plats complets, anti-répétition avant / après).
+  const fixedUsages: Usage[] = Object.entries(input.fixed ?? {}).flatMap(([date, slots]) =>
+    Object.entries(slots ?? {}).flatMap(([slot, id]) => (id === null || id === undefined ? [] : [{ date, slot: slot as MealSlot, recipeId: id }])),
+  );
+  const usages: Usage[] = [...input.history, ...fixedUsages];
   const byId = new Map(input.recipes.map((r) => [r.id, r]));
   const menu: WeekMenu = {};
 
@@ -220,7 +241,7 @@ export function generateWeekMenu(input: {
         pick = best ? { recipeId: best.recipe.id, relaxed: best.relaxed } : { recipeId: null, relaxed: [] };
       }
       menu[day.date]![slot] = pick;
-      if (pick.recipeId !== null) usages.push({ date: day.date, slot, recipeId: pick.recipeId });
+      if (pick.recipeId !== null && fixedId === undefined) usages.push({ date: day.date, slot, recipeId: pick.recipeId });
     }
   }
   return annotateMenu(menu, input.recipes, input.history);
@@ -292,6 +313,9 @@ export function choosePick(input: {
 }): WeekMenu | null {
   if (!hardCandidates(input.recipes, input.day, input.slot).some((r) => r.id === input.recipeId)) return null;
   const date = input.day.date;
+  const byId = new Map(input.recipes.map((r) => [r.id, r]));
+  const main = input.slot === "dejeuner" || input.slot === "diner";
+  if (main && byId.get(input.recipeId)?.starch_included && starchIncludedCapReached(date, input.slot, menuUsages(input.menu), byId)) return null;
   const menu = {
     ...input.menu,
     [date]: { ...(input.menu[date] ?? emptyDay()), [input.slot]: { recipeId: input.recipeId, relaxed: [], manual: true } },
@@ -304,14 +328,20 @@ export function keptManualPicks(
   menu: WeekMenu,
   days: readonly MenuDay[],
   recipes: readonly MenuRecipe[],
+  /** Créneaux déjà imposés (jours passés) : comptent dans le plafond des plats complets. */
+  fixed: readonly MenuHistoryEntry[] = [],
 ): Partial<Record<IsoDate, Partial<Record<MealSlot, number>>>> {
   const out: Partial<Record<IsoDate, Partial<Record<MealSlot, number>>>> = {};
+  const byId = new Map(recipes.map((r) => [r.id, r]));
+  const kept: Usage[] = [...fixed];
   for (const day of days)
     for (const slot of MEAL_SLOTS) {
       const p = menu[day.date]?.[slot];
       if (!p?.manual || p.recipeId === null) continue;
       if (!hardCandidates(recipes, day, slot).some((r) => r.id === p.recipeId)) continue;
+      if ((slot === "dejeuner" || slot === "diner") && byId.get(p.recipeId)?.starch_included && starchIncludedCapReached(day.date, slot, kept, byId)) continue;
       (out[day.date] ??= {})[slot] = p.recipeId;
+      kept.push({ date: day.date, slot, recipeId: p.recipeId });
     }
   return out;
 }

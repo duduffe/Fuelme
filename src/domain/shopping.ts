@@ -192,3 +192,24 @@ export function buildShoppingList(input: {
       .sort((a, b) => Number(a.pantry) - Number(b.pantry) || a.name.localeCompare(b.name, "fr")),
   })).filter((g) => g.items.length > 0);
 }
+
+/** Quantité lisible : « 600 g », « 1,14 kg », « 2 pc ». */
+export function formatQuantity(q: number, unit: ShoppingItem["unit"]): string {
+  if (unit === "piece") return `${q} pc`;
+  return q >= 1000 ? `${(q / 1000).toLocaleString("fr-FR")} ${unit === "g" ? "kg" : "L"}` : `${q} ${unit}`;
+}
+
+/**
+ * Export des articles RESTANT À ACHETER : hors fonds de placard, hors « Déjà à la maison », hors
+ * « Dans le chariot ». Une ligne par article, préfixée par l'enseigne (Raccourci Apple « Rappels » :
+ * une ligne = un rappel).
+ */
+export function shoppingExport(
+  groups: readonly ShoppingGroup[],
+  marks: { checked: readonly string[]; home?: readonly string[] },
+): string[] {
+  const skip = new Set([...marks.checked, ...(marks.home ?? [])]);
+  return groups.flatMap((g) =>
+    g.items.filter((i) => !i.pantry && !skip.has(i.key)).map((i) => `[${g.label}] ${i.name} — ${formatQuantity(i.quantity, i.unit)}`),
+  );
+}

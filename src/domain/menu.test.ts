@@ -254,3 +254,49 @@ describe("Déplacement : déjeuner familial", () => {
     expect(hardCandidates([poulet], { ...wed, familyLunch: false }, "dejeuner")).toEqual([]);
   });
 });
+
+describe("plats complets : 2 créneaux max par semaine", () => {
+  const pizza = recipe({ slug: "pizza", protein_main: "jambon", starch_included: true });
+  const wraps = recipe({ slug: "wraps", protein_main: "poulet", starch_included: true });
+  const burritos = recipe({ slug: "burritos", protein_main: "boeuf", starch_included: true });
+  const riz = recipe({ slug: "riz-poulet", protein_main: "dinde" });
+  const all = [pizza, wraps, burritos, riz];
+  const days = week().map((d) => ({ ...d, isOffice: false }));
+  const ids = new Set([pizza.id, wraps.id, burritos.id]);
+  const count = (m: ReturnType<typeof generateWeekMenu>) =>
+    Object.values(m).flatMap((d) => Object.values(d)).filter((p) => p.recipeId !== null && ids.has(p.recipeId)).length;
+
+  it("génération : jamais plus de 2, même si le catalogue en propose plus", () => {
+    const m = generateWeekMenu({ weekStart: WEEK, days, recipes: all, history: [] });
+    expect(count(m)).toBe(2);
+  });
+  it("« Changer » et « Choisir » respectent le plafond ; un créneau imposé (jour passé) compte", () => {
+    const m = generateWeekMenu({ weekStart: WEEK, days, recipes: all, history: [] });
+    const plain = MEAL_SLOTS_DD.flatMap((slot) => Object.keys(m).map((date) => ({ date, slot }))).find(({ date, slot }) => m[date]![slot].recipeId === riz.id)!;
+    const day = days.find((d) => d.date === plain.date)!;
+    expect(candidatesFor({ menu: m, weekStart: WEEK, day, recipes: all, history: [], slot: plain.slot }).map((c) => c.recipe.slug)).toEqual(["riz-poulet"]);
+    expect(choosePick({ menu: m, day, recipes: all, history: [], slot: plain.slot, recipeId: burritos.id })).toBeNull();
+    const swapped = swapPick({ menu: m, weekStart: WEEK, days, recipes: all, history: [], date: plain.date, slot: plain.slot });
+    expect(count(swapped)).toBe(2);
+    const fixed = generateWeekMenu({ weekStart: WEEK, days, recipes: all, history: [], fixed: { [addDays(WEEK, 6)]: { diner: pizza.id, dejeuner: wraps.id } } });
+    expect(count(fixed)).toBe(2);
+  });
+  it("régénération : un 3e choix manuel « plat complet » est abandonné", () => {
+    const m = generateWeekMenu({ weekStart: WEEK, days, recipes: [riz], history: [] });
+    for (const [i, r] of [pizza, wraps, burritos].entries()) m[addDays(WEEK, i)]!.diner = { recipeId: r.id, relaxed: [], manual: true };
+    expect(Object.keys(keptManualPicks(m, days, all))).toHaveLength(2);
+  });
+});
+const MEAL_SLOTS_DD = ["dejeuner", "diner"] as const;
+
+describe("relecture : plafond des plats complets sur déjeuner / dîner seulement", () => {
+  it("un petit-déjeuner marqué « plat complet » ne consomme pas le plafond", () => {
+    const bf = recipe({ slug: "bf-complet", slots: ["petit_dejeuner"], protein_main: "skyr", starch_included: true });
+    const pizza = recipe({ slug: "pizza-r", protein_main: "jambon", starch_included: true });
+    const riz = recipe({ slug: "riz-r", protein_main: "dinde" });
+    const days = week().map((d) => ({ ...d, isOffice: false }));
+    const m = generateWeekMenu({ weekStart: WEEK, days, recipes: [bf, pizza, riz], history: [] });
+    expect(Object.values(m).every((d) => d.petit_dejeuner.recipeId === bf.id)).toBe(true);
+    expect(Object.values(m).filter((d) => d.dejeuner.recipeId === pizza.id || d.diner.recipeId === pizza.id).length).toBe(2);
+  });
+});

@@ -1,0 +1,1 @@
+ALTER TABLE `recipes` ADD `starch_included` integer DEFAULT false NOT NULL;
