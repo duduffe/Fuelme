@@ -21,7 +21,7 @@ export function IntakeRow({ i, date, log, canEdit, recipe, presence }: {
   recipe?: { id: number; title: string; cooked_veg_swap: string | null };
   presence?: PartnerPresence;
 }) {
-  const isMeal = i.kind !== "tampon" && i.kind !== "shaker" && i.kind !== "pont";
+  const isMeal = i.kind !== "tampon" && i.kind !== "tampon_seance" && i.kind !== "shaker" && i.kind !== "pont";
   return (
     <li className={`rounded-2xl border bg-white p-4 dark:bg-zinc-900 ${log ? "border-green-300 dark:border-green-900" : "border-zinc-200 dark:border-zinc-800"} ${i.locked && !log ? "opacity-60" : ""}`}>
       <div className="flex items-baseline justify-between gap-2">
@@ -29,7 +29,7 @@ export function IntakeRow({ i, date, log, canEdit, recipe, presence }: {
           <span className="mr-2 tabular-nums text-zinc-500">{i.time}</span>
           {i.label}
         </span>
-        {i.protein.value > 0 && <span className="shrink-0 text-sm tabular-nums">{i.protein.value} g prot.</span>}
+        {i.protein.value > 0 && <span className="shrink-0 text-sm tabular-nums">{i.protein.value} g prot.{i.carbsG > 0 && ` · ${i.carbsG} g gluc.`}</span>}
       </div>
       {recipe && (
         <a href={`/recettes/${recipe.id}`} className="mt-1 block font-medium text-sky-700 dark:text-sky-400">{recipe.title}</a>

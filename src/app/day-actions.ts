@@ -11,12 +11,13 @@ import { intervalsClientFromEnv } from "@/server/intervals/fromEnv";
 import { runSync } from "@/server/intervals/sync";
 import { getDb } from "@/server/runtime";
 import {
-  clearMealLog, logMeal, MEAL_LOG_STATUSES, setMovementSlot, setMovementStatus, setOfficeDay, setTendonStiffness,
+  clearMealLog, logMeal, MEAL_LOG_STATUSES, setMovementSlot, setCommuteMode, setMovementStatus, setTendonStiffness, setWorkMode,
   setWorkoutTiming,
 } from "@/server/services/day";
-import { unzapWithAlerts, zapWithAlerts } from "@/server/telegram/alerts";
+import { alertConjointIfDinnerChanged, unzapWithAlerts, zapWithAlerts } from "@/server/telegram/alerts";
 import { alertAllergyIfNeeded } from "@/server/telegram/runner";
 import { setPartnerOverride, syncPartnerCalendar } from "@/server/partner";
+import { syncAthleteCalendar } from "@/server/athleteCalendar";
 import { getNotifier } from "@/server/telegram/notifier";
 
 const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
@@ -48,12 +49,27 @@ export async function timingAction(fd: FormData) {
 
 export async function officeAction(fd: FormData) {
   await requireRole();
-  const value = z.enum(["bureau", "teletravail", "defaut"]).parse(fd.get("value"));
-  setOfficeDay(getDb(), date.parse(fd.get("date")), value === "defaut" ? null : value === "bureau");
+  const value = z.enum(["bureau", "teletravail", "deplacement", "defaut"]).parse(fd.get("value"));
+  const mode = ({ bureau: "office", teletravail: "remote", deplacement: "travel", defaut: null } as const)[value];
+  const db = getDb();
+  setWorkMode(db, date.parse(fd.get("date")), mode);
+  // Déplacement / retour basculé après la carte de 17h30 : le Conjoint reçoit la carte à jour ;
+  // un repas devenu partagé déclenche l'alerte allergie.
+  const now = localNow();
+  await alertConjointIfDinnerChanged(db, getNotifier(), now);
+  await alertAllergyIfNeeded(db, getNotifier(), now);
   done();
 }
 
-const MEAL_KINDS = [...MEAL_SLOTS, "tampon", "shaker", "pont"] as const;
+/** Bascule 1 tap Vélotaf / Voiture (jours de Bureau). */
+export async function commuteAction(fd: FormData) {
+  await requireRole();
+  const value = z.enum(["velotaf", "voiture", "defaut"]).parse(fd.get("value"));
+  setCommuteMode(getDb(), date.parse(fd.get("date")), value === "defaut" ? null : value);
+  done();
+}
+
+const MEAL_KINDS = [...MEAL_SLOTS, "tampon", "tampon_seance", "shaker", "pont"] as const;
 
 export async function mealAction(fd: FormData) {
   await requireRole();
@@ -83,12 +99,12 @@ export async function syncAction() {
   await requireRole();
   const env = getEnv();
   const client = intervalsClientFromEnv(env);
-  if (!client && !env.PARTNER_ICAL_URL) {
-    await setFlash("Ni intervals.icu ni l'agenda du conjoint ne sont configurés dans .env");
+  if (!client && !env.PARTNER_ICAL_URL && !env.ATHLETE_ICAL_URL) {
+    await setFlash("Ni intervals.icu ni les agendas ne sont configurés dans .env");
     return done();
   }
   const db = getDb();
-  const last = getSetting(db, "intervals_sync_status") ?? getSetting(db, "partner_sync_status");
+  const last = getSetting(db, "intervals_sync_status") ?? getSetting(db, "partner_sync_status") ?? getSetting(db, "athlete_sync_status");
   if (last && Date.now() - Date.parse(last.at) < 60_000) {
     await setFlash("Synchro déjà faite il y a moins d'une minute");
     return done();
@@ -99,11 +115,16 @@ export async function syncAction() {
     const s = await runSync(db, client, now.date);
     messages.push(s?.ok ? `Séances : ${s.message}` : `Échec séances : ${s?.message ?? "inconnu"}`);
   }
+  if (env.ATHLETE_ICAL_URL) {
+    const s = await syncAthleteCalendar(db, env.ATHLETE_ICAL_URL, now.date, env.APP_TIMEZONE);
+    messages.push(s?.ok ? `Agenda Athlète : ${s.message}` : `Échec agenda Athlète : ${s?.message ?? "inconnu"}`);
+  }
   if (env.PARTNER_ICAL_URL) {
     const s = await syncPartnerCalendar(db, env.PARTNER_ICAL_URL, now.date, env.APP_TIMEZONE);
     messages.push(s?.ok ? `Agenda : ${s.message}` : `Échec agenda : ${s?.message ?? "inconnu"}`);
-    await alertAllergyIfNeeded(db, getNotifier(), now);
   }
+  // Agenda du conjoint ou Bureau / Télétravail modifiés : un repas peut être devenu partagé.
+  if (env.PARTNER_ICAL_URL || env.ATHLETE_ICAL_URL) await alertAllergyIfNeeded(db, getNotifier(), now);
   await setFlash(messages.join(" · "));
   done();
 }

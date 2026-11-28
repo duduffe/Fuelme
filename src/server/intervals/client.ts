@@ -48,12 +48,20 @@ const RawWellness = z.object({
   id: z.string(),
   hrv: num,
   restingHR: num,
+  sleepSecs: num,
+  sleepScore: num,
+  menstrualPhase: str,
+  menstrualPhasePredicted: str,
 });
 
 export interface WellnessRow {
   date: IsoDate;
   hrv: number | null;
   restingHr: number | null;
+  sleepSecs?: number | null;
+  sleepScore?: number | null;
+  menstrualPhase?: string | null;
+  menstrualPhasePredicted?: string | null;
 }
 
 const LOCAL_RE = /^(\d{4}-\d{2}-\d{2})T(\d{2}):(\d{2})/;
@@ -165,7 +173,15 @@ export function createIntervalsClient(cfg: IntervalsClientConfig) {
       const { items } = await get(`/wellness?${range(oldest, newest)}`, RawWellness);
       return items
         .filter((w) => /^\d{4}-\d{2}-\d{2}$/.test(w.id))
-        .map((w) => ({ date: w.id, hrv: w.hrv ?? null, restingHr: w.restingHR ?? null }));
+        .map((w) => ({
+          date: w.id,
+          hrv: w.hrv ?? null,
+          restingHr: w.restingHR ?? null,
+          sleepSecs: w.sleepSecs ?? null,
+          sleepScore: w.sleepScore ?? null,
+          menstrualPhase: w.menstrualPhase?.slice(0, 40) ?? null,
+          menstrualPhasePredicted: w.menstrualPhasePredicted?.slice(0, 40) ?? null,
+        }));
     },
   };
 }

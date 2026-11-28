@@ -1,10 +1,11 @@
 import { Bot, type Context } from "grammy";
+import { isOfficeDay } from "../plan";
 import type { BotConfig } from "grammy";
 type UserFromGetMe = NonNullable<BotConfig<FuelmeContext>["botInfo"]>;
 import type { LocalNow } from "@/domain/time";
 import type { Db } from "../db/client";
 import { listSosRecipes } from "../db/recipes";
-import { setMovementStatus, setOfficeDay } from "../services/day";
+import { setCommuteMode, setMovementStatus, setOfficeDay } from "../services/day";
 import { allergyConflicts, recipesForDate, swapMeal } from "../services/menu";
 import { weekStart } from "@/domain/time";
 import { zapWithAlerts } from "./alerts";
@@ -164,6 +165,18 @@ export function createBot(token: string, deps: BotDeps, botInfo?: UserFromGetMe,
     const c = context();
     const brief = morningBrief(c.plan, c.recipes, zappable(c.plan, c.tomorrowPlan).length > 0, { oil: c.oil, allergy: c.card.allergyAlerts });
     return reply(ctx, { text: `🏠 <b>Télétravail</b> — plan mis à jour\n\n${brief.text}`, keyboard: brief.keyboard });
+  });
+
+  bot.callbackQuery(/^commute:(velotaf|voiture):(\d{4}-\d{2}-\d{2})$/, async (ctx) => {
+    const date = ctx.match[2]!;
+    if (!DATE_RE.test(date) || date !== deps.now().date) return stale(ctx);
+    if (!isOfficeDay(deps.getDb(), date)) return stale(ctx); // plus un jour de Bureau
+    const mode = ctx.match[1] as "velotaf" | "voiture";
+    setCommuteMode(deps.getDb(), date, mode);
+    await ctx.answerCallbackQuery({ text: mode === "voiture" ? "Passé en Voiture" : "Passé en Vélotaf" });
+    const c = context();
+    const brief = morningBrief(c.plan, c.recipes, zappable(c.plan, c.tomorrowPlan).length > 0, { oil: c.oil, allergy: c.card.allergyAlerts });
+    return reply(ctx, { text: `${mode === "voiture" ? "🚗 <b>Voiture</b>" : "🚲 <b>Vélotaf</b>"} — plan mis à jour\n\n${brief.text}`, keyboard: brief.keyboard });
   });
 
   // « Changer le plat » depuis une alerte allergie (repas du jour uniquement).

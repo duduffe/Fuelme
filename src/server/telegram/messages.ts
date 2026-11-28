@@ -1,4 +1,6 @@
 import type { ConjointCard } from "@/domain/conjoint";
+import { STARCH_INFO, TRAVEL } from "@/domain/constants";
+import { weeklySummaryLines, type WeeklySummary } from "@/domain/weeklySummary";
 import type { DayPlan, Intake } from "@/domain/dayPlan";
 import type { Recipe } from "@/domain/recipe.schema";
 import type { SessionEval } from "@/domain/sessions";
@@ -6,7 +8,7 @@ import { isoWeekday } from "@/domain/time";
 import type { MealSlot } from "@/domain/types";
 import { COLOR_EMOJI, COLOR_NAME, esc, type InlineKeyboard, type OutgoingMessage } from "./format";
 
-type R = Pick<Recipe, "title">;
+type R = Pick<Recipe, "title"> & { lego?: Pick<Recipe["lego"], "starch_options"> };
 export type DayRecipes = Partial<Record<MealSlot, R>>;
 
 const DAYS = ["", "lun.", "mar.", "mer.", "jeu.", "ven.", "sam.", "dim."];
@@ -31,12 +33,13 @@ function intakeLine(i: Intake, recipes: DayRecipes): string {
   const r = recipes[i.kind as MealSlot];
   const parts = [`${i.time} <b>${esc(i.label)}</b>`];
   if (i.protein.value > 0) parts.push(`${i.protein.value} g prot.`);
+  if (i.carbsG > 0) parts.push(`${i.carbsG} g gluc.`);
   if (i.starch) parts.push(`${i.starch.value} g féculents cuits`);
   let line = parts.join(" · ");
   if (r) line += ` — ${esc(r.title)}`;
   const flags = [i.lowFat ? "pauvre en graisses" : null, i.cookedVegInsteadOfRaw ? "légumes cuits" : null].filter(Boolean);
   if (flags.length) line += ` (${flags.join(", ")})`;
-  if (i.kind === "tampon" || i.kind === "pont") line += `\n    <i>${esc(i.notes[0] ?? "")}</i>`;
+  if (i.kind === "tampon" || i.kind === "tampon_seance" || i.kind === "pont") line += `\n    <i>${esc(i.notes[0] ?? "")}</i>`;
   return line;
 }
 
@@ -49,11 +52,27 @@ export function zappable(today: DayPlan, tomorrow: DayPlan): SessionEval[] {
   ];
 }
 
+/** « Bureau 🏢 · 🚲 Vélotaf », « Télétravail 🏠 », « Déplacement 🧳 ». */
+export function modeLabel(plan: DayPlan): string {
+  if (plan.isTravelDay) return "Déplacement 🧳";
+  if (!plan.isOfficeDay) return "Télétravail 🏠";
+  return `Bureau 🏢 · ${plan.commute === "voiture" ? "🚗 Voiture" : "🚲 Vélotaf"}`;
+}
+
 export function athleteKeyboard(plan: DayPlan, canZap: boolean): InlineKeyboard | undefined {
   const row = [];
   if (plan.isOfficeDay) row.push({ text: "🏠 Passer en Télétravail", callback_data: `office:tt:${plan.date}` });
+  const rows = [row];
+  if (plan.commute)
+    rows.push([
+      plan.commute === "voiture"
+        ? { text: "🚲 Passer en Vélotaf", callback_data: `commute:velotaf:${plan.date}` }
+        : { text: "🚗 Passer en Voiture", callback_data: `commute:voiture:${plan.date}` },
+    ]);
   if (canZap) row.push({ text: "❌ Zapper une séance", callback_data: `zap:d:${plan.date}` });
-  return row.length ? { inline_keyboard: [row] } : undefined;
+  // Bouton transport sur sa propre ligne (lisible sur iPhone).
+  const kept = rows.filter((r) => r.length > 0);
+  return kept.length ? { inline_keyboard: kept } : undefined;
 }
 
 /** Brief Athlète de 06h15 (et /today). */
@@ -66,10 +85,17 @@ export function morningBrief(
   const c = plan.classification;
   const lines = [
     ...(extras.allergy ?? []).map((a) => `<b>${esc(a)}</b>\n`),
-    `${COLOR_EMOJI[c.color]} <b>${COLOR_NAME[c.color]}</b> · ${plan.isOfficeDay ? "Bureau 🏢" : "Télétravail 🏠"} · ${dayLabel(plan.date)}`,
+    `${COLOR_EMOJI[c.color]} <b>${COLOR_NAME[c.color]}</b> · ${modeLabel(plan)} · ${dayLabel(plan.date)}`,
     `TSS cardio ${Math.round(c.cardioTss)}${c.anyTssEstimated ? " (estimé)" : ""}`,
   ];
   if (plan.j1.active) lines.push(`Dîner anticipé J-1 : ${COLOR_NAME[plan.dinnerColor]}`);
+  if (plan.recovery.maintenance) {
+    const bonus = plan.intakes.find((i) => i.kind === "diner")?.starch?.bonusG;
+    lines.push(`🛌 Vert entretien (${esc(plan.recovery.degraded.join(", "))})${bonus ? " : dîner à 140 g de féculents" : ""}`);
+  }
+  if (plan.luteal.active) lines.push("🌙 Phase lutéale");
+  for (const n of plan.luteal.notes) lines.push(`💧 ${esc(n)}`);
+  if (plan.isTravelDay) lines.push("", `🧳 <b>${TRAVEL.title}</b>`, esc(TRAVEL.kit), esc(TRAVEL.anchors));
   lines.push("", "<b>Séances</b>", ...(plan.sessions.length ? plan.sessions.map(sessionLine) : ["Aucune séance"]));
   lines.push("", "<b>Prises</b>", ...plan.intakes.map((i) => intakeLine(i, recipes)));
   if (extras.oil) lines.push(`${extras.oil.status === "surplus" ? "⚠️" : "🫒"} ${esc(extras.oil.text)}`);
@@ -82,7 +108,7 @@ export function morningBrief(
         const r = recipes[s];
         return `☐ ${i?.label ?? s}${r ? ` : ${esc(r.title)}` : ""}${i?.starch ? ` + ${i.starch.value} g féculents` : ""}`;
       }),
-      ...(plan.intakes.some((i) => i.kind === "shaker") ? ["☐ Shaker + 30 g Clear Whey / HiPRO"] : []),
+      ...plan.intakes.filter((i) => i.kind === "shaker").slice(0, 1).map((i) => `☐ Shaker + ${i.protein.value} g Clear Whey / HiPRO`),
       ...(plan.intakes.some((i) => i.kind === "pont") || plan.intraFueling.length ? ["☐ Gels / boisson glucidique"] : []),
     ];
     lines.push("", "<b>Sac bureau</b>", ...bag);
@@ -109,7 +135,10 @@ export function movementReminder(plan: DayPlan, inMinutes = 30): OutgoingMessage
 /** Rappel Athlète de 18h00 : anticipation J+1, dîner de ce soir, préparation de demain. */
 export function eveningBrief(today: DayPlan, tomorrow: DayPlan, card: ConjointCard, tomorrowRecipes: DayRecipes): OutgoingMessage {
   const t = tomorrow.classification;
-  const lines = [`🌙 <b>Demain</b> : ${COLOR_EMOJI[t.color]} ${COLOR_NAME[t.color]} · ${tomorrow.isOfficeDay ? "Bureau" : "Télétravail"}`];
+  const lines = [`🌙 <b>Demain</b> : ${COLOR_EMOJI[t.color]} ${COLOR_NAME[t.color]} · ${modeLabel(tomorrow)}`];
+  const snack = tomorrow.intakes.find((i) => i.kind === "collation");
+  const advanced = snack?.notes.find((n) => n.startsWith("Avancée à"));
+  if (snack && advanced) lines.push(`🍎 Collation avancée à <b>${snack.time}</b> : ${esc(advanced.replace(/^Avancée à \S+ \(prévue à [^)]+\) : /, ""))}`);
   lines.push(...(tomorrow.sessions.length ? tomorrow.sessions.map(sessionLine) : ["Aucune séance prévue"]));
   const d = today.intakes.find((i) => i.kind === "diner");
   for (const a of card.allergyAlerts) lines.push("", `<b>${esc(a)}</b>`);
@@ -118,14 +147,40 @@ export function eveningBrief(today: DayPlan, tomorrow: DayPlan, card: ConjointCa
   if (d?.starch) lines.push(`${d.starch.value} g de ${esc(card.athletePlate.starchLabel?.toLowerCase() ?? "féculents")} cuits`);
   if (card.athletePlate.vegetables) lines.push(esc(card.athletePlate.vegetables));
   if (d?.lowFat) lines.push("Pauvre en graisses (grosse séance demain matin)");
-  const prep = [...card.tomorrowMorning.map((s) => `🧊 ${esc(s)}`)];
-  if (tomorrow.isOfficeDay) {
-    const box = tomorrowRecipes.dejeuner;
-    prep.push(`🍱 Boîte bureau${box ? ` : ${esc(box.title)}` : ""}`);
-  }
-  if (tomorrow.intakes.some((i) => i.kind === "tampon")) prep.push("🍌 Tampon anti-cortisol prêt pour demain matin");
-  if (prep.length) lines.push("", "<b>À préparer</b>", ...prep);
+  lines.push("", ...preparationLines(tomorrow, card, tomorrowRecipes));
+
   return { text: lines.join("\n") };
+}
+
+/**
+ * « À préparer pour demain » (18h00) : assemblage concret — boîte bureau pesée selon la couleur de
+ * demain, plats à sortir du congélateur, tampons, sac (shaker, fueling) ou kit nomade.
+ */
+export function preparationLines(tomorrow: DayPlan, card: ConjointCard, recipes: DayRecipes): string[] {
+  const out: string[] = card.tomorrowMorning.map((s) => `🧊 ${esc(s)}`);
+  const intake = (k: string) => tomorrow.intakes.find((i) => i.kind === k);
+  if (tomorrow.isTravelDay) {
+    out.push(`🧳 Déplacement demain : préparer le kit nomade (${esc(TRAVEL.kit.replace(/^Kit nomade : /, ""))})`);
+  } else if (tomorrow.isOfficeDay) {
+    const lunch = intake("dejeuner");
+    const r = recipes.dejeuner;
+    const starch = r?.lego?.starch_options[0];
+    out.push(
+      `🍱 Boîte bureau${r ? ` : ${esc(r.title)}` : " (pas de plat planifié)"}${lunch?.starch ? ` + peser ${lunch.starch.value} g de ${esc((starch ? STARCH_INFO[starch].label : "féculents").toLowerCase())} cuits (${COLOR_NAME[lunch.starch.color]})` : ""}`,
+    );
+    for (const slot of ["petit_dejeuner", "collation"] as const) {
+      const x = recipes[slot];
+      if (x) out.push(`🥡 ${slot === "petit_dejeuner" ? "Petit-déjeuner" : "Collation"} à emporter : ${esc(x.title)}`);
+    }
+  }
+  const tampon = intake("tampon");
+  if (tampon) out.push(`🍌 Tampon de ${tampon.time} : ${esc(tampon.notes[0]?.split(" — ")[0] ?? "")}`);
+  const mini = intake("tampon_seance");
+  if (mini) out.push(`🥄 Mini-tampon de ${mini.time} : ${esc(mini.notes[0]?.split(" — ")[0] ?? "")}`);
+  const shaker = intake("shaker");
+  if (shaker && (tomorrow.isOfficeDay || tomorrow.isTravelDay)) out.push(`🥤 Shaker + ${shaker.protein.value} g de Clear Whey / HiPRO dans le sac`);
+  for (const f of tomorrow.intraFueling) out.push(`⚡ Fueling « ${esc(f.title)} » : ${f.totalCarbsG.join("–")} g de glucides (gels / boisson)`);
+  return out.length ? ["<b>À préparer pour demain</b>", ...out] : ["Rien de particulier à préparer pour demain"];
 }
 
 /** Carte Conjoint (17h30, /conjoint, alerte si le dîner change). */
@@ -142,10 +197,14 @@ export function conjointMessage(card: ConjointCard, date: string, title = "🍽 
     ...(card.familyBase.reheat ? [`Réchauffage : ${esc(card.familyBase.reheat)}`] : []),
     "",
     "<b>2. Assiette Athlète (Lego)</b>",
-    `${a.proteinG} g de protéines${a.starchG !== null ? ` · ${a.starchG} g de ${esc(a.starchLabel?.toLowerCase() ?? "féculents")} cuits, pesés à part` : ""}`,
-    ...(a.vegetables ? [esc(a.vegetables)] : []),
-    ...(a.lowFat ? ["Pauvre en graisses"] : []),
-    ...(card.oil ? [`🫒 ${esc(card.oil)}`] : []),
+    ...(card.athleteAway
+      ? ["🧳 Athlète en déplacement ce soir : pas d'assiette à préparer"]
+      : [
+          `${a.proteinG} g de protéines${a.starchG !== null ? ` · ${a.starchG} g de ${esc(a.starchLabel?.toLowerCase() ?? "féculents")} cuits, pesés à part` : ""}`,
+          ...(a.vegetables ? [esc(a.vegetables)] : []),
+          ...(a.lowFat ? ["Pauvre en graisses"] : []),
+          ...(card.oil ? [`🫒 ${esc(card.oil)}`] : []),
+        ]),
     "",
     "<b>3. Demain matin</b>",
     ...(card.tomorrowMorning.length ? card.tomorrowMorning.map((s) => `🧊 ${esc(s)}`) : ["Rien à sortir du congélateur"]),
@@ -172,10 +231,10 @@ export function zapAlert(
     if (x !== y && y !== undefined && !after.intakes.find((i) => i.kind === slot)?.locked)
       lines.push(`${slot === "dejeuner" ? "Déjeuner" : "Dîner"}${when === "demain" ? " de demain" : ""} : ${x ?? "—"} g → <b>${y} g</b> de féculents cuits`);
   }
-  for (const kind of ["tampon", "shaker", "pont"] as const) {
+  for (const kind of ["tampon", "tampon_seance", "shaker", "pont"] as const) {
     const n0 = before.intakes.filter((i) => i.kind === kind).length;
     const n1 = after.intakes.filter((i) => i.kind === kind).length;
-    const label = { tampon: "Tampon anti-cortisol", shaker: "Shaker post-effort", pont: "Pont liquide" }[kind];
+    const label = { tampon: "Tampon anti-cortisol", tampon_seance: "Mini-tampon pré-séance", shaker: "Shaker post-effort", pont: "Pont liquide" }[kind];
     if (n1 < n0) lines.push(`${label} supprimé`);
     if (n1 > n0) lines.push(`${label} ajouté`);
   }
@@ -197,6 +256,11 @@ export function sosMessage(recipes: readonly (Pick<Recipe, "title" | "sos_kind" 
       .map((r) => `🆘 <b>${esc(r.title)}</b> (${r.prep_active_min + r.temps_cuisson_autonome_min} min)${EGG_MARK[r.egg_status ?? ""] ?? ""}\n${esc(r.steps_md)}`)
       .join("\n\n"),
   };
+}
+
+/** Bilan du dimanche (avant le batch). */
+export function weeklySummaryMessage(summary: WeeklySummary, nextWeekMenuReady: boolean): OutgoingMessage {
+  return { text: ["📊 <b>Bilan de la semaine</b>", "", ...weeklySummaryLines(summary, nextWeekMenuReady).map((l) => `• ${esc(l)}`)].join("\n") };
 }
 
 export const HELP_TEXT = [

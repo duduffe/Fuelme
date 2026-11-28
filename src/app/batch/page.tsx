@@ -31,6 +31,27 @@ export default async function BatchPage({ searchParams }: { searchParams: Promis
           <p className="text-sm text-zinc-500">
             Durée totale ≈ {Math.floor(plan.totalMin / 60)} h {String(plan.totalMin % 60).padStart(2, "0")} · temps actif ≈ {plan.activeMin} min
           </p>
+          {plan.dishes && plan.dishes.length > 0 && (
+            <Card>
+              <h2 className="font-semibold">Quantités à cuire</h2>
+              <p className="text-xs text-zinc-500">Ajustées aux présents de la semaine (mêmes quantités que la liste de courses).</p>
+              <ul className="mt-2 flex flex-col gap-3">
+                {plan.dishes.map((d) => (
+                  <li key={d.slug}>
+                    <p className="font-medium">{d.title}</p>
+                    <ul className="text-sm tabular-nums">
+                      {d.ingredients.map((i) => (
+                        <li key={`${i.name}-${i.scope}`}>
+                          {i.quantity} {i.unit === "piece" ? "pièce(s)" : i.unit} · {i.name}
+                          {i.scope === "athlete" && <span className="text-zinc-500"> (supplément athlète)</span>}
+                        </li>
+                      ))}
+                    </ul>
+                  </li>
+                ))}
+              </ul>
+            </Card>
+          )}
           {plan.phases.map((ph) => (
             <Card key={ph.phase}>
               <h2 className="font-semibold">Phase {ph.phase} — {formatT(ph.offsetMin)} · {ph.title}</h2>

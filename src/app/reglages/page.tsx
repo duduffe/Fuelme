@@ -5,6 +5,9 @@ import { Card } from "@/components/ui";
 import { getSetting } from "@/server/db/settings";
 import { getDb } from "@/server/runtime";
 import { currentRole } from "@/server/session";
+import { localNow } from "@/server/guard";
+import { lutealFor } from "@/server/plan";
+import { addDays } from "@/domain/time";
 import { logoutAction } from "../actions";
 import { saveSettingsAction } from "./actions";
 
@@ -23,6 +26,11 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
   const schedules = { office: getSetting(db, "meal_schedule_office"), remote: getSetting(db, "meal_schedule_remote") };
   const readOnly = role !== "athlete";
   const partnerSync = getSetting(db, "partner_sync_status");
+  const athleteSync = getSetting(db, "athlete_sync_status");
+  const today = localNow().date;
+  const luteal = lutealFor(db, today);
+  const forcedAt = getSetting(db, "luteal_forced_at");
+  const household = getSetting(db, "household");
 
   return (
     <div className="flex flex-col gap-4 pb-8">
@@ -37,7 +45,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
       <fieldset disabled={readOnly} className="contents">
         <Card>
           <h2 className="font-semibold">Jours de Bureau par défaut</h2>
-          <p className="text-sm text-zinc-500">Modifiable jour par jour depuis le tableau de bord.</p>
+          <p className="text-sm text-zinc-500">Modifiable jour par jour depuis le tableau de bord (prioritaire sur l'agenda).</p>
           <div className="mt-3 grid grid-cols-7 gap-1">
             {DAYS.map((label, i) => (
               <label key={label} className="flex min-h-11 cursor-pointer flex-col items-center justify-center rounded-xl bg-zinc-100 text-sm has-[:checked]:bg-sky-600 has-[:checked]:text-white dark:bg-zinc-800">
@@ -46,6 +54,35 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
               </label>
             ))}
           </div>
+          <h3 className="mt-4 text-sm font-semibold">Transport par défaut les jours de Bureau</h3>
+          <p className="text-xs text-zinc-500">Coché = 🚗 Voiture, sinon 🚲 Vélotaf. Basculable jour par jour en 1 tap.</p>
+          <div className="mt-2 grid grid-cols-7 gap-1">
+            {DAYS.map((label, i) => (
+              <label key={label} className="flex min-h-11 cursor-pointer flex-col items-center justify-center rounded-xl bg-zinc-100 text-sm has-[:checked]:bg-zinc-700 has-[:checked]:text-white dark:bg-zinc-800">
+                <input type="checkbox" name="car" value={i + 1} defaultChecked={getSetting(db, "car_default_weekdays").includes(i + 1)} className="sr-only" />
+                {label}
+              </label>
+            ))}
+          </div>
+          <h3 className="mt-4 text-sm font-semibold">Depuis mon agenda (facultatif)</h3>
+          <p className="text-xs text-zinc-500">
+            Événement journée entière contenant le mot-clé, ou événement dont le titre est exactement le mot-clé. Plusieurs le même jour : Télétravail, puis Déplacement, puis Bureau.
+          </p>
+          <label className="mt-2 flex flex-col gap-1 text-sm">
+            Télétravail / Maison
+            <textarea name="athlete_remote_keywords" rows={2} defaultValue={getSetting(db, "athlete_remote_keywords").join(", ")} className={`${input} py-2`} />
+          </label>
+          <label className="mt-2 flex flex-col gap-1 text-sm">
+            Déplacement (repas hors maison, kit nomade)
+            <textarea name="athlete_travel_keywords" rows={1} defaultValue={getSetting(db, "athlete_travel_keywords").join(", ")} className={`${input} py-2`} />
+          </label>
+          <label className="mt-2 flex flex-col gap-1 text-sm">
+            Bureau (titre exact, rarement utile : Bureau est le défaut en semaine)
+            <textarea name="athlete_office_keywords" rows={1} defaultValue={getSetting(db, "athlete_office_keywords").join(", ")} className={`${input} py-2`} />
+          </label>
+          <p className="mt-1 text-xs text-zinc-500">
+            {athleteSync ? `Dernière synchro de mon agenda : ${athleteSync.ok ? athleteSync.message : `échec — ${athleteSync.message}`}` : "Agenda : renseigner ATHLETE_ICAL_URL dans .env (lien secret iCal), sinon jours par défaut."}
+          </p>
         </Card>
 
         {(["office", "remote"] as const).map((kind) => (
@@ -64,8 +101,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
 
         <Card>
           <h2 className="font-semibold">Notifications Telegram</h2>
-          <p className="text-sm text-zinc-500">Utilisées à partir du jalon 4.</p>
-          <div className="mt-3 grid grid-cols-3 gap-3">
+                    <div className="mt-3 grid grid-cols-3 gap-3">
             {(
               [
                 ["notify_athlete_morning", "Athlète matin"],
@@ -79,12 +115,92 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
               </label>
             ))}
           </div>
+          <div className="mt-3 grid grid-cols-2 gap-3">
+            <label className="flex flex-col gap-1 text-sm">
+              Bilan de la semaine
+              <select name="weekly_summary_day" defaultValue={getSetting(db, "weekly_summary_day")} className={input}>
+                {DAYS.map((label, i) => <option key={label} value={i + 1}>{label}</option>)}
+              </select>
+            </label>
+            <label className="flex flex-col gap-1 text-sm">
+              Heure
+              <input type="time" name="weekly_summary_time" defaultValue={getSetting(db, "weekly_summary_time")} required className={input} />
+            </label>
+          </div>
+        </Card>
+
+        <Card>
+          <h2 className="font-semibold">Protocole autour de l'effort</h2>
+          <label className="mt-2 flex min-h-11 items-center justify-between gap-3 text-sm">
+            Shaker post-effort (g de protéines, 30–40)
+            <input type="number" name="shaker_protein_g" min={30} max={40} step={1} defaultValue={getSetting(db, "shaker_protein_g")} required className={`${input} w-24`} />
+          </label>
+          <p className="text-xs text-zinc-500">
+            Tampon avant le petit-déjeuner : 15 g de protéines seules (musculation, vélotaf, mouvement) ou + 30 g de glucides (cardio, intensité).
+            Tampon et shaker sont des protéines d'effort, en plus de la cible de 145–160 g des plats.
+          </p>
+        </Card>
+
+        <Card>
+          <h2 className="font-semibold">Foyer (quantités des courses)</h2>
+          <div className="mt-2 grid grid-cols-3 gap-3">
+            <label className="flex flex-col gap-1 text-sm">
+              Adultes
+              <input type="number" name="household_adults" min={1} max={6} defaultValue={household.adults} required className={input} />
+            </label>
+            <label className="flex flex-col gap-1 text-sm">
+              Enfants
+              <input type="number" name="household_children" min={0} max={8} defaultValue={household.children} required className={input} />
+            </label>
+            <label className="flex flex-col gap-1 text-sm">
+              Part enfant
+              <input type="number" name="household_child_portion" min={0.3} max={1.2} step={0.1} defaultValue={household.childPortion} required className={input} />
+            </label>
+          </div>
+          <p className="mt-3 text-sm">Enfants à la maison le midi</p>
+          <div className="mt-1 grid grid-cols-7 gap-1">
+            {DAYS.map((label, i) => (
+              <label key={label} className="flex min-h-11 cursor-pointer flex-col items-center justify-center rounded-xl bg-zinc-100 text-sm has-[:checked]:bg-sky-600 has-[:checked]:text-white dark:bg-zinc-800">
+                <input type="checkbox" name="children_lunch" value={i + 1} defaultChecked={household.childrenLunchWeekdays.includes(i + 1)} className="sr-only" />
+                {label}
+              </label>
+            ))}
+          </div>
+          <p className="mt-2 text-xs text-zinc-500">
+            Part famille des recettes ajustée selon les présents (conjoint d'après sa présence, enfants au dîner et les midis cochés, indépendamment de Bureau / Télétravail).
+            Supplément athlète et féculents Lego inchangés.
+          </p>
+        </Card>
+
+        <Card>
+          <h2 className="font-semibold">Cycle — phase lutéale</h2>
+          <div className="mt-2 grid grid-cols-3 gap-1">
+            {(
+              [
+                ["auto", "Auto"],
+                ["on", "Forcer actif"],
+                ["off", "Forcer inactif"],
+              ] as const
+            ).map(([value, label]) => (
+              <label key={value} className="flex min-h-11 cursor-pointer items-center justify-center rounded-xl bg-zinc-100 text-center text-sm has-[:checked]:bg-violet-600 has-[:checked]:text-white dark:bg-zinc-800">
+                <input type="radio" name="luteal_mode" value={value} defaultChecked={luteal.mode === value} className="sr-only" />
+                {label}
+              </label>
+            ))}
+          </div>
+          <p className="mt-2 text-xs text-zinc-500">
+            Aujourd'hui : {luteal.active ? `phase lutéale (${luteal.source === "manuel" ? "forcée" : "intervals.icu"})` : "hors phase lutéale"}.
+            {luteal.mode === "on" && forcedAt && <> Retour à Auto le {addDays(forcedAt, 14).split("-").reverse().join("/")}.</>}
+            {" "}Auto = phase lue dans intervals.icu (peut manquer avec un stérilet hormonal). Les jours d'entraînement : +10 g de glucides au tampon,
+            +5 g au shaker s'il est réglé sous 40 g, sodium 700–1 000 mg/L, +500 ml d'eau.
+          </p>
         </Card>
 
         <Card>
           <h2 className="font-semibold">Présence du conjoint (allergie œufs)</h2>
           <p className="text-sm text-zinc-500">
             Petit-déjeuner et collation : toujours seule. Déjeuner un jour de Bureau : seule. Dîner : ensemble, sauf absence dans son agenda.
+            Postes reconnus (titre entier) : matin, atelier, après-midi, nuit, formation.
             Bascule 1 tap possible sur chaque repas.
           </p>
           <label className="mt-3 flex min-h-11 items-center justify-between gap-3 text-sm">

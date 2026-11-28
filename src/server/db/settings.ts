@@ -2,6 +2,8 @@ import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { MEAL_SCHEDULE } from "@/domain/constants";
 import { PARTNER_RULES } from "@/domain/partner";
+import { WORK_MODE_RULES } from "@/domain/workMode";
+import { DEFAULT_HOUSEHOLD } from "@/domain/shopping";
 import type { Db } from "./client";
 import { settings } from "./schema";
 
@@ -30,17 +32,42 @@ export const SETTINGS_SCHEMA = {
   /** Jours de Bureau par défaut, 1 = lundi … 7 = dimanche. */
   office_default_weekdays: z.array(z.number().int().min(1).max(7)).default([1, 2, 3, 4, 5]),
   meal_schedule_office: MealScheduleSchema.default(MEAL_SCHEDULE.office),
+  /** Jours où le transport par défaut est la voiture (sinon vélotaf), 1 = lundi … 7 = dimanche. */
+  car_default_weekdays: z.array(z.number().int().min(1).max(7)).default([]),
   meal_schedule_remote: MealScheduleSchema.default(MEAL_SCHEDULE.remote),
   notify_athlete_morning: hhmm.default("06:15"),
   notify_athlete_evening: hhmm.default("18:00"),
   notify_conjoint: hhmm.default("17:30"),
+  /** Bilan de la semaine sur Telegram (1 = lundi … 7 = dimanche), avant le batch. */
+  weekly_summary_day: z.number().int().min(1).max(7).default(7),
+  weekly_summary_time: hhmm.default("14:30"),
   intervals_sync_status: SyncStatusSchema.default(null),
   /** Déjeuner ensemble par défaut quand l'Athlète est en télétravail (semaine / week-end). */
-  partner_lunch_weekday: z.boolean().default(false),
+  // Ensemble par défaut (fail-safe : un conjoint en postes est souvent à la maison le midi).
+  partner_lunch_weekday: z.boolean().default(true),
   partner_lunch_weekend: z.boolean().default(true),
   /** Mots-clés d'absence du conjoint dans son agenda (insensibles à la casse et aux accents). */
   partner_absence_keywords: z.array(z.string().trim().min(1).max(40)).max(50).default([...PARTNER_RULES.defaultKeywords]),
   partner_sync_status: SyncStatusSchema.default(null),
+  /** Agenda de l'Athlète (`ATHLETE_ICAL_URL`) : mots-clés Télétravail / Maison et Bureau. */
+  athlete_remote_keywords: z.array(z.string().trim().min(1).max(40)).max(50).default([...WORK_MODE_RULES.remoteKeywords]),
+  athlete_office_keywords: z.array(z.string().trim().min(1).max(40)).max(50).default([...WORK_MODE_RULES.officeKeywords]),
+  athlete_travel_keywords: z.array(z.string().trim().min(1).max(40)).max(50).default([...WORK_MODE_RULES.travelKeywords]),
+  athlete_sync_status: SyncStatusSchema.default(null),
+  /** Dose du shaker post-effort (g de protéines, ≥ 3 g de leucine). */
+  shaker_protein_g: z.number().int().min(30).max(40).default(40),
+  /** Phase lutéale : Auto (intervals.icu) / Forcer actif / Forcer inactif ; « on » expire après 14 jours. */
+  luteal_mode: z.enum(["auto", "on", "off"]).default("auto"),
+  luteal_forced_at: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable().default(null),
+  /** Foyer : quantités de la part famille selon les présents à chaque repas. */
+  household: z
+    .object({
+      adults: z.number().int().min(1).max(6),
+      children: z.number().int().min(0).max(8),
+      childPortion: z.number().min(0.3).max(1.2),
+      childrenLunchWeekdays: z.array(z.number().int().min(1).max(7)),
+    })
+    .default({ ...DEFAULT_HOUSEHOLD, childrenLunchWeekdays: [...DEFAULT_HOUSEHOLD.childrenLunchWeekdays] }),
   /** Masse maigre (kg) pour la disponibilité énergétique. */
   athlete_ffm_kg: z.number().min(30).max(120).default(50.4),
 } as const;

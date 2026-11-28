@@ -18,6 +18,7 @@ describe("carte Conjoint (3 blocs)", () => {
       tomorrowMorning: [],
       oil: null,
       partnerAtDinner: true,
+      athleteAway: false,
       allergyAlerts: [],
       dinnerHasEggs: false,
     });

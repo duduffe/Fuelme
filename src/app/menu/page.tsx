@@ -15,6 +15,8 @@ import { currentRole } from "@/server/session";
 import { loadPresence } from "@/server/partner";
 import { AllergyBanner, PartnerToggle } from "@/components/Partner";
 import { generateMenuAction, swapMealAction } from "./actions";
+import { FlashBanner } from "@/components/FlashBanner";
+import { readFlash } from "@/server/flash";
 
 export const dynamic = "force-dynamic";
 
@@ -37,10 +39,12 @@ export default async function MenuPage({ searchParams }: { searchParams: Promise
   const stale = stored ? staleSlots(stored.menu, days, recipes) : new Set<string>();
   const presences = Object.fromEntries(days.map((d) => [d.date, loadPresence(db, d.date)]));
   const canEdit = role === "athlete";
+  const flash = await readFlash();
 
   return (
     <div className="flex flex-col gap-4 pb-24">
       <h1 className="text-2xl font-bold">Menu de la semaine</h1>
+      {flash && <FlashBanner message={flash} />}
       <WeekNav base="/menu" week={week} />
       {canEdit && (
         <form action={generateMenuAction}>
@@ -73,7 +77,7 @@ export default async function MenuPage({ searchParams }: { searchParams: Promise
             <div className="flex items-center gap-2 text-sm">
               <span className={`h-3 w-3 rounded-full ${COLOR_DOT[day.colors.dejeuner]}`} aria-label={`midi ${day.colors.dejeuner}`} />
               {day.colors.diner !== day.colors.dejeuner && <span className="text-xs">→ dîner <span className={`inline-block h-3 w-3 rounded-full align-middle ${COLOR_DOT[day.colors.diner]}`} /></span>}
-              <span>{day.isOffice ? "🏢" : "🏠"}</span>
+              <span>{day.travel ? "🧳" : day.isOffice ? "🏢" : "🏠"}</span>
             </div>
           </div>
           <ul className="flex flex-col divide-y divide-zinc-100 dark:divide-zinc-800">
@@ -84,7 +88,13 @@ export default async function MenuPage({ searchParams }: { searchParams: Promise
                 <li key={slot} className="flex items-center justify-between gap-2 py-2">
                   <div className="min-w-0">
                     <p className="text-xs text-zinc-500">{SLOT_LABEL[slot]}</p>
-                    {recipe ? (
+                    {canEdit && stored ? (
+                      // Athlète : toucher le nom du plat ouvre « Choisir un plat précis » (candidats compatibles).
+                      <Link href={`/menu/choisir?w=${week}&d=${day.date}&slot=${slot}`} className="block truncate font-medium">
+                        {recipe ? recipe.title : <span className="text-sm font-normal text-zinc-400">Aucune recette — choisir…</span>}
+                        <span className="ml-1 text-zinc-400" aria-hidden>›</span>
+                      </Link>
+                    ) : recipe ? (
                       <Link href={`/recettes/${recipe.id}`} className="block truncate font-medium">{recipe.title}</Link>
                     ) : (
                       <p className="text-sm text-zinc-400">{stored ? "Aucune recette (compatible ou supprimée)" : "—"}</p>
@@ -95,9 +105,14 @@ export default async function MenuPage({ searchParams }: { searchParams: Promise
                     <div className="flex flex-wrap gap-1">
                       {stale.has(`${day.date}#${slot}`) && (
                         <Badge tone="warn">
-                          {recipe?.egg_status === "athlete_seule" && presences[day.date]![slot].present ? "⚠ Allergie : œufs avec conjoint" : "⚠ Incompatible"}
+                          {recipe?.egg_status === "athlete_seule" && presences[day.date]![slot].present
+                            ? "⚠ Allergie : œufs avec conjoint"
+                            : day.travel && slot !== "diner" && !(slot === "dejeuner" && day.familyLunch)
+                              ? "Déplacement : hors maison"
+                              : "⚠ Incompatible"}
                         </Badge>
                       )}
+                      {pick?.manual && <Badge tone="neutral">Choix manuel</Badge>}
                       {pick?.relaxed.map((r) => <Badge key={r} tone="neutral">{RELAX_LABEL[r]}</Badge>)}
                     </div>
                   </div>

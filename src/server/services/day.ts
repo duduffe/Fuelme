@@ -3,10 +3,12 @@ import type { Intake } from "@/domain/dayPlan";
 import { addDays, type IsoDate, type LocalNow } from "@/domain/time";
 import type { MealSlot, MovementSlot, MovementStatus, SessionTiming } from "@/domain/types";
 import type { Db } from "../db/client";
+import type { WorkMode } from "@/domain/workMode";
+import type { CommuteMode } from "@/domain/constants";
 import { dayOverrides, mealLogs, workoutOverrides, workouts } from "../db/schema";
 import { listWorkoutsBetween } from "../db/workouts";
 import { loadDayPlan } from "../plan";
-import { recipesForDate } from "./menu";
+import { athleteRecipesForDate } from "./menu";
 
 export type Result = { ok: true } | { ok: false; error: string };
 const fail = (error: string): Result => ({ ok: false, error });
@@ -58,7 +60,13 @@ function upsertDay(db: Db, date: IsoDate, set: Partial<typeof dayOverrides.$infe
     .run();
 }
 
-export const setOfficeDay = (db: Db, date: IsoDate, isOffice: boolean | null): Result => (upsertDay(db, date, { isOfficeDay: isOffice }), OK);
+/** Bascule manuelle Bureau / Télétravail / Déplacement (`null` = automatique). */
+export const setWorkMode = (db: Db, date: IsoDate, mode: WorkMode | null): Result =>
+  (upsertDay(db, date, { workMode: mode, isOfficeDay: mode === null ? null : mode === "office" }), OK);
+/** Bascule 1 tap Vélotaf / Voiture (`null` = transport par défaut du jour). */
+export const setCommuteMode = (db: Db, date: IsoDate, mode: CommuteMode | null): Result => (upsertDay(db, date, { commuteMode: mode }), OK);
+export const setOfficeDay = (db: Db, date: IsoDate, isOffice: boolean | null): Result =>
+  setWorkMode(db, date, isOffice === null ? null : isOffice ? "office" : "remote");
 export const setMovementSlot = (db: Db, date: IsoDate, slot: MovementSlot | null): Result => (upsertDay(db, date, { movementSlot: slot }), OK);
 export const setMovementStatus = (db: Db, date: IsoDate, status: MovementStatus): Result => (upsertDay(db, date, { movementStatus: status }), OK);
 export const setTendonStiffness = (db: Db, date: IsoDate, on: boolean): Result => (upsertDay(db, date, { tendonStiffness: on }), OK);
@@ -70,11 +78,11 @@ export type MealLogStatus = (typeof MEAL_LOG_STATUSES)[number];
 export function logMeal(db: Db, date: IsoDate, slot: Intake["kind"], status: MealLogStatus, now: LocalNow): Result {
   const intake = loadDayPlan(db, date, now).intakes.find((i) => i.kind === slot);
   if (!intake) return fail("Prise introuvable pour ce jour");
-  const recipe = recipesForDate(db, date)[intake.kind as MealSlot];
+  const recipe = athleteRecipesForDate(db, date)[intake.kind as MealSlot];
   const recipeId = recipe?.id ?? null;
   // Les macros et le féculent sont figés : modifier la recette ne réécrit pas l'EA passée.
   const snapshot = {
-    time: intake.time, protein: intake.protein, starch: intake.starch, lowFat: intake.lowFat,
+    time: intake.time, protein: intake.protein, carbsG: intake.carbsG, starch: intake.starch, lowFat: intake.lowFat,
     recipeTitle: recipe?.title ?? null, macros: recipe?.macros_athlete ?? null, starchType: recipe?.lego.starch_options[0] ?? null,
   };
   db.insert(mealLogs)

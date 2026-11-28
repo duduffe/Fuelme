@@ -20,6 +20,10 @@ export interface MenuDay {
   lowFat?: Partial<Record<MealSlot, boolean>>;
   /** Le conjoint (allergique aux œufs, quelle que soit la cuisson) partage ce repas. */
   partnerPresent?: Partial<Record<MealSlot, boolean>>;
+  /** Déplacement : seul le dîner familial (à la maison) est planifié… */
+  travel?: boolean;
+  /** …et le déjeuner familial les jours où les enfants déjeunent à la maison. */
+  familyLunch?: boolean;
 }
 
 export interface MenuHistoryEntry {
@@ -34,6 +38,8 @@ export type Relaxation = "surplus_lipides" | "anti_repetition_14j" | "alternance
 export interface MenuPick {
   recipeId: number | null;
   relaxed: Relaxation[];
+  /** Choisi à la main (« Choisir un plat précis ») : conservé à la régénération s'il reste compatible. */
+  manual?: boolean;
 }
 
 export type WeekMenu = Record<IsoDate, Record<MealSlot, MenuPick>>;
@@ -47,6 +53,8 @@ const ALTERNATION_SLOTS: readonly MealSlot[] = ["dejeuner", "diner"];
  * et verrou allergie : en présence du conjoint, jamais de recette « Sans conjoint (autres plats avec œufs) ».
  */
 export function hardCandidates(recipes: readonly MenuRecipe[], day: MenuDay, slot: MealSlot): MenuRecipe[] {
+  // Déplacement : petit-déjeuner, déjeuner et collation pris hors maison → rien à planifier.
+  if (day.travel && slot !== "diner" && !(slot === "dejeuner" && day.familyLunch)) return [];
   const officeRequired = day.isOffice && OFFICE_SLOTS.includes(slot);
   const lowFat = day.lowFat?.[slot] === true;
   // Sans information de présence : conjoint supposé présent au déjeuner et au dîner (verrou actif).
@@ -171,8 +179,9 @@ export function annotateMenu(menu: WeekMenu, recipes: readonly MenuRecipe[], his
     for (const slot of MEAL_SLOTS) {
       const id = slots[slot]?.recipeId;
       const r = id !== null && id !== undefined ? byId.get(id) : undefined;
+      const manual = slots[slot]?.manual ? { manual: true } : {};
       out[date]![slot] = r
-        ? { recipeId: r.id, relaxed: relaxationsFor(r, date, slot, usages, neighbourFamilies(usages, byId, date, slot), byId).relaxed }
+        ? { recipeId: r.id, relaxed: relaxationsFor(r, date, slot, usages, neighbourFamilies(usages, byId, date, slot), byId).relaxed, ...manual }
         : { recipeId: id ?? null, relaxed: [] };
     }
   }
@@ -254,4 +263,55 @@ export function swapPick(input: {
     [input.date]: { ...(input.menu[input.date] ?? emptyDay()), [input.slot]: { recipeId: next.recipe.id, relaxed: [] } },
   };
   return annotateMenu(menu, input.recipes, input.history);
+}
+
+/** Candidats compatibles d'un créneau (« Choisir un plat précis »), classés comme pour « Changer ». */
+export function candidatesFor(input: {
+  menu: WeekMenu;
+  weekStart: IsoDate;
+  day: MenuDay;
+  recipes: readonly MenuRecipe[];
+  history: readonly MenuHistoryEntry[];
+  slot: MealSlot;
+}): { recipe: MenuRecipe; relaxed: Relaxation[] }[] {
+  const others = [...input.history, ...menuUsages(input.menu)].filter((u) => !(u.date === input.day.date && u.slot === input.slot));
+  return rankCandidates({ recipes: input.recipes, day: input.day, slot: input.slot, usages: others, seed: input.weekStart });
+}
+
+/**
+ * Choix manuel d'une recette : revalidé sur les contraintes dures (créneau, couleur, bureau, SOS,
+ * allègement, verrou allergie). `null` si la recette n'est pas compatible (jamais forcée).
+ */
+export function choosePick(input: {
+  menu: WeekMenu;
+  day: MenuDay;
+  recipes: readonly MenuRecipe[];
+  history: readonly MenuHistoryEntry[];
+  slot: MealSlot;
+  recipeId: number;
+}): WeekMenu | null {
+  if (!hardCandidates(input.recipes, input.day, input.slot).some((r) => r.id === input.recipeId)) return null;
+  const date = input.day.date;
+  const menu = {
+    ...input.menu,
+    [date]: { ...(input.menu[date] ?? emptyDay()), [input.slot]: { recipeId: input.recipeId, relaxed: [], manual: true } },
+  };
+  return annotateMenu(menu, input.recipes, input.history);
+}
+
+/** Choix manuels encore compatibles (contraintes dures du jour) : conservés à la régénération ; les autres sont abandonnés. */
+export function keptManualPicks(
+  menu: WeekMenu,
+  days: readonly MenuDay[],
+  recipes: readonly MenuRecipe[],
+): Partial<Record<IsoDate, Partial<Record<MealSlot, number>>>> {
+  const out: Partial<Record<IsoDate, Partial<Record<MealSlot, number>>>> = {};
+  for (const day of days)
+    for (const slot of MEAL_SLOTS) {
+      const p = menu[day.date]?.[slot];
+      if (!p?.manual || p.recipeId === null) continue;
+      if (!hardCandidates(recipes, day, slot).some((r) => r.id === p.recipeId)) continue;
+      (out[day.date] ??= {})[slot] = p.recipeId;
+    }
+  return out;
 }

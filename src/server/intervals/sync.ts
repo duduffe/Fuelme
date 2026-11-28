@@ -83,9 +83,18 @@ export function applyWorkouts(db: Db, merged: readonly MergedWorkout[], window: 
 export function applyWellness(db: Db, rows: readonly WellnessRow[], syncedAt: string) {
   db.transaction((tx) => {
     for (const r of rows) {
+      const v = {
+        hrv: r.hrv,
+        restingHr: r.restingHr,
+        sleepSecs: r.sleepSecs === null || r.sleepSecs === undefined ? null : Math.round(r.sleepSecs),
+        sleepScore: r.sleepScore ?? null,
+        menstrualPhase: r.menstrualPhase ?? null,
+        menstrualPhasePredicted: r.menstrualPhasePredicted ?? null,
+        syncedAt,
+      };
       tx.insert(wellness)
-        .values({ date: r.date, hrv: r.hrv, restingHr: r.restingHr, syncedAt })
-        .onConflictDoUpdate({ target: wellness.date, set: { hrv: r.hrv, restingHr: r.restingHr, syncedAt } })
+        .values({ date: r.date, ...v })
+        .onConflictDoUpdate({ target: wellness.date, set: v })
         .run();
     }
   });

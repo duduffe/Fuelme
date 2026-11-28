@@ -146,6 +146,12 @@ describe("synchro → SQLite", () => {
     expect(db.select().from(workouts).all()).toHaveLength(1);
   });
 
+  it("wellness : sommeil et phase du cycle enregistrés (champs facultatifs, valeurs invalides ignorées)", async () => {
+    const db = fresh();
+    await runSync(db, fakeApi({ wellness: [{ id: "2026-12-01", hrv: 60, sleepSecs: 25_200.4, sleepScore: 81, menstrualPhase: "LUTEAL", menstrualPhasePredicted: 3 }] }).client, TODAY);
+    expect(db.select().from(wellness).all()[0]).toMatchObject({ sleepSecs: 25_200, sleepScore: 81, menstrualPhase: "LUTEAL", menstrualPhasePredicted: null });
+  });
+
   it("wellness : VFC enregistrée et mise à jour", async () => {
     const db = fresh();
     await runSync(db, fakeApi({ wellness: [{ id: "2026-11-30", hrv: 55, restingHR: 52 }, { id: "2026-12-01", hrv: null }] }).client, TODAY);

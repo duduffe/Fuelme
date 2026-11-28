@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import type { WeekMenu } from "./menu";
 import { RecipeFileSchema } from "./recipe.schema";
-import { buildShoppingList, starchNeeds, weekPreparations } from "./shopping";
+import { buildShoppingList, familyFactor, occurrenceWeight, starchNeeds, weekPreparations } from "./shopping";
 import type { MealSlot } from "./types";
 
 const seed = RecipeFileSchema.parse(JSON.parse(readFileSync("seed_recipes.json", "utf8"))).map((r, i) => ({ ...r, id: i + 1 }));
@@ -70,5 +70,107 @@ describe("liste de courses", () => {
 
   it("pièces arrondies à l'unité supérieure", () => {
     expect(item("œufs")).toMatchObject({ quantity: 6, unit: "piece" });
+  });
+});
+
+describe("quantités selon les présents (foyer)", () => {
+  const H = { adults: 2, children: 2, childPortion: 0.8, childrenLunchWeekdays: [3, 6, 7] };
+  it("poids des occurrences : dîner, déjeuner selon les jours enfants, petit-déjeuner seule", () => {
+    expect(occurrenceWeight(H, "2026-12-01", "diner", true)).toBeCloseTo(3.6);
+    expect(occurrenceWeight(H, "2026-12-01", "diner", false)).toBeCloseTo(2.6);
+    expect(occurrenceWeight(H, "2026-12-01", "dejeuner", false)).toBe(1); // mardi, bureau
+    expect(occurrenceWeight(H, "2026-12-02", "dejeuner", false)).toBeCloseTo(2.6); // mercredi : enfants à la maison
+    expect(occurrenceWeight(H, "2026-12-05", "dejeuner", true)).toBeCloseTo(3.6);
+    expect(occurrenceWeight(H, "2026-12-05", "petit_dejeuner", true)).toBe(1);
+  });
+  it("famille complète + boîte bureau (yield 2) → facteur 1 (identique à l'historique)", () => {
+    expect(familyFactor([{ slot: "diner", weight: 3.6 }, { slot: "dejeuner", weight: 1 }], H, 2)).toBeCloseTo(1);
+    expect(familyFactor([{ slot: "diner", weight: 3.6 }], H, 1)).toBeCloseTo(1);
+  });
+  it("conjoint absent → baisse ; boîte bureau seule → environ 0,28", () => {
+    expect(familyFactor([{ slot: "diner", weight: 2.6 }, { slot: "dejeuner", weight: 1 }], H, 2)).toBeCloseTo(3.6 / 4.6);
+    expect(familyFactor([{ slot: "dejeuner", weight: 1 }], H, 1)).toBeCloseTo(1 / 3.6);
+  });
+  it("petit-déjeuner / collation : 1 / yield par occurrence (muffins : 4 collations = 1 fournée)", () => {
+    expect(familyFactor(Array.from({ length: 4 }, () => ({ slot: "collation" as const, weight: 1 })), H, 4)).toBeCloseTo(1);
+    expect(familyFactor([{ slot: "petit_dejeuner", weight: 1 }], H, 1)).toBeCloseTo(1);
+  });
+  it("liste : part famille × facteur, supplément athlète × préparations, arrondi d'achat conservé", () => {
+    const fm = id("filet-mignon-basse-temp-moutarde"); // 900 g famille + 120 g athlète, yield 2
+    const menu: WeekMenu = { "2026-12-01": day({ diner: fm }), "2026-12-02": day({ dejeuner: fm }) };
+    const full = weekPreparations(menu, seed, { household: H, partnerPresent: () => true });
+    // Mercredi midi en famille complète : 1,57 part famille → 2 préparations à cuire (1 seule côté Athlète).
+    expect(full[0]).toMatchObject({ preparations: 2, athletePreparations: 1 });
+    expect(full[0]!.familyFactor).toBeCloseTo((3.6 + 3.6) / 4.6); // mercredi midi : conjoint + enfants
+    const away = weekPreparations(menu, seed, { household: H, partnerPresent: () => false });
+    const filet = (p: typeof away) =>
+      buildShoppingList({ preparations: p, starchCookedG: new Map() }).flatMap((g) => g.items).find((i) => i.name.startsWith("filet mignon"))!.quantity;
+    // (2,6 + 2,6) / 4,6 × 900 + 120 = 1137,4 → 1140 g
+    expect(filet(away)).toBe(1140);
+    expect(filet(weekPreparations(menu, seed))).toBe(1020);
+    // Dîner en famille + boîte bureau seule (jeudi, conjoint absent) → identique à l'historique.
+    const office = (date: string, slot: string) => !(date === "2026-12-03" && slot === "dejeuner");
+    expect(filet(weekPreparations({ "2026-12-01": day({ diner: fm }), "2026-12-03": day({ dejeuner: fm }) }, seed, { household: H, partnerPresent: office }))).toBe(1020);
+  });
+});
+
+describe("courses en mode Déplacement", () => {
+  const H = { adults: 2, children: 2, childPortion: 0.8, childrenLunchWeekdays: [3, 6, 7] };
+  it("dîner familial pendant un déplacement : part famille selon les présents, supplément athlète retiré", () => {
+    const fm = id("filet-mignon-basse-temp-moutarde"); // 900 g famille + 120 g athlète, yield 2
+    const menu: WeekMenu = { "2026-12-01": day({ diner: fm }) };
+    const away = weekPreparations(menu, seed, { household: H, partnerPresent: () => true, athleteAway: () => true });
+    expect(away[0]).toMatchObject({ preparations: 1, athletePreparations: 0 });
+    expect(away[0]!.familyFactor).toBeCloseTo(2.6 / 4.6);
+    const filet = buildShoppingList({ preparations: away, starchCookedG: new Map() }).flatMap((g) => g.items).find((i) => i.name.startsWith("filet mignon"))!;
+    expect(filet.quantity).toBe(510); // 900 × 2,6 / 4,6 = 508,7 → 510, sans les 120 g athlète
+  });
+  it("petit-déjeuner / collation hors maison : rien n'est acheté", () => {
+    const muffins = id("muffins-sales-jambon-brocoli");
+    const menu: WeekMenu = { "2026-12-01": day({ collation: muffins }) };
+    expect(weekPreparations(menu, seed, { household: H, partnerPresent: () => true, athleteAway: () => true })).toEqual([]);
+  });
+});
+
+describe("batch : quantités à cuire = liste de courses", () => {
+  it("facteur foyer appliqué à chaque plat", async () => {
+    const { scheduleBatch } = await import("./batch");
+    const H = { adults: 2, children: 2, childPortion: 0.8, childrenLunchWeekdays: [3, 6, 7] };
+    const fm = id("filet-mignon-basse-temp-moutarde");
+    const menu: WeekMenu = { "2026-12-01": day({ diner: fm }), "2026-12-02": day({ dejeuner: fm }) };
+    const preps = weekPreparations(menu, seed, { household: H, partnerPresent: () => false });
+    const batch = scheduleBatch({ preparations: preps, starchCookedG: new Map() });
+    const dish = batch.dishes!.find((d) => d.slug === "filet-mignon-basse-temp-moutarde")!;
+    const fam = dish.ingredients.find((i) => i.name.startsWith("filet mignon") && i.scope === "famille")!;
+    const ath = dish.ingredients.find((i) => i.name.startsWith("filet mignon") && i.scope === "athlete")!;
+    expect(fam.quantity).toBe(1020); // (2,6 + 2,6) / 4,6 × 900 = 1017 → 1020
+    expect(ath.quantity).toBe(120);
+    const shop = buildShoppingList({ preparations: preps, starchCookedG: new Map() }).flatMap((g) => g.items).find((i) => i.name.startsWith("filet mignon"))!;
+    expect(shop.quantity).toBe(1140);
+  });
+});
+
+describe("relecture : batch en déplacement", () => {
+  it("3 dîners (yield 2), Athlète absente à 2 : préparations ≥ part famille arrondie ; déjeuner hors maison ignoré", () => {
+    const H = { adults: 2, children: 2, childPortion: 0.8, childrenLunchWeekdays: [3, 6, 7] };
+    const fm = id("filet-mignon-basse-temp-moutarde");
+    const menu: WeekMenu = { "2026-12-01": day({ diner: fm }), "2026-12-02": day({ diner: fm }), "2026-12-03": day({ diner: fm, dejeuner: fm }) };
+    const away = (date: string) => date !== "2026-12-01";
+    const p = weekPreparations(menu, seed, { household: H, partnerPresent: () => true, athleteAway: away })[0]!;
+    expect(p.occurrences).toBe(3); // le déjeuner hors maison n'est pas compté
+    expect(p.familyFactor).toBeCloseTo((3.6 + 2.6 + 2.6) / 4.6);
+    expect(p).toMatchObject({ athletePreparations: 1, preparations: 2 });
+  });
+});
+
+describe("Déplacement le mercredi : déjeuner des enfants", () => {
+  it("compté pour la famille (conjoint + enfants), sans part Athlète ; jeudi hors maison ignoré", () => {
+    const H = { adults: 2, children: 2, childPortion: 0.8, childrenLunchWeekdays: [3, 6, 7] };
+    const fm = id("filet-mignon-basse-temp-moutarde");
+    const menu: WeekMenu = { "2026-12-02": day({ dejeuner: fm }), "2026-12-03": day({ dejeuner: fm }) };
+    const p = weekPreparations(menu, seed, { household: H, partnerPresent: () => true, athleteAway: () => true })[0]!;
+    expect(p.occurrences).toBe(1);
+    expect(p.familyFactor).toBeCloseTo(2.6 / 4.6);
+    expect(p.athletePreparations).toBe(0);
   });
 });

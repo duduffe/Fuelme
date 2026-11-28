@@ -1,6 +1,6 @@
 import { STARCH_INFO } from "./constants";
 import { PHASE_BY_APPLIANCE, type Appliance } from "./recipe.schema";
-import type { Preparation, Starch } from "./shopping";
+import { preparationIngredients, type Preparation, type Starch } from "./shopping";
 
 /** Appareils des tâches féculents (en plus de ceux des recettes). */
 export type BatchAppliance = Appliance | "monsieur_cuisine_varoma" | "plaque_induction";
@@ -66,6 +66,8 @@ export interface BatchTask {
 
 export interface BatchPlan {
   phases: { phase: Phase; offsetMin: number; title: string; detail: string; tasks: BatchTask[] }[];
+  /** Quantités à cuire par plat (identiques à la liste de courses : facteur foyer appliqué). */
+  dishes?: { slug: string; title: string; preparations: number; ingredients: ReturnType<typeof preparationIngredients> }[];
   totalMin: number;
   activeMin: number;
 }
@@ -169,5 +171,8 @@ export function scheduleBatch(input: {
     })),
     totalMin: all.reduce((m, t) => Math.max(m, t.end), 0),
     activeMin: all.reduce((s, t) => s + t.activeMin, 0),
+    dishes: [...input.preparations]
+      .sort((a, b) => a.recipe.slug.localeCompare(b.recipe.slug))
+      .map((p) => ({ slug: p.recipe.slug, title: p.recipe.title, preparations: p.preparations, ingredients: preparationIngredients(p) })),
   };
 }

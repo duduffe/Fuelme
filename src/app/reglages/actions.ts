@@ -4,7 +4,9 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { MEAL_SLOTS } from "@/domain/types";
 import { setSetting } from "@/server/db/settings";
-import { requireRole } from "@/server/guard";
+import { localNow, requireRole } from "@/server/guard";
+import { lutealFor } from "@/server/plan";
+import { getSetting } from "@/server/db/settings";
 import { getDb } from "@/server/runtime";
 
 export async function saveSettingsAction(fd: FormData) {
@@ -12,24 +14,41 @@ export async function saveSettingsAction(fd: FormData) {
   const db = getDb();
   const schedule = (prefix: string) =>
     Object.fromEntries(MEAL_SLOTS.map((s) => [s, String(fd.get(`${prefix}_${s}`) ?? "")])) as Record<(typeof MEAL_SLOTS)[number], string>;
+  const keywords = (name: string) =>
+    String(fd.get(name) ?? "")
+      .split(/[,\n]/)
+      .map((k) => k.trim())
+      .filter(Boolean);
   try {
     db.transaction(() => {
       setSetting(db, "office_default_weekdays", fd.getAll("office").map(Number).sort());
       setSetting(db, "meal_schedule_office", schedule("office"));
+      setSetting(db, "car_default_weekdays", fd.getAll("car").map(Number).sort());
       setSetting(db, "meal_schedule_remote", schedule("remote"));
       setSetting(db, "notify_athlete_morning", String(fd.get("notify_athlete_morning")));
       setSetting(db, "notify_athlete_evening", String(fd.get("notify_athlete_evening")));
       setSetting(db, "notify_conjoint", String(fd.get("notify_conjoint")));
+      setSetting(db, "weekly_summary_day", Number(fd.get("weekly_summary_day") ?? 7));
+      setSetting(db, "weekly_summary_time", String(fd.get("weekly_summary_time")));
       setSetting(db, "partner_lunch_weekday", fd.get("partner_lunch_weekday") === "on");
       setSetting(db, "partner_lunch_weekend", fd.get("partner_lunch_weekend") === "on");
-      setSetting(
-        db,
-        "partner_absence_keywords",
-        String(fd.get("partner_absence_keywords") ?? "")
-          .split(/[,\n]/)
-          .map((k) => k.trim())
-          .filter(Boolean),
-      );
+      setSetting(db, "household", {
+        adults: Number(fd.get("household_adults")),
+        children: Number(fd.get("household_children")),
+        childPortion: Number(fd.get("household_child_portion")),
+        childrenLunchWeekdays: fd.getAll("children_lunch").map(Number).sort(),
+      });
+      setSetting(db, "shaker_protein_g", Number(fd.get("shaker_protein_g") ?? 40));
+      const today = localNow().date;
+      const luteal = String(fd.get("luteal_mode") ?? "auto") as "auto" | "on" | "off";
+      const wasOn = lutealFor(db, today).mode === "on";
+      setSetting(db, "luteal_mode", luteal);
+      // « Forcer actif » : compte à rebours de 14 jours depuis l'activation (pas à chaque enregistrement).
+      setSetting(db, "luteal_forced_at", luteal === "on" ? (wasOn ? getSetting(db, "luteal_forced_at") : today) : null);
+      setSetting(db, "partner_absence_keywords", keywords("partner_absence_keywords"));
+      setSetting(db, "athlete_remote_keywords", keywords("athlete_remote_keywords"));
+      setSetting(db, "athlete_office_keywords", keywords("athlete_office_keywords"));
+      setSetting(db, "athlete_travel_keywords", keywords("athlete_travel_keywords"));
     });
   } catch (e) {
     const issues = (e as { issues?: { message: string }[] }).issues;

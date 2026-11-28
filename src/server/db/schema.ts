@@ -61,7 +61,12 @@ export const workoutOverrides = sqliteTable("workout_overrides", {
 /** Choix locaux sur une journée. Le plan du jour est recalculé à la volée à partir de ces données. */
 export const dayOverrides = sqliteTable("day_overrides", {
   date: text("date").primaryKey(),
+  /** Ancienne bascule Bureau (true) / Télétravail (false), lue si `work_mode` est vide. */
   isOfficeDay: integer("is_office_day", { mode: "boolean" }),
+  /** Bascule manuelle Bureau / Télétravail / Déplacement ; `null` = automatique (agenda, puis Réglages). */
+  workMode: text("work_mode", { enum: ["office", "remote", "travel"] }),
+  /** Transport forcé un jour de Bureau ; `null` = transport par défaut du jour (Réglages). */
+  commuteMode: text("commute_mode", { enum: ["velotaf", "voiture"] }),
   movementSlot: text("movement_slot", { enum: ["matin", "avant_dejeuner", "apres_dejeuner", "fin_journee", "apres_diner"] }),
   movementStatus: text("movement_status", { enum: ["pending", "done", "skipped"] }).notNull().default("pending"),
   tendonStiffness: integer("tendon_stiffness", { mode: "boolean" }).notNull().default(false),
@@ -86,10 +91,31 @@ export const partnerEvents = sqliteTable(
   (t) => [index("partner_events_dates_idx").on(t.startDate, t.endDate)],
 );
 
+/** Agenda de l'Athlète (`ATHLETE_ICAL_URL`) : Bureau / Télétravail. Remplacé à chaque synchro. */
+export const athleteEvents = sqliteTable(
+  "athlete_events",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    uid: text("uid").notNull(),
+    summary: text("summary").notNull(),
+    startDate: text("start_date").notNull(),
+    startTime: text("start_time"),
+    endDate: text("end_date").notNull(),
+    endTime: text("end_time"),
+  },
+  (t) => [index("athlete_events_dates_idx").on(t.startDate, t.endDate)],
+);
+
 export const wellness = sqliteTable("wellness", {
   date: text("date").primaryKey(),
   hrv: real("hrv"),
   restingHr: real("resting_hr"),
+  /** Sommeil (Garmin via intervals.icu) : durée en secondes et score 0–100. */
+  sleepSecs: integer("sleep_secs"),
+  sleepScore: real("sleep_score"),
+  /** Phase du cycle (intervals.icu) : réelle, puis prédite. */
+  menstrualPhase: text("menstrual_phase"),
+  menstrualPhasePredicted: text("menstrual_phase_predicted"),
   syncedAt: text("synced_at"),
 });
 

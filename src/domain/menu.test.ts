@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { generateWeekMenu, hardCandidates, menuUsages, rankCandidates, swapPick, type MenuDay, type MenuRecipe } from "./menu";
+import { candidatesFor, choosePick, generateWeekMenu, hardCandidates, keptManualPicks, menuUsages, rankCandidates, swapPick, type MenuDay, type MenuRecipe } from "./menu";
 import { addDays } from "./time";
 import type { DayColor, MealSlot } from "./types";
 
@@ -202,5 +202,55 @@ describe("générateur de menu hebdomadaire", () => {
     expect(hardCandidates([omelette], day, "diner")).toEqual([]);
     expect(hardCandidates([omelette], day, "dejeuner")).toEqual([]);
     expect(hardCandidates([omelette], day, "petit_dejeuner").map((r) => r.slug)).toEqual(["omelette2"]);
+  });
+});
+
+describe("choisir un plat précis", () => {
+  const poulet = recipe({ slug: "poulet-c", protein_main: "poulet" });
+  const quiche = recipe({ slug: "quiche-c", protein_main: "jambon", egg_status: "athlete_seule" });
+  const boeuf = recipe({ slug: "boeuf-c", protein_main: "boeuf" });
+  const all = [poulet, quiche, boeuf];
+  const days = week().map((d) => ({ ...d, partnerPresent: { dejeuner: false, diner: true } }));
+  const base = generateWeekMenu({ weekStart: WEEK, days, recipes: all, history: [] });
+
+  it("liste : jamais de recette « Sans conjoint » sur un repas partagé", () => {
+    const list = candidatesFor({ menu: base, weekStart: WEEK, day: days[0]!, recipes: all, history: [], slot: "diner" }).map((c) => c.recipe.slug);
+    expect(list).not.toContain("quiche-c");
+    expect(candidatesFor({ menu: base, weekStart: WEEK, day: days[0]!, recipes: all, history: [], slot: "dejeuner" }).map((c) => c.recipe.slug)).toContain("quiche-c");
+  });
+
+  it("choix revalidé : une recette incompatible envoyée à la main est refusée ; sinon marquée manuelle", () => {
+    expect(choosePick({ menu: base, day: days[0]!, recipes: all, history: [], slot: "diner", recipeId: quiche.id })).toBeNull();
+    const m = choosePick({ menu: base, day: days[0]!, recipes: all, history: [], slot: "dejeuner", recipeId: quiche.id })!;
+    expect(m[WEEK]!.dejeuner).toMatchObject({ recipeId: quiche.id, manual: true });
+  });
+
+  it("régénération : choix manuel conservé s'il reste compatible, abandonné sinon (verrou allergie)", () => {
+    const m = choosePick({ menu: base, day: days[0]!, recipes: all, history: [], slot: "dejeuner", recipeId: quiche.id })!;
+    expect(keptManualPicks(m, days, all)).toEqual({ [WEEK]: { dejeuner: quiche.id } });
+    const nowShared = days.map((d) => ({ ...d, partnerPresent: { dejeuner: true, diner: true } }));
+    expect(keptManualPicks(m, nowShared, all)).toEqual({});
+  });
+});
+
+describe("mode Déplacement dans le menu", () => {
+  it("seul le dîner familial est planifié, verrou allergie actif", () => {
+    const poulet = recipe({ slug: "poulet-t", slots: ["petit_dejeuner", "dejeuner", "collation", "diner"] });
+    const quiche = recipe({ slug: "quiche-t", egg_status: "athlete_seule" });
+    const day = { ...week()[0]!, travel: true, partnerPresent: { diner: true } };
+    for (const slot of ["petit_dejeuner", "dejeuner", "collation"] as const) expect(hardCandidates([poulet, quiche], day, slot)).toEqual([]);
+    expect(hardCandidates([poulet, quiche], day, "diner").map((r) => r.slug)).toEqual(["poulet-t"]);
+    // Présence inconnue → conjoint présent : verrou toujours actif.
+    expect(hardCandidates([quiche], { ...week()[0]!, travel: true }, "diner")).toEqual([]);
+  });
+});
+
+describe("Déplacement : déjeuner familial", () => {
+  it("déjeuner planifiable seulement si les enfants déjeunent à la maison ; verrou allergie actif", () => {
+    const poulet = recipe({ slug: "poulet-fl" });
+    const quiche = recipe({ slug: "quiche-fl", egg_status: "athlete_seule" });
+    const wed = { ...week()[2]!, travel: true, familyLunch: true, partnerPresent: { dejeuner: true, diner: true } };
+    expect(hardCandidates([poulet, quiche], wed, "dejeuner").map((r) => r.slug)).toEqual(["poulet-fl"]);
+    expect(hardCandidates([poulet], { ...wed, familyLunch: false }, "dejeuner")).toEqual([]);
   });
 });

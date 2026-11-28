@@ -1,4 +1,5 @@
 import { and, eq } from "drizzle-orm";
+import { officeDayInfo } from "../plan";
 import { allergyConflicts } from "../services/menu";
 import { esc } from "./format";
 import { dinnerSignature } from "@/domain/dayPlan";
@@ -8,7 +9,8 @@ import type { Db } from "../db/client";
 import { notificationsSent } from "../db/schema";
 import { getSetting } from "../db/settings";
 import { loadContext } from "./context";
-import { conjointMessage, eveningBrief, morningBrief, movementReminder, zappable } from "./messages";
+import { conjointMessage, eveningBrief, morningBrief, movementReminder, weeklySummaryMessage, zappable } from "./messages";
+import { loadWeeklySummary } from "../services/weekly";
 import { notify, type Notifier } from "./notifier";
 
 export function sentToday(db: Db, date: string): Map<NotificationType, string | null> {
@@ -41,6 +43,7 @@ async function runOnce(db: Db, notifier: Notifier | null, now: LocalNow): Promis
     morning: getSetting(db, "notify_athlete_morning"),
     evening: getSetting(db, "notify_athlete_evening"),
     conjoint: getSetting(db, "notify_conjoint"),
+    weekly: { weekday: getSetting(db, "weekly_summary_day"), time: getSetting(db, "weekly_summary_time") },
   });
   const sent: NotificationType[] = [];
   for (const n of toSend(due, now.date, now, sentToday(db, now.date))) {
@@ -51,7 +54,12 @@ async function runOnce(db: Db, notifier: Notifier | null, now: LocalNow): Promis
           ? movementReminder(ctx.plan, n.expires ? toMinutes(n.expires) - toMinutes(n.due) : 30)
           : n.type === "conjoint_evening"
             ? conjointMessage(ctx.card, now.date)
-            : eveningBrief(ctx.plan, ctx.tomorrowPlan, ctx.card, ctx.tomorrowRecipes);
+            : n.type === "weekly_summary"
+              ? (() => {
+                  const w = loadWeeklySummary(db, now);
+                  return weeklySummaryMessage(w.summary, w.nextWeekMenuReady);
+                })()
+              : eveningBrief(ctx.plan, ctx.tomorrowPlan, ctx.card, ctx.tomorrowRecipes);
     if (!(await notify(notifier, n.role, msg))) continue;
     const payloadHash = n.type === "conjoint_evening" ? dinnerSignature(ctx.plan) : (n.key ?? null);
     const sentAt = new Date().toISOString();
@@ -104,7 +112,10 @@ export async function alertAllergyIfNeeded(db: Db, notifier: Notifier | null, no
     });
     if (ok) remember(db, now.date, "allergy_alert_athlete", key);
   }
-  if (!wasSent(db, now.date, "conjoint_evening")) return false;
+  // Déjeuner familial pendant un déplacement de l'Athlète : le Conjoint est prévenu tout de suite
+  // (l'Athlète est absente) ; sinon seulement après la carte de 17h30 (avant, la carte porte le bandeau).
+  const awayLunch = officeDayInfo(db, now.date).travel && conflicts.some((c) => c.slot === "dejeuner");
+  if (!awayLunch && !wasSent(db, now.date, "conjoint_evening")) return false;
   if (db.select().from(notificationsSent).where(whereOf("allergy_alert")).get()?.payloadHash === key) return false;
   const toConjoint = await notify(notifier, "conjoint", { text: `${lines.join("\n")}\nNe pas en manger : l'Athlète change le plat.` });
   if (toConjoint) remember(db, now.date, "allergy_alert", key);

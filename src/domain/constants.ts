@@ -95,9 +95,11 @@ export const PROTEIN = {
   dailyRange: [145, 160] as const,
   mainMeal: { value: 40, range: [35, 40] } as GramTarget,
   collation: { value: 30, range: [25, 35] } as GramTarget,
-  buffer: { value: 11, range: [10, 12] } as GramTarget,
-  /** 30 g pour sécuriser ≥ 3 g de leucine. */
-  postEffort: { value: 30, range: [25, 35] } as GramTarget,
+  /** Tampon anti-cortisol (protocole périménopause) : 15 g. */
+  buffer: { value: 15, range: [15, 15] } as GramTarget,
+  /** Shaker post-effort : réglable de 30 à 40 g, 40 g par défaut (≥ 3 g de leucine). */
+  postEffort: { value: 40, range: [30, 40] } as GramTarget,
+  shakerSetting: { min: 30, max: 40, default: 40 },
   leucineMinG: 3,
 } as const;
 
@@ -117,6 +119,8 @@ export const FAT = {
 
 export const INTRA_FUELING = {
   aboveDurationMin: 60,
+  /** Séance cardio intense : fueling dès 45 min. */
+  intenseFromMin: 45,
   carbsPerHour: [40, 60] as const,
   sodiumMgPerL: [500, 750] as const,
 } as const;
@@ -124,15 +128,47 @@ export const INTRA_FUELING = {
 
 export const PRE_EFFORT_BUFFER = {
   leadMin: 15,
-  content: "½ banane ou compote + 10–12 g Clear Whey (ou ⅓ HiPRO)",
+  /** Musculation, vélotaf, mouvement du matin : protéines seules. */
+  light: { carbsG: 0, content: "15 g Clear Whey (ou ½ HiPRO), sans glucides" },
+  /** Cardio (vélo / HT, course, natation, Brick) ou séance intense : + 30 g de glucides. */
+  cardio: { carbsG: 30, content: "15 g Clear Whey + 30 g de glucides (½ banane + compote, ou boisson)" },
+} as const;
+
+/**
+ * Séance de fin de journée un jour de Bureau (17h30–19h00, ex. natation 18h00 le jeudi, départ 16h30) :
+ * collation avancée à début − 2 h, au plus tard 16h00 (prise au bureau, digérée avant l'eau),
+ * jamais avant déjeuner + 2 h 30.
+ */
+export const EVENING_SESSION_SNACK = {
+  startWindow: ["17:30", "19:00"] as const,
+  leadMin: 120,
+  latest: "16:00" as HHMM,
+  minAfterLunchMin: 150,
+} as const;
+
+export type CommuteMode = "velotaf" | "voiture";
+
+/** Mode Déplacement : repas hors maison. */
+export const TRAVEL = {
+  title: "Mode Déplacement",
+  kit: "Kit nomade : Clear Whey (doses pré-pesées) + compotes sans sucre ajouté + shaker",
+  anchors: "Au restaurant, règle des 3 Ancreurs : protéines d'abord, puis légumes, puis glucides",
+} as const;
+
+/** Mini-tampon entre deux repas : séance ≥ 3 h après la dernière prise. */
+export const PRE_SESSION_BUFFER = {
+  minGapMin: 180,
+  /** Pris 30–45 min avant la séance. */
+  leadMin: 40,
+  light: { carbsG: 0, content: "15 g de protéines seules (Clear Whey ou Skyr)" },
+  cardio: { carbsG: 15, content: "15 g de protéines + 1 compote sans sucre ajouté (≈ 15–20 g de glucides)" },
 } as const;
 
 export const POST_EFFORT = {
   /** Prise protéique dans les 30–45 min après l'effort. */
   windowMaxMin: 45,
-  /** Un repas principal (≥ 35 g de protéines) servi dans les 30 min couvre la fenêtre : pas de shaker. */
+  /** Un repas principal apportant au moins la dose du shaker, servi dans les 30 min, couvre la fenêtre. */
   mealCoversWithinMin: 30,
-  mealCoversMinProteinG: 35,
   shakerOffsetMin: 15,
   content: "Shaker Clear Whey / HiPRO (prise rapide liquide)",
 } as const;
@@ -171,10 +207,12 @@ export const EA_RULES = {
   minLoggedMeals: 3,
   minCompleteDays: 3,
   /** Estimation d'une prise sans recette (ou « Hors-plan »). */
-  defaultKcal: { petit_dejeuner: 450, dejeuner: 650, collation: 280, diner: 650, tampon: 90, shaker: 120, pont: 100 },
+  defaultKcal: { petit_dejeuner: 450, dejeuner: 650, collation: 280, diner: 650, tampon: 90, tampon_seance: 90, shaker: 120, pont: 100 },
   portionFactor: { valide: 1, portion_plus: 1.2, portion_moins: 0.8, hors_plan: 1 },
   /** Dépense estimée si l'activité n'a pas de calories. */
   kcalPerMinFallback: 7,
+  /** Fueling intra-effort estimé (bas de la fourchette 40–60 g/h, hypothèse prudente). */
+  fuelingCarbsPerHour: 40,
 } as const;
 
 /** Début présumé du mouvement quotidien selon le créneau choisi (rappel Telegram 30 min avant). */

@@ -1,14 +1,15 @@
 import { and, eq, gte, lte } from "drizzle-orm";
 import { scheduleBatch, type BatchPlan } from "@/domain/batch";
-import { annotateMenu, hardCandidates, generateWeekMenu, menuUsages, swapPick, ANTI_REPEAT_DAYS, type MenuDay, type MenuHistoryEntry, type WeekMenu } from "@/domain/menu";
-import { buildShoppingList, starchNeeds, weekPreparations, type ShoppingGroup, type Starch } from "@/domain/shopping";
+import { annotateMenu, candidatesFor, choosePick, keptManualPicks, hardCandidates, generateWeekMenu, menuUsages, swapPick, ANTI_REPEAT_DAYS, type MenuDay, type MenuHistoryEntry, type WeekMenu } from "@/domain/menu";
+import { buildShoppingList, familyLunchDay, starchNeeds, weekPreparations, type ShoppingGroup, type Starch } from "@/domain/shopping";
 import { addDays, weekStart as mondayOf, type IsoDate, type LocalNow } from "@/domain/time";
 import { MEAL_SLOTS, type MealSlot } from "@/domain/types";
 import type { Db } from "../db/client";
 import { weeklyMenus } from "../db/schema";
-import { loadDayPlan } from "../plan";
+import { loadDayPlan, officeDayInfo } from "../plan";
 import { loadPresence } from "../partner";
 import { oilMargin } from "@/domain/fatBudget";
+import { getSetting } from "../db/settings";
 import { listRecipes, type RecipeWithId } from "./recipes";
 
 export interface ShoppingState {
@@ -46,6 +47,8 @@ export function menuDays(db: Db, weekStart: IsoDate, now: LocalNow): MenuDay[] {
     return {
       date,
       isOffice: p.isOfficeDay,
+      travel: p.isTravelDay,
+      familyLunch: p.isTravelDay && familyLunchDay(getSetting(db, "household"), date),
       colors: { petit_dejeuner: p.lunchColor, dejeuner: p.lunchColor, collation: p.lunchColor, diner: p.dinnerColor },
       lowFat,
       partnerPresent: Object.fromEntries(MEAL_SLOTS.map((s) => [s, presence[s].present])),
@@ -68,7 +71,7 @@ export function allergyConflicts(db: Db, date: IsoDate): { slot: MealSlot; recip
 
 /** Marge Huile Crue du jour (plats planifiés), `null` sans menu. */
 export function oilAdviceFor(db: Db, date: IsoDate, plan: { intakes: readonly { kind: string; lowFat: boolean }[] }) {
-  const recipes = recipesForDate(db, date);
+  const recipes = athleteRecipesForDate(db, date);
   const fat = Object.fromEntries(MEAL_SLOTS.filter((s) => recipes[s]).map((s) => [s, recipes[s]!.macros_athlete.fat_g]));
   const low = MEAL_SLOTS.filter((s) => plan.intakes.find((i) => i.kind === s)?.lowFat);
   return oilMargin(fat, low);
@@ -104,8 +107,12 @@ function weekStarch(db: Db, menu: WeekMenu, recipes: readonly RecipeWithId[], no
   const meals: { starch: Starch | null; cookedG: number }[] = [];
   for (const date of Object.keys(menu)) {
     const plan = loadDayPlan(db, date, now);
+    // Déplacement : pas de féculents Lego Athlète à cuire ce jour-là (repas hors maison).
+    if (plan.isTravelDay) continue;
     for (const slot of ["dejeuner", "diner"] as const) {
-      const grams = plan.intakes.find((i) => i.kind === slot)?.starch?.value ?? 0;
+      const st = plan.intakes.find((i) => i.kind === slot)?.starch;
+      // Bonus « Vert entretien » (décidé le matin même) exclu des courses.
+      const grams = st ? st.value - (st.bonusG ?? 0) : 0;
       const id = menu[date]![slot].recipeId;
       const r = id !== null ? byId.get(id) : undefined;
       meals.push({ starch: r?.lego.starch_options[0] ?? "riz_basmati", cookedG: grams });
@@ -115,7 +122,18 @@ function weekStarch(db: Db, menu: WeekMenu, recipes: readonly RecipeWithId[], no
 }
 
 function derive(db: Db, menu: WeekMenu, recipes: readonly RecipeWithId[], now: LocalNow, checked: string[]) {
-  const preparations = weekPreparations(menu, recipes);
+  // Part famille selon les présents (conjoint calculé, enfants selon les jours réglés).
+  const presence = new Map<IsoDate, ReturnType<typeof loadPresence>>();
+  const partnerPresent = (date: IsoDate, slot: MealSlot) => {
+    if (!presence.has(date)) presence.set(date, loadPresence(db, date));
+    return presence.get(date)![slot].present;
+  };
+  const travel = new Map<IsoDate, boolean>();
+  const athleteAway = (date: IsoDate) => {
+    if (!travel.has(date)) travel.set(date, officeDayInfo(db, date).travel);
+    return travel.get(date)!;
+  };
+  const preparations = weekPreparations(menu, recipes, { household: getSetting(db, "household"), partnerPresent, athleteAway });
   const starchCookedG = weekStarch(db, menu, recipes, now);
   const groups = buildShoppingList({ preparations, starchCookedG });
   const keys = new Set(groups.flatMap((g) => g.items.map((i) => i.key)));
@@ -145,8 +163,17 @@ export function generateWeek(db: Db, weekStart: IsoDate, now: LocalNow): StoredW
   const fixed: Record<IsoDate, Partial<Record<MealSlot, number | null>>> = {};
   for (const [date, slots] of Object.entries(previous?.menu ?? {}))
     if (date < now.date) fixed[date] = Object.fromEntries(MEAL_SLOTS.map((s) => [s, slots[s]?.recipeId ?? null]));
-  const menu = generateWeekMenu({ weekStart, days: menuDays(db, weekStart, now), recipes, history: menuHistory(db, weekStart), fixed });
-  return writeWeek(db, weekStart, menu, now, previous?.shopping.checked ?? []);
+  const days = menuDays(db, weekStart, now);
+  // Choix manuels à venir revalidés : conservés s'ils restent compatibles (verrou allergie compris), sinon regénérés.
+  const manual = keptManualPicks(previous?.menu ?? {}, days.filter((d) => d.date >= now.date), recipes);
+  for (const [date, slots] of Object.entries(manual)) fixed[date] = { ...fixed[date], ...slots };
+  const generated = generateWeekMenu({ weekStart, days, recipes, history: menuHistory(db, weekStart), fixed });
+  for (const [date, slots] of Object.entries(manual))
+    for (const slot of Object.keys(slots ?? {}) as MealSlot[]) if (generated[date]?.[slot]) generated[date]![slot]!.manual = true;
+  // Jours passés : le badge « Choix manuel » est conservé.
+  for (const [date, slots] of Object.entries(previous?.menu ?? {}))
+    if (date < now.date) for (const slot of MEAL_SLOTS) if (slots[slot]?.manual && generated[date]?.[slot]) generated[date]![slot]!.manual = true;
+  return writeWeek(db, weekStart, generated, now, previous?.shopping.checked ?? []);
 }
 
 /**
@@ -168,6 +195,28 @@ export function swapMeal(db: Db, weekStart: IsoDate, date: IsoDate, slot: MealSl
   const menu = swapPick({
     menu: week.menu, weekStart, days: menuDays(db, weekStart, now), recipes: listRecipes(db), history: menuHistory(db, weekStart), date, slot,
   });
+  return writeWeek(db, weekStart, menu, now, week.shopping.checked);
+}
+
+/** Candidats compatibles d'un créneau (page « Choisir un plat »), `null` si la semaine n'est pas générée. */
+export function mealCandidates(db: Db, weekStart: IsoDate, date: IsoDate, slot: MealSlot, now: LocalNow) {
+  const week = readWeek(db, weekStart);
+  const day = menuDays(db, weekStart, now).find((d) => d.date === date);
+  if (!week || !day) return null;
+  const recipes = listRecipes(db);
+  return {
+    current: week.menu[date]?.[slot] ?? null,
+    candidates: candidatesFor({ menu: week.menu, weekStart, day, recipes, history: menuHistory(db, weekStart), slot }),
+  };
+}
+
+/** Choix manuel d'un plat : revalidé côté serveur (jamais une recette incompatible, verrou allergie compris). */
+export function chooseMeal(db: Db, weekStart: IsoDate, date: IsoDate, slot: MealSlot, recipeId: number, now: LocalNow): StoredWeek | "incompatible" | null {
+  const week = readWeek(db, weekStart);
+  const day = menuDays(db, weekStart, now).find((d) => d.date === date);
+  if (!week || !day) return null;
+  const menu = choosePick({ menu: week.menu, day, recipes: listRecipes(db), history: menuHistory(db, weekStart), slot, recipeId });
+  if (!menu) return "incompatible";
   return writeWeek(db, weekStart, menu, now, week.shopping.checked);
 }
 
@@ -203,6 +252,14 @@ export function staleSlots(menu: WeekMenu, days: readonly MenuDay[], recipes: re
 }
 
 /** Recettes planifiées pour un jour donné (tableau de bord, carte Conjoint, alertes décongélation). */
+/**
+ * Plats de l'Athlète (tableau de bord, brief, bilan du jour, validation, huile) : rien un jour de
+ * Déplacement (repas hors maison) ; les plats familiaux restent dans `recipesForDate`.
+ */
+export function athleteRecipesForDate(db: Db, date: IsoDate): Partial<Record<MealSlot, RecipeWithId>> {
+  return officeDayInfo(db, date).travel ? {} : recipesForDate(db, date);
+}
+
 export function recipesForDate(db: Db, date: IsoDate): Partial<Record<MealSlot, RecipeWithId>> {
   const week = readWeek(db, mondayOf(date));
   const day = week?.menu[date];
@@ -211,7 +268,11 @@ export function recipesForDate(db: Db, date: IsoDate): Partial<Record<MealSlot, 
   if (!ids.length) return {};
   const byId = new Map(listRecipes(db).filter((r) => ids.includes(r.id)).map((r) => [r.id, r]));
   const out: Partial<Record<MealSlot, RecipeWithId>> = {};
+  // Déplacement : petit-déjeuner, déjeuner et collation hors maison → non planifiés (même un ancien choix).
+  const travel = officeDayInfo(db, date).travel;
+  const familyLunch = travel && familyLunchDay(getSetting(db, "household"), date);
   for (const s of MEAL_SLOTS) {
+    if (travel && s !== "diner" && !(s === "dejeuner" && familyLunch)) continue;
     const r = day[s]?.recipeId != null ? byId.get(day[s]!.recipeId!) : undefined;
     if (r) out[s] = r;
   }

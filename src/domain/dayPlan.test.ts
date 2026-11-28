@@ -86,11 +86,18 @@ describe("tampon, post-effort, fueling", () => {
     expect(p.targets.effortCarbsG).toEqual([60, 90]);
   });
 
-  it("pas de fueling pour 60 min en Jaune, mais oui en Jour Rouge", () => {
+  it("fueling : 3 cas seulement (> 60 min, intense ≥ 45 min, vélo enchaîné natation), jamais une séance facile courte même en Rouge", () => {
     const short = wo({ discipline: "ride", durationMin: 60, startTime: "10:00", tssPlanned: 70 });
     expect(computeDayPlan(planInput({ workouts: { yesterday: [], today: [short], tomorrow: [] } })).intraFueling).toHaveLength(0);
     const red = [short, wo({ discipline: "run", durationMin: 50, startTime: "17:00", tssPlanned: 60 })];
-    expect(computeDayPlan(planInput({ workouts: { yesterday: [], today: red, tomorrow: [] } })).intraFueling).toHaveLength(2);
+    const pRed = computeDayPlan(planInput({ workouts: { yesterday: [], today: red, tomorrow: [] } }));
+    expect(pRed.classification.color).toBe("rouge");
+    expect(pRed.intraFueling).toHaveLength(0);
+    const vma = wo({ discipline: "run", durationMin: 45, startTime: "17:00", title: "VMA 10x400", tssPlanned: 55 });
+    expect(computeDayPlan(planInput({ workouts: { yesterday: [], today: [vma], tomorrow: [] } })).intraFueling).toHaveLength(1);
+    const chain = [wo({ discipline: "ride", durationMin: 45, startTime: "17:00", tssPlanned: 35 }), wo({ discipline: "swim", durationMin: 40, startTime: "18:00", tssPlanned: 30 })];
+    const pc = computeDayPlan(planInput({ workouts: { yesterday: [], today: chain, tomorrow: [] } }));
+    expect(pc.intraFueling.map((f) => f.totalCarbsG)).toEqual([[30, 45]]);
   });
 });
 
@@ -193,6 +200,20 @@ describe("lipides allégés avant grosse séance (Jour Rouge)", () => {
     const p = computeDayPlan(planInput({ workouts: { yesterday: [], today: [w], tomorrow: [] } }));
     expect(p.intakes.some((i) => i.lowFat)).toBe(false);
     expect(p.targets.fatG).toEqual([65, 75]);
+  });
+
+  it("dîner J-1 avant un Jour JAUNE (intensité matinale) → anticipation glucidique sans allègement", () => {
+    const w = wo({ date: "2026-12-02", discipline: "run", durationMin: 50, startTime: "07:00", title: "VMA 8x400", tssPlanned: 70 });
+    const p = computeDayPlan(planInput({ workouts: { yesterday: [], today: [], tomorrow: [w] } }));
+    expect(p.j1.active).toBe(true);
+    expect(intake(p, "diner")?.lowFat).toBe(false);
+  });
+
+  it("dîner J-1 avant une sortie longue Jaune (> 90 min, TSS ≤ 115) → pas d'allègement", () => {
+    const w = wo({ date: "2026-12-02", discipline: "ride", durationMin: 100, startTime: "08:00", tssPlanned: 100 });
+    const p = computeDayPlan(planInput({ workouts: { yesterday: [], today: [], tomorrow: [w] } }));
+    expect(p.j1.active).toBe(true);
+    expect(intake(p, "diner")?.lowFat).toBe(false);
   });
 
   it("Jour Jaune → pas d'allègement", () => {
@@ -319,9 +340,9 @@ describe("séance sans heure : bascule Matin / Midi / Soir", () => {
     const w = wo({ date: "2026-12-02", discipline: "ride", durationMin: 60, title: "VO2", timingOverride: "midi" });
     expect(computeDayPlan(planInput({ workouts: { yesterday: [], today: [], tomorrow: [w] } })).j1.active).toBe(false);
   });
-  it("shaker post-effort à 30 g de protéines", () => {
+  it("shaker post-effort à 40 g de protéines par défaut", () => {
     const w = wo({ discipline: "run", durationMin: 50, startTime: "14:00", tssPlanned: 45 });
-    expect(intake(computeDayPlan(planInput({ workouts: { yesterday: [], today: [w], tomorrow: [] } })), "shaker")?.protein.value).toBe(30);
+    expect(intake(computeDayPlan(planInput({ workouts: { yesterday: [], today: [w], tomorrow: [] } })), "shaker")?.protein.value).toBe(40);
   });
 });
 
@@ -397,12 +418,13 @@ describe("jour de Bureau : séance du soir puis vélotaf retour", () => {
     expect(computeDayPlan(planInput({ office, workouts: { yesterday: [], today: [late], tomorrow: [] } })).sessions[0]?.category).toBe("cardio");
   });
 
-  it("shaker 30 g dès la fin de séance (vestiaires), dîner après le retour (fin + 45 min)", () => {
+  it("shaker 40 g dès la fin de séance (vestiaires), dîner après le retour (fin + 45 min)", () => {
     const p = computeDayPlan(planInput({ office, workouts: { yesterday: [], today: [swim(), commuteHome], tomorrow: [] } }));
-    expect(intake(p, "shaker")).toMatchObject({ time: "19:15", protein: { value: 30 }, workoutId: "swim" });
+    expect(intake(p, "shaker")).toMatchObject({ time: "19:15", protein: { value: 40 }, workoutId: "swim" });
     expect(intake(p, "shaker")?.notes[0]).toContain("vestiaires");
     expect(intake(p, "diner")).toMatchObject({ time: "20:00", postEffort: false });
-    expect(intake(p, "collation")?.notes).toContain("Goûter pré-séance avant « Natation »");
+    expect(intake(p, "collation")?.time).toBe("16:00");
+    expect(intake(p, "collation")?.notes.join(" ")).toContain("digérée avant « Natation »");
   });
 
   it("séance commençant à 17h00 pile : collation avancée avant la séance", () => {
@@ -436,7 +458,7 @@ describe("enchaînement vélo / HT → natation rapprochés", () => {
     expect(intake(p, "shaker")).toBeUndefined();
   });
 
-  it("natation qui finit loin du prochain repas → shaker 30 g juste après la natation", () => {
+  it("natation qui finit loin du prochain repas → shaker 40 g juste après la natation", () => {
     const p = plan([ht({ startTime: "08:30" }), swim({ startTime: "09:45", durationMin: 45 })]);
     expect(intake(p, "shaker")).toMatchObject({ time: "10:30", workoutId: "swim" });
     expect(p.intakes.filter((i) => i.kind === "shaker")).toHaveLength(1);
@@ -508,6 +530,199 @@ describe("fenêtre post-effort : repas principal ≤ 30 min ou shaker", () => {
   it("une collation (30 g) ne couvre pas la fenêtre : shaker", () => {
     const p = plan([wo({ discipline: "strength", startTime: "15:30", durationMin: 50 })]);
     expect(intake(p, "collation")?.time).toBe("16:30");
-    expect(intake(p, "shaker")).toMatchObject({ time: "16:35", protein: { value: 30 } });
+    expect(intake(p, "shaker")).toMatchObject({ time: "16:35", protein: { value: 40 } });
+  });
+});
+
+describe("protocole périménopause : tampon différencié et shaker réglable", () => {
+  const tampon = (p: ReturnType<typeof computeDayPlan>) => intake(p, "tampon");
+  it("Home-Trainer à 06h00 → 15 g de protéines + 30 g de glucides", () => {
+    const w = wo({ discipline: "ride", durationMin: 60, startTime: "06:00", tssPlanned: 45 });
+    const t = tampon(computeDayPlan(planInput({ workouts: { yesterday: [], today: [w], tomorrow: [] } })));
+    expect(t).toMatchObject({ time: "05:45", protein: { value: 15 }, carbsG: 30 });
+  });
+  it("musculation à 06h30 → 15 g de protéines seules (plus de ½ banane)", () => {
+    const w = wo({ discipline: "strength", durationMin: 45, startTime: "06:30" });
+    const t = tampon(computeDayPlan(planInput({ workouts: { yesterday: [], today: [w], tomorrow: [] } })));
+    expect(t).toMatchObject({ protein: { value: 15 }, carbsG: 0 });
+    expect(t?.notes[0]).toContain("sans glucides");
+  });
+  it("vélotaf seul un jour de Bureau → 15 g de protéines seules", () => {
+    const t = tampon(computeDayPlan(planInput({ office: { yesterday: false, today: true, tomorrow: false } })));
+    expect(t).toMatchObject({ time: "07:00", protein: { value: 15 }, carbsG: 0 });
+  });
+  it("musculation puis course avant le petit-déjeuner → la plus exigeante décide (+ 30 g)", () => {
+    const m = wo({ discipline: "strength", durationMin: 30, startTime: "06:00" });
+    const r = wo({ discipline: "run", durationMin: 40, startTime: "06:40", title: "Footing" });
+    const t = tampon(computeDayPlan(planInput({ workouts: { yesterday: [], today: [m, r], tomorrow: [] } })));
+    expect(t).toMatchObject({ time: "05:45", carbsG: 30 });
+  });
+  it("mouvement du matin seul → protéines seules", () => {
+    const t = tampon(computeDayPlan(planInput({ movementSlot: "matin" })));
+    expect(t).toMatchObject({ carbsG: 0 });
+  });
+  it("shaker réglable 30–40 g (borné) ; protéines d'effort comptées à part", () => {
+    const w = wo({ discipline: "ride", durationMin: 60, startTime: "06:00", tssPlanned: 45 });
+    const base = planInput({ workouts: { yesterday: [], today: [w], tomorrow: [] } });
+    const p40 = computeDayPlan(base);
+    expect(p40.targets.proteinG).toEqual([145, 160]);
+    // Petit-déjeuner à 07h30 = 30 min après la fin → couvre la fenêtre (40 g ≥ 40 g) : pas de shaker.
+    expect(intake(p40, "shaker")).toBeUndefined();
+    expect(p40.targets.effortProteinG).toBe(15);
+    const late = wo({ discipline: "run", durationMin: 50, startTime: "14:00" });
+    const p35 = computeDayPlan(planInput({ workouts: { yesterday: [], today: [late], tomorrow: [] }, options: { shakerProteinG: 35 } }));
+    expect(intake(p35, "shaker")?.protein.value).toBe(35);
+    expect(p35.targets.effortProteinG).toBe(35);
+    expect(intake(computeDayPlan(planInput({ workouts: { yesterday: [], today: [late], tomorrow: [] }, options: { shakerProteinG: 60 } })), "shaker")?.protein.value).toBe(40);
+    expect(intake(computeDayPlan(planInput({ workouts: { yesterday: [], today: [late], tomorrow: [] }, options: { shakerProteinG: 10 } })), "shaker")?.protein.value).toBe(30);
+  });
+});
+
+describe("mini-tampon pré-séance (séance ≥ 3 h après la dernière prise)", () => {
+  const office = { yesterday: false, today: true, tomorrow: false };
+  it("course à 12h15 un jour de Bureau (petit-déj 08h30) → 15 g prot. + compote à 11h35, déjeuner décalé", () => {
+    const run = wo({ discipline: "run", durationMin: 50, startTime: "12:15", title: "Footing", tssPlanned: 40 });
+    const p = computeDayPlan(planInput({ office, workouts: { yesterday: [], today: [run], tomorrow: [] } }));
+    expect(intake(p, "tampon_seance")).toMatchObject({ time: "11:35", protein: { value: 15 }, carbsG: 15 });
+    expect(intake(p, "dejeuner")?.time).toBe("13:05");
+    expect(p.targets.effortProteinG).toBe(15 + 15 + (intake(p, "shaker")?.protein.value ?? 0));
+  });
+  it("musculation à 12h15 → protéines seules ; phase lutéale : compote +10 g seulement pour le cardio", () => {
+    const m = wo({ discipline: "strength", durationMin: 45, startTime: "12:15" });
+    expect(intake(computeDayPlan(planInput({ office, workouts: { yesterday: [], today: [m], tomorrow: [] }, options: { luteal: true } })), "tampon_seance")).toMatchObject({ carbsG: 0 });
+    const run = wo({ discipline: "run", durationMin: 50, startTime: "12:15", tssPlanned: 40 });
+    expect(intake(computeDayPlan(planInput({ office, workouts: { yesterday: [], today: [run], tomorrow: [] }, options: { luteal: true } })), "tampon_seance")?.carbsG).toBe(25);
+  });
+  it("moins de 3 h après une prise → rien (séance de 18h00 après la collation, course à 10h00 après le petit-déj de 07h30)", () => {
+    const evening = wo({ discipline: "run", durationMin: 50, startTime: "18:00", tssPlanned: 40 });
+    expect(intake(computeDayPlan(planInput({ workouts: { yesterday: [], today: [evening], tomorrow: [] } })), "tampon_seance")).toBeUndefined();
+    const morning = wo({ discipline: "run", durationMin: 50, startTime: "10:00", tssPlanned: 40 });
+    expect(intake(computeDayPlan(planInput({ workouts: { yesterday: [], today: [morning], tomorrow: [] } })), "tampon_seance")).toBeUndefined();
+  });
+  it("jamais avant le petit-déjeuner (tampon anti-cortisol) ni pour le vélotaf ; un seul par jour", () => {
+    const early = wo({ discipline: "ride", durationMin: 60, startTime: "06:00", tssPlanned: 45 });
+    const p = computeDayPlan(planInput({ office, workouts: { yesterday: [], today: [early], tomorrow: [] } }));
+    expect(intake(p, "tampon_seance")).toBeUndefined();
+    expect(intake(p, "tampon")).toBeDefined();
+    const two = [wo({ discipline: "run", durationMin: 40, startTime: "11:00", tssPlanned: 30 }), wo({ discipline: "strength", durationMin: 40, startTime: "16:00" })];
+    const q = computeDayPlan(planInput({ workouts: { yesterday: [], today: two, tomorrow: [] }, schedules: { office: { petit_dejeuner: "08:30", dejeuner: "12:30", collation: "17:00", diner: "19:30" }, remote: { petit_dejeuner: "07:30", dejeuner: "13:30", collation: "19:00", diner: "20:00" } } }));
+    expect(q.intakes.filter((i) => i.kind === "tampon_seance")).toHaveLength(1);
+  });
+});
+
+describe("EA : mini-tampon validé", () => {
+  it("compté comme le tampon matinal (protéines + glucides figés)", async () => {
+    const { intakeKcal } = await import("./ea");
+    expect(intakeKcal({ kind: "tampon_seance", status: "valide", macros: null, starch: null, starchCookedG: 0, effort: { protein_g: 15, carbs_g: 15 } })).toEqual({ kcal: 120, estimated: false });
+  });
+});
+
+describe("mode Déplacement dans le plan du jour", () => {
+  it("pas de vélotaf ni de boîte bureau ; prises hors maison ; la veille, l'anticipation de demain reste", () => {
+    const p = computeDayPlan(planInput({ office: { yesterday: false, today: true, tomorrow: true }, travel: { today: true, tomorrow: false } }));
+    expect(p.isTravelDay).toBe(true);
+    expect(p.isOfficeDay).toBe(false);
+    expect(intake(p, "tampon")).toBeUndefined(); // pas de vélotaf aller
+    expect(p.intakes.some((i) => i.officeFriendlyRequired)).toBe(false);
+    expect(intake(p, "dejeuner")?.notes.join(" ")).toContain("Hors maison");
+    expect(intake(p, "dejeuner")?.starch?.value).toBe(90);
+  });
+});
+
+describe("relecture : mini-tampon jamais pendant une séance ni juste après un shaker", () => {
+  it("vélo 09h00–10h15 puis musculation 10h45 → pas de mini-tampon à 10h05", () => {
+    const ride = wo({ discipline: "ride", durationMin: 75, startTime: "09:00", tssPlanned: 55 });
+    const strength = wo({ discipline: "strength", durationMin: 45, startTime: "10:45" });
+    const p = computeDayPlan(planInput({ workouts: { yesterday: [], today: [ride, strength], tomorrow: [] } }));
+    expect(intake(p, "tampon_seance")).toBeUndefined();
+  });
+  it("vélo 09h00–10h00 (shaker 10h15) puis musculation 11h00 → le shaker compte comme une prise", () => {
+    const ride = wo({ discipline: "ride", durationMin: 60, startTime: "09:00", tssPlanned: 45 });
+    const strength = wo({ discipline: "strength", durationMin: 45, startTime: "11:00" });
+    const p = computeDayPlan(planInput({ workouts: { yesterday: [], today: [ride, strength], tomorrow: [] } }));
+    expect(intake(p, "shaker")).toBeDefined();
+    expect(intake(p, "tampon_seance")).toBeUndefined();
+  });
+});
+
+describe("mini-tampon et mouvement : run_walk oui, fast_walk non", () => {
+  it("mouvement « avant déjeuner » (12h15) en course / marche, petit-déj 07h30 → 15 g de protéines seules", () => {
+    const p = computeDayPlan(planInput({ movementSlot: "avant_dejeuner" }));
+    expect(p.movement.mode).toBe("run_walk");
+    expect(intake(p, "tampon_seance")).toMatchObject({ time: "11:35", carbsG: 0 });
+  });
+  it("marche rapide proposée (raideur) → aucun mini-tampon", () => {
+    const p = computeDayPlan(planInput({ movementSlot: "avant_dejeuner", tendonStiffness: true }));
+    expect(p.movement.mode).toBe("fast_walk");
+    expect(intake(p, "tampon_seance")).toBeUndefined();
+  });
+  it("séance de marche (walk) au créneau → aucun ; petite course (run ≤ 25 min) → protéines seules", () => {
+    const walk = wo({ discipline: "walk", durationMin: 30, startTime: "11:30" });
+    expect(intake(computeDayPlan(planInput({ workouts: { yesterday: [], today: [walk], tomorrow: [] } })), "tampon_seance")).toBeUndefined();
+    const run = wo({ discipline: "run", durationMin: 20, startTime: "11:30" });
+    expect(intake(computeDayPlan(planInput({ workouts: { yesterday: [], today: [run], tomorrow: [] } })), "tampon_seance")).toMatchObject({ carbsG: 0 });
+  });
+});
+
+describe("transport Vélotaf / Voiture et collation des fins de journée", () => {
+  const office = { yesterday: false, today: true, tomorrow: false };
+  const swim = wo({ id: "sw", discipline: "swim", durationMin: 60, startTime: "18:00", tssPlanned: 40, title: "Natation" });
+  it("Voiture : pas de tampon vélotaf aller, pas de shaker vestiaires ni de dîner décalé ; boîte bureau gardée", () => {
+    const p = computeDayPlan(planInput({ office, commute: "voiture", workouts: { yesterday: [], today: [swim], tomorrow: [] } }));
+    expect(p.commute).toBe("voiture");
+    expect(intake(p, "tampon")).toBeUndefined();
+    expect(intake(p, "dejeuner")?.officeFriendlyRequired).toBe(true);
+    // Dîner 19h30 dans les 30 min après la fin (19h00) : il couvre la fenêtre, pas de shaker.
+    expect(intake(p, "diner")).toMatchObject({ time: "19:30", postEffort: true });
+    expect(intake(p, "shaker")).toBeUndefined();
+  });
+  it("Voiture avec une vraie séance matinale : le tampon reste", () => {
+    const early = wo({ discipline: "run", durationMin: 45, startTime: "06:15", tssPlanned: 35 });
+    expect(intake(computeDayPlan(planInput({ office, commute: "voiture", workouts: { yesterday: [], today: [early], tomorrow: [] } })), "tampon")).toBeDefined();
+  });
+  it("Vélotaf : règles actuelles (shaker vestiaires, dîner après le retour)", () => {
+    const p = computeDayPlan(planInput({ office, commute: "velotaf", workouts: { yesterday: [], today: [swim], tomorrow: [] } }));
+    expect(intake(p, "shaker")?.notes[0]).toContain("vestiaires");
+    expect(intake(p, "diner")?.time).toBe("19:45");
+    expect(intake(p, "tampon")?.time).toBe("07:00");
+  });
+  it("natation 18h00 au Bureau → collation à 16h00 ; 17h30 → 15h30 ; jamais avant déjeuner + 2 h 30 ; hors Bureau inchangée", () => {
+    expect(intake(computeDayPlan(planInput({ office, workouts: { yesterday: [], today: [swim], tomorrow: [] } })), "collation")?.time).toBe("16:00");
+    const s1730 = { ...swim, startTime: "17:30" };
+    expect(intake(computeDayPlan(planInput({ office, commute: "voiture", workouts: { yesterday: [], today: [s1730], tomorrow: [] } })), "collation")?.time).toBe("15:30");
+    const lateLunch = { office: { petit_dejeuner: "08:30", dejeuner: "13:30", collation: "17:00", diner: "19:30" }, remote: { petit_dejeuner: "07:30", dejeuner: "12:30", collation: "16:30", diner: "19:30" } } as const;
+    expect(intake(computeDayPlan(planInput({ office, schedules: lateLunch, workouts: { yesterday: [], today: [s1730], tomorrow: [] } })), "collation")?.time).toBe("16:00");
+    expect(intake(computeDayPlan(planInput({ workouts: { yesterday: [], today: [swim], tomorrow: [] } })), "collation")?.time).toBe("16:30");
+    const s1915 = { ...swim, startTime: "19:15" };
+    expect(intake(computeDayPlan(planInput({ office, workouts: { yesterday: [], today: [s1915], tomorrow: [] } })), "collation")?.time).toBe("17:00");
+  });
+});
+
+describe("relecture : transport et collation de fin de journée", () => {
+  const office = { yesterday: false, today: true, tomorrow: false };
+  it("Voiture : un HT facile de 30 min à 18h00 reste une séance (pas un vélotaf)", () => {
+    const ht = wo({ discipline: "ride", durationMin: 30, startTime: "18:00", tssPlanned: 25, title: "HT récup" });
+    const car = computeDayPlan(planInput({ office, commute: "voiture", workouts: { yesterday: [], today: [ht], tomorrow: [] } }));
+    expect(car.sessions[0]?.category).toBe("cardio");
+    const bike = computeDayPlan(planInput({ office, commute: "velotaf", workouts: { yesterday: [], today: [ht], tomorrow: [] } }));
+    expect(bike.sessions[0]?.category).toBe("commute");
+  });
+  it("cible 16h00 dans une séance de musculation → collation 30 min avant celle-ci", () => {
+    const m = wo({ discipline: "strength", durationMin: 50, startTime: "15:45" });
+    const swim = wo({ discipline: "swim", durationMin: 60, startTime: "18:00", tssPlanned: 40, title: "Natation" });
+    const p = computeDayPlan(planInput({ office, workouts: { yesterday: [], today: [m, swim], tomorrow: [] } }));
+    expect(intake(p, "collation")?.time).toBe("15:15");
+  });
+  it("séance à 19h00 : collation avancée à 17h00 → pas de mini-tampon en plus ; une seule note avec l'heure d'origine", () => {
+    const swim = wo({ discipline: "swim", durationMin: 60, startTime: "19:00", tssPlanned: 40, title: "Natation" });
+    const p = computeDayPlan(planInput({ office, commute: "voiture", workouts: { yesterday: [], today: [swim], tomorrow: [] } }));
+    expect(intake(p, "collation")?.time).toBe("16:00");
+    expect(intake(p, "tampon_seance")).toBeUndefined();
+    const m = wo({ discipline: "strength", durationMin: 40, startTime: "16:20" });
+    const swim2 = wo({ discipline: "swim", durationMin: 60, startTime: "17:45", tssPlanned: 40, title: "Natation" });
+    const q = computeDayPlan(planInput({ office, commute: "voiture", workouts: { yesterday: [], today: [m, swim2], tomorrow: [] } }));
+    const notes = intake(q, "collation")!.notes.filter((n) => n.startsWith("Avancée"));
+    expect(notes).toHaveLength(1);
+    expect(notes[0]).toContain("prévue à 17:00");
   });
 });

@@ -3,6 +3,8 @@ import { redirect } from "next/navigation";
 import { eq } from "drizzle-orm";
 import { buildConjointCard, type ConjointCard } from "@/domain/conjoint";
 import type { EaTrend } from "@/domain/ea";
+import { dayTotals } from "@/domain/dayTotals";
+import { TRAVEL } from "@/domain/constants";
 import { addDays, isoWeekday, weekStart } from "@/domain/time";
 import { IntakeRow } from "@/components/Intakes";
 import { MovementCard } from "@/components/Movement";
@@ -15,11 +17,11 @@ import { getSetting } from "@/server/db/settings";
 import { getEnv } from "@/server/env";
 import { localNow } from "@/server/guard";
 import { intervalsClientFromEnv } from "@/server/intervals/fromEnv";
-import { loadDayPlan } from "@/server/plan";
+import { loadDayPlan, officeDayInfo } from "@/server/plan";
 import { getDb } from "@/server/runtime";
 import { mealLogsFor } from "@/server/services/day";
 import { loadEaTrend } from "@/server/services/ea";
-import { allergyConflicts, oilAdviceFor, recipesForDate } from "@/server/services/menu";
+import { allergyConflicts, athleteRecipesForDate, oilAdviceFor, recipesForDate } from "@/server/services/menu";
 import { loadPresence } from "@/server/partner";
 import { AllergyBanner } from "@/components/Partner";
 import { BottomNav } from "@/components/BottomNav";
@@ -27,7 +29,7 @@ import { readFlash } from "@/server/flash";
 import { currentRole, currentView } from "@/server/session";
 import { FlashBanner } from "@/components/FlashBanner";
 import { setViewAction } from "./actions";
-import { syncAction } from "./day-actions";
+import { commuteAction, officeAction, syncAction } from "./day-actions";
 
 export const dynamic = "force-dynamic";
 
@@ -52,6 +54,9 @@ function ConjointCardView({ card }: { card: ConjointCard }) {
       </Card>
       <Card>
         <h2 className="text-sm font-semibold uppercase tracking-wide text-zinc-500">2 · Assiette Athlète (Lego)</h2>
+        {card.athleteAway ? (
+          <p className="mt-1 text-sm">🧳 Athlète en déplacement ce soir : pas d'assiette à préparer.</p>
+        ) : (<>
         <p className="mt-1">
           <strong>{a.proteinG} g</strong> de protéines
           {a.starchG !== null && <> · <strong>{a.starchG} g</strong> de {a.starchLabel?.toLowerCase() ?? "féculents"} cuits, pesés à part</>}
@@ -59,6 +64,7 @@ function ConjointCardView({ card }: { card: ConjointCard }) {
         {a.vegetables && <p className="mt-1 text-sm">{a.vegetables}</p>}
         {a.lowFat && <p className="mt-1 text-sm">Pauvre en graisses (grosse séance demain matin)</p>}
         {card.oil && <p className="mt-1 text-sm">🫒 {card.oil}</p>}
+        </>)}
       </Card>
       <Card>
         <h2 className="text-sm font-semibold uppercase tracking-wide text-zinc-500">3 · Demain matin</h2>
@@ -81,6 +87,7 @@ const EA_LABEL = {
 
 function EaCard({ trend }: { trend: EaTrend }) {
   const s = EA_LABEL[trend.status];
+  const fueling = trend.days.filter((d) => d.ea !== null).reduce((s, d) => s + d.fuelingKcal, 0);
   const delta = trend.average !== null && trend.previousAverage !== null ? trend.average - trend.previousAverage : null;
   return (
     <Card>
@@ -101,7 +108,10 @@ function EaCard({ trend }: { trend: EaTrend }) {
           </div>
         ))}
       </div>
-      <p className="mt-2 text-xs text-zinc-500">Indicateur de tendance (jours avec ≥ 3 prises validées), jamais une alerte sur une journée isolée.</p>
+      <p className="mt-2 text-xs text-zinc-500">
+        Indicateur de tendance (jours avec ≥ 3 prises validées), jamais une alerte sur une journée isolée.
+        {fueling > 0 && <> Dont {fueling} kcal de fueling intra-effort estimé (40 g/h).</>}
+      </p>
     </Card>
   );
 }
@@ -118,12 +128,13 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
   const tomorrow = addDays(date, 1);
 
   const plan = loadDayPlan(db, date, now);
+  const office = officeDayInfo(db, date);
   const tomorrowPlan = loadDayPlan(db, tomorrow, now);
   const monday = weekStart(date);
   const week: WeekDay[] = Array.from({ length: 7 }, (_, i) => {
     const day = addDays(monday, i);
     const p = day === date ? plan : day === tomorrow ? tomorrowPlan : loadDayPlan(db, day, now);
-    return { date: day, weekday: isoWeekday(day), color: p.classification.color, isOffice: p.isOfficeDay };
+    return { date: day, weekday: isoWeekday(day), color: p.classification.color, isOffice: p.isOfficeDay, isTravel: p.isTravelDay, commute: p.commute };
   });
   const logs = mealLogsFor(db, date);
   const stiffness = db.select().from(dayOverrides).where(eq(dayOverrides.date, date)).get()?.tendonStiffness ?? false;
@@ -133,12 +144,14 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
   const zappable = (day: string) => day === now.date || day === addDays(now.date, 1);
   const c = plan.classification;
   const flash = await readFlash();
-  const recipesToday = recipesForDate(db, date);
+  const family = recipesForDate(db, date);
+  const recipesToday = athleteRecipesForDate(db, date);
   const presence = loadPresence(db, date);
   const oil = oilAdviceFor(db, date, plan);
+  const totals = dayTotals(plan, recipesToday);
   const conflicts = allergyConflicts(db, date).map((c) => ({ slot: c.slot, date, title: c.recipe.title, reason: c.reason }));
   const card = buildConjointCard({
-    plan, dinner: recipesToday.diner ?? null, tomorrow: recipesForDate(db, tomorrow), oil,
+    plan, dinner: family.diner ?? null, tomorrow: recipesForDate(db, tomorrow), oil,
     partnerAtDinner: presence.diner.present, allergy: conflicts,
   });
   const ea = date === now.date ? loadEaTrend(db, now.date) : null;
@@ -172,13 +185,51 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
       <WeekStrip days={week} selected={date} today={now.date} canEdit={canEdit} />
 
       <section className={`rounded-3xl p-5 ${COLOR_BG[c.color]}`}>
-        <p className="text-sm opacity-80">{plan.isOfficeDay ? "Bureau" : "Télétravail"}</p>
+        <div className="flex flex-wrap items-center gap-2 text-sm opacity-80">
+          <span>{plan.isTravelDay ? "Déplacement" : plan.isOfficeDay ? "Bureau" : "Télétravail"}</span>
+          {plan.commute && (canEdit ? (
+            <form action={commuteAction}>
+              <input type="hidden" name="date" value={date} />
+              <button name="value" value={plan.commute === "voiture" ? "velotaf" : "voiture"} className="min-h-11 rounded-full bg-black/15 px-3 text-xs" aria-label="Changer de transport">
+                {plan.commute === "voiture" ? "🚗 Voiture" : "🚲 Vélotaf"}
+              </button>
+            </form>
+          ) : (
+            <span className="text-xs">{plan.commute === "voiture" ? "🚗 Voiture" : "🚲 Vélotaf"}</span>
+          ))}
+          {office.source === "agenda" && <span className="text-xs">· agenda {office.reason}</span>}
+          {office.source === "manuel" && <span className="text-xs">· choix manuel</span>}
+          {office.source === "manuel" && canEdit && (
+            <form action={officeAction}>
+              <input type="hidden" name="date" value={date} />
+              <button name="value" value="defaut" className="min-h-8 rounded-full bg-black/15 px-3 text-xs">Auto</button>
+            </form>
+          )}
+        </div>
         <p className="text-3xl font-bold">{COLOR_LABEL[c.color]}</p>
         <p className="mt-1 text-sm">
           TSS cardio {Math.round(c.cardioTss)}
           {c.anyTssEstimated && <span className="ml-2 rounded-full bg-black/15 px-2 py-0.5 text-xs">TSS estimé</span>}
         </p>
         {plan.j1.active && <p className="mt-2 text-sm font-medium">Dîner anticipé J-1 : {COLOR_LABEL[plan.dinnerColor]}</p>}
+        {(plan.recovery.maintenance || plan.luteal.active) && (
+          <div className="mt-2 flex flex-wrap gap-2 text-xs">
+            {plan.recovery.maintenance && (
+              <span className="rounded-full bg-black/15 px-2 py-0.5" title={plan.recovery.degraded.join(", ")}>
+                Vert entretien{plan.intakes.find((i) => i.kind === "diner")?.starch?.bonusG ? " · dîner 140 g" : ""}
+              </span>
+            )}
+            {plan.luteal.active && <span className="rounded-full bg-black/15 px-2 py-0.5">Phase lutéale</span>}
+          </div>
+        )}
+        {plan.luteal.notes.map((n) => <p key={n} className="mt-1 text-sm">{n}</p>)}
+        {plan.isTravelDay && (
+          <div className="mt-3 rounded-2xl bg-black/10 p-3 text-sm">
+            <p className="font-semibold">🧳 {TRAVEL.title}</p>
+            <p className="mt-1">{TRAVEL.kit}</p>
+            <p className="mt-1">{TRAVEL.anchors}</p>
+          </div>
+        )}
         {plan.intraFueling.map((f) => (
           <p key={f.workoutId} className="mt-2 text-sm">
             Fueling « {f.title} » : {f.carbsPerHour.join("–")} g/h glucides ({f.totalCarbsG.join("–")} g) + {f.sodiumMgPerL.join("–")} mg/L sodium
@@ -246,6 +297,14 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
               <h2 className="font-semibold">{oil.status === "surplus" ? "⚠️ Surplus lipides" : "🫒 Marge Huile Crue"}</h2>
               <p className="mt-1 text-sm">{oil.text}</p>
               <p className="mt-1 text-xs text-zinc-500">Lipides des plats du jour : {oil.sumFatG} g (cible 70 g, plafond 75 g)</p>
+              {totals.complete ? (
+                <p className="mt-2 text-sm tabular-nums">
+                  Bilan planifié : <strong>{totals.proteinG} g</strong> prot. (cible {totals.proteinTarget.join("–")}
+                  {totals.effortProteinG > 0 && <> + {totals.effortProteinG} g d'effort</>}) · <strong>{totals.carbsG} g</strong> gluc. d'assiette (cible {totals.carbsTarget.join("–")})
+                </p>
+              ) : (
+                <p className="mt-2 text-xs text-zinc-500">Bilan du jour : menu incomplet ({totals.planned}/4)</p>
+              )}
             </Card>
           )}
 
@@ -254,7 +313,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
           {ea && <EaCard trend={ea} />}
 
           <p className="text-center text-xs text-zinc-500">
-            Cibles : {plan.targets.proteinG.join("–")} g prot. · {plan.targets.plateCarbsG.join("–")} g gluc./j (hors effort) · {plan.targets.fatG.join("–")} g lip.
+            Cibles : {plan.targets.proteinG.join("–")} g prot.{plan.targets.effortProteinG > 0 && <> + {plan.targets.effortProteinG} g d'effort</>} · {plan.targets.plateCarbsG.join("–")} g gluc./j (hors effort) · {plan.targets.fatG.join("–")} g lip.
             {plan.targets.effortCarbsG[1] > 0 && <> · + {plan.targets.effortCarbsG.join("–")} g gluc. d'effort</>}
           </p>
         </>

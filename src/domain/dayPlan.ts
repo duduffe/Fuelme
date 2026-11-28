@@ -7,6 +7,7 @@ import {
   OFFICE_SLOTS,
   POST_EFFORT,
   PRE_EFFORT_BUFFER,
+  PRE_SESSION_BUFFER,
   PROTEIN,
   STARCH_PER_MEAL,
   COMMUTE_RULES,
@@ -14,9 +15,13 @@ import {
   EVENING_OFFICE_SESSION,
   PRE_SESSION_SNACK_LEAD_MIN,
   RIDE_SWIM_CHAIN,
+  EVENING_SESSION_SNACK,
+  type CommuteMode,
   type GramTarget,
   type MealSchedule,
 } from "./constants";
+import { LUTEAL_RULES } from "./luteal";
+import { RECOVERY_RULES, recoveryStatus } from "./recovery";
 import { computeJ1, workoutsForTonightsDinner, type J1Result } from "./j1";
 import { hrvIsLow, movementSlotTiming, movementStatus, proposeMovement } from "./movement";
 import { cardioBlocks, evaluateSessions, type EffortBlock, type SessionEval } from "./sessions";
@@ -32,15 +37,20 @@ import {
   type Workout,
 } from "./types";
 
-export type IntakeKind = "tampon" | MealSlot | "shaker" | "pont";
+export type IntakeKind = "tampon" | "tampon_seance" | MealSlot | "shaker" | "pont";
+
+/** Prises d'effort (protéines d'effort, en plus de la cible des plats). */
+export const EFFORT_PROTEIN_KINDS: readonly IntakeKind[] = ["tampon", "tampon_seance", "shaker"];
 
 export interface Intake {
   kind: IntakeKind;
   time: HHMM;
   label: string;
   protein: GramTarget;
-  /** Féculents Lego cuits (déjeuner / dîner uniquement). */
-  starch: (GramTarget & { color: DayColor }) | null;
+  /** Glucides de la prise d'effort (tampon), en g ; 0 pour les repas (cibles portées par les recettes). */
+  carbsG: number;
+  /** Féculents Lego cuits (déjeuner / dîner uniquement). `bonusG` : bonus « Vert entretien » (hors courses). */
+  starch: (GramTarget & { color: DayColor; bonusG?: number }) | null;
   /** Repas pauvre en graisses (vidange gastrique avant grosse séance en Jour Rouge). */
   lowFat: boolean;
   /** Règle J-1 : légumes cuits digestes à la place des crudités. */
@@ -65,6 +75,10 @@ export interface IntraFueling {
 export interface DayPlan {
   date: IsoDate;
   isOfficeDay: boolean;
+  /** Déplacement : prises hors maison (encart kit nomade + 3 Ancreurs). */
+  isTravelDay: boolean;
+  /** Transport du jour de Bureau, `null` hors Bureau. */
+  commute: CommuteMode | null;
   classification: DayClassification;
   sessions: SessionEval[];
   lunchColor: DayColor;
@@ -76,9 +90,15 @@ export interface DayPlan {
     proteinG: readonly [number, number];
     plateCarbsG: readonly [number, number];
     effortCarbsG: [number, number];
+    /** Protéines d'effort (tampon + shaker), affichées EN PLUS de la cible des plats. */
+    effortProteinG: number;
     fatG: readonly [number, number];
   };
   movement: { mode: MovementMode; reasons: string[]; slot: MovementSlot | null; status: MovementStatus };
+  /** Garde-fou récupération : « Vert entretien » (dîner à 140 g de féculents). */
+  recovery: { maintenance: boolean; degraded: string[] };
+  /** Phase lutéale appliquée (jour avec séance cardio ou musculation). */
+  luteal: { active: boolean; applied: boolean; notes: string[] };
 }
 
 export interface DayPlanInput {
@@ -86,11 +106,27 @@ export interface DayPlanInput {
   now: LocalNow;
   workouts: { yesterday: readonly Workout[]; today: readonly Workout[]; tomorrow: readonly Workout[] };
   office: { yesterday: boolean; today: boolean; tomorrow: boolean };
+  /** Mode Déplacement (repas hors maison, pas de vélotaf ni de boîte bureau). */
+  travel?: { today: boolean; tomorrow: boolean };
+  /** Transport un jour de Bureau (défaut : vélotaf). */
+  commute?: CommuteMode;
+  /** Transport de la veille / du lendemain (détection du vélotaf ces jours-là). */
+  commuteAround?: { yesterday?: CommuteMode; tomorrow?: CommuteMode };
   hrvSeries: readonly WellnessPoint[];
   tendonStiffness: boolean;
   movementSlot: MovementSlot | null;
   movementManualStatus: MovementStatus;
   schedules?: { office: MealSchedule; remote: MealSchedule };
+  options?: DayPlanOptions;
+}
+
+export interface DayPlanOptions {
+  /** Dose du shaker post-effort (30–40 g, défaut 40). */
+  shakerProteinG?: number;
+  /** Garde-fou récupération évalué (le jour même seulement : dépend du wellness du matin). */
+  recoveryGuard?: boolean;
+  /** Phase lutéale active ce jour (bascule manuelle ou intervals.icu). */
+  luteal?: boolean;
 }
 
 const MAIN_MEALS: readonly MealSlot[] = ["petit_dejeuner", "dejeuner", "diner"];
@@ -165,6 +201,19 @@ export function effortSpans(sessions: readonly SessionEval[], isOfficeDay: boole
   return spans.map(({ lastIsRide: _, ...sp }) => sp);
 }
 
+/**
+ * Blocs cardio où un fueling intra-effort est prévu (plan ET EA, mêmes règles) : cardio > 60 min,
+ * cardio intense ≥ 45 min, ou vélo / HT d'un enchaînement vélo → natation.
+ */
+export function fuelingBlocks(sessions: readonly SessionEval[], isOfficeDay: boolean): (EffortBlock & { chained: boolean })[] {
+  const chainStarts = new Set(effortSpans(sessions, isOfficeDay).filter((sp) => sp.bridge).map((sp) => sp.start));
+  return cardioBlocks(sessions).flatMap((b) => {
+    const chained = chainStarts.has(b.start) && b.disciplines.every((d) => d === "ride");
+    const due = b.durationMin > INTRA_FUELING.aboveDurationMin || (b.intense && b.durationMin >= INTRA_FUELING.intenseFromMin) || chained;
+    return due ? [{ ...b, chained }] : [];
+  });
+}
+
 /** Glucides d'assiette du jour : la montée J-1 du dîner décale la fourchette d'autant. */
 export function plateCarbs(dayColor: DayColor, dinnerColor: DayColor): readonly [number, number] {
   const [lo, hi] = DAILY_PLATE_CARBS[dayColor];
@@ -174,22 +223,35 @@ export function plateCarbs(dayColor: DayColor, dinnerColor: DayColor): readonly 
   return extra === 0 ? DAILY_PLATE_CARBS[dayColor] : [lo + extra, hi + extra];
 }
 
-export function computeDayPlan(input: DayPlanInput): DayPlan {
+const shiftRange = (r: readonly [number, number], d: number): readonly [number, number] => (d === 0 ? r : [r[0] + d, r[1] + d]);
+
+export function computeDayPlan(rawInput: DayPlanInput): DayPlan {
+  // Déplacement : jamais de vélotaf ni de boîte bureau ce jour-là.
+  const travel = rawInput.travel?.today ?? false;
+  const input: DayPlanInput = rawInput.travel
+    ? { ...rawInput, office: { ...rawInput.office, today: rawInput.office.today && !travel, tomorrow: rawInput.office.tomorrow && !rawInput.travel.tomorrow } }
+    : rawInput;
   const schedules = input.schedules ?? MEAL_SCHEDULE;
+  // Voiture : pas de vélotaf aller / retour (ni tampon lié, ni shaker vestiaires, ni dîner décalé).
+  const commute: CommuteMode = input.commute ?? "velotaf";
+  const bike = input.office.today && commute === "velotaf";
   const schedule = input.office.today ? schedules.office : schedules.remote;
   const tomorrowSchedule = input.office.tomorrow ? schedules.office : schedules.remote;
 
-  const sessions = evaluateSessions(input.workouts.today, input.office.today);
+  // Vélotaf détecté seulement les jours de Bureau en vélo (en voiture, un HT court reste une séance).
+  const bikeYesterday = input.office.yesterday && input.commuteAround?.yesterday !== "voiture";
+  const bikeTomorrow = input.office.tomorrow && input.commuteAround?.tomorrow !== "voiture";
+  const sessions = evaluateSessions(input.workouts.today, bike);
   // Hier : une séance seulement planifiée et jamais synchronisée comme réalisée n'a pas eu lieu
   // (sauf si « hier » est encore dans le futur, ex. génération du menu de la semaine suivante).
   const yesterdayDate = addDays(input.date, -1);
   const yesterdayEvals = evaluateSessions(
     input.workouts.yesterday.filter((w) => w.status === "completed" || yesterdayDate >= input.now.date),
-    input.office.yesterday,
+    bikeYesterday,
   );
   const tomorrowForDinner = evaluateSessions(
     workoutsForTonightsDinner(input.workouts.tomorrow, input.date),
-    input.office.tomorrow,
+    bikeTomorrow,
   );
 
   const classification = classifyDay(sessions);
@@ -217,12 +279,14 @@ export function computeDayPlan(input: DayPlanInput): DayPlan {
     if (slot === "diner" && j1.active && j1.reason) notes.push(j1.reason);
     if (slot === "dejeuner" && input.movementSlot === "apres_dejeuner")
       notes.push("Mouvement juste après : alléger graisses et crudités (reportées au dîner)");
-    if (slot === "collation" && input.office.today) notes.push("Goûter pré-côte avant le vélotaf retour");
+    if (slot === "collation" && bike) notes.push("Goûter pré-côte avant le vélotaf retour");
+    if (travel) notes.push("Hors maison (déplacement) : protéines d'abord, puis légumes, puis glucides");
     return {
       kind: slot,
       time: schedule[slot],
       label: MEAL_LABELS[slot],
       protein: slot === "collation" ? PROTEIN.collation : PROTEIN.mainMeal,
+      carbsG: 0,
       starch: isLegoMeal ? { ...STARCH_PER_MEAL[mealColor], color: mealColor } : null,
       lowFat: false,
       cookedVegInsteadOfRaw: cookedVeg,
@@ -234,8 +298,20 @@ export function computeDayPlan(input: DayPlanInput): DayPlan {
     };
   });
 
+  // --- Garde-fou récupération (Jour Vert, le jour même) : 2 signaux sur 3 → « Vert entretien » ---
+  const rec = input.options?.recoveryGuard ? recoveryStatus(input.hrvSeries, input.date) : { maintenance: false, degraded: [] };
+  const maintenance = color === "vert" && rec.maintenance;
+  if (maintenance) {
+    const dinner = intakes.find((i) => i.kind === "diner");
+    if (dinner?.starch && dinner.starch.color === "vert") {
+      const base = dinner.starch.value;
+      dinner.starch = { ...RECOVERY_RULES.dinnerStarch, color: "vert", bonusG: RECOVERY_RULES.dinnerStarch.value - base };
+      dinner.notes.push(`Vert entretien (${rec.degraded.join(", ")}) : ${RECOVERY_RULES.dinnerStarch.value} g de féculents ce soir ; caféine avant 14h, coucher tôt`);
+    }
+  }
+
   // --- Plages d'effort : blocs cardio (Brick = 1 bloc) + musculation, puis enchaînements ---
-  const spans = effortSpans(sessions, input.office.today);
+  const spans = effortSpans(sessions, bike);
   const eveningSpan = spans.filter((sp) => sp.evening).at(-1) ?? null;
 
   // Repas tombant pendant une plage d'effort : repas principal décalé à la fin ; collation avancée
@@ -272,6 +348,33 @@ export function computeDayPlan(input: DayPlanInput): DayPlan {
     const collation = intakes.find((i) => i.kind === "collation");
     if (collation) collation.notes = collation.notes.map((n) => (n.startsWith("Goûter pré-côte") ? `Goûter pré-séance avant « ${eveningSpan.title} »` : n));
   }
+  let snackMovedFor: number | null = null;
+  // Séance de fin de journée un jour de Bureau : collation avancée (début − 2 h, ≤ 16h00, ≥ déjeuner + 2 h 30).
+  if (input.office.today) {
+    const late = spans.find((sp) => {
+      const t = toMinutes(sp.start);
+      return t >= toMinutes(EVENING_SESSION_SNACK.startWindow[0]) && t <= toMinutes(EVENING_SESSION_SNACK.startWindow[1]);
+    });
+    const collation = intakes.find((i) => i.kind === "collation");
+    const lunch = intakes.find((i) => i.kind === "dejeuner");
+    if (late && collation && lunch) {
+      const target = Math.max(
+        toMinutes(lunch.time) + EVENING_SESSION_SNACK.minAfterLunchMin,
+        Math.min(toMinutes(EVENING_SESSION_SNACK.latest), toMinutes(late.start) - EVENING_SESSION_SNACK.leadMin),
+      );
+      // Cible dans une autre séance : 30 min avant celle-ci, si l'écart avec le déjeuner le permet.
+      const blocking = inside(target);
+      const at = blocking ? toMinutes(blocking.start) - PRE_SESSION_SNACK_LEAD_MIN : target;
+      const minAt = toMinutes(lunch.time) + EVENING_SESSION_SNACK.minAfterLunchMin;
+      if (at < toMinutes(collation.time) && at >= minAt && !inside(at)) {
+        // Une seule note : l'heure d'origine du planning, sans l'ancien « Avancée avant / Décalé après ».
+        collation.notes = collation.notes.filter((n) => !n.startsWith("Goûter pré-") && !n.startsWith("Avancée avant") && !n.startsWith("Décalé après"));
+        collation.notes.push(`Avancée à ${fromMinutes(at)} (prévue à ${schedule.collation}) : prise au bureau avant le départ, digérée avant « ${late.title} » (${late.start})`);
+        collation.time = fromMinutes(at);
+        snackMovedFor = toMinutes(late.start);
+      }
+    }
+  }
   const mealTime = (slot: MealSlot) => toMinutes(intakes.find((i) => i.kind === slot)?.time ?? schedule[slot]);
 
   // --- Lipides allégés avant grosse séance (Jour Rouge) ---
@@ -292,34 +395,45 @@ export function computeDayPlan(input: DayPlanInput): DayPlan {
     meal.notes.unshift(`Repas pauvre en graisses (≤ ${FAT.lowFatMealMaxG} g) avant la grosse séance`);
   }
 
+  // --- Phase lutéale : seulement les jours avec une séance cardio ou de musculation ---
+  const lutealApplied = !!input.options?.luteal && sessions.some((e) => e.category === "cardio" || e.category === "strength");
+
   // --- Tampon anti-cortisol : toute séance (vélotaf, mouvement compris) avant le petit-déjeuner ---
+  // Différencié (périménopause) : protéines seules avant musculation / vélotaf / mouvement,
+  // + 30 g de glucides avant une séance cardio ou intense (la plus exigeante décide).
   const breakfast = mealTime("petit_dejeuner");
   const preBreakfast = sessions
     .filter((e) => e.category !== "skipped" && toMinutes(e.start) < breakfast)
-    .map((e) => ({ start: toMinutes(e.start), title: e.workout.title, id: e.workout.id as string | null }));
-  if (input.office.today && toMinutes(COMMUTE_RULES.outbound) < breakfast) {
-    preBreakfast.push({ start: toMinutes(COMMUTE_RULES.outbound), title: "Vélotaf aller", id: null });
+    .map((e) => ({ start: toMinutes(e.start), title: e.workout.title, id: e.workout.id as string | null, cardio: e.category === "cardio" || e.intense }));
+  if (bike && toMinutes(COMMUTE_RULES.outbound) < breakfast) {
+    preBreakfast.push({ start: toMinutes(COMMUTE_RULES.outbound), title: "Vélotaf aller", id: null, cardio: false });
   }
   if (input.movementSlot === "matin" && proposal.mode !== "covered" && movementState === "pending") {
     preBreakfast.push({
       start: toMinutes(movementSlotTiming("matin", input.office.today, schedule).start),
       title: "Mouvement du matin",
       id: null,
+      cardio: false,
     });
   }
   const first = preBreakfast.sort((a, b) => a.start - b.start)[0];
   if (first) {
+    const demanding = preBreakfast.find((p) => p.cardio);
+    const kind = demanding ? PRE_EFFORT_BUFFER.cardio : PRE_EFFORT_BUFFER.light;
+    const carbs = lutealApplied ? Math.min(LUTEAL_RULES.bufferMaxCarbsG, kind.carbsG + LUTEAL_RULES.bufferExtraCarbsG) : kind.carbsG;
+    const content = lutealApplied ? `${kind.content} ; phase lutéale : ${carbs} g de glucides au total` : kind.content;
     intakes.push({
       kind: "tampon",
       time: fromMinutes(first.start - PRE_EFFORT_BUFFER.leadMin),
       label: "Tampon anti-cortisol",
       protein: PROTEIN.buffer,
+      carbsG: carbs,
       starch: null,
       lowFat: false,
       cookedVegInsteadOfRaw: false,
       officeFriendlyRequired: false,
       postEffort: false,
-      notes: [`${PRE_EFFORT_BUFFER.content} — 10–15 min avant « ${first.title} »`],
+      notes: [`${content} — 10–15 min avant « ${first.title} »${demanding && demanding !== first ? ` (puis « ${demanding.title} »)` : ""}`],
       workoutId: first.id,
       locked: false,
     });
@@ -333,6 +447,7 @@ export function computeDayPlan(input: DayPlanInput): DayPlan {
       time: sp.bridge.time,
       label: "Pont énergétique liquide",
       protein: { value: 0, range: [0, 0] },
+      carbsG: 0,
       starch: null,
       lowFat: false,
       cookedVegInsteadOfRaw: false,
@@ -345,17 +460,24 @@ export function computeDayPlan(input: DayPlanInput): DayPlan {
   }
 
   // --- Fenêtre post-effort (une fois par plage d'effort) ---
+  const settingG = Math.min(
+    PROTEIN.shakerSetting.max,
+    Math.max(PROTEIN.shakerSetting.min, Math.round(input.options?.shakerProteinG ?? PROTEIN.shakerSetting.default)),
+  );
+  // Phase lutéale : +5 g seulement si la dose réglée est < 40 g, plafond 40 g.
+  const shakerG = lutealApplied && settingG < LUTEAL_RULES.shakerMaxG ? Math.min(LUTEAL_RULES.shakerMaxG, settingG + LUTEAL_RULES.shakerExtraG) : settingG;
   const shaker = (time: number, note: string, id: string): Intake => ({
     kind: "shaker",
     time: fromMinutes(time),
     label: "Shaker post-effort",
-    protein: PROTEIN.postEffort,
+    protein: { value: shakerG, range: PROTEIN.postEffort.range },
+    carbsG: 0,
     starch: null,
     lowFat: false,
     cookedVegInsteadOfRaw: false,
     officeFriendlyRequired: false,
     postEffort: true,
-    notes: [`${POST_EFFORT.content} — ${note}`],
+    notes: [`${POST_EFFORT.content}, ${shakerG} g de protéines — ${note}`],
     workoutId: id,
     locked: false,
   });
@@ -364,11 +486,11 @@ export function computeDayPlan(input: DayPlanInput): DayPlan {
     // Une autre séance démarre dans les 45 min : la fenêtre post-effort est reportée après celle-ci.
     const next = spans[k + 1];
     if (next && toMinutes(next.start) - end <= POST_EFFORT.windowMaxMin) return;
-    // Repas principal (≥ 35 g prot.) dans les 30 min : il couvre la fenêtre post-effort, pas de shaker.
+    // Repas principal apportant au moins la dose du shaker dans les 30 min : il couvre la fenêtre.
     const meal = intakes.find(
       (i) =>
         MAIN_MEALS.includes(i.kind as MealSlot) &&
-        i.protein.value >= POST_EFFORT.mealCoversMinProteinG &&
+        i.protein.value >= shakerG &&
         toMinutes(i.time) >= end &&
         toMinutes(i.time) <= end + POST_EFFORT.mealCoversWithinMin,
     );
@@ -384,19 +506,74 @@ export function computeDayPlan(input: DayPlanInput): DayPlan {
     }
   });
 
+  // --- Mini-tampon pré-séance : séance ≥ 3 h après la dernière prise du jour (repas ou collation) ---
+  // Musculation / mouvement → protéines seules ; cardio ou intense → + compote (+10 g en phase lutéale).
+  // Rien avant le petit-déjeuner (tampon anti-cortisol), ni pour le vélotaf. Un seul par jour.
+  // « Prise » : repas, collation, mais aussi shaker / pont (jamais 55 g de protéines en 5 min).
+  const mealTimes = intakes.filter((i) => MEAL_SLOTS.includes(i.kind as MealSlot) || i.kind === "shaker" || i.kind === "pont").map((i) => toMinutes(i.time));
+  const between = [
+    ...spans.map((sp) => {
+      const inSpan = sessions.filter((e) => sp.starts.includes(e.start) && (e.category === "cardio" || e.category === "strength"));
+      return { start: toMinutes(sp.start), title: sp.title, id: sp.lastId, cardio: inSpan.some((e) => e.category === "cardio" || e.intense) };
+    }),
+    // Mouvement : course / marche (run_walk) seulement, jamais une simple marche rapide (fast_walk).
+    ...sessions
+      .filter((e) => e.category === "movement" && e.workout.discipline !== "walk")
+      .map((e) => ({ start: toMinutes(e.start), title: e.workout.title, id: e.workout.id as string | null, cardio: e.intense })),
+    ...(input.movementSlot && proposal.mode === "run_walk" && movementState === "pending"
+      ? [{
+          start: toMinutes(movementSlotTiming(input.movementSlot, input.office.today, {
+            petit_dejeuner: intakes.find((i) => i.kind === "petit_dejeuner")?.time ?? schedule.petit_dejeuner,
+            dejeuner: intakes.find((i) => i.kind === "dejeuner")?.time ?? schedule.dejeuner,
+            collation: intakes.find((i) => i.kind === "collation")?.time ?? schedule.collation,
+            diner: intakes.find((i) => i.kind === "diner")?.time ?? schedule.diner,
+          }).start),
+          title: "Mouvement (course / marche)",
+          id: null as string | null,
+          cardio: false,
+        }]
+      : []),
+  ].sort((a, b) => a.start - b.start);
+  for (const s of between) {
+    // La séance qui a fait avancer la collation est couverte par celle-ci (pas de mini-tampon en plus).
+    if (s.start === snackMovedFor) continue;
+    const last = Math.max(...mealTimes.filter((t) => t <= s.start));
+    if (!Number.isFinite(last) || s.start - last < PRE_SESSION_BUFFER.minGapMin) continue;
+    // Jamais pendant une séance précédente (ex. vélo 09h00–10h15 puis musculation 10h45).
+    const at = s.start - PRE_SESSION_BUFFER.leadMin;
+    if (spans.some((sp) => toMinutes(sp.start) < s.start && toMinutes(sp.end) > at)) continue;
+    const kind = s.cardio ? PRE_SESSION_BUFFER.cardio : PRE_SESSION_BUFFER.light;
+    const carbs = s.cardio && lutealApplied ? kind.carbsG + LUTEAL_RULES.bufferExtraCarbsG : kind.carbsG;
+    intakes.push({
+      kind: "tampon_seance",
+      time: fromMinutes(s.start - PRE_SESSION_BUFFER.leadMin),
+      label: "Mini-tampon pré-séance",
+      protein: PROTEIN.buffer,
+      carbsG: carbs,
+      starch: null,
+      lowFat: false,
+      cookedVegInsteadOfRaw: false,
+      officeFriendlyRequired: false,
+      postEffort: false,
+      notes: [`${kind.content}${carbs !== kind.carbsG ? ` (phase lutéale : ${carbs} g de glucides)` : ""} — 30–45 min avant « ${s.title} » (dernière prise il y a ${Math.floor((s.start - last) / 60)} h ${String((s.start - last) % 60).padStart(2, "0")})`],
+      workoutId: s.id,
+      locked: false,
+    });
+    break;
+  }
+
   intakes.sort((a, b) => toMinutes(a.time) - toMinutes(b.time));
   for (const i of intakes) i.locked = compareLocal({ date: input.date, time: i.time }, input.now) < 0;
 
   // --- Fueling intra-effort ---
-  const intraFueling: IntraFueling[] = cardioBlocks(sessions)
-    .filter((b) => color === "rouge" || b.durationMin > INTRA_FUELING.aboveDurationMin)
+  const intraFueling: IntraFueling[] = fuelingBlocks(sessions, input.office.today)
     .map((b) => {
       const h = b.durationMin / 60;
       return {
         workoutId: b.workoutIds[0] ?? b.id,
         title: b.title,
         carbsPerHour: INTRA_FUELING.carbsPerHour,
-        sodiumMgPerL: INTRA_FUELING.sodiumMgPerL,
+        sodiumMgPerL: lutealApplied ? LUTEAL_RULES.sodiumMgPerL : INTRA_FUELING.sodiumMgPerL,
         totalCarbsG: [Math.round(h * INTRA_FUELING.carbsPerHour[0]), Math.round(h * INTRA_FUELING.carbsPerHour[1])],
       };
     });
@@ -407,7 +584,9 @@ export function computeDayPlan(input: DayPlanInput): DayPlan {
 
   return {
     date: input.date,
-    isOfficeDay: input.office.today,
+    isOfficeDay: input.office.today && !travel,
+    isTravelDay: travel,
+    commute: input.office.today ? commute : null,
     classification,
     sessions,
     lunchColor,
@@ -417,8 +596,9 @@ export function computeDayPlan(input: DayPlanInput): DayPlan {
     intraFueling,
     targets: {
       proteinG: PROTEIN.dailyRange,
-      plateCarbsG: plateCarbs(color, dinnerColor),
+      plateCarbsG: shiftRange(plateCarbs(color, dinnerColor), Math.round((intakes.find((i) => i.kind === "diner")?.starch?.bonusG ?? 0) * COOKED_STARCH_CARB_RATIO)),
       effortCarbsG,
+      effortProteinG: intakes.filter((i) => EFFORT_PROTEIN_KINDS.includes(i.kind)).reduce((s, i) => s + i.protein.value, 0),
       // Allègement porté par les repas concernés (≤ 12 g chacun) ; retour aux lipides normaux après la séance.
       fatG: FAT.normalDailyRange,
     },
@@ -428,6 +608,8 @@ export function computeDayPlan(input: DayPlanInput): DayPlan {
       slot: input.movementSlot,
       status: movementState,
     },
+    recovery: { maintenance, degraded: maintenance ? rec.degraded : [] },
+    luteal: { active: !!input.options?.luteal, applied: lutealApplied, notes: lutealApplied ? [LUTEAL_RULES.hydration] : [] },
   };
 }
 
@@ -439,8 +621,11 @@ export function dinnerSignature(plan: DayPlan): string {
   const d = plan.intakes.find((i) => i.kind === "diner");
   return JSON.stringify({
     color: plan.dinnerColor,
-    starchG: d?.starch?.value ?? null,
+    // Bonus « Vert entretien » exclu : pas d'alerte Conjoint dédiée.
+    starchG: d?.starch ? d.starch.value - (d.starch.bonusG ?? 0) : null,
     cookedVeg: d?.cookedVegInsteadOfRaw ?? false,
     lowFat: d?.lowFat ?? false,
+    // Athlète en déplacement : pas d'assiette Athlète (carte Conjoint différente).
+    away: plan.isTravelDay,
   });
 }

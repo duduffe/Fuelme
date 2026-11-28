@@ -38,7 +38,7 @@ describe("notifications planifiées", () => {
     expect(msg.text).toContain("🟢 <b>Jour Vert</b> · Bureau");
     expect(msg.text).toContain("Filet mignon basse température");
     expect(msg.text).toContain("<b>Sac bureau</b>");
-    expect(msg.keyboard?.inline_keyboard[0]?.map((b) => b.callback_data)).toEqual([`office:tt:${TODAY}`, `zap:d:${TODAY}`]);
+    expect(msg.keyboard?.inline_keyboard.map((r) => r.map((b) => b.callback_data))).toEqual([[`office:tt:${TODAY}`, `zap:d:${TODAY}`], [`commute:voiture:${TODAY}`]]);
   });
 
   it("une seule fois par jour, même si le serveur tourne en boucle", async () => {
