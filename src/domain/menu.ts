@@ -1,4 +1,5 @@
 import { OFFICE_SLOTS } from "./constants";
+import { FAT_BUDGET } from "./fatBudget";
 import { fnv1a } from "./hash";
 import { PROTEIN_FAMILY, type Recipe } from "./recipe.schema";
 import { addDays, type IsoDate } from "./time";
@@ -6,15 +7,19 @@ import { MEAL_SLOTS, type DayColor, type MealSlot } from "./types";
 
 export type MenuRecipe = Pick<
   Recipe,
-  "slug" | "title" | "slots" | "allowed_colors" | "office_friendly" | "is_sos" | "protein_main"
-> & { id: number };
+  "slug" | "title" | "slots" | "allowed_colors" | "office_friendly" | "is_sos" | "protein_main" | "egg_status"
+> & { id: number; macros_athlete: Pick<Recipe["macros_athlete"], "fat_g"> };
 
-/** Contexte d'un jour pour le générateur (issu du plan du jour : couleurs, J-1, Bureau). */
+/** Contexte d'un jour pour le générateur (issu du plan du jour : couleurs, J-1, Bureau, présence conjoint). */
 export interface MenuDay {
   date: IsoDate;
   isOffice: boolean;
   /** Couleur applicable à chaque créneau (dîner = couleur anticipée J-1). */
   colors: Record<MealSlot, DayColor>;
+  /** Créneaux « lipides allégés » (avant grosse séance en Jour Rouge, dîner J-1). */
+  lowFat?: Partial<Record<MealSlot, boolean>>;
+  /** Le conjoint (allergique aux œufs non cuits à cœur) partage ce repas. */
+  partnerPresent?: Partial<Record<MealSlot, boolean>>;
 }
 
 export interface MenuHistoryEntry {
@@ -23,8 +28,8 @@ export interface MenuHistoryEntry {
   recipeId: number;
 }
 
-/** Contraintes souples relâchées pour remplir un créneau (dans cet ordre, jamais couleur / bureau / allergie). */
-export type Relaxation = "anti_repetition_14j" | "alternance_proteines";
+/** Contraintes souples relâchées pour remplir un créneau (dans cet ordre, jamais couleur / bureau / allergie / allègement). */
+export type Relaxation = "surplus_lipides" | "anti_repetition_14j" | "alternance_proteines";
 
 export interface MenuPick {
   recipeId: number | null;
@@ -37,16 +42,30 @@ export const ANTI_REPEAT_DAYS = 14;
 /** L'alternance des protéines s'applique aux repas principaux (déjeuner → dîner → déjeuner…). */
 const ALTERNATION_SLOTS: readonly MealSlot[] = ["dejeuner", "diner"];
 
-/** Contraintes dures : créneau, couleur, boîte bureau, hors fiches SOS. */
+/**
+ * Contraintes dures : créneau, couleur, boîte bureau, hors fiches SOS, créneau allégé (≤ 12 g de lipides),
+ * et verrou allergie : en présence du conjoint, jamais de recette « Sans conjoint / œufs libres ».
+ */
 export function hardCandidates(recipes: readonly MenuRecipe[], day: MenuDay, slot: MealSlot): MenuRecipe[] {
   const officeRequired = day.isOffice && OFFICE_SLOTS.includes(slot);
+  const lowFat = day.lowFat?.[slot] === true;
+  const partner = day.partnerPresent?.[slot] === true;
   return recipes.filter(
     (r) =>
       !r.is_sos &&
       r.slots.includes(slot) &&
       r.allowed_colors.includes(day.colors[slot]) &&
-      (!officeRequired || r.office_friendly),
+      (!officeRequired || r.office_friendly) &&
+      (!lowFat || r.macros_athlete.fat_g <= FAT_BUDGET.lowFatSlotMax) &&
+      (!partner || r.egg_status !== "athlete_seule"),
   );
+}
+
+/** Surplus lipidique d'un jour : plus d'un repas dense (> 14 g) ou plus de 75 g au total. */
+function fatSurplus(recipe: MenuRecipe, sameDayOthers: readonly MenuRecipe[]): boolean {
+  const total = sameDayOthers.reduce((s, r) => s + r.macros_athlete.fat_g, recipe.macros_athlete.fat_g);
+  const dense = recipe.macros_athlete.fat_g > FAT_BUDGET.denseAbove && sameDayOthers.some((r) => r.macros_athlete.fat_g > FAT_BUDGET.denseAbove);
+  return dense || total > FAT_BUDGET.dailyCap;
 }
 
 interface Usage {
@@ -89,14 +108,20 @@ export function relaxationsFor(
   slot: MealSlot,
   others: readonly Usage[],
   neighbours: { prev: string | null; next: string | null },
+  byId: ReadonlyMap<number, MenuRecipe>,
 ): { relaxed: Relaxation[]; nearestDays: number } {
   const here = slotIndex(date, slot);
+  const sameDay = others
+    .filter((u) => u.date === date && u.slot !== slot)
+    .map((u) => byId.get(u.recipeId))
+    .filter((r): r is MenuRecipe => r !== undefined);
   let nearest = Infinity;
   for (const u of others) if (u.recipeId === recipe.id && slotIndex(u.date, u.slot) !== here) nearest = Math.min(nearest, dayDiff(u.date, date));
   const family = PROTEIN_FAMILY[recipe.protein_main];
   const clash =
     ALTERNATION_SLOTS.includes(slot) && family !== "mixte" && (family === neighbours.prev || family === neighbours.next);
   const relaxed: Relaxation[] = [];
+  if (fatSurplus(recipe, sameDay)) relaxed.push("surplus_lipides");
   if (nearest < ANTI_REPEAT_DAYS) relaxed.push("anti_repetition_14j");
   if (clash) relaxed.push("alternance_proteines");
   return { relaxed, nearestDays: nearest };
@@ -120,11 +145,12 @@ export function rankCandidates(input: {
   const current = slotIndex(day.date, slot);
   return hardCandidates(input.recipes, day, slot)
     .map((recipe) => {
-      const { relaxed, nearestDays } = relaxationsFor(recipe, day.date, slot, input.usages, neighbours);
+      const { relaxed, nearestDays } = relaxationsFor(recipe, day.date, slot, input.usages, neighbours, byId);
       return { recipe, relaxed, nearestDays, tie: fnv1a(`${input.seed}|${current}|${recipe.slug}`) };
     })
     .sort(
       (a, b) =>
+        Number(a.relaxed.includes("surplus_lipides")) - Number(b.relaxed.includes("surplus_lipides")) ||
         Number(a.relaxed.includes("anti_repetition_14j")) - Number(b.relaxed.includes("anti_repetition_14j")) ||
         Number(a.relaxed.includes("alternance_proteines")) - Number(b.relaxed.includes("alternance_proteines")) ||
         b.nearestDays - a.nearestDays ||
@@ -145,7 +171,7 @@ export function annotateMenu(menu: WeekMenu, recipes: readonly MenuRecipe[], his
       const id = slots[slot]?.recipeId;
       const r = id !== null && id !== undefined ? byId.get(id) : undefined;
       out[date]![slot] = r
-        ? { recipeId: r.id, relaxed: relaxationsFor(r, date, slot, usages, neighbourFamilies(usages, byId, date, slot)).relaxed }
+        ? { recipeId: r.id, relaxed: relaxationsFor(r, date, slot, usages, neighbourFamilies(usages, byId, date, slot), byId).relaxed }
         : { recipeId: id ?? null, relaxed: [] };
     }
   }

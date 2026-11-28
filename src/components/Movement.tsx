@@ -9,7 +9,7 @@ const MODE = {
   fast_walk: "Marche rapide GLUT4",
   covered: "Couvert par ta séance CAP/Brick",
 } as const;
-const SLOT = { matin: "Matin", apres_dejeuner: "Après déj.", fin_journee: "Fin de journée", apres_diner: "Après dîner" } as const;
+const SLOT = { matin: "Matin", avant_dejeuner: "Avant déj.", apres_dejeuner: "Après déj.", fin_journee: "Fin journée", apres_diner: "Après dîner" } as const;
 
 export function MovementCard({ plan, tendonStiffness, canEdit }: { plan: DayPlan; tendonStiffness: boolean; canEdit: boolean }) {
   const m = plan.movement;
@@ -26,7 +26,7 @@ export function MovementCard({ plan, tendonStiffness, canEdit }: { plan: DayPlan
       </div>
       {canEdit && m.mode !== "covered" && (
         <div className="mt-3 flex flex-col gap-2">
-          <form action={movementAction} className="grid grid-cols-4 gap-1" aria-label="Créneau">
+          <form action={movementAction} className="grid grid-cols-5 gap-1" aria-label="Créneau">
             <input type="hidden" name="date" value={plan.date} />
             <input type="hidden" name="kind" value="slot" />
             {MOVEMENT_SLOTS.map((s) => (

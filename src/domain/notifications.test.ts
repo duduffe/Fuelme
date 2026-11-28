@@ -24,9 +24,23 @@ describe("notifications du jour", () => {
     expect(dueNotifications(done, TIMES).some((n) => n.type === "athlete_movement")).toBe(false);
   });
 
-  it("créneau matin : rappel avant le petit-déjeuner", () => {
+  it("créneau matin en télétravail : rappel avant le petit-déjeuner", () => {
     const plan = computeDayPlan(planInput({ movementSlot: "matin" }));
     expect(movementStart(plan)).toBe("06:40");
+    expect(dueNotifications(plan, TIMES).find((n) => n.type === "athlete_movement")?.due).toBe("06:10");
+  });
+
+  it("créneau matin un jour de Bureau : rappel à 06h30, avant le départ en vélotaf (pas à 07h40)", () => {
+    const plan = computeDayPlan(planInput({ movementSlot: "matin", office: { yesterday: false, today: true, tomorrow: false } }));
+    expect(dueNotifications(plan, TIMES).find((n) => n.type === "athlete_movement")).toMatchObject({ due: "06:30", expires: "06:40" });
+    // Le tampon anti-cortisol précède le mouvement, pas seulement le vélotaf.
+    expect(plan.intakes.find((i) => i.kind === "tampon")?.time).toBe("06:25");
+  });
+
+  it("créneau « Avant déjeuner » : rappel 45 min avant le déjeuner (course vers 12h15)", () => {
+    const plan = computeDayPlan(planInput({ movementSlot: "avant_dejeuner" }));
+    expect(movementStart(plan)).toBe("12:15");
+    expect(dueNotifications(plan, TIMES).find((n) => n.type === "athlete_movement")?.due).toBe("11:45");
   });
 });
 

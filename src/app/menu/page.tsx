@@ -16,7 +16,11 @@ import { generateMenuAction, swapMealAction } from "./actions";
 
 export const dynamic = "force-dynamic";
 
-const RELAX_LABEL = { anti_repetition_14j: "Déjà servi < 14 j", alternance_proteines: "Même protéine qu'au repas précédent" } as const;
+const RELAX_LABEL = {
+  surplus_lipides: "⚠ Surplus lipides",
+  anti_repetition_14j: "Déjà servi < 14 j",
+  alternance_proteines: "Même protéine qu'au repas voisin",
+} as const;
 
 export default async function MenuPage({ searchParams }: { searchParams: Promise<{ w?: string }> }) {
   const role = await currentRole();

@@ -1,6 +1,8 @@
-import { MOVEMENT_SLOT_START, NOTIFICATION_RULES } from "./constants";
+import { NOTIFICATION_RULES } from "./constants";
 import type { DayPlan } from "./dayPlan";
-import { compareLocal, fromMinutes, toMinutes, type HHMM, type LocalNow } from "./time";
+import { movementSlotTiming } from "./movement";
+import { compareLocal, toMinutes, type HHMM, type LocalNow } from "./time";
+import type { MealSlot } from "./types";
 
 export const NOTIFICATION_TYPES = ["athlete_morning", "athlete_movement", "conjoint_evening", "athlete_evening"] as const;
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
@@ -15,14 +17,18 @@ export interface DueNotification {
   key?: string;
 }
 
-/** Heure de début du mouvement quotidien selon le créneau et les horaires réels des prises du jour. */
-export function movementStart(plan: DayPlan): HHMM | null {
-  const slot = plan.movement.slot;
-  if (!slot) return null;
-  const rule = MOVEMENT_SLOT_START[slot];
-  const anchor = plan.intakes.find((i) => i.kind === rule.after)?.time;
-  return anchor ? fromMinutes(toMinutes(anchor) + rule.offsetMin) : null;
+function mealTimes(plan: DayPlan): Record<MealSlot, HHMM> {
+  const t = (s: MealSlot) => plan.intakes.find((i) => i.kind === s)?.time ?? "12:00";
+  return { petit_dejeuner: t("petit_dejeuner"), dejeuner: t("dejeuner"), collation: t("collation"), diner: t("diner") };
 }
+
+/** Début du mouvement quotidien et heure du rappel, d'après le créneau et les horaires réels du jour. */
+export function movementTiming(plan: DayPlan): { start: HHMM; reminder: HHMM } | null {
+  const slot = plan.movement.slot;
+  return slot ? movementSlotTiming(slot, plan.isOfficeDay, mealTimes(plan)) : null;
+}
+
+export const movementStart = (plan: DayPlan): HHMM | null => movementTiming(plan)?.start ?? null;
 
 /** Notifications prévues pour la journée du plan. */
 export function dueNotifications(plan: DayPlan, times: { morning: HHMM; evening: HHMM; conjoint: HHMM }): DueNotification[] {
@@ -31,13 +37,13 @@ export function dueNotifications(plan: DayPlan, times: { morning: HHMM; evening:
     { type: "conjoint_evening", role: "conjoint", due: times.conjoint },
     { type: "athlete_evening", role: "athlete", due: times.evening },
   ];
-  const start = movementStart(plan);
-  if (start && plan.movement.mode !== "covered" && plan.movement.status === "pending")
+  const timing = movementTiming(plan);
+  if (timing && plan.movement.mode !== "covered" && plan.movement.status === "pending")
     out.push({
       type: "athlete_movement",
       role: "athlete",
-      due: fromMinutes(toMinutes(start) - NOTIFICATION_RULES.movementReminderLeadMin),
-      expires: start,
+      due: timing.reminder,
+      expires: timing.start,
       key: plan.movement.slot ?? undefined,
     });
   return out.sort((a, b) => toMinutes(a.due) - toMinutes(b.due));

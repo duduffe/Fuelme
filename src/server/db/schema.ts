@@ -62,7 +62,7 @@ export const workoutOverrides = sqliteTable("workout_overrides", {
 export const dayOverrides = sqliteTable("day_overrides", {
   date: text("date").primaryKey(),
   isOfficeDay: integer("is_office_day", { mode: "boolean" }),
-  movementSlot: text("movement_slot", { enum: ["matin", "apres_dejeuner", "fin_journee", "apres_diner"] }),
+  movementSlot: text("movement_slot", { enum: ["matin", "avant_dejeuner", "apres_dejeuner", "fin_journee", "apres_diner"] }),
   movementStatus: text("movement_status", { enum: ["pending", "done", "skipped"] }).notNull().default("pending"),
   tendonStiffness: integer("tendon_stiffness", { mode: "boolean" }).notNull().default(false),
   ...timestamps,

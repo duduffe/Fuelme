@@ -1,7 +1,7 @@
-import { MOVEMENT_RULES } from "./constants";
+import { MOVEMENT_RULES, MOVEMENT_SLOT_START, NOTIFICATION_RULES, OFFICE_MORNING_MOVEMENT } from "./constants";
 import { isRunOrBrick, type SessionEval } from "./sessions";
-import { addDays, type IsoDate } from "./time";
-import type { MovementMode, MovementStatus, WellnessPoint, Workout } from "./types";
+import { addDays, fromMinutes, toMinutes, type HHMM, type IsoDate } from "./time";
+import type { MealSlot, MovementMode, MovementSlot, MovementStatus, WellnessPoint, Workout } from "./types";
 
 /**
  * VFC en baisse : VFC du jour < moyenne des 7 jours précédents − 1 écart-type.
@@ -59,4 +59,19 @@ export function movementDetected(today: readonly Workout[]): boolean {
 export function movementStatus(manual: MovementStatus, today: readonly Workout[], _mode: MovementMode): MovementStatus {
   if (manual !== "pending") return manual;
   return movementDetected(today) ? "done" : "pending";
+}
+
+/**
+ * Début du mouvement quotidien et heure du rappel selon le créneau choisi et les horaires des prises.
+ * Jour de Bureau + Matin : avant le départ en vélotaf (le petit-déjeuner est pris au bureau).
+ */
+export function movementSlotTiming(
+  slot: MovementSlot,
+  isOfficeDay: boolean,
+  mealTimes: Record<MealSlot, HHMM>,
+): { start: HHMM; reminder: HHMM } {
+  if (slot === "matin" && isOfficeDay) return { ...OFFICE_MORNING_MOVEMENT };
+  const rule = MOVEMENT_SLOT_START[slot];
+  const start = toMinutes(mealTimes[rule.after]) + rule.offsetMin;
+  return { start: fromMinutes(start), reminder: fromMinutes(start - NOTIFICATION_RULES.movementReminderLeadMin) };
 }

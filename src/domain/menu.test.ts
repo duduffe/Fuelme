@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { generateWeekMenu, menuUsages, rankCandidates, swapPick, type MenuDay, type MenuRecipe } from "./menu";
+import { generateWeekMenu, hardCandidates, menuUsages, rankCandidates, swapPick, type MenuDay, type MenuRecipe } from "./menu";
 import { addDays } from "./time";
 import type { DayColor, MealSlot } from "./types";
 
@@ -7,7 +7,7 @@ const WEEK = "2026-12-07"; // lundi
 let nextId = 1;
 const recipe = (p: Partial<MenuRecipe> & Pick<MenuRecipe, "slug">): MenuRecipe => ({
   id: nextId++, title: p.slug, slots: ["diner", "dejeuner"], allowed_colors: ["vert", "jaune", "rouge"],
-  office_friendly: true, is_sos: false, protein_main: "poulet", ...p,
+  office_friendly: true, is_sos: false, protein_main: "poulet", egg_status: "aucun", macros_athlete: { fat_g: 10 }, ...p,
 });
 const colors = (c: DayColor, dinner: DayColor = c): Record<MealSlot, DayColor> => ({ petit_dejeuner: c, dejeuner: c, collation: c, diner: dinner });
 const week = (over: Partial<MenuDay>[] = []): MenuDay[] =>
@@ -130,5 +130,58 @@ describe("générateur de menu hebdomadaire", () => {
     const usages = [{ date: addDays(WEEK, 2), slot: "diner" as const, recipeId: catalog[1]!.id }];
     const ranked = rankCandidates({ recipes: catalog, day: week()[0]!, slot: "diner", usages, seed: WEEK });
     expect(ranked.find((c) => c.recipe.id === catalog[1]!.id)?.relaxed).toContain("anti_repetition_14j");
+  });
+
+  it("verrou allergie : en présence du conjoint, jamais de recette « œufs libres » ; sans lui, autorisée", () => {
+    const omelette = recipe({ slug: "omelette", slots: ["diner", "dejeuner"], protein_main: "oeuf", egg_status: "athlete_seule" });
+    const quiche = recipe({ slug: "quiche", slots: ["diner"], protein_main: "jambon", egg_status: "cuit_a_coeur_four" });
+    const day = { ...week()[0]!, partnerPresent: { diner: true, dejeuner: false } };
+    expect(hardCandidates([omelette, quiche], day, "diner").map((r) => r.slug)).toEqual(["quiche"]);
+    expect(hardCandidates([omelette, quiche], day, "dejeuner").map((r) => r.slug)).toEqual(["omelette"]);
+    const menu = generateWeekMenu({ weekStart: WEEK, days: week().map((d) => ({ ...d, partnerPresent: { diner: true } })), recipes: [omelette, quiche], history: [] });
+    expect(Object.values(menu).every((d) => d.diner.recipeId === quiche.id)).toBe(true);
+    // « Changer » ne propose jamais l'omelette au dîner partagé.
+    let m = menu;
+    for (let i = 0; i < 4; i++) {
+      m = swapPick({ menu: m, weekStart: WEEK, days: week().map((d) => ({ ...d, partnerPresent: { diner: true } })), recipes: [omelette, quiche], history: [], date: WEEK, slot: "diner" });
+      expect(m[WEEK]!.diner.recipeId).toBe(quiche.id);
+    }
+  });
+
+  it("créneau « lipides allégés » : uniquement des recettes ≤ 12 g de lipides", () => {
+    const gras = recipe({ slug: "gras", macros_athlete: { fat_g: 13 } });
+    const maigre = recipe({ slug: "maigre", macros_athlete: { fat_g: 12 } });
+    const day = { ...week()[0]!, lowFat: { diner: true } };
+    expect(hardCandidates([gras, maigre], day, "diner").map((r) => r.slug)).toEqual(["maigre"]);
+    expect(hardCandidates([gras, maigre], day, "dejeuner").map((r) => r.slug)).toEqual(["gras", "maigre"]);
+  });
+
+  it("deux repas denses (> 14 g) le même jour évités ; badge « Surplus lipides » si inévitable", () => {
+    const dense1 = recipe({ slug: "dense1", protein_main: "boeuf", macros_athlete: { fat_g: 20 } });
+    const dense2 = recipe({ slug: "dense2", protein_main: "porc", macros_athlete: { fat_g: 18 } });
+    const light = recipe({ slug: "light", protein_main: "poulet", macros_athlete: { fat_g: 8 } });
+    const light2 = recipe({ slug: "light2", protein_main: "crevettes", macros_athlete: { fat_g: 6 } });
+    const days = week().slice(0, 2);
+    const menu = generateWeekMenu({ weekStart: WEEK, days, recipes: [dense1, dense2, light, light2], history: [] });
+    for (const d of Object.values(menu)) {
+      const fats = [d.dejeuner.recipeId, d.diner.recipeId].map((id) => [dense1, dense2, light, light2].find((r) => r.id === id)!.macros_athlete.fat_g);
+      expect(fats.filter((f) => f > 14).length).toBeLessThanOrEqual(1);
+    }
+    const onlyDense = generateWeekMenu({ weekStart: WEEK, days: days.slice(0, 1), recipes: [dense1, dense2], history: [] });
+    expect(onlyDense[WEEK]!.diner.relaxed).toContain("surplus_lipides");
+  });
+
+  it("plafond 75 g / jour : un « Changer » qui le dépasse affiche le badge", () => {
+    const a = recipe({ slug: "a", slots: ["petit_dejeuner"], protein_main: "skyr", macros_athlete: { fat_g: 14 } });
+    const b = recipe({ slug: "b", slots: ["collation"], protein_main: "jambon", macros_athlete: { fat_g: 14 } });
+    const lunch = recipe({ slug: "l", slots: ["dejeuner"], protein_main: "poulet", macros_athlete: { fat_g: 14 } });
+    const d1 = recipe({ slug: "d1", slots: ["diner"], protein_main: "boeuf", macros_athlete: { fat_g: 10 } });
+    const d2 = recipe({ slug: "d2", slots: ["diner"], protein_main: "porc", macros_athlete: { fat_g: 40 } });
+    const days = week().slice(0, 1);
+    const all = [a, b, lunch, d1, d2];
+    const menu = generateWeekMenu({ weekStart: WEEK, days, recipes: all, history: [] });
+    expect(menu[WEEK]!.diner.recipeId).toBe(d1.id); // 52 g < 75 g
+    const swapped = swapPick({ menu, weekStart: WEEK, days, recipes: all, history: [], date: WEEK, slot: "diner" });
+    expect(swapped[WEEK]!.diner).toMatchObject({ recipeId: d2.id, relaxed: ["surplus_lipides"] }); // 82 g
   });
 });

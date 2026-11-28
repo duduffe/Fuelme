@@ -87,7 +87,7 @@ describe("RecipeSchema — allergie œufs (bloquant)", () => {
   });
   it("mayonnaise détectée comme œuf, et interdite dans la part famille", () => {
     expect(messages({ ...base, ingredients: [{ name: "mayonnaise maison", quantity: 50, unit: "g", store: "gms", scope: "famille" }] })).toEqual([
-      "ingredients.0.scope: Allergie conjoint : œuf cru / non cuit à cœur interdit dans la part famille",
+      "ingredients.0.scope: Allergie conjoint : œuf cru / non cuit à cœur interdit dans la part famille (ou statut « Sans conjoint / œufs libres »)",
       "egg_status: Contient des œufs : précise le statut œuf (allergie conjoint)",
     ]);
   });
@@ -102,7 +102,7 @@ describe("RecipeSchema — allergie œufs (bloquant)", () => {
     };
     expect(messages(quiche)).toEqual([]);
     expect(messages({ ...quiche, ingredients: [...quiche.ingredients, { name: "Mayonnaise maison (jaune d'œuf cru)", quantity: 50, unit: "g", store: "gms", scope: "famille" }] }))
-      .toEqual(["ingredients.2.scope: Allergie conjoint : œuf cru / non cuit à cœur interdit dans la part famille"]);
+      .toEqual(["ingredients.2.scope: Allergie conjoint : œuf cru / non cuit à cœur interdit dans la part famille (ou statut « Sans conjoint / œufs libres »)"]);
     expect(messages({ ...quiche, ingredients: [...quiche.ingredients, { name: "oeuf mollet", quantity: 1, unit: "piece", store: "gms", scope: "athlete" }] })).toEqual([]);
   });
   it("cuit à cœur exige four ≥ 180 °C pendant ≥ 35 min", () => {
@@ -117,10 +117,20 @@ describe("RecipeSchema — allergie œufs (bloquant)", () => {
       extra_tasks: [{ label: "Clafoutis", appliance: "four_180", oven_temp_c: 180, prep_active_min: 10, temps_cuisson_autonome_min: 40 }],
     })).toEqual([]);
   });
-  it("œufs « athlète seule » doivent être sur la part athlète", () => {
-    expect(messages({ ...withEggs, egg_status: "athlete_seule" })).toEqual(["ingredients.1.scope: Œufs non cuits à cœur : réservés à la part athlète"]);
-    const athleteEggs = { ...withEggs, egg_status: "athlete_seule", ingredients: [base.ingredients[0], { name: "oeufs mollets", quantity: 2, unit: "piece", store: "gms", scope: "athlete" }] };
-    expect(messages(athleteEggs)).toEqual([]);
+  it("« Sans conjoint / œufs libres » : omelette, mayo, œufs mollets acceptés, même dans la part famille", () => {
+    const omelette = {
+      ...base, title: "Omelette aux herbes", protein_main: "oeuf", egg_status: "athlete_seule",
+      ingredients: [
+        { name: "œufs", quantity: 8, unit: "piece", store: "gms", scope: "famille" },
+        { name: "mayonnaise maison", quantity: 50, unit: "g", store: "gms", scope: "famille" },
+        { name: "oeufs mollets", quantity: 2, unit: "piece", store: "gms", scope: "athlete" },
+      ],
+    };
+    expect(messages(omelette)).toEqual([]);
+  });
+  it("sans statut, ou « cuit à cœur » avec préparation crue en part famille : toujours bloqué", () => {
+    expect(messages({ ...base, title: "Omelette aux herbes", protein_main: "oeuf" })).toEqual(["egg_status: Contient des œufs : précise le statut œuf (allergie conjoint)"]);
+    expect(messages({ ...withEggs, egg_status: "cuit_a_coeur_four" })[0]).toMatch(/four ≥ 180 °C/);
   });
 });
 

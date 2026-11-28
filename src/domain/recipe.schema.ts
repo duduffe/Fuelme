@@ -170,16 +170,14 @@ function checkRecipe(r: Recipe, ctx: z.RefinementCtx): void {
     if (excluded) err(["ingredients", idx, "name"], `Aliment exclu : « ${excluded[1]} »`);
     if (!EGG_RE.test(n)) return;
     eggStatusMissing = true;
-    if (ing.scope === "athlete") return;
-    if (r.egg_status === "athlete_seule")
-      err(["ingredients", idx, "scope"], "Œufs non cuits à cœur : réservés à la part athlète");
-    else if (RAW_EGG_RE.test(n))
-      err(["ingredients", idx, "scope"], "Allergie conjoint : œuf cru / non cuit à cœur interdit dans la part famille");
+    // « Sans conjoint / œufs libres » : jamais servie en présence du conjoint (verrou du générateur de menu),
+    // la famille (enfants) peut en manger → aucune contrainte de part.
+    if (ing.scope === "athlete" || r.egg_status === "athlete_seule") return;
+    if (RAW_EGG_RE.test(n))
+      err(["ingredients", idx, "scope"], "Allergie conjoint : œuf cru / non cuit à cœur interdit dans la part famille (ou statut « Sans conjoint / œufs libres »)");
   });
   if (eggStatusMissing && r.egg_status === "aucun")
     err(["egg_status"], "Contient des œufs : précise le statut œuf (allergie conjoint)");
-  if (r.egg_status === "athlete_seule" && r.protein_main === "oeuf" && !r.ingredients.some((i) => i.scope === "athlete"))
-    err(["egg_status"], "Œufs « athlète seule » : aucun ingrédient sur la part athlète");
 
   if (r.egg_status === "cuit_a_coeur_four") {
     const tasks = [r, ...r.extra_tasks];

@@ -12,14 +12,13 @@ import {
   COMMUTE_RULES,
   COOKED_STARCH_CARB_RATIO,
   EVENING_OFFICE_SESSION,
-  MORNING_MOVEMENT,
   PRE_SESSION_SNACK_LEAD_MIN,
   RIDE_SWIM_CHAIN,
   type GramTarget,
   type MealSchedule,
 } from "./constants";
 import { computeJ1, workoutsForTonightsDinner, type J1Result } from "./j1";
-import { hrvIsLow, movementStatus, proposeMovement } from "./movement";
+import { hrvIsLow, movementSlotTiming, movementStatus, proposeMovement } from "./movement";
 import { cardioBlocks, evaluateSessions, type EffortBlock, type SessionEval } from "./sessions";
 import { addDays, compareLocal, fromMinutes, toMinutes, type HHMM, type IsoDate, type LocalNow } from "./time";
 import {
@@ -303,7 +302,7 @@ export function computeDayPlan(input: DayPlanInput): DayPlan {
   }
   if (input.movementSlot === "matin" && proposal.mode !== "covered" && movementState === "pending") {
     preBreakfast.push({
-      start: toMinutes(schedule.petit_dejeuner) - MORNING_MOVEMENT.minutesBeforeBreakfast - MORNING_MOVEMENT.durationMin,
+      start: toMinutes(movementSlotTiming("matin", input.office.today, schedule).start),
       title: "Mouvement du matin",
       id: null,
     });

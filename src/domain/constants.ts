@@ -121,8 +121,6 @@ export const INTRA_FUELING = {
   sodiumMgPerL: [500, 750] as const,
 } as const;
 
-/** Créneau « matin » du mouvement quotidien : terminé avant le petit-déjeuner. */
-export const MORNING_MOVEMENT = { minutesBeforeBreakfast: 30, durationMin: 20 } as const;
 
 export const PRE_EFFORT_BUFFER = {
   leadMin: 15,
@@ -181,12 +179,17 @@ export const EA_RULES = {
 
 /** Début présumé du mouvement quotidien selon le créneau choisi (rappel Telegram 30 min avant). */
 export const MOVEMENT_SLOT_START = {
-  /** Terminé 30 min avant le petit-déjeuner (20 min de mouvement). */
+  /** Télétravail : terminé 30 min avant le petit-déjeuner (20 min de mouvement). */
   matin: { after: "petit_dejeuner", offsetMin: -50 },
+  /** Course vers 12h15 : début 15 min avant le déjeuner, rappel 45 min avant le déjeuner. */
+  avant_dejeuner: { after: "dejeuner", offsetMin: -15 },
   apres_dejeuner: { after: "dejeuner", offsetMin: 30 },
   fin_journee: { after: "collation", offsetMin: 60 },
   apres_diner: { after: "diner", offsetMin: 45 },
 } as const;
+
+/** Jour de Bureau, créneau Matin : mouvement AVANT le départ en vélotaf (07h15), rappel à 06h30. */
+export const OFFICE_MORNING_MOVEMENT = { start: "06:40" as HHMM, reminder: "06:30" as HHMM } as const;
 
 export const NOTIFICATION_RULES = {
   movementReminderLeadMin: 30,

@@ -35,7 +35,7 @@ export const PROTEIN_LABEL: Record<(typeof PROTEINS)[number], string> = {
 export const EGG_LABEL: Record<(typeof EGG_STATUS)[number], string> = {
   aucun: "Sans œuf",
   cuit_a_coeur_four: "Œufs cuits à cœur au four (≥ 180 °C, ≥ 35 min)",
-  athlete_seule: "Œufs réservés à la part athlète",
+  athlete_seule: "Sans conjoint / œufs libres (jamais servi avec le conjoint)",
 };
 
 export const SOS_LABEL: Record<(typeof SOS_KINDS)[number], string> = {
