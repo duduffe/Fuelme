@@ -33,9 +33,9 @@ export const APPLIANCES = [
   "wok_inox", "poele_fonte", "kitchenaid", "blender", "papillote", "foodsaver", "aucun",
 ] as const;
 /**
- * Allergie du conjoint : AUCUN plat contenant des œufs, quelle que soit la cuisson.
- * - `aucun` : sans œuf, autorisé sur tous les repas ;
- * - `athlete_seule` : « Sans conjoint / contient des œufs », interdit sur tout repas partagé avec le conjoint.
+ * Allergie du conjoint : AUCUN plat contenant des œufs, quelle que soit la cuisson, sauf crêpes, pancakes et œufs durs (tolérés).
+ * - `aucun` : « Partageable » (sans œuf, ou œufs uniquement en crêpes / pancakes / œufs durs), autorisé sur tous les repas ;
+ * - `athlete_seule` : « Sans conjoint (autres plats avec œufs) », interdit sur tout repas partagé avec le conjoint.
  */
 export const EGG_STATUS = ["aucun", "athlete_seule"] as const;
 
@@ -161,7 +161,9 @@ export const EXCLUDED_RE = new RegExp(`\\b(${EXCLUDED_TERMS.join("|")})\\b`);
  */
 export const EGG_RE = new RegExp(
   `(?<![a-z])(${[
-    // Œufs et préparations
+    // Préparations d'œufs interdites (avant « oeufs? » : l'alternative la plus précise doit gagner)
+    "oeufs? (mollets?|poches?|a la coque|coque|au plat|brouilles?|cocotte|crus?|baveux|frits?|a la neige|en poudre|mimosa|en gelee)",
+    // Œufs « génériques » (tolérés seulement dans une recette de crêpes / pancakes / œufs durs)
     "oeufs?", "jaunes? d'oeufs?", "blancs? d'oeufs?", "jaunes? oeufs?", "blancs? en neige", "jaunes? battus?", "eggs?", "omelettes?",
     "frittata", "tortilla de patatas", "tortillas? espagnoles?", "mimosa", "dorures?", "farces?", "albumine", "ovoproduits?", "oeufs? en poudre",
     // Sauces
@@ -174,13 +176,39 @@ export const EGG_RE = new RegExp(
     "croque madame", "quenelles?", "nems?", "wontons?", "pad thai", "gougeres?", "souffles? (au|aux|a la|glaces?)",
     // Desserts, pâtisseries, viennoiseries
     "creme anglaise", "creme patissiere", "creme brulee", "creme caramel", "ile flottante", "oeufs? a la neige", "mousse au chocolat",
-    "tiramisu", "quiches?", "clafoutis", "flans?", "far breton", "crepes?", "pancakes?", "blinis?", "gaufres?", "pain perdu",
+    "tiramisu", "quiches?", "clafoutis", "flans?", "far breton", "blinis?", "gaufres?", "pain perdu",
     "brioches?", "viennoiseries?", "meringues?", "genoise", "madeleines?", "financiers?", "cakes?", "gateaux?", "muffins?",
     "brownies?", "cookies?", "biscuits? cuillere", "boudoirs?", "pate a choux", "petits choux", "choux a la creme", "chouquettes?", "profiteroles?",
     "eclairs?", "macarons?", "sables?", "pate sablee", "pates? a tartes?",
     "galettes? des rois", "galettes? completes?", "galettes? de sarrasin", "canneles?", "fondants? au chocolat", "moelleux au chocolat",
   ].join("|")})(?![a-z])`,
 );
+const EGG_RE_G = new RegExp(EGG_RE.source, "g");
+
+/**
+ * Exceptions médicalement tolérées par le conjoint (œuf très dilué en pâte fine, ou coagulé à haute
+ * température) : crêpes, pancakes, œufs durs. Une recette dont les œufs n'apparaissent QUE dans ce
+ * contexte reste « Partageable » ; le moindre autre terme (quiche, omelette, mollet, mayo, gâteau…)
+ * impose « Sans conjoint ».
+ */
+export const TOLERATED_EGG_CONTEXT_RE = /(?<![a-z])(crepes?|pancakes?|oeufs? durs?)(?![a-z])/;
+const HARD_BOILED_RE = /(?<![a-z])oeufs? durs?(?![a-z])/g;
+const GENERIC_EGG_RE = /^(oeufs?|eggs?)$/;
+
+/** Terme d'œuf qui impose « Sans conjoint », ou `null` si la recette est partageable. */
+export function eggBlockingTerm(texts: readonly string[], proteinIsEgg: boolean): string | null {
+  const tolerated = texts.some((t) => TOLERATED_EGG_CONTEXT_RE.test(t));
+  let generic: string | null = proteinIsEgg ? "protéine principale : œuf" : null;
+  for (const t of texts) {
+    for (const m of t.replace(HARD_BOILED_RE, " ").matchAll(EGG_RE_G)) {
+      const term = m[1] ?? "oeuf";
+      if (!GENERIC_EGG_RE.test(term)) return term;
+      generic ??= term;
+    }
+  }
+  return generic !== null && !tolerated ? generic : null;
+}
+
 export const RAW_ONLY_RE = /\b(epinards?|endives?)\b/;
 
 function checkRecipe(r: Recipe, ctx: z.RefinementCtx): void {
@@ -190,22 +218,23 @@ function checkRecipe(r: Recipe, ctx: z.RefinementCtx): void {
   if (excludedTitle) err(["title"], `Aliment exclu : « ${excludedTitle[1]} »`);
 
   // Œuf cherché partout : titre, étapes, instructions Lego, remplacement J-1, réchauffage, atelier
-  // enfants, tâches secondaires, ingrédients. Toute présence d'œuf, quelle que soit la cuisson
-  // (quiche, clafoutis, muffins compris), impose le statut « Sans conjoint / contient des œufs ».
+  // enfants, tâches secondaires, ingrédients. Seuls crêpes, pancakes et œufs durs sont partageables ;
+  // tout autre plat avec des œufs (quiche, clafoutis, omelette, mayo, gâteau…) impose « Sans conjoint ».
   const eggText = (t: string) => normalizeText(t).replace(/[_\-/]+/g, " ");
-  const freeText = eggText(
-    [r.title, r.steps_md, r.lego.instructions, r.cooked_veg_swap ?? "", r.reheat_steps ?? "", r.kids_task ?? "", ...r.extra_tasks.map((t) => t.label)].join(" \n "),
-  );
-  let eggFound: string | null = freeText.match(EGG_RE)?.[1] ?? (r.protein_main === "oeuf" ? "protéine principale : œuf" : null);
   r.ingredients.forEach((ing, idx) => {
-    const n = normalizeText(ing.name);
-    const excluded = n.match(EXCLUDED_RE);
+    const excluded = normalizeText(ing.name).match(EXCLUDED_RE);
     if (excluded) err(["ingredients", idx, "name"], `Aliment exclu : « ${excluded[1]} »`);
-    const egg = eggText(ing.name).match(EGG_RE);
-    if (egg && eggFound === null) eggFound = egg[1] ?? "oeuf";
   });
-  if (eggFound !== null && r.egg_status !== "athlete_seule")
-    err(["egg_status"], `Contient des œufs (« ${eggFound} ») : statut « Sans conjoint / contient des œufs » obligatoire (allergie conjoint)`);
+  const texts = [
+    r.title, r.steps_md, r.lego.instructions, r.cooked_veg_swap ?? "", r.reheat_steps ?? "", r.kids_task ?? "",
+    ...r.extra_tasks.map((t) => t.label), ...r.ingredients.map((i) => i.name),
+  ].map(eggText);
+  const blocking = eggBlockingTerm(texts, r.protein_main === "oeuf");
+  if (blocking !== null && r.egg_status !== "athlete_seule")
+    err(
+      ["egg_status"],
+      `Contient des œufs (« ${blocking} ») : statut « Sans conjoint (autres plats avec œufs) » obligatoire (allergie conjoint) — seuls crêpes, pancakes et œufs durs sont partageables`,
+    );
 
   if (r.is_sos && r.sos_kind === null) err(["sos_kind"], "Fiche SOS : type de SOS obligatoire");
   if (!r.is_sos && r.sos_kind !== null) err(["sos_kind"], "Type de SOS renseigné sur une recette non SOS");

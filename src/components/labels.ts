@@ -33,8 +33,8 @@ export const PROTEIN_LABEL: Record<(typeof PROTEINS)[number], string> = {
 };
 
 export const EGG_LABEL: Record<(typeof EGG_STATUS)[number], string> = {
-  aucun: "Sans œuf",
-  athlete_seule: "Sans conjoint / contient des œufs (jamais servi avec le conjoint)",
+  aucun: "Partageable (sans œuf ou crêpes / pancakes / œufs durs)",
+  athlete_seule: "Sans conjoint (autres plats avec œufs)",
 };
 
 export const SOS_LABEL: Record<(typeof SOS_KINDS)[number], string> = {

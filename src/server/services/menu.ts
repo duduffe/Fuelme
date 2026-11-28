@@ -55,7 +55,7 @@ export function menuDays(db: Db, weekStart: IsoDate, now: LocalNow): MenuDay[] {
 
 /**
  * Conflits allergie : repas partagé avec le conjoint (présence passée à « avec » après la génération,
- * par l'agenda ou une bascule) alors que le plat prévu est « Sans conjoint / contient des œufs ».
+ * par l'agenda ou une bascule) alors que le plat prévu est « Sans conjoint (autres plats avec œufs) ».
  */
 export function allergyConflicts(db: Db, date: IsoDate): { slot: MealSlot; recipe: RecipeWithId; reason: string }[] {
   const recipes = recipesForDate(db, date);

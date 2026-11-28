@@ -80,7 +80,7 @@ function remember(db: Db, date: string, type: string, key: string) {
 
 /**
  * Alerte allergie : un repas partagé avec le conjoint (agenda ou bascule) tombe sur un plat
- * « Sans conjoint / contient des œufs ».
+ * « Sans conjoint (autres plats avec œufs) ».
  * - Athlète : prévenue dès que le conflit apparaît (à toute heure), avec un bouton « Changer le plat ».
  * - Conjoint : prévenu si la carte de 17h30 est déjà partie (avant, la carte porte le bandeau).
  * Une fois par conflit et par destinataire ; à nouveau s'il réapparaît après avoir été résolu.

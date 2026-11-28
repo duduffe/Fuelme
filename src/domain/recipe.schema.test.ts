@@ -79,7 +79,7 @@ describe("RecipeSchema — format", () => {
   });
 });
 
-const EGG_ERR = /^egg_status: Contient des œufs \(« .+ »\) : statut « Sans conjoint \/ contient des œufs » obligatoire \(allergie conjoint\)$/;
+const EGG_ERR = /^egg_status: Contient des œufs \(« .+ »\) : statut « Sans conjoint \(autres plats avec œufs\) » obligatoire \(allergie conjoint\) — seuls crêpes, pancakes et œufs durs sont partageables$/;
 const oven = { appliance: "four_180", oven_temp_c: 180, temps_cuisson_autonome_min: 40 };
 
 describe("RecipeSchema — allergie œufs : aucun œuf avec le conjoint, quelle que soit la cuisson (bloquant)", () => {
@@ -96,7 +96,7 @@ describe("RecipeSchema — allergie œufs : aucun œuf avec le conjoint, quelle 
   });
 
   it.each(["Quiche lorraine", "Clafoutis aux cerises", "Muffins salés jambon-brocoli", "Flan pâtissier"])(
-    "« %s » cuit au four 180 °C / 40 min : statut « contient des œufs » obligatoire",
+    "« %s » cuit au four 180 °C / 40 min : statut « Sans conjoint » obligatoire",
     (title) => {
       expect(messages({ ...withEggs, ...oven, title })[0]).toMatch(EGG_ERR);
       expect(messages({ ...withEggs, ...oven, title, egg_status: "athlete_seule" })).toEqual([]);
@@ -208,7 +208,7 @@ describe("lintRecipe — avertissements non bloquants", () => {
 });
 
 describe("détection des œufs élargie", () => {
-  it.each(["Crêpes jambon-fromage", "Pancakes protéinés", "Gaufres", "Pâtes fraîches carbonara", "Céleri rémoulade", "Salade César", "Pain perdu", "Cordon bleu maison", "Eggs benedict", "Lemon curd"])(
+  it.each(["Gaufres", "Pâtes fraîches carbonara", "Céleri rémoulade", "Salade César", "Pain perdu", "Cordon bleu maison", "Eggs benedict", "Lemon curd"])(
     "« %s » sans statut œuf → refusé",
     (title) => {
       expect(messages({ ...base, title }).some((m) => m.startsWith("egg_status"))).toBe(true);
@@ -231,11 +231,45 @@ describe("détection des œufs : non-régression (relecture « aucun œuf, quell
   });
   it("œufs cités dans l'atelier enfants, une tâche secondaire, ou collés à un chiffre", () => {
     expect(messages({ ...base, kids_task: "Casser les œufs dans le saladier" })[0]).toMatch(EGG_ERR);
-    expect(messages({ ...base, extra_tasks: [{ label: "Cuire les œufs durs", appliance: "monsieur_cuisine", prep_active_min: 2, temps_cuisson_autonome_min: 10 }] })[0]).toMatch(EGG_ERR);
+    expect(messages({ ...base, extra_tasks: [{ label: "Cuire les œufs mollets", appliance: "monsieur_cuisine", prep_active_min: 2, temps_cuisson_autonome_min: 10 }] })[0]).toMatch(EGG_ERR);
     expect(messages({ ...base, steps_md: "Ajouter 2oeufs battus" })[0]).toMatch(EGG_ERR);
   });
   it("pas de faux positif courant : choux de Bruxelles, poireaux fondants, chou-fleur, wrap de blé", () => {
     for (const name of ["choux de Bruxelles", "poireaux fondants", "chou-fleur", "tortillas de blé", "galettes de riz soufflé"])
       expect(messages({ ...base, ingredients: [{ name, quantity: 100, unit: "g", store: "gms", scope: "famille" }] })).toEqual([]);
+  });
+});
+
+describe("exceptions tolérées par le conjoint : crêpes, pancakes, œufs durs (statut « Partageable »)", () => {
+  const eggs = { name: "œufs", quantity: 3, unit: "piece", store: "gms", scope: "famille" };
+  const ok = (r: Record<string, unknown>) => expect(messages(r)).toEqual([]);
+  const ko = (r: Record<string, unknown>) => expect(messages(r).some((m) => m.startsWith("egg_status"))).toBe(true);
+
+  it("crêpes et pancakes aux œufs : partageables", () => {
+    ok({ ...base, title: "Crêpes jambon-fromage", ingredients: [...base.ingredients, eggs], steps_md: "Battre les œufs avec la farine et le lait." });
+    ok({ ...base, title: "Pancakes protéinés", ingredients: [...base.ingredients, eggs] });
+    ok({ ...base, title: "Galettes", steps_md: "Pâte à crêpes : 3 œufs, 250 g de farine.", ingredients: [...base.ingredients, eggs] });
+  });
+  it("œufs durs : partageables (salade, protéine principale œuf)", () => {
+    ok({ ...base, title: "Salade niçoise aux œufs durs", protein_main: "oeuf", ingredients: [...base.ingredients, { ...eggs, name: "œufs durs" }] });
+    ok({ ...base, title: "Bowl poulet", steps_md: "Écaler 2 œufs durs.", ingredients: [...base.ingredients, eggs] });
+  });
+  it("la moindre préparation interdite fait basculer en « Sans conjoint »", () => {
+    ko({ ...base, title: "Crêpes", ingredients: [...base.ingredients, eggs], steps_md: "Servir avec une omelette." });
+    ko({ ...base, title: "Œufs durs mayonnaise", ingredients: [...base.ingredients, eggs] });
+    ko({ ...base, title: "Salade", ingredients: [...base.ingredients, { ...eggs, name: "œufs mollets" }, { ...eggs, name: "œufs durs" }] });
+    ko({ ...base, title: "Pancakes", ingredients: [...base.ingredients, eggs, { name: "gâteau au yaourt", quantity: 1, unit: "piece", store: "gms", scope: "famille" }] });
+    ko({ ...base, title: "Quiche aux crêpes", ingredients: [...base.ingredients, eggs] });
+  });
+  it("des œufs sans contexte crêpe / pancake / œuf dur : « Sans conjoint »", () => {
+    ko({ ...base, title: "Gratin de légumes", ingredients: [...base.ingredients, eggs] });
+    ko({ ...base, protein_main: "oeuf" });
+  });
+  it("libellés des deux statuts", async () => {
+    const { EGG_LABEL } = await import("../components/labels");
+    expect(EGG_LABEL).toEqual({
+      aucun: "Partageable (sans œuf ou crêpes / pancakes / œufs durs)",
+      athlete_seule: "Sans conjoint (autres plats avec œufs)",
+    });
   });
 });

@@ -186,7 +186,7 @@ export function zapAlert(
   return { text: lines.join("\n") };
 }
 
-const EGG_MARK: Record<string, string> = { athlete_seule: " 🥚 contient des œufs — sans le conjoint" };
+const EGG_MARK: Record<string, string> = { athlete_seule: " 🥚 sans conjoint (plat avec œufs)" };
 
 export function sosMessage(recipes: readonly (Pick<Recipe, "title" | "sos_kind" | "steps_md" | "prep_active_min" | "temps_cuisson_autonome_min"> & { egg_status?: Recipe["egg_status"] })[]): OutgoingMessage {
   const order = ["placard_5min", "batch_express_35min", "secours_bureau"];

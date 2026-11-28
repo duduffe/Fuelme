@@ -44,7 +44,7 @@ const ALTERNATION_SLOTS: readonly MealSlot[] = ["dejeuner", "diner"];
 
 /**
  * Contraintes dures : créneau, couleur, boîte bureau, hors fiches SOS, créneau allégé (≤ 12 g de lipides),
- * et verrou allergie : en présence du conjoint, jamais de recette « Sans conjoint / contient des œufs ».
+ * et verrou allergie : en présence du conjoint, jamais de recette « Sans conjoint (autres plats avec œufs) ».
  */
 export function hardCandidates(recipes: readonly MenuRecipe[], day: MenuDay, slot: MealSlot): MenuRecipe[] {
   const officeRequired = day.isOffice && OFFICE_SLOTS.includes(slot);
