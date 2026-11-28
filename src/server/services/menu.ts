@@ -1,6 +1,6 @@
 import { and, eq, gte, lte } from "drizzle-orm";
 import { scheduleBatch, type BatchPlan } from "@/domain/batch";
-import { annotateMenu, hardCandidates, generateWeekMenu, menuUsages, swapPick, ANTI_REPEAT_DAYS, type MenuDay, type MenuHistoryEntry, type WeekMenu } from "@/domain/menu";
+import { annotateMenu, candidatesFor, choosePick, keptManualPicks, hardCandidates, generateWeekMenu, menuUsages, swapPick, ANTI_REPEAT_DAYS, type MenuDay, type MenuHistoryEntry, type WeekMenu } from "@/domain/menu";
 import { buildShoppingList, starchNeeds, weekPreparations, type ShoppingGroup, type Starch } from "@/domain/shopping";
 import { addDays, weekStart as mondayOf, type IsoDate, type LocalNow } from "@/domain/time";
 import { MEAL_SLOTS, type MealSlot } from "@/domain/types";
@@ -154,8 +154,14 @@ export function generateWeek(db: Db, weekStart: IsoDate, now: LocalNow): StoredW
   const fixed: Record<IsoDate, Partial<Record<MealSlot, number | null>>> = {};
   for (const [date, slots] of Object.entries(previous?.menu ?? {}))
     if (date < now.date) fixed[date] = Object.fromEntries(MEAL_SLOTS.map((s) => [s, slots[s]?.recipeId ?? null]));
-  const menu = generateWeekMenu({ weekStart, days: menuDays(db, weekStart, now), recipes, history: menuHistory(db, weekStart), fixed });
-  return writeWeek(db, weekStart, menu, now, previous?.shopping.checked ?? []);
+  const days = menuDays(db, weekStart, now);
+  // Choix manuels à venir revalidés : conservés s'ils restent compatibles (verrou allergie compris), sinon regénérés.
+  const manual = keptManualPicks(previous?.menu ?? {}, days.filter((d) => d.date >= now.date), recipes);
+  for (const [date, slots] of Object.entries(manual)) fixed[date] = { ...fixed[date], ...slots };
+  const generated = generateWeekMenu({ weekStart, days, recipes, history: menuHistory(db, weekStart), fixed });
+  for (const [date, slots] of Object.entries(manual))
+    for (const slot of Object.keys(slots ?? {}) as MealSlot[]) if (generated[date]?.[slot]) generated[date]![slot]!.manual = true;
+  return writeWeek(db, weekStart, generated, now, previous?.shopping.checked ?? []);
 }
 
 /**
@@ -177,6 +183,28 @@ export function swapMeal(db: Db, weekStart: IsoDate, date: IsoDate, slot: MealSl
   const menu = swapPick({
     menu: week.menu, weekStart, days: menuDays(db, weekStart, now), recipes: listRecipes(db), history: menuHistory(db, weekStart), date, slot,
   });
+  return writeWeek(db, weekStart, menu, now, week.shopping.checked);
+}
+
+/** Candidats compatibles d'un créneau (page « Choisir un plat »), `null` si la semaine n'est pas générée. */
+export function mealCandidates(db: Db, weekStart: IsoDate, date: IsoDate, slot: MealSlot, now: LocalNow) {
+  const week = readWeek(db, weekStart);
+  const day = menuDays(db, weekStart, now).find((d) => d.date === date);
+  if (!week || !day) return null;
+  const recipes = listRecipes(db);
+  return {
+    current: week.menu[date]?.[slot] ?? null,
+    candidates: candidatesFor({ menu: week.menu, weekStart, day, recipes, history: menuHistory(db, weekStart), slot }),
+  };
+}
+
+/** Choix manuel d'un plat : revalidé côté serveur (jamais une recette incompatible, verrou allergie compris). */
+export function chooseMeal(db: Db, weekStart: IsoDate, date: IsoDate, slot: MealSlot, recipeId: number, now: LocalNow): StoredWeek | "incompatible" | null {
+  const week = readWeek(db, weekStart);
+  const day = menuDays(db, weekStart, now).find((d) => d.date === date);
+  if (!week || !day) return null;
+  const menu = choosePick({ menu: week.menu, day, recipes: listRecipes(db), history: menuHistory(db, weekStart), slot, recipeId });
+  if (!menu) return "incompatible";
   return writeWeek(db, weekStart, menu, now, week.shopping.checked);
 }
 

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { openDb, runMigrations } from "../db/client";
 import { loadSeedIfEmpty } from "../db/seed";
 import { setOfficeDay } from "./day";
-import { defaultMenuWeek, generateWeek, getWeek, liveWeek, menuDays, menuHistory, recipesForDate, staleSlots, swapMeal, toggleShoppingItem } from "./menu";
+import { chooseMeal, defaultMenuWeek, generateWeek, mealCandidates, getWeek, liveWeek, menuDays, menuHistory, recipesForDate, staleSlots, swapMeal, toggleShoppingItem } from "./menu";
 import { deleteRecipe, listRecipes, saveRecipe } from "./recipes";
 
 const WEEK = "2026-12-07";
@@ -128,5 +128,35 @@ describe("menu de la semaine (SQLite)", () => {
     const regen = generateWeek(db, WEEK, { date: "2026-12-09", time: "10:00" });
     expect(regen.menu[WEEK]!.diner.recipeId).toBe(monday.diner.recipeId);
     expect(Object.values(regen.menu).some((d) => d.diner.recipeId !== monday.diner.recipeId)).toBe(true);
+  });
+
+  it("choisir un plat : refus d'un plat incompatible, choix gardé à la régénération puis abandonné s'il devient incompatible", () => {
+    const db = fresh();
+    generateWeek(db, WEEK, NOW);
+    const muffins = listRecipes(db).find((r) => r.slug === "muffins-sales-jambon-brocoli")!; // collation, « Sans conjoint »
+    const fm = listRecipes(db).find((r) => r.slug === "filet-mignon-basse-temp-moutarde")!;
+    expect(chooseMeal(db, WEEK, "2026-12-08", "diner", muffins.id, NOW)).toBe("incompatible");
+    expect(mealCandidates(db, WEEK, "2026-12-08", "diner", NOW)!.candidates.map((c) => c.recipe.id)).toContain(fm.id);
+    const res = chooseMeal(db, WEEK, "2026-12-12", "dejeuner", fm.id, NOW);
+    expect(res).not.toBe("incompatible");
+    expect(getWeek(db, WEEK)!.menu["2026-12-12"]!.dejeuner).toMatchObject({ recipeId: fm.id, manual: true });
+    expect(generateWeek(db, WEEK, NOW).menu["2026-12-12"]!.dejeuner).toMatchObject({ recipeId: fm.id, manual: true });
+    // Quiche « Sans conjoint » au déjeuner d'un mardi au Bureau (conjoint absent) → gardée ;
+    // mardi repassé en Télétravail (déjeuner partagé) → abandonnée à la régénération.
+    const quiche = saveRecipe(db, {
+      slug: "quiche-test", title: "Quiche lorraine", slots: ["dejeuner"], allowed_colors: ["vert", "jaune", "rouge"], protein_main: "jambon",
+      office_friendly: true, egg_status: "athlete_seule", appliance: "four_180", oven_temp_c: 180, prep_active_min: 15, temps_cuisson_autonome_min: 35,
+      ingredients: [{ name: "œufs", quantity: 4, unit: "piece", store: "gms", scope: "famille" }],
+      lego: { starch_options: ["riz_basmati"], instructions: "" }, macros_athlete: { protein_g: 38, carbs_g: 10, fat_g: 12 },
+      storage: { mode: "frigo", keeps_days: 3, thaw_lead_h: 0 },
+    });
+    expect(quiche).toMatchObject({ ok: true });
+    const qid = listRecipes(db).find((r) => r.slug === "quiche-test")!.id;
+    expect(chooseMeal(db, WEEK, "2026-12-08", "dejeuner", qid, NOW)).not.toBe("incompatible");
+    expect(generateWeek(db, WEEK, NOW).menu["2026-12-08"]!.dejeuner).toMatchObject({ recipeId: qid, manual: true });
+    setOfficeDay(db, "2026-12-08", false);
+    const regen = generateWeek(db, WEEK, NOW).menu["2026-12-08"]!.dejeuner;
+    expect(regen.recipeId).not.toBe(qid);
+    expect(regen.manual).toBeUndefined();
   });
 });
