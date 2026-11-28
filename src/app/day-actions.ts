@@ -15,6 +15,8 @@ import {
   setWorkoutTiming,
 } from "@/server/services/day";
 import { unzapWithAlerts, zapWithAlerts } from "@/server/telegram/alerts";
+import { alertAllergyIfNeeded } from "@/server/telegram/runner";
+import { setPartnerOverride, syncPartnerCalendar } from "@/server/partner";
 import { getNotifier } from "@/server/telegram/notifier";
 
 const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
@@ -76,22 +78,43 @@ export async function movementAction(fd: FormData) {
   done();
 }
 
-/** Synchro manuelle (au plus une par minute). */
+/** Synchro manuelle intervals.icu + agenda du conjoint (au plus une par minute). */
 export async function syncAction() {
   await requireRole();
   const env = getEnv();
   const client = intervalsClientFromEnv(env);
-  if (!client) {
-    await setFlash("intervals.icu non configuré dans .env");
+  if (!client && !env.PARTNER_ICAL_URL) {
+    await setFlash("Ni intervals.icu ni l'agenda du conjoint ne sont configurés dans .env");
     return done();
   }
   const db = getDb();
-  const last = getSetting(db, "intervals_sync_status");
+  const last = getSetting(db, "intervals_sync_status") ?? getSetting(db, "partner_sync_status");
   if (last && Date.now() - Date.parse(last.at) < 60_000) {
     await setFlash("Synchro déjà faite il y a moins d'une minute");
     return done();
   }
-  const status = await runSync(db, client, localNow().date);
-  await setFlash(status?.ok ? `Synchro OK — ${status.message}` : `Échec de la synchro : ${status?.message ?? "inconnu"}`);
+  const now = localNow();
+  const messages: string[] = [];
+  if (client) {
+    const s = await runSync(db, client, now.date);
+    messages.push(s?.ok ? `Séances : ${s.message}` : `Échec séances : ${s?.message ?? "inconnu"}`);
+  }
+  if (env.PARTNER_ICAL_URL) {
+    const s = await syncPartnerCalendar(db, env.PARTNER_ICAL_URL, now.date, env.APP_TIMEZONE);
+    messages.push(s?.ok ? `Agenda : ${s.message}` : `Échec agenda : ${s?.message ?? "inconnu"}`);
+    await alertAllergyIfNeeded(db, getNotifier(), now);
+  }
+  await setFlash(messages.join(" · "));
+  done();
+}
+
+/** Bascule 1 tap « Avec conjoint / Sans conjoint / Auto » sur un déjeuner ou un dîner. */
+export async function partnerAction(fd: FormData) {
+  await requireRole();
+  const d = date.parse(fd.get("date"));
+  const slot = z.enum(["dejeuner", "diner"]).parse(fd.get("slot"));
+  const value = z.enum(["avec", "sans", "auto"]).parse(fd.get("value"));
+  setPartnerOverride(getDb(), d, slot, value === "auto" ? null : value === "avec");
+  if (await alertAllergyIfNeeded(getDb(), getNotifier(), localNow())) await setFlash("⚠️ Conjoint prévenu : le plat prévu contient des œufs");
   done();
 }

@@ -20,6 +20,16 @@ export async function saveSettingsAction(fd: FormData) {
       setSetting(db, "notify_athlete_morning", String(fd.get("notify_athlete_morning")));
       setSetting(db, "notify_athlete_evening", String(fd.get("notify_athlete_evening")));
       setSetting(db, "notify_conjoint", String(fd.get("notify_conjoint")));
+      setSetting(db, "partner_lunch_weekday", fd.get("partner_lunch_weekday") === "on");
+      setSetting(db, "partner_lunch_weekend", fd.get("partner_lunch_weekend") === "on");
+      setSetting(
+        db,
+        "partner_absence_keywords",
+        String(fd.get("partner_absence_keywords") ?? "")
+          .split(/[,\n]/)
+          .map((k) => k.trim())
+          .filter(Boolean),
+      );
     });
   } catch (e) {
     const issues = (e as { issues?: { message: string }[] }).issues;

@@ -3,6 +3,7 @@ import { toLocalNow } from "./clock";
 import { getEnv } from "./env";
 import { intervalsClientFromEnv } from "./intervals/fromEnv";
 import { runSync } from "./intervals/sync";
+import { syncPartnerCalendar } from "./partner";
 import { getDb } from "./runtime";
 import { BOT_COMMANDS, botTransport, createBot } from "./telegram/bot";
 import { setNotifier } from "./telegram/notifier";
@@ -28,6 +29,17 @@ export function startScheduler(): void {
     console.info("[fuelme] synchro intervals.icu planifiée toutes les 30 min");
   } else {
     console.info("[fuelme] intervals.icu non configuré (INTERVALS_API_KEY / INTERVALS_ATHLETE_ID) : synchro désactivée");
+  }
+
+  // --- Agenda du conjoint (flux iCal privé) ---
+  if (env.PARTNER_ICAL_URL) {
+    const url = env.PARTNER_ICAL_URL;
+    const syncPartner = async () => {
+      await syncPartnerCalendar(getDb(), url, now().date, env.APP_TIMEZONE);
+    };
+    g.__fuelmeTasks.push(cron.schedule("*/30 * * * *", syncPartner, { timezone: env.APP_TIMEZONE, name: "partner-ical", noOverlap: true }));
+    setTimeout(() => void syncPartner(), 7_000);
+    console.info("[fuelme] agenda du conjoint synchronisé toutes les 30 min");
   }
 
   // --- Telegram (long-polling) ---

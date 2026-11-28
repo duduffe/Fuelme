@@ -16,12 +16,21 @@ export interface ConjointCard {
     lowFat: boolean;
   };
   tomorrowMorning: string[];
+  /** Consigne « Marge Huile Crue » du jour. */
+  oil: string | null;
+  /** Le conjoint partage-t-il le dîner ce soir ? */
+  partnerAtDinner: boolean;
+  /** Alertes allergie (plat « œufs libres » prévu sur un repas partagé). */
+  allergyAlerts: string[];
 }
 
 export function buildConjointCard(input: {
   plan: DayPlan;
   dinner: R | null;
   tomorrow: Partial<Record<MealSlot, R>>;
+  oil?: { text: string } | null;
+  partnerAtDinner?: boolean;
+  allergy?: readonly { slot: MealSlot; title: string }[];
 }): ConjointCard {
   const d = input.plan.intakes.find((i) => i.kind === "diner");
   const starch = input.dinner?.lego.starch_options[0];
@@ -47,5 +56,10 @@ export function buildConjointCard(input: {
       lowFat: d?.lowFat ?? false,
     },
     tomorrowMorning,
+    oil: input.oil?.text ?? null,
+    partnerAtDinner: input.partnerAtDinner ?? true,
+    allergyAlerts: (input.allergy ?? []).map(
+      (a) => `⚠️ ALLERGIE ŒUFS : « ${a.title} » (œufs libres) prévu au ${a.slot === "diner" ? "dîner" : "déjeuner"} partagé — changer le plat`,
+    ),
   };
 }

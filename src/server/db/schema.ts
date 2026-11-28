@@ -65,8 +65,26 @@ export const dayOverrides = sqliteTable("day_overrides", {
   movementSlot: text("movement_slot", { enum: ["matin", "avant_dejeuner", "apres_dejeuner", "fin_journee", "apres_diner"] }),
   movementStatus: text("movement_status", { enum: ["pending", "done", "skipped"] }).notNull().default("pending"),
   tendonStiffness: integer("tendon_stiffness", { mode: "boolean" }).notNull().default(false),
+  /** Présence du conjoint forcée (prioritaire sur l'agenda) ; `null` = automatique. */
+  partnerLunch: integer("partner_lunch", { mode: "boolean" }),
+  partnerDinner: integer("partner_dinner", { mode: "boolean" }),
   ...timestamps,
 });
+
+/** Occurrences de l'agenda du conjoint (flux iCal privé), en heure locale, remplacées à chaque synchro. */
+export const partnerEvents = sqliteTable(
+  "partner_events",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    uid: text("uid").notNull(),
+    summary: text("summary").notNull(),
+    startDate: text("start_date").notNull(),
+    startTime: text("start_time"),
+    endDate: text("end_date").notNull(),
+    endTime: text("end_time"),
+  },
+  (t) => [index("partner_events_dates_idx").on(t.startDate, t.endDate)],
+);
 
 export const wellness = sqliteTable("wellness", {
   date: text("date").primaryKey(),

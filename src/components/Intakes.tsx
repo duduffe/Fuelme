@@ -1,6 +1,8 @@
 import type { Intake } from "@/domain/dayPlan";
 import { mealAction } from "@/app/day-actions";
 import type { MealLogStatus } from "@/server/services/day";
+import type { PartnerPresence } from "@/domain/partner";
+import { PartnerToggle } from "./Partner";
 import { TapButton } from "./TapButton";
 import { Badge } from "./ui";
 
@@ -11,7 +13,14 @@ const LOG_LABEL: Record<MealLogStatus, string> = {
   hors_plan: "Hors-plan",
 };
 
-export function IntakeRow({ i, date, log, canEdit, recipe }: { i: Intake; date: string; log?: MealLogStatus; canEdit: boolean; recipe?: { id: number; title: string; cooked_veg_swap: string | null } }) {
+export function IntakeRow({ i, date, log, canEdit, recipe, presence }: {
+  i: Intake;
+  date: string;
+  log?: MealLogStatus;
+  canEdit: boolean;
+  recipe?: { id: number; title: string; cooked_veg_swap: string | null };
+  presence?: PartnerPresence;
+}) {
   const isMeal = i.kind !== "tampon" && i.kind !== "shaker" && i.kind !== "pont";
   return (
     <li className={`rounded-2xl border bg-white p-4 dark:bg-zinc-900 ${log ? "border-green-300 dark:border-green-900" : "border-zinc-200 dark:border-zinc-800"} ${i.locked && !log ? "opacity-60" : ""}`}>
@@ -40,6 +49,9 @@ export function IntakeRow({ i, date, log, canEdit, recipe }: { i: Intake; date: 
         {i.cookedVegInsteadOfRaw && <Badge tone="warn">Légumes cuits</Badge>}
         {i.postEffort && <Badge tone="ok">Post-effort</Badge>}
       </div>
+      {presence && (i.kind === "dejeuner" || i.kind === "diner") && (
+        <div className="mt-2"><PartnerToggle date={date} slot={i.kind} presence={presence} canEdit={canEdit} /></div>
+      )}
       {i.notes.map((n) => (
         <p key={n} className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">{n}</p>
       ))}

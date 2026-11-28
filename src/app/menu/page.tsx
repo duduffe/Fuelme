@@ -12,6 +12,8 @@ import { getDb } from "@/server/runtime";
 import { defaultMenuWeek, liveWeek, menuDays, staleSlots } from "@/server/services/menu";
 import { listRecipes } from "@/server/services/recipes";
 import { currentRole } from "@/server/session";
+import { loadPresence } from "@/server/partner";
+import { PartnerToggle } from "@/components/Partner";
 import { generateMenuAction, swapMealAction } from "./actions";
 
 export const dynamic = "force-dynamic";
@@ -33,6 +35,7 @@ export default async function MenuPage({ searchParams }: { searchParams: Promise
   const recipes = listRecipes(db);
   const byId = new Map(recipes.map((r) => [r.id, r]));
   const stale = stored ? staleSlots(stored.menu, days, recipes) : new Set<string>();
+  const presences = Object.fromEntries(days.map((d) => [d.date, loadPresence(db, d.date)]));
   const canEdit = role === "athlete";
 
   return (
@@ -81,8 +84,15 @@ export default async function MenuPage({ searchParams }: { searchParams: Promise
                     ) : (
                       <p className="text-sm text-zinc-400">{stored ? "Aucune recette (compatible ou supprimée)" : "—"}</p>
                     )}
+                    {(slot === "dejeuner" || slot === "diner") && (
+                      <div className="mt-1"><PartnerToggle date={day.date} slot={slot} presence={presences[day.date]![slot]} canEdit={canEdit} compact /></div>
+                    )}
                     <div className="flex flex-wrap gap-1">
-                      {stale.has(`${day.date}#${slot}`) && <Badge tone="warn">⚠ Incompatible</Badge>}
+                      {stale.has(`${day.date}#${slot}`) && (
+                        <Badge tone="warn">
+                          {recipe?.egg_status === "athlete_seule" && presences[day.date]![slot].present ? "⚠ Allergie : œufs avec conjoint" : "⚠ Incompatible"}
+                        </Badge>
+                      )}
                       {pick?.relaxed.map((r) => <Badge key={r} tone="neutral">{RELAX_LABEL[r]}</Badge>)}
                     </div>
                   </div>

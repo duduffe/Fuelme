@@ -57,15 +57,22 @@ export function athleteKeyboard(plan: DayPlan, canZap: boolean): InlineKeyboard 
 }
 
 /** Brief Athlète de 06h15 (et /today). */
-export function morningBrief(plan: DayPlan, recipes: DayRecipes, canZap: boolean): OutgoingMessage {
+export function morningBrief(
+  plan: DayPlan,
+  recipes: DayRecipes,
+  canZap: boolean,
+  extras: { oil?: { text: string; status: string } | null; allergy?: readonly string[] } = {},
+): OutgoingMessage {
   const c = plan.classification;
   const lines = [
+    ...(extras.allergy ?? []).map((a) => `<b>${esc(a)}</b>\n`),
     `${COLOR_EMOJI[c.color]} <b>${COLOR_NAME[c.color]}</b> · ${plan.isOfficeDay ? "Bureau 🏢" : "Télétravail 🏠"} · ${dayLabel(plan.date)}`,
     `TSS cardio ${Math.round(c.cardioTss)}${c.anyTssEstimated ? " (estimé)" : ""}`,
   ];
   if (plan.j1.active) lines.push(`Dîner anticipé J-1 : ${COLOR_NAME[plan.dinnerColor]}`);
   lines.push("", "<b>Séances</b>", ...(plan.sessions.length ? plan.sessions.map(sessionLine) : ["Aucune séance"]));
   lines.push("", "<b>Prises</b>", ...plan.intakes.map((i) => intakeLine(i, recipes)));
+  if (extras.oil) lines.push(`${extras.oil.status === "surplus" ? "⚠️" : "🫒"} ${esc(extras.oil.text)}`);
   for (const f of plan.intraFueling)
     lines.push(`⚡ Fueling « ${esc(f.title)} » : ${f.carbsPerHour.join("–")} g/h glucides + ${f.sodiumMgPerL.join("–")} mg/L sodium`);
   if (plan.isOfficeDay) {
@@ -125,6 +132,8 @@ export function conjointMessage(card: ConjointCard, date: string, title = "🍽 
   const a = card.athletePlate;
   const lines = [
     `<b>${title}</b> · ${dayLabel(date)}`,
+    ...card.allergyAlerts.map((a) => `\n<b>${esc(a)}</b>`),
+    ...(card.partnerAtDinner ? [] : ["", "ℹ️ Agenda : tu n'es pas au dîner ce soir"]),
     "",
     "<b>1. Socle commun famille</b>",
     esc(card.familyBase.dish ?? "Pas de plat planifié"),
@@ -134,6 +143,7 @@ export function conjointMessage(card: ConjointCard, date: string, title = "🍽 
     `${a.proteinG} g de protéines${a.starchG !== null ? ` · ${a.starchG} g de ${esc(a.starchLabel?.toLowerCase() ?? "féculents")} cuits, pesés à part` : ""}`,
     ...(a.vegetables ? [esc(a.vegetables)] : []),
     ...(a.lowFat ? ["Pauvre en graisses"] : []),
+    ...(card.oil ? [`🫒 ${esc(card.oil)}`] : []),
     "",
     "<b>3. Demain matin</b>",
     ...(card.tomorrowMorning.length ? card.tomorrowMorning.map((s) => `🧊 ${esc(s)}`) : ["Rien à sortir du congélateur"]),

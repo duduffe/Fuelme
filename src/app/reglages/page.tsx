@@ -22,6 +22,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
   const office = getSetting(db, "office_default_weekdays");
   const schedules = { office: getSetting(db, "meal_schedule_office"), remote: getSetting(db, "meal_schedule_remote") };
   const readOnly = role !== "athlete";
+  const partnerSync = getSetting(db, "partner_sync_status");
 
   return (
     <div className="flex flex-col gap-4 pb-8">
@@ -78,6 +79,29 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
               </label>
             ))}
           </div>
+        </Card>
+
+        <Card>
+          <h2 className="font-semibold">Présence du conjoint (allergie œufs)</h2>
+          <p className="text-sm text-zinc-500">
+            Petit-déjeuner et collation : toujours seule. Déjeuner un jour de Bureau : seule. Dîner : ensemble, sauf absence dans son agenda.
+            Bascule 1 tap possible sur chaque repas.
+          </p>
+          <label className="mt-3 flex min-h-11 items-center justify-between gap-3 text-sm">
+            Déjeuner ensemble en télétravail (semaine)
+            <input type="checkbox" name="partner_lunch_weekday" defaultChecked={getSetting(db, "partner_lunch_weekday")} className="h-6 w-6" />
+          </label>
+          <label className="flex min-h-11 items-center justify-between gap-3 text-sm">
+            Déjeuner ensemble le week-end
+            <input type="checkbox" name="partner_lunch_weekend" defaultChecked={getSetting(db, "partner_lunch_weekend")} className="h-6 w-6" />
+          </label>
+          <label className="mt-2 flex flex-col gap-1 text-sm">
+            Mots-clés d'absence dans son agenda (séparés par des virgules)
+            <textarea name="partner_absence_keywords" rows={2} defaultValue={getSetting(db, "partner_absence_keywords").join(", ")} className={`${input} py-2`} />
+          </label>
+          <p className="mt-1 text-xs text-zinc-500">
+            {partnerSync ? `Dernière synchro de l'agenda : ${partnerSync.ok ? partnerSync.message : `échec — ${partnerSync.message}`}` : "Agenda : renseigner PARTNER_ICAL_URL dans .env (lien secret iCal de Google Agenda)."}
+          </p>
         </Card>
 
         {!readOnly && (

@@ -15,6 +15,13 @@
       "when": 1795824900696,
       "tag": "0001_workouts_elapsed_race",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1795854548755,
+      "tag": "0002_partner_presence",
+      "breakpoints": true
     }
   ]
 }

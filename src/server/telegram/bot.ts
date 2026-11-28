@@ -5,6 +5,8 @@ import type { LocalNow } from "@/domain/time";
 import type { Db } from "../db/client";
 import { listSosRecipes } from "../db/recipes";
 import { setMovementStatus, setOfficeDay } from "../services/day";
+import { allergyConflicts, recipesForDate, swapMeal } from "../services/menu";
+import { weekStart } from "@/domain/time";
 import { zapWithAlerts } from "./alerts";
 import { loadContext } from "./context";
 import { splitMessage, truncate, type InlineKeyboard, type OutgoingMessage } from "./format";
@@ -89,7 +91,7 @@ export function createBot(token: string, deps: BotDeps, botInfo?: UserFromGetMe,
   bot.command("today", async (ctx) => {
     if (ctx.role !== "athlete") return reply(ctx, { text: "Le brief du jour est réservé au profil Athlète. Essaie /conjoint." });
     const c = context();
-    return reply(ctx, morningBrief(c.plan, c.recipes, zappable(c.plan, c.tomorrowPlan).length > 0));
+    return reply(ctx, morningBrief(c.plan, c.recipes, zappable(c.plan, c.tomorrowPlan).length > 0, { oil: c.oil, allergy: c.card.allergyAlerts }));
   });
 
   bot.command("conjoint", (ctx) => {
@@ -160,8 +162,26 @@ export function createBot(token: string, deps: BotDeps, botInfo?: UserFromGetMe,
     setOfficeDay(deps.getDb(), date, false);
     await ctx.answerCallbackQuery({ text: "Passé en Télétravail" });
     const c = context();
-    const brief = morningBrief(c.plan, c.recipes, zappable(c.plan, c.tomorrowPlan).length > 0);
+    const brief = morningBrief(c.plan, c.recipes, zappable(c.plan, c.tomorrowPlan).length > 0, { oil: c.oil, allergy: c.card.allergyAlerts });
     return reply(ctx, { text: `🏠 <b>Télétravail</b> — plan mis à jour\n\n${brief.text}`, keyboard: brief.keyboard });
+  });
+
+  // « Changer le plat » depuis une alerte allergie (repas du jour uniquement).
+  bot.callbackQuery(/^swap:(\d{4}-\d{2}-\d{2}):(dejeuner|diner)$/, async (ctx) => {
+    const date = ctx.match[1]!;
+    const now = deps.now();
+    if (date !== now.date) return stale(ctx);
+    const res = swapMeal(deps.getDb(), weekStart(date), date, ctx.match[2] as "dejeuner" | "diner", now);
+    if (!res) return ctx.answerCallbackQuery({ text: "Pas de menu pour cette semaine", show_alert: true });
+    const id = res.menu[date]?.[ctx.match[2] as "dejeuner" | "diner"]?.recipeId;
+    const title = id != null ? recipesForDate(deps.getDb(), date)[ctx.match[2] as "dejeuner" | "diner"]?.title : null;
+    await ctx.answerCallbackQuery({ text: "Plat changé" });
+    const conflict = allergyConflicts(deps.getDb(), date).some((c) => c.slot === ctx.match[2]);
+    return reply(ctx, {
+      text: conflict
+        ? "⚠️ Aucune autre recette compatible : choisis un plat sans œufs dans l'app (Menu → Changer)."
+        : `✅ Nouveau plat : <b>${title ? title.replace(/[<>&]/g, "") : "aucune recette compatible"}</b>`,
+    });
   });
 
   bot.callbackQuery(/^move:(done|skip):(\d{4}-\d{2}-\d{2})$/, async (ctx) => {

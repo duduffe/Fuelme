@@ -1,6 +1,7 @@
 import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { MEAL_SCHEDULE } from "@/domain/constants";
+import { PARTNER_RULES } from "@/domain/partner";
 import type { Db } from "./client";
 import { settings } from "./schema";
 
@@ -34,6 +35,12 @@ export const SETTINGS_SCHEMA = {
   notify_athlete_evening: hhmm.default("18:00"),
   notify_conjoint: hhmm.default("17:30"),
   intervals_sync_status: SyncStatusSchema.default(null),
+  /** Déjeuner ensemble par défaut quand l'Athlète est en télétravail (semaine / week-end). */
+  partner_lunch_weekday: z.boolean().default(false),
+  partner_lunch_weekend: z.boolean().default(true),
+  /** Mots-clés d'absence du conjoint dans son agenda (insensibles à la casse et aux accents). */
+  partner_absence_keywords: z.array(z.string().trim().min(1).max(40)).max(50).default([...PARTNER_RULES.defaultKeywords]),
+  partner_sync_status: SyncStatusSchema.default(null),
   /** Masse maigre (kg) pour la disponibilité énergétique. */
   athlete_ffm_kg: z.number().min(30).max(120).default(50.4),
 } as const;

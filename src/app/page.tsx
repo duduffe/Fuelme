@@ -19,7 +19,9 @@ import { loadDayPlan } from "@/server/plan";
 import { getDb } from "@/server/runtime";
 import { mealLogsFor } from "@/server/services/day";
 import { loadEaTrend } from "@/server/services/ea";
-import { recipesForDate } from "@/server/services/menu";
+import { allergyConflicts, oilAdviceFor, recipesForDate } from "@/server/services/menu";
+import { loadPresence } from "@/server/partner";
+import { AllergyBanner } from "@/components/Partner";
 import { BottomNav } from "@/components/BottomNav";
 import { readFlash } from "@/server/flash";
 import { currentRole, currentView } from "@/server/session";
@@ -38,6 +40,7 @@ function ConjointCardView({ card }: { card: ConjointCard }) {
   return (
     <>
       <Card>
+        {!card.partnerAtDinner && <p className="mb-2 text-sm text-zinc-500">ℹ️ Dîner sans le conjoint ce soir (agenda ou choix manuel)</p>}
         <h2 className="text-sm font-semibold uppercase tracking-wide text-zinc-500">1 · Socle commun famille</h2>
         <p className="mt-1 text-lg font-semibold">{card.familyBase.dish ?? "Pas de plat planifié (menu de la semaine)"}</p>
         {card.familyBase.reheat && <p className="mt-1 text-sm">Réchauffage : {card.familyBase.reheat}</p>}
@@ -50,6 +53,7 @@ function ConjointCardView({ card }: { card: ConjointCard }) {
         </p>
         {a.vegetables && <p className="mt-1 text-sm">{a.vegetables}</p>}
         {a.lowFat && <p className="mt-1 text-sm">Pauvre en graisses (grosse séance demain matin)</p>}
+        {card.oil && <p className="mt-1 text-sm">🫒 {card.oil}</p>}
       </Card>
       <Card>
         <h2 className="text-sm font-semibold uppercase tracking-wide text-zinc-500">3 · Demain matin</h2>
@@ -125,7 +129,13 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
   const c = plan.classification;
   const flash = await readFlash();
   const recipesToday = recipesForDate(db, date);
-  const card = buildConjointCard({ plan, dinner: recipesToday.diner ?? null, tomorrow: recipesForDate(db, tomorrow) });
+  const presence = loadPresence(db, date);
+  const oil = oilAdviceFor(db, date, plan);
+  const conflicts = allergyConflicts(db, date).map((c) => ({ slot: c.slot, date, title: c.recipe.title, reason: c.reason }));
+  const card = buildConjointCard({
+    plan, dinner: recipesToday.diner ?? null, tomorrow: recipesForDate(db, tomorrow), oil,
+    partnerAtDinner: presence.diner.present, allergy: conflicts,
+  });
   const ea = date === now.date ? loadEaTrend(db, now.date) : null;
 
   return (
@@ -170,6 +180,8 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
           </p>
         ))}
       </section>
+
+      <AllergyBanner conflicts={conflicts} week={monday} canEdit={canEdit} />
 
       {view === "conjoint" ? (
         <ConjointCardView card={card} />
@@ -219,9 +231,18 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
           <ul className="flex flex-col gap-3">
             {plan.intakes.map((i) => (
               <IntakeRow key={`${i.kind}-${i.time}`} i={i} date={date} log={logs.get(i.kind)} canEdit={canEdit}
-                recipe={i.kind in recipesToday ? recipesToday[i.kind as keyof typeof recipesToday] : undefined} />
+                recipe={i.kind in recipesToday ? recipesToday[i.kind as keyof typeof recipesToday] : undefined}
+                presence={i.kind in presence ? presence[i.kind as keyof typeof presence] : undefined} />
             ))}
           </ul>
+
+          {oil && (
+            <Card className={oil.status === "surplus" ? "border-amber-400 bg-amber-50 dark:bg-amber-950" : ""}>
+              <h2 className="font-semibold">{oil.status === "surplus" ? "⚠️ Surplus lipides" : "🫒 Marge Huile Crue"}</h2>
+              <p className="mt-1 text-sm">{oil.text}</p>
+              <p className="mt-1 text-xs text-zinc-500">Lipides des plats du jour : {oil.sumFatG} g (cible 70 g, plafond 75 g)</p>
+            </Card>
+          )}
 
           <MovementCard plan={plan} tendonStiffness={stiffness} canEdit={canEdit} />
 

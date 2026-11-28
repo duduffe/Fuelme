@@ -7,6 +7,8 @@ import { MEAL_SLOTS, type MealSlot } from "@/domain/types";
 import type { Db } from "../db/client";
 import { weeklyMenus } from "../db/schema";
 import { loadDayPlan } from "../plan";
+import { loadPresence } from "../partner";
+import { oilMargin } from "@/domain/fatBudget";
 import { listRecipes, type RecipeWithId } from "./recipes";
 
 export interface ShoppingState {
@@ -32,16 +34,44 @@ export function weekDates(weekStart: IsoDate): IsoDate[] {
   return Array.from({ length: 7 }, (_, i) => addDays(weekStart, i));
 }
 
-/** Couleurs par créneau (dîner = couleur anticipée J-1) et jours de Bureau, depuis les plans du jour. */
+/**
+ * Contexte de chaque jour pour le menu : couleurs (dîner = couleur anticipée J-1), Bureau,
+ * créneaux « lipides allégés » et présence du conjoint (verrou allergie œufs).
+ */
 export function menuDays(db: Db, weekStart: IsoDate, now: LocalNow): MenuDay[] {
   return weekDates(weekStart).map((date) => {
     const p = loadDayPlan(db, date, now);
+    const presence = loadPresence(db, date);
+    const lowFat = Object.fromEntries(MEAL_SLOTS.map((s) => [s, p.intakes.find((i) => i.kind === s)?.lowFat ?? false]));
     return {
       date,
       isOffice: p.isOfficeDay,
       colors: { petit_dejeuner: p.lunchColor, dejeuner: p.lunchColor, collation: p.lunchColor, diner: p.dinnerColor },
+      lowFat,
+      partnerPresent: Object.fromEntries(MEAL_SLOTS.map((s) => [s, presence[s].present])),
     };
   });
+}
+
+/**
+ * Conflits allergie : repas partagé avec le conjoint (présence passée à « avec » après la génération,
+ * par l'agenda ou une bascule) alors que le plat prévu est « Sans conjoint / œufs libres ».
+ */
+export function allergyConflicts(db: Db, date: IsoDate): { slot: MealSlot; recipe: RecipeWithId; reason: string }[] {
+  const recipes = recipesForDate(db, date);
+  const presence = loadPresence(db, date);
+  return MEAL_SLOTS.flatMap((slot) => {
+    const r = recipes[slot];
+    return r && r.egg_status === "athlete_seule" && presence[slot].present ? [{ slot, recipe: r, reason: presence[slot].reason }] : [];
+  });
+}
+
+/** Marge Huile Crue du jour (plats planifiés), `null` sans menu. */
+export function oilAdviceFor(db: Db, date: IsoDate, plan: { intakes: readonly { kind: string; lowFat: boolean }[] }) {
+  const recipes = recipesForDate(db, date);
+  const fat = Object.fromEntries(MEAL_SLOTS.filter((s) => recipes[s]).map((s) => [s, recipes[s]!.macros_athlete.fat_g]));
+  const low = MEAL_SLOTS.filter((s) => plan.intakes.find((i) => i.kind === s)?.lowFat);
+  return oilMargin(fat, low);
 }
 
 function readWeek(db: Db, weekStart: IsoDate): StoredWeek | null {

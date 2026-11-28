@@ -16,6 +16,9 @@ describe("carte Conjoint (3 blocs)", () => {
       familyBase: { dish: "Filet mignon basse température", reheat: "2 min au micro-ondes" },
       athletePlate: { proteinG: 40, starchG: 90, starchLabel: "Patate douce (rôtie)", vegetables: "Crudités comme prévu", lowFat: false },
       tomorrowMorning: [],
+      oil: null,
+      partnerAtDinner: true,
+      allergyAlerts: [],
     });
   });
 
@@ -30,5 +33,14 @@ describe("carte Conjoint (3 blocs)", () => {
     const card = buildConjointCard({ plan: computeDayPlan(planInput()), dinner: null, tomorrow: { dejeuner: frozen, diner: dinner } });
     expect(card.tomorrowMorning).toEqual(["Sortir « Bœuf Doufeu » du congélateur ce soir (déjeuner)"]);
     expect(card.familyBase.dish).toBeNull();
+  });
+
+  it("consigne huile et alerte allergie", () => {
+    const card = buildConjointCard({
+      plan: computeDayPlan(planInput()), dinner, tomorrow: {}, oil: { text: "Marge bons lipides : +20 g → ajouter ~2 c. à s." },
+      allergy: [{ slot: "diner", title: "Omelette" }],
+    });
+    expect(card.oil).toContain("~2 c. à s.");
+    expect(card.allergyAlerts).toEqual(["⚠️ ALLERGIE ŒUFS : « Omelette » (œufs libres) prévu au dîner partagé — changer le plat"]);
   });
 });
