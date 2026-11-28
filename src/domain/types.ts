@@ -7,7 +7,8 @@ export const DISCIPLINES = ["ride", "run", "swim", "brick", "walk", "strength", 
 export type Discipline = (typeof DISCIPLINES)[number];
 
 /** Moment présumé d'une séance sans heure (cf. arbitrage J-1 : « matin » par défaut). */
-export type SessionTiming = "matin" | "soir";
+export const SESSION_TIMINGS = ["matin", "midi", "soir"] as const;
+export type SessionTiming = (typeof SESSION_TIMINGS)[number];
 
 /**
  * Séance telle que vue par le moteur, après déduplication events/activities

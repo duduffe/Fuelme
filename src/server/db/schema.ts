@@ -51,7 +51,7 @@ export const workoutOverrides = sqliteTable("workout_overrides", {
     .references(() => workouts.id, { onDelete: "cascade" }),
   /** Instant local du zap, `YYYY-MM-DDTHH:MM` (règle des 19h00). */
   skippedAt: text("skipped_at"),
-  timing: text("timing", { enum: ["matin", "soir"] }),
+  timing: text("timing", { enum: ["matin", "midi", "soir"] }),
   ...timestamps,
 });
 

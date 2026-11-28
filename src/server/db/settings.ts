@@ -1,17 +1,39 @@
 import { eq } from "drizzle-orm";
 import { z } from "zod";
+import { MEAL_SCHEDULE } from "@/domain/constants";
 import type { Db } from "./client";
 import { settings } from "./schema";
 
 const HHMM_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
+const hhmm = z.string().regex(HHMM_RE, "Heure au format HH:MM");
+
+/** Horaires des 4 prises, strictement croissants. */
+const MealScheduleSchema = z
+  .object({ petit_dejeuner: hhmm, dejeuner: hhmm, collation: hhmm, diner: hhmm })
+  .refine((s) => s.petit_dejeuner < s.dejeuner && s.dejeuner < s.collation && s.collation < s.diner, {
+    message: "Les horaires doivent se suivre : petit-déjeuner < déjeuner < collation < dîner",
+  });
+
+export const SyncStatusSchema = z
+  .object({
+    at: z.string(),
+    ok: z.boolean(),
+    message: z.string(),
+    counts: z.object({ workouts: z.number(), wellness: z.number(), skipped: z.number() }).optional(),
+  })
+  .nullable();
+export type SyncStatus = z.output<typeof SyncStatusSchema>;
 
 /** Réglages applicatifs (aucun secret). Valeurs par défaut si absents en base. */
 export const SETTINGS_SCHEMA = {
   /** Jours de Bureau par défaut, 1 = lundi … 7 = dimanche. */
   office_default_weekdays: z.array(z.number().int().min(1).max(7)).default([1, 2, 3, 4, 5]),
-  notify_athlete_morning: z.string().regex(HHMM_RE).default("06:15"),
-  notify_athlete_evening: z.string().regex(HHMM_RE).default("18:00"),
-  notify_conjoint: z.string().regex(HHMM_RE).default("17:30"),
+  meal_schedule_office: MealScheduleSchema.default(MEAL_SCHEDULE.office),
+  meal_schedule_remote: MealScheduleSchema.default(MEAL_SCHEDULE.remote),
+  notify_athlete_morning: hhmm.default("06:15"),
+  notify_athlete_evening: hhmm.default("18:00"),
+  notify_conjoint: hhmm.default("17:30"),
+  intervals_sync_status: SyncStatusSchema.default(null),
 } as const;
 
 export type SettingKey = keyof typeof SETTINGS_SCHEMA;

@@ -1,4 +1,4 @@
-import type { DayColor, MealSlot } from "./types";
+import type { DayColor, MealSlot, SessionTiming } from "./types";
 import type { HHMM } from "./time";
 
 /** Toutes les constantes métier en un seul endroit (source : SPEC_V1 §2 + arbitrages validés). */
@@ -29,6 +29,9 @@ export const COMMUTE_RULES = {
   inbound: "18:30" as HHMM,
 } as const;
 
+/** Brick saisi en deux séances : course démarrant au plus 20 min après la fin du vélo. */
+export const BRICK_RULES = { maxTransitionMin: 20, titleRe: /\b(brick|enchainement|enchaine)\b/i } as const;
+
 /** Le mouvement quotidien (15–20 min) n'entre pas dans le TSS cardio. */
 export const MOVEMENT_RULES = {
   runMaxMin: 25,
@@ -47,7 +50,7 @@ export const J1_RULES = {
 } as const;
 
 /** Heure présumée d'une séance sans heure. */
-export const UNTIMED_START: Record<"matin" | "soir", HHMM> = { matin: "06:00", soir: "18:00" };
+export const UNTIMED_START: Record<SessionTiming, HHMM> = { matin: "06:00", midi: "12:15", soir: "18:00" };
 
 export interface GramTarget {
   value: number;
@@ -73,7 +76,8 @@ export const PROTEIN = {
   mainMeal: { value: 40, range: [35, 40] } as GramTarget,
   collation: { value: 30, range: [25, 35] } as GramTarget,
   buffer: { value: 11, range: [10, 12] } as GramTarget,
-  postEffort: { value: 25, range: [20, 30] } as GramTarget,
+  /** 30 g pour sécuriser ≥ 3 g de leucine. */
+  postEffort: { value: 30, range: [25, 35] } as GramTarget,
   leucineMinG: 3,
 } as const;
 

@@ -22,7 +22,8 @@ Ce document complète `SPEC_V1.md`. En cas de conflit, **ce document fait foi** 
 - TSS absent ou à 0 → estimé **50 TSS/h** (endurance) ou **65 TSS/h** (intensité), badge « TSS estimé ».
 - Vélotaf : vélo avec flag `commute`, ou titre `vélotaf|commute`, ou jour de Bureau + ≤ 35 min + ±60 min autour de 07h15 / 18h30 **sans mot-clé d'intensité** (un Home-Trainer VO2 de 30 min à 6h20 reste une séance).
 - Mouvement quotidien (exclu du TSS) : marche ≤ 45 min, ou course ≤ 25 min sans intensité.
-- Séance sans heure : présumée **matin (06h00)**, basculable en **soir (18h00)**.
+- Séance sans heure : présumée **matin (06h00)**, basculable en **Midi (12h15)** ou **Soir (18h00)** depuis le tableau de bord.
+- **Brick en deux séances** : vélo puis course démarrant ≤ 20 min après la fin du vélo (heures réelles) = un seul bloc d'effort. La course d'un Brick n'est jamais du « mouvement » ; le bloc compte pour le J-1 (> 90 min cumulées), le fueling (> 60 min), une seule fenêtre post-effort (après la course), le mouvement « couvert » et la marche rapide du lendemain. Un titre contenant « Brick » ou « Enchaînement » donne aussi la discipline Brick.
 
 ## Féculents Lego (déjeuner + dîner uniquement)
 | Couleur | Par repas (affiché) | Fourchette | Glucides d'assiette / jour |
@@ -34,7 +35,7 @@ Ce document complète `SPEC_V1.md`. En cas de conflit, **ce document fait foi** 
 Avec l'anticipation J-1, la fourchette journalière est décalée de l'écart de féculents du dîner × 0,28 (part de glucides des féculents cuits) : Vert + dîner Jaune → 140–165 g.
 
 ## Protéines
-Repas principaux **40 g** (35–40), collation **30 g** (25–35) → 150 g/j (cible 145–160). Tampon 10–12 g, shaker post-effort 25 g.
+Repas principaux **40 g** (35–40), collation **30 g** (25–35) → 150 g/j (cible 145–160). Tampon 10–12 g, shaker post-effort **30 g** (≥ 3 g de leucine).
 
 ## Règle J-1
 - Déclencheurs indépendants : séance intense de J+1 **avant 10h00** (sans heure = matin), ou cardio de J+1 **> 90 min**.
@@ -52,13 +53,23 @@ Repas principaux **40 g** (35–40), collation **30 g** (25–35) → 150 g/j (c
 - Fenêtre post-effort (cardio + musculation) : si un repas tombe dans les 45 min après la fin → repas marqué post-effort ; sinon shaker à fin + 15 min.
 - Fueling intra-effort : séance cardio > 60 min, ou toute séance cardio d'un Jour Rouge.
 
-## Horaires des prises (modifiables plus tard)
+## Horaires des prises (modifiables dans Réglages)
 | | Petit-déj | Déjeuner | Collation | Dîner |
 |---|---|---|---|---|
 | Bureau | 08h30 | 12h30 | 17h00 (pré-côte) | 19h30 |
 | Télétravail | 07h30 | 12h30 | 16h30 | 19h30 |
 
-Jour de Bureau : petit-déjeuner, déjeuner et collation en mode « boîte bureau ».
+Jour de Bureau : petit-déjeuner, déjeuner et collation en mode « boîte bureau ». Jours de Bureau par défaut : lundi → vendredi (Réglages), basculables jour par jour en 1 tap.
+
+## Synchro intervals.icu
+- Toutes les 30 min (`node-cron`, Europe/Paris) + au démarrage + bouton « Synchro » (1 / min max). Fenêtre J-8 → J+14 ; activités et wellness jusqu'à aujourd'hui.
+- Déduplication : `paired_event_id` d'intervals.icu d'abord, sinon appariement 1-1 même jour + discipline compatible, à l'heure la plus proche. L'activité écrase les mesures (heure, durée, TSS réel) ; le titre planifié est conservé (mots-clés d'intensité). Un event Brick peut être réalisé en vélo ou en course.
+- Les choix locaux (zap, moment Matin/Midi/Soir) restent attachés à la ligne ; une activité réalisée annule un zap ; un event supprimé dans intervals.icu supprime la ligne et ses choix.
+- Activités importées de Strava : non exposées par l'API intervals.icu → ignorées (privilégier la synchro Garmin directe).
+
+## Profils
+- Athlète : toutes les actions (zap, moment, Bureau/Télétravail, validation repas, mouvement, réglages).
+- Conjoint : lecture seule (aucun bouton d'action ; les Server Actions vérifient le rôle côté serveur).
 
 ## Mouvement quotidien
 - Séance CAP/Brick le jour même → **couvert**.

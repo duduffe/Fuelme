@@ -1,4 +1,5 @@
 import {
+  BRICK_RULES,
   COMMUTE_RULES,
   INTENSITY_RE,
   NEGATION_RE,
@@ -28,6 +29,8 @@ export interface SessionEval {
   intense: boolean;
   start: HHMM;
   end: HHMM;
+  /** Identifiant du Brick (vélo + course enchaînés) auquel la séance appartient. */
+  brickId: string | null;
 }
 
 export function hasIntensity(w: Pick<Workout, "title" | "description">): boolean {
@@ -98,16 +101,90 @@ export function evaluateSession(w: Workout, isOfficeDay: boolean): SessionEval {
     intense: hasIntensity(w),
     start,
     end: fromMinutes(toMinutes(start) + w.durationMin),
+    brickId: null,
   };
 }
 
+/**
+ * Détecte les Bricks saisis en deux séances : vélo puis course démarrant ≤ 20 min après la fin du vélo
+ * (heures réelles requises). La course d'un Brick n'est jamais du « mouvement quotidien ».
+ */
+function linkBricks(evals: SessionEval[]): void {
+  for (const ride of evals) {
+    if (ride.workout.discipline !== "ride" || ride.category !== "cardio" || ride.workout.startTime === null) continue;
+    const rideEnd = toMinutes(ride.end);
+    const run = evals.find(
+      (e) =>
+        e.workout.discipline === "run" &&
+        e.brickId === null &&
+        e.workout.startTime !== null &&
+        (e.category === "cardio" || e.category === "movement") &&
+        toMinutes(e.start) >= rideEnd - 5 &&
+        toMinutes(e.start) - rideEnd <= BRICK_RULES.maxTransitionMin,
+    );
+    if (!run) continue;
+    const id = `${ride.workout.id}+${run.workout.id}`;
+    ride.brickId = id;
+    run.brickId = id;
+    run.category = "cardio";
+  }
+}
+
 export function evaluateSessions(workouts: readonly Workout[], isOfficeDay: boolean): SessionEval[] {
-  return workouts
+  const evals = workouts
     .map((w) => evaluateSession(w, isOfficeDay))
     .sort((a, b) => toMinutes(a.start) - toMinutes(b.start));
+  linkBricks(evals);
+  return evals;
 }
 
 /** Séances CAP ou Brick « réelles » (hors mouvement quotidien), non zappées. */
 export function isRunOrBrick(e: SessionEval): boolean {
-  return e.category === "cardio" && (e.workout.discipline === "run" || e.workout.discipline === "brick");
+  return (
+    e.category === "cardio" &&
+    (e.brickId !== null || e.workout.discipline === "run" || e.workout.discipline === "brick")
+  );
+}
+
+/** Bloc d'effort cardio : une séance seule, ou les deux parties d'un Brick. */
+export interface EffortBlock {
+  id: string;
+  workoutIds: string[];
+  title: string;
+  start: HHMM;
+  end: HHMM;
+  durationMin: number;
+  tss: number;
+  intense: boolean;
+  isBrick: boolean;
+}
+
+export function cardioBlocks(evals: readonly SessionEval[]): EffortBlock[] {
+  const blocks = new Map<string, EffortBlock>();
+  for (const e of evals) {
+    if (e.category !== "cardio") continue;
+    const key = e.brickId ?? e.workout.id;
+    const b = blocks.get(key);
+    if (!b) {
+      blocks.set(key, {
+        id: key,
+        workoutIds: [e.workout.id],
+        title: e.workout.title,
+        start: e.start,
+        end: e.end,
+        durationMin: e.workout.durationMin,
+        tss: e.tss,
+        intense: e.intense,
+        isBrick: e.brickId !== null || e.workout.discipline === "brick",
+      });
+    } else {
+      b.workoutIds.push(e.workout.id);
+      b.title = `Brick : ${b.title} + ${e.workout.title}`;
+      if (toMinutes(e.end) > toMinutes(b.end)) b.end = e.end;
+      b.durationMin += e.workout.durationMin;
+      b.tss += e.tss;
+      b.intense ||= e.intense;
+    }
+  }
+  return [...blocks.values()].sort((a, b) => toMinutes(a.start) - toMinutes(b.start));
 }

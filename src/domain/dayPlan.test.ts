@@ -252,3 +252,71 @@ describe("glucides d'assiette avec anticipation J-1", () => {
     expect(p.targets.plateCarbsG).toEqual([140, 165]);
   });
 });
+
+describe("Brick saisi en deux séances séparées", () => {
+  const ride = (p: Partial<Workout> = {}) =>
+    wo({ id: "bike", discipline: "ride", durationMin: 60, startTime: "09:00", tssPlanned: 55, title: "Vélo", ...p });
+  const run = (p: Partial<Workout> = {}) =>
+    wo({ id: "run", discipline: "run", durationMin: 20, startTime: "10:05", tssPlanned: 20, title: "CAP", ...p });
+  const plan = (today: Workout[], over = {}) =>
+    computeDayPlan(planInput({ workouts: { yesterday: [], today, tomorrow: [] }, ...over }));
+
+  it("vélo puis course ≤ 20 min après → Brick : la course courte n'est pas du mouvement", () => {
+    const p = plan([ride(), run()]);
+    expect(p.sessions.map((s) => [s.workout.id, s.category, s.brickId])).toEqual([
+      ["bike", "cardio", "bike+run"],
+      ["run", "cardio", "bike+run"],
+    ]);
+    expect(p.classification.cardioTss).toBe(75);
+    expect(p.movement.mode).toBe("covered");
+  });
+
+  it("un seul fueling (80 min > 60) et un seul post-effort, après la course", () => {
+    const p = plan([ride(), run()]);
+    expect(p.intraFueling).toHaveLength(1);
+    expect(p.intraFueling[0]).toMatchObject({ title: "Brick : Vélo + CAP", totalCarbsG: [53, 80] });
+    expect(p.intakes.filter((i) => i.kind === "shaker").map((i) => [i.time, i.workoutId])).toEqual([["10:40", "run"]]);
+  });
+
+  it("transition > 20 min, course avant le vélo ou partie zappée → pas de Brick", () => {
+    expect(plan([ride(), run({ startTime: "10:25" })]).sessions.every((s) => s.brickId === null)).toBe(true);
+    expect(plan([ride({ startTime: "11:00" }), run({ startTime: "10:00" })]).sessions.every((s) => s.brickId === null)).toBe(true);
+    expect(plan([ride({ status: "skipped" }), run()]).sessions.every((s) => s.brickId === null)).toBe(true);
+  });
+
+  it("Brick de demain de 100 min au total → anticipation J-1 (séances seules ≤ 90 min)", () => {
+    const t = { date: "2026-12-02" };
+    const p = computeDayPlan(planInput({
+      workouts: { yesterday: [], today: [], tomorrow: [ride({ ...t, durationMin: 75, startTime: "15:00" }), run({ ...t, durationMin: 25, startTime: "16:20" })] },
+    }));
+    expect(p.j1).toMatchObject({ active: true, triggerWorkoutId: "bike" });
+    expect(p.j1.reason).toContain("Brick de 100 min");
+  });
+
+  it("Brick hier → marche rapide aujourd'hui", () => {
+    const y = { date: "2026-11-30", status: "completed" as const };
+    const p = computeDayPlan(planInput({ workouts: { yesterday: [ride(y), run(y)], today: [], tomorrow: [] } }));
+    expect(p.movement.mode).toBe("fast_walk");
+  });
+});
+
+describe("séance sans heure : bascule Matin / Midi / Soir", () => {
+  const swim = (timingOverride: "matin" | "midi" | "soir" | null) =>
+    wo({ discipline: "strength", durationMin: 45, timingOverride });
+  it("midi = 12h15 : déjeuner décalé à la fin, pas de tampon", () => {
+    const p = computeDayPlan(planInput({ workouts: { yesterday: [], today: [swim("midi")], tomorrow: [] } }));
+    expect(intake(p, "tampon")).toBeUndefined();
+    expect(intake(p, "dejeuner")).toMatchObject({ time: "13:00", postEffort: true });
+  });
+  it("matin (défaut) → tampon 05h45", () => {
+    expect(intake(computeDayPlan(planInput({ workouts: { yesterday: [], today: [swim(null)], tomorrow: [] } })), "tampon")?.time).toBe("05:45");
+  });
+  it("séance intense de demain basculée à midi → pas d'anticipation J-1", () => {
+    const w = wo({ date: "2026-12-02", discipline: "ride", durationMin: 60, title: "VO2", timingOverride: "midi" });
+    expect(computeDayPlan(planInput({ workouts: { yesterday: [], today: [], tomorrow: [w] } })).j1.active).toBe(false);
+  });
+  it("shaker post-effort à 30 g de protéines", () => {
+    const w = wo({ discipline: "run", durationMin: 50, startTime: "14:00", tssPlanned: 45 });
+    expect(intake(computeDayPlan(planInput({ workouts: { yesterday: [], today: [w], tomorrow: [] } })), "shaker")?.protein.value).toBe(30);
+  });
+});

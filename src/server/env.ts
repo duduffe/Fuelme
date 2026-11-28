@@ -38,6 +38,8 @@ export const EnvSchema = z
     // Jalon 2
     INTERVALS_API_KEY: optionalStr,
     INTERVALS_ATHLETE_ID: optionalStr,
+    /** Avancé (tests locaux) : URL de l'API, par défaut https://intervals.icu/api/v1. */
+    INTERVALS_BASE_URL: z.string().url().optional(),
     // Jalon 4
     TELEGRAM_BOT_TOKEN: optionalStr,
     TELEGRAM_ATHLETE_CHAT_ID: optionalStr,

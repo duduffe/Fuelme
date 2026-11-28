@@ -1,0 +1,87 @@
+import { and, eq } from "drizzle-orm";
+import type { Intake } from "@/domain/dayPlan";
+import { addDays, type IsoDate, type LocalNow } from "@/domain/time";
+import type { MovementSlot, MovementStatus, SessionTiming } from "@/domain/types";
+import type { Db } from "../db/client";
+import { dayOverrides, mealLogs, workoutOverrides, workouts } from "../db/schema";
+import { listWorkoutsBetween } from "../db/workouts";
+import { loadDayPlan } from "../plan";
+
+export type Result = { ok: true } | { ok: false; error: string };
+const fail = (error: string): Result => ({ ok: false, error });
+const OK: Result = { ok: true };
+
+function workoutRow(db: Db, id: number) {
+  return db.select().from(workouts).where(eq(workouts.id, id)).get();
+}
+
+function upsertWorkoutOverride(db: Db, workoutId: number, set: Partial<typeof workoutOverrides.$inferInsert>) {
+  db.insert(workoutOverrides)
+    .values({ workoutId, ...set })
+    .onConflictDoUpdate({ target: workoutOverrides.workoutId, set: { ...set, updatedAt: new Date().toISOString() } })
+    .run();
+}
+
+/** Zapper une séance prévue aujourd'hui ou demain (jamais une activité déjà réalisée). */
+export function zapWorkout(db: Db, workoutId: number, now: LocalNow): Result {
+  const w = workoutRow(db, workoutId);
+  if (!w) return fail("Séance introuvable");
+  if (w.status === "completed") return fail("Séance déjà réalisée");
+  if (w.date !== now.date && w.date !== addDays(now.date, 1)) return fail("Seules les séances d'aujourd'hui ou de demain peuvent être zappées");
+  upsertWorkoutOverride(db, workoutId, { skippedAt: `${now.date}T${now.time}` });
+  return OK;
+}
+
+export function unzapWorkout(db: Db, workoutId: number): Result {
+  if (!workoutRow(db, workoutId)) return fail("Séance introuvable");
+  upsertWorkoutOverride(db, workoutId, { skippedAt: null });
+  return OK;
+}
+
+/** Moment présumé (Matin / Midi / Soir) d'une séance planifiée sans heure. */
+export function setWorkoutTiming(db: Db, workoutId: number, timing: SessionTiming | null): Result {
+  const w = workoutRow(db, workoutId);
+  if (!w) return fail("Séance introuvable");
+  if (w.startTime !== null) return fail("Cette séance a déjà une heure");
+  upsertWorkoutOverride(db, workoutId, { timing });
+  return OK;
+}
+
+function upsertDay(db: Db, date: IsoDate, set: Partial<typeof dayOverrides.$inferInsert>) {
+  db.insert(dayOverrides)
+    .values({ date, ...set })
+    .onConflictDoUpdate({ target: dayOverrides.date, set: { ...set, updatedAt: new Date().toISOString() } })
+    .run();
+}
+
+export const setOfficeDay = (db: Db, date: IsoDate, isOffice: boolean | null): Result => (upsertDay(db, date, { isOfficeDay: isOffice }), OK);
+export const setMovementSlot = (db: Db, date: IsoDate, slot: MovementSlot | null): Result => (upsertDay(db, date, { movementSlot: slot }), OK);
+export const setMovementStatus = (db: Db, date: IsoDate, status: MovementStatus): Result => (upsertDay(db, date, { movementStatus: status }), OK);
+export const setTendonStiffness = (db: Db, date: IsoDate, on: boolean): Result => (upsertDay(db, date, { tendonStiffness: on }), OK);
+
+export const MEAL_LOG_STATUSES = ["valide", "portion_plus", "portion_moins", "hors_plan"] as const;
+export type MealLogStatus = (typeof MEAL_LOG_STATUSES)[number];
+
+/** Validation 1-tap : fige la cible affichée au moment du tap (snapshot). */
+export function logMeal(db: Db, date: IsoDate, slot: Intake["kind"], status: MealLogStatus, now: LocalNow): Result {
+  const intake = loadDayPlan(db, date, now).intakes.find((i) => i.kind === slot);
+  if (!intake) return fail("Prise introuvable pour ce jour");
+  const snapshot = { time: intake.time, protein: intake.protein, starch: intake.starch, lowFat: intake.lowFat };
+  db.insert(mealLogs)
+    .values({ date, slot, status, snapshot })
+    .onConflictDoUpdate({ target: [mealLogs.date, mealLogs.slot], set: { status, snapshot, updatedAt: new Date().toISOString() } })
+    .run();
+  return OK;
+}
+
+export function clearMealLog(db: Db, date: IsoDate, slot: string): Result {
+  db.delete(mealLogs).where(and(eq(mealLogs.date, date), eq(mealLogs.slot, slot))).run();
+  return OK;
+}
+
+export function mealLogsFor(db: Db, date: IsoDate): Map<string, MealLogStatus> {
+  return new Map(db.select().from(mealLogs).where(eq(mealLogs.date, date)).all().map((l) => [l.slot, l.status]));
+}
+
+/** Séances d'un jour, avec leur id SQLite (pour les boutons Zapper / Matin-Midi-Soir). */
+export const workoutsOn = (db: Db, date: IsoDate) => listWorkoutsBetween(db, date, date);

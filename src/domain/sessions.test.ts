@@ -90,6 +90,7 @@ describe("heure effective", () => {
   it("séance sans heure = matin (06:00) par défaut, basculable en soir", () => {
     expect(effectiveStart({ startTime: null })).toBe("06:00");
     expect(effectiveStart({ startTime: null, timingOverride: "soir" })).toBe("18:00");
+    expect(effectiveStart({ startTime: null, timingOverride: "midi" })).toBe("12:15");
     expect(effectiveStart({ startTime: "12:15", timingOverride: "soir" })).toBe("12:15");
   });
 });

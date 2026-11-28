@@ -1,0 +1,30 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { MEAL_SLOTS } from "@/domain/types";
+import { setSetting } from "@/server/db/settings";
+import { requireRole } from "@/server/guard";
+import { getDb } from "@/server/runtime";
+
+export async function saveSettingsAction(fd: FormData) {
+  await requireRole();
+  const db = getDb();
+  const schedule = (prefix: string) =>
+    Object.fromEntries(MEAL_SLOTS.map((s) => [s, String(fd.get(`${prefix}_${s}`) ?? "")])) as Record<(typeof MEAL_SLOTS)[number], string>;
+  try {
+    db.transaction(() => {
+      setSetting(db, "office_default_weekdays", fd.getAll("office").map(Number).sort());
+      setSetting(db, "meal_schedule_office", schedule("office"));
+      setSetting(db, "meal_schedule_remote", schedule("remote"));
+      setSetting(db, "notify_athlete_morning", String(fd.get("notify_athlete_morning")));
+      setSetting(db, "notify_athlete_evening", String(fd.get("notify_athlete_evening")));
+      setSetting(db, "notify_conjoint", String(fd.get("notify_conjoint")));
+    });
+  } catch (e) {
+    const issues = (e as { issues?: { message: string }[] }).issues;
+    redirect(`/reglages?error=${encodeURIComponent(issues?.[0]?.message ?? "Réglages invalides")}`);
+  }
+  revalidatePath("/", "layout");
+  redirect("/reglages?saved=1");
+}

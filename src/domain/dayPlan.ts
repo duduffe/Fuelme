@@ -17,7 +17,7 @@ import {
 } from "./constants";
 import { computeJ1, workoutsForTonightsDinner, type J1Result } from "./j1";
 import { hrvIsLow, movementStatus, proposeMovement } from "./movement";
-import { evaluateSessions, type SessionEval } from "./sessions";
+import { cardioBlocks, evaluateSessions, type EffortBlock, type SessionEval } from "./sessions";
 import { addDays, compareLocal, fromMinutes, toMinutes, type HHMM, type IsoDate, type LocalNow } from "./time";
 import {
   MEAL_SLOTS,
@@ -100,13 +100,13 @@ const MEAL_LABELS: Record<MealSlot, string> = {
   diner: "Dîner",
 };
 
-/** Grosse séance d'un Jour Rouge = séance cardio au TSS le plus élevé. */
-export function bigSession(evals: readonly SessionEval[], color: DayColor): SessionEval | null {
+/** Grosse séance d'un Jour Rouge = bloc cardio (séance ou Brick) au TSS le plus élevé. */
+export function bigSession(evals: readonly SessionEval[], color: DayColor): EffortBlock | null {
   if (color !== "rouge") return null;
-  const cardio = evals.filter((e) => e.category === "cardio");
-  if (cardio.length === 0) return null;
-  return cardio.reduce((best, e) =>
-    e.tss > best.tss || (e.tss === best.tss && e.workout.durationMin > best.workout.durationMin) ? e : best,
+  const blocks = cardioBlocks(evals);
+  if (blocks.length === 0) return null;
+  return blocks.reduce((best, b) =>
+    b.tss > best.tss || (b.tss === best.tss && b.durationMin > best.durationMin) ? b : best,
   );
 }
 
@@ -243,16 +243,21 @@ export function computeDayPlan(input: DayPlanInput): DayPlan {
     });
   }
 
-  // --- Fenêtre post-effort (cardio + musculation) ---
-  for (const e of sessions) {
-    if (e.category !== "cardio" && e.category !== "strength") continue;
+  // --- Fenêtre post-effort (blocs cardio — un Brick compte une fois — + musculation) ---
+  const postEffortBlocks = [
+    ...cardioBlocks(sessions).map((b) => ({ end: b.end, title: b.title, id: b.workoutIds.at(-1) ?? b.id })),
+    ...sessions
+      .filter((e) => e.category === "strength")
+      .map((e) => ({ end: e.end, title: e.workout.title, id: e.workout.id })),
+  ];
+  for (const e of postEffortBlocks) {
     const end = toMinutes(e.end);
     const meal = intakes.find(
       (i) => i.kind !== "tampon" && i.kind !== "shaker" && toMinutes(i.time) >= end && toMinutes(i.time) <= end + POST_EFFORT.windowMaxMin,
     );
     if (meal) {
       meal.postEffort = true;
-      meal.notes.push(`Fenêtre post-effort après « ${e.workout.title} »`);
+      meal.notes.push(`Fenêtre post-effort après « ${e.title} »`);
     } else {
       intakes.push({
         kind: "shaker",
@@ -264,8 +269,8 @@ export function computeDayPlan(input: DayPlanInput): DayPlan {
         cookedVegInsteadOfRaw: false,
         officeFriendlyRequired: false,
         postEffort: true,
-        notes: [`${POST_EFFORT.content} — dans les 30–45 min après « ${e.workout.title} »`],
-        workoutId: e.workout.id,
+        notes: [`${POST_EFFORT.content} — dans les 30–45 min après « ${e.title} »`],
+        workoutId: e.id,
         locked: false,
       });
     }
@@ -275,13 +280,13 @@ export function computeDayPlan(input: DayPlanInput): DayPlan {
   for (const i of intakes) i.locked = compareLocal({ date: input.date, time: i.time }, input.now) < 0;
 
   // --- Fueling intra-effort ---
-  const intraFueling: IntraFueling[] = sessions
-    .filter((e) => e.category === "cardio" && (color === "rouge" || e.workout.durationMin > INTRA_FUELING.aboveDurationMin))
-    .map((e) => {
-      const h = e.workout.durationMin / 60;
+  const intraFueling: IntraFueling[] = cardioBlocks(sessions)
+    .filter((b) => color === "rouge" || b.durationMin > INTRA_FUELING.aboveDurationMin)
+    .map((b) => {
+      const h = b.durationMin / 60;
       return {
-        workoutId: e.workout.id,
-        title: e.workout.title,
+        workoutId: b.workoutIds[0] ?? b.id,
+        title: b.title,
         carbsPerHour: INTRA_FUELING.carbsPerHour,
         sodiumMgPerL: INTRA_FUELING.sodiumMgPerL,
         totalCarbsG: [Math.round(h * INTRA_FUELING.carbsPerHour[0]), Math.round(h * INTRA_FUELING.carbsPerHour[1])],
