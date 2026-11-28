@@ -24,7 +24,12 @@ export interface Workout {
   title: string;
   description?: string | null;
   discipline: Discipline;
+  /** Durée de mouvement (TSS, seuils de durée). */
   durationMin: number;
+  /** Durée écoulée, arrêts compris (chronologie : fin de séance, transitions de Brick). */
+  elapsedMin?: number | null;
+  /** Compétition (event RACE_A/B/C) : toujours traitée comme intense. */
+  isRace?: boolean;
   tssPlanned: number | null;
   tssActual: number | null;
   /** `completed` = activité réalisée (prime sur l'event planifié). */

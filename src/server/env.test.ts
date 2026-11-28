@@ -22,4 +22,10 @@ describe("validation .env", () => {
     });
     expect(ok.CF_ACCESS_ATHLETE_EMAILS).toEqual(["a@x.fr", "b@x.fr"]);
   });
+
+  it("INTERVALS_BASE_URL : https obligatoire hors localhost", () => {
+    expect(EnvSchema.safeParse({ ...base, INTERVALS_BASE_URL: "http://evil.example/api" }).success).toBe(false);
+    expect(EnvSchema.safeParse({ ...base, INTERVALS_BASE_URL: "http://127.0.0.1:4010/api/v1" }).success).toBe(true);
+    expect(EnvSchema.safeParse({ ...base, INTERVALS_BASE_URL: "https://intervals.icu/api/v1" }).success).toBe(true);
+  });
 });

@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { MEAL_SLOTS, MOVEMENT_SLOTS, SESSION_TIMINGS } from "@/domain/types";
 import { getSetting } from "@/server/db/settings";
+import { setFlash } from "@/server/flash";
 import { getEnv } from "@/server/env";
 import { localNow, requireRole } from "@/server/guard";
 import { intervalsClientFromEnv } from "@/server/intervals/fromEnv";
@@ -26,7 +27,7 @@ export async function zapAction(fd: FormData) {
   await requireRole();
   const wid = id.parse(field(fd, "workoutId"));
   const res = fd.get("undo") === "1" ? unzapWorkout(getDb(), wid) : zapWorkout(getDb(), wid, localNow());
-  if (!res.ok) throw new Error(res.error);
+  if (!res.ok) await setFlash(res.error);
   // Jalon 4 : alerte Telegram Athlète (+ Conjoint si l'empreinte du dîner change).
   done();
 }
@@ -35,7 +36,7 @@ export async function timingAction(fd: FormData) {
   await requireRole();
   const timing = z.enum(SESSION_TIMINGS).nullable().parse(fd.get("timing") || null);
   const res = setWorkoutTiming(getDb(), id.parse(field(fd, "workoutId")), timing);
-  if (!res.ok) throw new Error(res.error);
+  if (!res.ok) await setFlash(res.error);
   done();
 }
 
@@ -56,7 +57,7 @@ export async function mealAction(fd: FormData) {
   if (status === "clear") clearMealLog(getDb(), d, slot);
   else {
     const res = logMeal(getDb(), d, slot, z.enum(MEAL_LOG_STATUSES).parse(status), localNow());
-    if (!res.ok) throw new Error(res.error);
+    if (!res.ok) await setFlash(res.error);
   }
   done();
 }
@@ -76,9 +77,17 @@ export async function syncAction() {
   await requireRole();
   const env = getEnv();
   const client = intervalsClientFromEnv(env);
-  if (!client) throw new Error("intervals.icu non configuré dans .env");
+  if (!client) {
+    await setFlash("intervals.icu non configuré dans .env");
+    return done();
+  }
   const db = getDb();
   const last = getSetting(db, "intervals_sync_status");
-  if (!last || Date.now() - Date.parse(last.at) > 60_000) await runSync(db, client, localNow().date);
+  if (last && Date.now() - Date.parse(last.at) < 60_000) {
+    await setFlash("Synchro déjà faite il y a moins d'une minute");
+    return done();
+  }
+  const status = await runSync(db, client, localNow().date);
+  await setFlash(status?.ok ? `Synchro OK — ${status.message}` : `Échec de la synchro : ${status?.message ?? "inconnu"}`);
   done();
 }

@@ -64,9 +64,12 @@ export function splitLocal(s: string): { date: IsoDate; time: HHMM } | null {
 }
 
 const minutes = (sec: number | null | undefined) => (sec && sec > 0 ? Math.round(sec / 60) : 0);
+const positive = (n: number | null | undefined) => (n && n > 0 ? n : null);
+
+const KEPT_CATEGORIES = new Set(["WORKOUT", "RACE_A", "RACE_B", "RACE_C"]);
 
 export function toSyncEvent(raw: z.output<typeof RawEvent>): SyncEvent | null {
-  if (raw.category && raw.category !== "WORKOUT") return null;
+  if (raw.category && !KEPT_CATEGORIES.has(raw.category)) return null;
   const local = splitLocal(raw.start_date_local);
   if (!local) return null;
   const title = raw.name?.trim() || raw.type || "Séance";
@@ -78,8 +81,9 @@ export function toSyncEvent(raw: z.output<typeof RawEvent>): SyncEvent | null {
     title,
     description: raw.description ?? null,
     discipline: mapIntervalsType(raw.type, title),
-    durationMin: minutes(raw.moving_time ?? raw.elapsed_time),
+    durationMin: minutes(positive(raw.moving_time) ?? raw.elapsed_time),
     load: raw.icu_training_load ?? null,
+    isRace: raw.category?.startsWith("RACE_") ?? false,
   };
 }
 
@@ -95,7 +99,8 @@ export function toSyncActivity(raw: z.output<typeof RawActivity>): SyncActivity 
     title,
     description: raw.description ?? null,
     discipline: mapIntervalsType(raw.type, title),
-    durationMin: minutes(raw.moving_time ?? raw.elapsed_time),
+    durationMin: minutes(positive(raw.moving_time) ?? raw.elapsed_time),
+    elapsedMin: raw.elapsed_time && raw.elapsed_time > 0 ? minutes(raw.elapsed_time) : null,
     load: raw.icu_training_load ?? null,
     kcal: raw.calories ?? null,
     commute: raw.commute ?? false,
@@ -147,7 +152,7 @@ export function createIntervalsClient(cfg: IntervalsClientConfig) {
 
   return {
     async events(oldest: IsoDate, newest: IsoDate) {
-      const { items, skipped } = await get(`/events?${range(oldest, newest)}&category=WORKOUT`, RawEvent);
+      const { items, skipped } = await get(`/events?${range(oldest, newest)}`, RawEvent);
       const events = items.map(toSyncEvent).filter((e): e is SyncEvent => e !== null);
       return { events, skipped: skipped + items.length - events.length };
     },

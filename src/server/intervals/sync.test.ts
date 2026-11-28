@@ -41,11 +41,20 @@ describe("client intervals.icu", () => {
   it("appelle les bons endpoints avec la fenêtre et l'authentification Basic API_KEY", async () => {
     const { client, calls } = fakeApi({ events: [EVENT_VO2] });
     const { events } = await client.events("2026-11-23", "2026-12-15");
-    expect(calls[0]).toBe("https://intervals.icu/api/v1/athlete/i42/events?oldest=2026-11-23&newest=2026-12-15&category=WORKOUT");
+    expect(calls[0]).toBe("https://intervals.icu/api/v1/athlete/i42/events?oldest=2026-11-23&newest=2026-12-15");
     expect(events).toEqual([{
       id: "101", date: "2026-12-01", startTime: null, title: "HT VO2 5x4", description: "5x4' Z5",
-      discipline: "ride", durationMin: 60, load: 70,
+      discipline: "ride", durationMin: 60, load: 70, isRace: false,
     }]);
+  });
+
+  it("garde les compétitions RACE_A/B/C et utilise elapsed_time si moving_time vaut 0", async () => {
+    const { client } = fakeApi({
+      events: [{ ...EVENT_VO2, id: 7, category: "RACE_A", name: "Triathlon M", type: "Run", moving_time: 0, elapsed_time: 9000 }],
+      activities: [{ ...ACT_VO2, moving_time: 3600, elapsed_time: 4500 }],
+    });
+    expect((await client.events("2026-12-01", "2026-12-01")).events[0]).toMatchObject({ isRace: true, durationMin: 150 });
+    expect((await client.activities("2026-12-01", "2026-12-01")).activities[0]).toMatchObject({ durationMin: 60, elapsedMin: 75 });
   });
 
   it("ignore les notes, les activités Strava non exposées et les éléments illisibles", async () => {
@@ -95,6 +104,21 @@ describe("synchro → SQLite", () => {
     await runSync(db, fakeApi({ events: [] }).client, TODAY);
     expect(db.select().from(workouts).all()).toHaveLength(0);
     expect(db.select().from(workoutOverrides).all()).toHaveLength(0);
+  });
+
+  it("séance zappée puis déplacée à un autre jour dans intervals.icu → le zap ne la suit pas", async () => {
+    const db = fresh();
+    await runSync(db, fakeApi({ events: [EVENT_VO2] }).client, TODAY);
+    const [row] = db.select().from(workouts).all();
+    db.insert(workoutOverrides).values({ workoutId: row!.id, skippedAt: "2026-12-01T05:30", timing: "soir" }).run();
+    await runSync(db, fakeApi({ events: [{ ...EVENT_VO2, start_date_local: "2026-12-03T00:00:00" }] }).client, TODAY);
+    expect(db.select().from(workoutOverrides).get()).toMatchObject({ skippedAt: null, timing: "soir" });
+  });
+
+  it("les events sont lus dès la veille de la fenêtre (activité appariée de part et d'autre de minuit)", async () => {
+    const { client, calls } = fakeApi({});
+    await runSync(fresh(), client, TODAY);
+    expect(calls.find((c) => c.includes("/events"))).toContain("oldest=2026-11-22");
   });
 
   it("le moment choisi (Midi) survit aux synchros suivantes", async () => {

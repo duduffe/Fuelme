@@ -17,7 +17,9 @@ import { intervalsClientFromEnv } from "@/server/intervals/fromEnv";
 import { loadDayPlan } from "@/server/plan";
 import { getDb } from "@/server/runtime";
 import { mealLogsFor } from "@/server/services/day";
+import { readFlash } from "@/server/flash";
 import { currentRole, currentView } from "@/server/session";
+import { FlashBanner } from "@/components/FlashBanner";
 import { setViewAction } from "./actions";
 import { syncAction } from "./day-actions";
 
@@ -70,9 +72,11 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
   const canEdit = role === "athlete";
   const zappable = (day: string) => day === now.date || day === addDays(now.date, 1);
   const c = plan.classification;
+  const flash = await readFlash();
 
   return (
     <div className="flex flex-col gap-4 pb-8">
+      {flash && <FlashBanner message={flash} />}
       <header className="flex items-center justify-between gap-2">
         <h1 className="text-2xl font-bold">Fuelme</h1>
         <div className="flex items-center gap-1">

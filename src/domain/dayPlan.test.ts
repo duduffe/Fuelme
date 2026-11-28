@@ -320,3 +320,61 @@ describe("séance sans heure : bascule Matin / Midi / Soir", () => {
     expect(intake(computeDayPlan(planInput({ workouts: { yesterday: [], today: [w], tomorrow: [] } })), "shaker")?.protein.value).toBe(30);
   });
 });
+
+describe("Brick — cas relevés en relecture", () => {
+  const plan = (today: Workout[]) => computeDayPlan(planInput({ workouts: { yesterday: [], today, tomorrow: [] } }));
+
+  it("parties intitulées « Brick » (types Ride / Run) → reliées", () => {
+    const p = plan([
+      wo({ discipline: "ride", title: "Brick vélo", startTime: "09:00", durationMin: 60, tssPlanned: 50 }),
+      wo({ discipline: "run", title: "Brick CAP", startTime: "10:05", durationMin: 35, tssPlanned: 30 }),
+    ]);
+    expect(p.sessions.every((s) => s.brickId !== null)).toBe(true);
+    expect(p.intraFueling).toHaveLength(1);
+  });
+
+  it("transition calculée sur la durée écoulée (arrêts compris), pas la durée de mouvement", () => {
+    const p = plan([
+      wo({ discipline: "ride", startTime: "09:00", durationMin: 105, elapsedMin: 130, tssPlanned: 90, status: "completed" }),
+      wo({ discipline: "run", startTime: "11:14", durationMin: 20, tssPlanned: 20, status: "completed" }),
+    ]);
+    expect(p.sessions.every((s) => s.brickId !== null)).toBe(true);
+    expect(p.classification.cardioTss).toBe(110);
+  });
+
+  it("Brick planifié sans heure (titre Brick, même moment) → relié, J-1 sur la durée cumulée", () => {
+    const t = { date: "2026-12-02" };
+    const p = computeDayPlan(planInput({
+      workouts: {
+        yesterday: [], today: [],
+        tomorrow: [
+          wo({ ...t, id: "r", discipline: "ride", title: "Brick : vélo", durationMin: 60, tssPlanned: 50 }),
+          wo({ ...t, id: "c", discipline: "run", title: "CAP", durationMin: 35, tssPlanned: 30 }),
+        ],
+      },
+    }));
+    expect(p.j1).toMatchObject({ active: true, triggerWorkoutId: "r" });
+  });
+
+  it("deux séances sans heure non intitulées Brick → pas reliées", () => {
+    const p = plan([
+      wo({ discipline: "ride", durationMin: 60, tssPlanned: 50 }),
+      wo({ discipline: "run", durationMin: 35, tssPlanned: 30 }),
+    ]);
+    expect(p.sessions.every((s) => s.brickId === null)).toBe(true);
+  });
+
+  it("déjeuner tombant dans la transition d'un Brick → décalé après la course", () => {
+    const p = plan([
+      wo({ discipline: "ride", startTime: "10:30", durationMin: 118, tssPlanned: 90 }),
+      wo({ discipline: "run", startTime: "12:38", durationMin: 20, tssPlanned: 20 }),
+    ]);
+    expect(intake(p, "dejeuner")).toMatchObject({ time: "12:58", postEffort: true });
+    expect(intake(p, "shaker")).toBeUndefined();
+  });
+
+  it("compétition = toujours intense (J-1 la veille)", () => {
+    const race = wo({ date: "2026-12-02", discipline: "run", title: "10 km de Lyon", durationMin: 45, tssPlanned: 60, isRace: true, startTime: "09:30" });
+    expect(computeDayPlan(planInput({ workouts: { yesterday: [], today: [], tomorrow: [race] } })).j1.active).toBe(true);
+  });
+});

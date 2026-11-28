@@ -2,7 +2,7 @@ import { and, eq, gte, inArray, lte, or } from "drizzle-orm";
 import { dedupe, type MergedWorkout } from "@/domain/intervals";
 import { addDays, type IsoDate } from "@/domain/time";
 import type { Db } from "../db/client";
-import { wellness, workouts } from "../db/schema";
+import { wellness, workoutOverrides, workouts } from "../db/schema";
 import { getSetting, setSetting, type SyncStatus } from "../db/settings";
 import type { IntervalsClient, WellnessRow } from "./client";
 
@@ -59,6 +59,8 @@ export function applyWorkouts(db: Db, merged: readonly MergedWorkout[], window: 
       description: m.description,
       discipline: m.discipline,
       durationMin: m.durationMin,
+      elapsedMin: m.elapsedMin,
+      isRace: m.isRace,
       tssPlanned: m.tssPlanned,
       tssActual: m.tssActual,
       kcalActive: m.kcalActive,
@@ -67,7 +69,13 @@ export function applyWorkouts(db: Db, merged: readonly MergedWorkout[], window: 
       syncedAt,
       updatedAt: syncedAt,
     });
-    for (const [id, m] of claimed) tx.update(workouts).set(values(m)).where(eq(workouts.id, id)).run();
+    const previousDate = new Map(existing.map((r) => [r.id, r.date]));
+    for (const [id, m] of claimed) {
+      tx.update(workouts).set(values(m)).where(eq(workouts.id, id)).run();
+      // Séance déplacée à un autre jour dans intervals.icu : le zap ne la suit pas.
+      if (previousDate.get(id) !== m.date)
+        tx.update(workoutOverrides).set({ skippedAt: null }).where(eq(workoutOverrides.workoutId, id)).run();
+    }
     for (const m of inserts) tx.insert(workouts).values(values(m)).run();
   });
 }
@@ -94,7 +102,8 @@ export async function runSync(db: Db, client: IntervalsClient, today: IsoDate, n
   try {
     const window = syncWindow(today);
     const [ev, ac, wl] = await Promise.all([
-      client.events(window.oldest, window.newest),
+      // Events dès la veille de la fenêtre : une activité passée minuit garde son event apparié.
+      client.events(addDays(window.oldest, -1), window.newest),
       client.activities(window.oldest, today),
       client.wellness(window.oldest, today),
     ]);

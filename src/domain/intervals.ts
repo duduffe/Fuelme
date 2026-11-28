@@ -1,4 +1,4 @@
-import { BRICK_RULES } from "./constants";
+import { BRICK_RULES, COMMUTE_RULES } from "./constants";
 import { normalizeText } from "./text";
 import { toMinutes, type HHMM, type IsoDate } from "./time";
 import type { Discipline } from "./types";
@@ -13,6 +13,8 @@ export interface SyncEvent {
   discipline: Discipline;
   durationMin: number;
   load: number | null;
+  /** Event de catégorie RACE_A/B/C. */
+  isRace?: boolean;
 }
 
 /** Activité réalisée (/activities), normalisée. */
@@ -24,6 +26,8 @@ export interface SyncActivity {
   description: string | null;
   discipline: Discipline;
   durationMin: number;
+  /** Durée écoulée (arrêts compris). */
+  elapsedMin?: number | null;
   load: number | null;
   kcal: number | null;
   commute: boolean;
@@ -39,6 +43,8 @@ export interface MergedWorkout {
   description: string | null;
   discipline: Discipline;
   durationMin: number;
+  elapsedMin: number | null;
+  isRace: boolean;
   tssPlanned: number | null;
   tssActual: number | null;
   kcalActive: number | null;
@@ -55,10 +61,16 @@ const TYPE_MAP: Record<string, Discipline> = {
   weighttraining: "strength", crossfit: "strength", workout: "strength", hiit: "strength",
 };
 
-/** Type intervals.icu (Ride, VirtualRide, Run, WeightTraining…) → discipline du moteur. */
+/**
+ * Type intervals.icu (Ride, VirtualRide, Run, WeightTraining…) → discipline du moteur.
+ * Un titre « Brick » ne remplace la discipline que si le type n'est pas vélo / course
+ * (sinon les deux parties d'un Brick saisi en deux séances ne pourraient plus être reliées).
+ */
 export function mapIntervalsType(type: string | null | undefined, title: string): Discipline {
+  const mapped = TYPE_MAP[(type ?? "").toLowerCase().replace(/[^a-z]/g, "")];
+  if (mapped === "ride" || mapped === "run") return mapped;
   if (BRICK_RULES.titleRe.test(normalizeText(title))) return "brick";
-  return TYPE_MAP[(type ?? "").toLowerCase().replace(/[^a-z]/g, "")] ?? "other";
+  return mapped ?? "other";
 }
 
 /** Un event Brick planifié peut être réalisé en vélo ou en course (deux activités). */
@@ -66,6 +78,10 @@ function compatible(event: Discipline, activity: Discipline): boolean {
   if (event === activity) return true;
   if (event === "brick") return activity === "ride" || activity === "run" || activity === "brick";
   return false;
+}
+
+function looksLikeCommute(a: SyncActivity): boolean {
+  return a.commute || COMMUTE_RULES.titleRe.test(normalizeText(a.title));
 }
 
 function merge(e: SyncEvent | null, a: SyncActivity | null): MergedWorkout {
@@ -81,6 +97,8 @@ function merge(e: SyncEvent | null, a: SyncActivity | null): MergedWorkout {
       description: descriptions.length ? [...new Set(descriptions)].join("\n") : null,
       discipline: a.discipline,
       durationMin: a.durationMin,
+      elapsedMin: a.elapsedMin ?? null,
+      isRace: e?.isRace ?? false,
       tssPlanned: e?.load ?? null,
       tssActual: a.load,
       kcalActive: a.kcal,
@@ -98,6 +116,8 @@ function merge(e: SyncEvent | null, a: SyncActivity | null): MergedWorkout {
     description: e.description,
     discipline: e.discipline,
     durationMin: e.durationMin,
+    elapsedMin: null,
+    isRace: e.isRace ?? false,
     tssPlanned: e.load,
     tssActual: null,
     kcalActive: null,
@@ -134,7 +154,13 @@ export function dedupe(events: readonly SyncEvent[], activities: readonly SyncAc
     if (pairedEvents.has(e.id)) continue;
     for (const a of activities) {
       if (pairedActivities.has(a.id) || a.pairedEventId || a.date !== e.date || !compatible(e.discipline, a.discipline)) continue;
-      const distance = e.startTime === null ? toMinutes(a.startTime) : Math.abs(toMinutes(a.startTime) - toMinutes(e.startTime));
+      // Un vélotaf ne réalise jamais une séance planifiée (sauf event lui-même intitulé vélotaf).
+      if (looksLikeCommute(a) && !COMMUTE_RULES.titleRe.test(normalizeText(e.title))) continue;
+      // Event sans heure : on retient l'activité de durée la plus proche ; sinon l'heure la plus proche.
+      const distance =
+        e.startTime === null
+          ? Math.abs(a.durationMin - e.durationMin)
+          : Math.abs(toMinutes(a.startTime) - toMinutes(e.startTime));
       candidates.push({ e, a, distance });
     }
   }

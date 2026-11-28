@@ -33,6 +33,9 @@ export const workouts = sqliteTable(
       enum: ["ride", "run", "swim", "brick", "walk", "strength", "other"],
     }).notNull(),
     durationMin: integer("duration_min").notNull(),
+    /** Durée écoulée (arrêts compris) : sert à la chronologie (fin de séance, transition de Brick). */
+    elapsedMin: integer("elapsed_min"),
+    isRace: integer("is_race", { mode: "boolean" }).notNull().default(false),
     tssPlanned: real("tss_planned"),
     tssActual: real("tss_actual"),
     kcalActive: real("kcal_active"),

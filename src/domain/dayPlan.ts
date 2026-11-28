@@ -179,14 +179,17 @@ export function computeDayPlan(input: DayPlanInput): DayPlan {
     };
   });
 
-  // --- Repas tombant pendant une séance : décalé à la fin de la séance ---
-  const efforts = sessions.filter((e) => e.category === "cardio" || e.category === "strength");
+  // --- Repas tombant pendant une séance (ou la transition d'un Brick) : décalé à la fin ---
+  const efforts = [
+    ...cardioBlocks(sessions).map((b) => ({ start: b.start, end: b.end, title: b.title })),
+    ...sessions.filter((e) => e.category === "strength").map((e) => ({ start: e.start, end: e.end, title: e.workout.title })),
+  ];
   for (const meal of intakes) {
     const during = efforts.find(
       (e) => toMinutes(meal.time) >= toMinutes(e.start) && toMinutes(meal.time) < toMinutes(e.end),
     );
     if (during) {
-      meal.notes.push(`Décalé après « ${during.workout.title} » (prévu à ${meal.time})`);
+      meal.notes.push(`Décalé après « ${during.title} » (prévu à ${meal.time})`);
       meal.time = during.end;
     }
   }

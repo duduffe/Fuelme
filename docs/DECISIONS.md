@@ -23,7 +23,8 @@ Ce document complète `SPEC_V1.md`. En cas de conflit, **ce document fait foi** 
 - Vélotaf : vélo avec flag `commute`, ou titre `vélotaf|commute`, ou jour de Bureau + ≤ 35 min + ±60 min autour de 07h15 / 18h30 **sans mot-clé d'intensité** (un Home-Trainer VO2 de 30 min à 6h20 reste une séance).
 - Mouvement quotidien (exclu du TSS) : marche ≤ 45 min, ou course ≤ 25 min sans intensité.
 - Séance sans heure : présumée **matin (06h00)**, basculable en **Midi (12h15)** ou **Soir (18h00)** depuis le tableau de bord.
-- **Brick en deux séances** : vélo puis course démarrant ≤ 20 min après la fin du vélo (heures réelles) = un seul bloc d'effort. La course d'un Brick n'est jamais du « mouvement » ; le bloc compte pour le J-1 (> 90 min cumulées), le fueling (> 60 min), une seule fenêtre post-effort (après la course), le mouvement « couvert » et la marche rapide du lendemain. Un titre contenant « Brick » ou « Enchaînement » donne aussi la discipline Brick.
+- **Brick en deux séances** : vélo puis course démarrant ≤ 20 min après la fin **réelle** du vélo (durée écoulée, arrêts compris) = un seul bloc d'effort. Séances planifiées sans heure : reliées si même moment (Matin/Midi/Soir) et l'une est intitulée « Brick » / « Enchaînement » (la course est placée juste après le vélo). La course d'un Brick n'est jamais du « mouvement » ; le bloc compte pour le J-1 (> 90 min cumulées), le fueling (> 60 min), une seule fenêtre post-effort (après la course), le mouvement « couvert » et la marche rapide du lendemain. Un titre « Brick » / « Enchaînement » garde la discipline vélo / course (pour pouvoir relier les deux parties) mais compte comme CAP/Brick pour le mouvement.
+- **Compétitions** (events RACE_A/B/C) : synchronisées et toujours traitées comme intenses (J-1 la veille). Un repas qui tombe pendant la transition d'un Brick est décalé après la course.
 
 ## Féculents Lego (déjeuner + dîner uniquement)
 | Couleur | Par repas (affiché) | Fourchette | Glucides d'assiette / jour |
@@ -63,8 +64,9 @@ Jour de Bureau : petit-déjeuner, déjeuner et collation en mode « boîte burea
 
 ## Synchro intervals.icu
 - Toutes les 30 min (`node-cron`, Europe/Paris) + au démarrage + bouton « Synchro » (1 / min max). Fenêtre J-8 → J+14 ; activités et wellness jusqu'à aujourd'hui.
-- Déduplication : `paired_event_id` d'intervals.icu d'abord, sinon appariement 1-1 même jour + discipline compatible, à l'heure la plus proche. L'activité écrase les mesures (heure, durée, TSS réel) ; le titre planifié est conservé (mots-clés d'intensité). Un event Brick peut être réalisé en vélo ou en course.
-- Les choix locaux (zap, moment Matin/Midi/Soir) restent attachés à la ligne ; une activité réalisée annule un zap ; un event supprimé dans intervals.icu supprime la ligne et ses choix.
+- Déduplication : `paired_event_id` d'intervals.icu d'abord, sinon appariement 1-1 même jour + discipline compatible, à l'heure la plus proche (event sans heure : à la durée la plus proche). Un vélotaf (flag `commute` ou titre) n'est jamais apparié à une séance planifiée. Events lus dès J-9 pour garder l'appariement d'une activité passée minuit. L'activité écrase les mesures (heure, durée, TSS réel) ; le titre planifié est conservé (mots-clés d'intensité). Un event Brick peut être réalisé en vélo ou en course.
+- Les choix locaux (zap, moment Matin/Midi/Soir) restent attachés à la ligne ; une activité réalisée annule un zap ; une séance déplacée à un autre jour perd son zap (le moment est conservé) ; un event supprimé dans intervals.icu supprime la ligne et ses choix.
+- `INTERVALS_BASE_URL` (tests locaux uniquement) : https obligatoire hors localhost, la clé API y étant envoyée.
 - Activités importées de Strava : non exposées par l'API intervals.icu → ignorées (privilégier la synchro Garmin directe).
 
 ## Profils
