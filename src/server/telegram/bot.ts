@@ -6,8 +6,6 @@ import type { Db } from "../db/client";
 import { listSosRecipes } from "../db/recipes";
 import { setMovementStatus, setOfficeDay } from "../services/day";
 import { allergyConflicts, recipesForDate, swapMeal } from "../services/menu";
-import { setPartnerOverride } from "../partner";
-import { alertAllergyIfNeeded } from "./runner";
 import { weekStart } from "@/domain/time";
 import { zapWithAlerts } from "./alerts";
 import { loadContext } from "./context";
@@ -102,18 +100,6 @@ export function createBot(token: string, deps: BotDeps, botInfo?: UserFromGetMe,
   });
 
   bot.command("sos", (ctx) => reply(ctx, sosMessage(listSosRecipes(deps.getDb()))));
-
-  // Filet de sécurité allergie, ouvert aux deux profils : « Je dîne à la maison ce soir ».
-  bot.callbackQuery(/^present:(\d{4}-\d{2}-\d{2})$/, async (ctx) => {
-    const date = ctx.match[1]!;
-    const now = deps.now();
-    if (date !== now.date) return stale(ctx);
-    setPartnerOverride(deps.getDb(), date, "diner", true);
-    await ctx.answerCallbackQuery({ text: "Noté : dîner à la maison" });
-    await ctx.editMessageReplyMarkup().catch(() => undefined);
-    await reply(ctx, { text: "🏠 Noté : tu dînes à la maison ce soir. L'Athlète est prévenue pour changer le plat aux œufs." });
-    await alertAllergyIfNeeded(deps.getDb(), deps.notifier(), now);
-  });
 
   // --- Boutons inline (profil Athlète uniquement) ---
   bot.on("callback_query:data", async (ctx, next) => {

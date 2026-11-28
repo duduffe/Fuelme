@@ -36,13 +36,13 @@
     },
     {
       "slug": "muffins-sales-jambon-brocoli",
-      "title": "Muffins salés jambon-brocoli (cuits à cœur)",
+      "title": "Muffins salés jambon-brocoli",
       "slots": ["collation"],
       "allowed_colors": ["vert", "jaune", "rouge"],
       "office_friendly": true,
       "eaten_cold": true,
       "protein_main": "jambon",
-      "egg_status": "cuit_a_coeur_four",
+      "egg_status": "athlete_seule",
       "appliance": "four_180",
       "oven_temp_c": 180,
       "prep_active_min": 15,
@@ -61,7 +61,7 @@
       "macros_athlete": { "protein_g": 30, "carbs_g": 18, "fat_g": 9, "leucine_g": 3 },
       "storage": { "mode": "frigo", "keeps_days": 4, "thaw_lead_h": 0 },
       "reheat_steps": "Se mangent froids",
-      "steps_md": "1. Mélanger œufs, skyr, farine, levure.\n2. Ajouter jambon et brocoli en dés.\n3. Four 180 °C, 35 min minimum (cuisson à cœur obligatoire)."
+      "steps_md": "1. Mélanger œufs, skyr, farine, levure.\n2. Ajouter jambon et brocoli en dés.\n3. Four 180 °C, 35 min.\nContient des œufs : jamais pour le conjoint."
     },
     {
       "slug": "sos-kit-placard-5min",

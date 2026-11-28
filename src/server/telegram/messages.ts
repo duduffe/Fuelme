@@ -135,7 +135,7 @@ export function conjointMessage(card: ConjointCard, date: string, title = "🍽 
     `<b>${title}</b> · ${dayLabel(date)}`,
     ...card.allergyAlerts.map((a) => `\n<b>${esc(a)}</b>`),
     ...(card.partnerAtDinner ? [] : ["", "ℹ️ Agenda : tu n'es pas au dîner ce soir"]),
-    ...(card.dinnerHasFreeEggs && card.allergyAlerts.length === 0 ? ["🥚 <b>Plat aux œufs (œufs libres) : ne pas en manger.</b> Tu dînes finalement à la maison ? Appuie sur le bouton."] : []),
+    ...(card.dinnerHasFreeEggs && card.allergyAlerts.length === 0 ? ["🥚 <b>Plat contenant des œufs (prévu car tu es noté absent) : ne pas en manger.</b>"] : []),
     "",
     "<b>1. Socle commun famille</b>",
     esc(card.familyBase.dish ?? "Pas de plat planifié"),
@@ -150,11 +150,7 @@ export function conjointMessage(card: ConjointCard, date: string, title = "🍽 
     "<b>3. Demain matin</b>",
     ...(card.tomorrowMorning.length ? card.tomorrowMorning.map((s) => `🧊 ${esc(s)}`) : ["Rien à sortir du congélateur"]),
   ];
-  const keyboard =
-    card.dinnerHasFreeEggs && !card.partnerAtDinner
-      ? { inline_keyboard: [[{ text: "🏠 Je dîne à la maison ce soir", callback_data: `present:${date}` }]] }
-      : undefined;
-  return { text: lines.join("\n"), keyboard };
+  return { text: lines.join("\n") };
 }
 
 /** Alerte Athlète après un zap : ce qui a changé. */
@@ -190,7 +186,7 @@ export function zapAlert(
   return { text: lines.join("\n") };
 }
 
-const EGG_MARK: Record<string, string> = { athlete_seule: " 🥚 œufs libres — sans le conjoint", cuit_a_coeur_four: " (œufs cuits à cœur)" };
+const EGG_MARK: Record<string, string> = { athlete_seule: " 🥚 contient des œufs — sans le conjoint" };
 
 export function sosMessage(recipes: readonly (Pick<Recipe, "title" | "sos_kind" | "steps_md" | "prep_active_min" | "temps_cuisson_autonome_min"> & { egg_status?: Recipe["egg_status"] })[]): OutgoingMessage {
   const order = ["placard_5min", "batch_express_35min", "secours_bureau"];

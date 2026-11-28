@@ -32,7 +32,7 @@ export function PartnerToggle({ date, slot, presence, canEdit, compact = false }
   );
 }
 
-/** Bandeau rouge : plat « œufs libres » prévu sur un repas partagé avec le conjoint. */
+/** Bandeau rouge : plat « contient des œufs » prévu sur un repas partagé avec le conjoint. */
 export function AllergyBanner({ conflicts, week, canEdit }: {
   conflicts: readonly { slot: "petit_dejeuner" | "dejeuner" | "collation" | "diner"; date: string; title: string; reason: string }[];
   week: string;
@@ -44,7 +44,7 @@ export function AllergyBanner({ conflicts, week, canEdit }: {
       {conflicts.map((c) => (
         <div key={`${c.date}-${c.slot}`} className="flex flex-col gap-2">
           <p className="font-semibold">
-            ⚠️ Allergie œufs : « {c.title} » (œufs libres) est prévu au {c.slot === "diner" ? "dîner" : "déjeuner"}, partagé avec le conjoint ({c.reason}).
+            ⚠️ Allergie œufs : « {c.title} » (contient des œufs) est prévu au {c.slot === "diner" ? "dîner" : "déjeuner"}, partagé avec le conjoint ({c.reason}).
           </p>
           {canEdit && (
             <form action={swapMealAction}>

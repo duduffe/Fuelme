@@ -18,7 +18,7 @@ export interface MenuDay {
   colors: Record<MealSlot, DayColor>;
   /** Créneaux « lipides allégés » (avant grosse séance en Jour Rouge, dîner J-1). */
   lowFat?: Partial<Record<MealSlot, boolean>>;
-  /** Le conjoint (allergique aux œufs non cuits à cœur) partage ce repas. */
+  /** Le conjoint (allergique aux œufs, quelle que soit la cuisson) partage ce repas. */
   partnerPresent?: Partial<Record<MealSlot, boolean>>;
 }
 
@@ -44,7 +44,7 @@ const ALTERNATION_SLOTS: readonly MealSlot[] = ["dejeuner", "diner"];
 
 /**
  * Contraintes dures : créneau, couleur, boîte bureau, hors fiches SOS, créneau allégé (≤ 12 g de lipides),
- * et verrou allergie : en présence du conjoint, jamais de recette « Sans conjoint / œufs libres ».
+ * et verrou allergie : en présence du conjoint, jamais de recette « Sans conjoint / contient des œufs ».
  */
 export function hardCandidates(recipes: readonly MenuRecipe[], day: MenuDay, slot: MealSlot): MenuRecipe[] {
   const officeRequired = day.isOffice && OFFICE_SLOTS.includes(slot);

@@ -32,7 +32,12 @@ export const APPLIANCES = [
   "cocotte_doufeu", "four_basse_temp", "four_180", "air_fry", "monsieur_cuisine",
   "wok_inox", "poele_fonte", "kitchenaid", "blender", "papillote", "foodsaver", "aucun",
 ] as const;
-export const EGG_STATUS = ["aucun", "cuit_a_coeur_four", "athlete_seule"] as const;
+/**
+ * Allergie du conjoint : AUCUN plat contenant des œufs, quelle que soit la cuisson.
+ * - `aucun` : sans œuf, autorisé sur tous les repas ;
+ * - `athlete_seule` : « Sans conjoint / contient des œufs », interdit sur tout repas partagé avec le conjoint.
+ */
+export const EGG_STATUS = ["aucun", "athlete_seule"] as const;
 
 export type Appliance = (typeof APPLIANCES)[number];
 export type Protein = (typeof PROTEINS)[number];
@@ -160,26 +165,6 @@ export const EGG_RE = new RegExp(
     "cordons? bleus?", "panure a l'anglaise", "nuggets?", "gougeres?", "souffles?",
   ].join("|")})\\b`,
 );
-/**
- * Préparations d'œuf non cuites à cœur au four (crues, mollets, durs, omelette…) : jamais compatibles
- * avec le conjoint → interdites hors statut « Sans conjoint / œufs libres » (titre, ingrédients, étapes).
- */
-export const RAW_EGG_RE = new RegExp(
-  `\\b(${[
-    "crus?", "mollets?", "poches?", "coque", "au plat", "brouilles?", "durs?", "cocotte", "baveu(x|se)",
-    "oeufs? (mollets?|poches?|a la coque|au plat|brouilles?|durs?|cocotte|crus?)", "omelettes?", "frittata",
-    "mayonnaises?", "mayo", "aioli", "bearnaise", "hollandaise", "carbonara", "remoulade", "gribiche", "sabayon",
-    "tiramisu", "mousse au chocolat", "(sauce )?cesar", "caesar", "pain perdu", "crepes?", "pancakes?", "gaufres?", "blinis?",
-  ].join("|")})\\b`,
-);
-/** Dans un texte libre, seules les tournures propres à l'œuf comptent (« œufs durs », « omelette »…, pas « légumes crus »). */
-export const RAW_EGG_TEXT_RE = new RegExp(
-  `\\b(${[
-    "oeufs? (mollets?|poches?|a la coque|au plat|brouilles?|durs?|cocotte|crus?|baveux)", "jaunes? d'oeufs? crus?", "omelettes?",
-    "frittata", "mayonnaises?", "mayo", "aioli", "bearnaise", "hollandaise", "carbonara", "remoulade", "gribiche", "sabayon",
-    "tiramisu", "mousse au chocolat", "sauce cesar", "caesar", "pain perdu", "crepes?", "pancakes?", "gaufres?", "blinis?",
-  ].join("|")})\\b`,
-);
 export const RAW_ONLY_RE = /\b(epinards?|endives?)\b/;
 
 function checkRecipe(r: Recipe, ctx: z.RefinementCtx): void {
@@ -188,37 +173,20 @@ function checkRecipe(r: Recipe, ctx: z.RefinementCtx): void {
   const excludedTitle = normalizeText(r.title).match(EXCLUDED_RE);
   if (excludedTitle) err(["title"], `Aliment exclu : « ${excludedTitle[1]} »`);
 
-  // Textes libres : titre, étapes, instructions Lego, remplacement J-1, réchauffage.
+  // Œuf cherché partout : titre, étapes, instructions Lego, remplacement J-1, réchauffage, ingrédients.
+  // Toute présence d'œuf, quelle que soit la cuisson (quiche, clafoutis, muffins compris), impose
+  // le statut « Sans conjoint / contient des œufs ».
   const freeText = normalizeText([r.title, r.steps_md, r.lego.instructions, r.cooked_veg_swap ?? "", r.reheat_steps ?? ""].join(" \n "));
-  const titleHasEgg = EGG_RE.test(freeText) || r.protein_main === "oeuf";
-  let eggStatusMissing = titleHasEgg;
-  if (r.egg_status !== "athlete_seule") {
-    const raw = freeText.match(RAW_EGG_TEXT_RE);
-    if (raw)
-      err(["egg_status"], `Allergie conjoint : préparation d'œuf non cuite au four (« ${raw[1]} ») → statut « Sans conjoint / œufs libres » obligatoire`);
-  }
+  let eggFound: string | null = freeText.match(EGG_RE)?.[1] ?? (r.protein_main === "oeuf" ? "protéine principale : œuf" : null);
   r.ingredients.forEach((ing, idx) => {
     const n = normalizeText(ing.name);
     const excluded = n.match(EXCLUDED_RE);
     if (excluded) err(["ingredients", idx, "name"], `Aliment exclu : « ${excluded[1]} »`);
-    if (!EGG_RE.test(n)) return;
-    eggStatusMissing = true;
-    // « Sans conjoint / œufs libres » : jamais servie en présence du conjoint (verrou du générateur de menu),
-    // la famille (enfants) peut en manger → aucune contrainte de part.
-    if (ing.scope === "athlete" || r.egg_status === "athlete_seule") return;
-    if (RAW_EGG_RE.test(n))
-      err(["ingredients", idx, "scope"], "Allergie conjoint : œuf cru / non cuit à cœur interdit dans la part famille (ou statut « Sans conjoint / œufs libres »)");
+    const egg = n.match(EGG_RE);
+    if (egg && eggFound === null) eggFound = egg[1] ?? "oeuf";
   });
-  if (eggStatusMissing && r.egg_status === "aucun")
-    err(["egg_status"], "Contient des œufs : précise le statut œuf (allergie conjoint)");
-
-  if (r.egg_status === "cuit_a_coeur_four") {
-    const tasks = [r, ...r.extra_tasks];
-    const ok = tasks.some(
-      (t) => t.appliance === "four_180" && (t.oven_temp_c ?? 0) >= 180 && t.temps_cuisson_autonome_min >= 35,
-    );
-    if (!ok) err(["egg_status"], "Allergie conjoint : cuisson au four ≥ 180 °C pendant ≥ 35 min obligatoire");
-  }
+  if (eggFound !== null && r.egg_status !== "athlete_seule")
+    err(["egg_status"], `Contient des œufs (« ${eggFound} ») : statut « Sans conjoint / contient des œufs » obligatoire (allergie conjoint)`);
 
   if (r.is_sos && r.sos_kind === null) err(["sos_kind"], "Fiche SOS : type de SOS obligatoire");
   if (!r.is_sos && r.sos_kind !== null) err(["sos_kind"], "Type de SOS renseigné sur une recette non SOS");
@@ -272,6 +240,8 @@ export function applyAliasesAndUnits(raw: unknown): unknown {
     if (!(key in out) || key === k) out[key] = v;
   }
   if (typeof out.slot === "string" && out.slots === undefined) out.slots = [out.slot];
+  // Ancien statut « cuit à cœur au four » : le conjoint ne mange aucun œuf, même cuit → contient des œufs.
+  if (out.egg_status === "cuit_a_coeur_four") out.egg_status = "athlete_seule";
   delete out.slot;
   if (Array.isArray(out.ingredients)) {
     out.ingredients = out.ingredients.map((ing) => {

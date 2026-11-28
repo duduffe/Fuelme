@@ -59,6 +59,11 @@ export function getSetting<K extends SettingKey>(db: Db, key: K): SettingValue<K
 
 export function setSetting<K extends SettingKey>(db: Db, key: K, value: SettingValue<K>): void {
   const v = schemaFor(key).parse(value);
+  // `null` (ex. statut de synchro effacé) : on supprime la ligne, la valeur par défaut s'applique.
+  if (v === null) {
+    db.delete(settings).where(eq(settings.key, key)).run();
+    return;
+  }
   db.insert(settings)
     .values({ key, value: v })
     .onConflictDoUpdate({ target: settings.key, set: { value: v, updatedAt: new Date().toISOString() } })

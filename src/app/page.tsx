@@ -27,7 +27,7 @@ import { readFlash } from "@/server/flash";
 import { currentRole, currentView } from "@/server/session";
 import { FlashBanner } from "@/components/FlashBanner";
 import { setViewAction } from "./actions";
-import { partnerHomeTonightAction, syncAction } from "./day-actions";
+import { syncAction } from "./day-actions";
 
 export const dynamic = "force-dynamic";
 
@@ -35,19 +35,16 @@ function syncLabel(at: string, tz: string): string {
   return new Intl.DateTimeFormat("fr-FR", { timeZone: tz, hour: "2-digit", minute: "2-digit", day: "numeric", month: "short" }).format(new Date(at));
 }
 
-function ConjointCardView({ card, isToday }: { card: ConjointCard; isToday: boolean }) {
+function ConjointCardView({ card }: { card: ConjointCard }) {
   const a = card.athletePlate;
   return (
     <>
       <Card>
         {!card.partnerAtDinner && <p className="mb-2 text-sm text-zinc-500">ℹ️ Dîner sans le conjoint ce soir (agenda ou choix manuel)</p>}
-        {card.dinnerHasFreeEggs && !card.partnerAtDinner && isToday && (
-          <div className="mb-3 rounded-xl border-2 border-rouge bg-red-50 p-3 text-sm text-red-900 dark:bg-red-950 dark:text-red-100">
-            <p className="font-semibold">🥚 Plat aux œufs (œufs libres) : ne pas en manger.</p>
-            <form action={partnerHomeTonightAction} className="mt-2">
-              <TapButton className="w-full bg-rouge text-white">🏠 Je dîne à la maison ce soir</TapButton>
-            </form>
-          </div>
+        {card.dinnerHasFreeEggs && !card.partnerAtDinner && (
+          <p className="mb-3 rounded-xl border-2 border-rouge bg-red-50 p-3 text-sm font-semibold text-red-900 dark:bg-red-950 dark:text-red-100">
+            🥚 Plat contenant des œufs (prévu car tu es noté absent) : ne pas en manger.
+          </p>
         )}
         <h2 className="text-sm font-semibold uppercase tracking-wide text-zinc-500">1 · Socle commun famille</h2>
         <p className="mt-1 text-lg font-semibold">{card.familyBase.dish ?? "Pas de plat planifié (menu de la semaine)"}</p>
@@ -192,7 +189,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
       <AllergyBanner conflicts={conflicts} week={monday} canEdit={canEdit} />
 
       {view === "conjoint" ? (
-        <ConjointCardView card={card} isToday={date === now.date} />
+        <ConjointCardView card={card} />
       ) : (
         <>
           <Link href="/sos" className="flex min-h-12 items-center justify-center rounded-2xl bg-amber-400 font-semibold text-zinc-900 active:scale-[0.98]">

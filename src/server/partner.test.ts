@@ -87,7 +87,7 @@ describe("menu, allergie et Marge Huile Crue", () => {
     }
   });
 
-  it("l'agenda repasse un dîner « œufs libres » en partagé → conflit, alerte Telegram unique après 17h30", async () => {
+  it("l'agenda repasse un dîner « contient des œufs » en partagé → conflit, alerte Telegram unique après 17h30", async () => {
     const db = fresh();
     saveRecipe(db, OMELETTE);
     const omelette = listRecipes(db).find((r) => r.slug === "omelette-herbes")!;
@@ -158,8 +158,8 @@ describe("relecture jalon 5 : agenda périmé", () => {
   });
 });
 
-describe("relecture jalon 5 : filet de sécurité Conjoint", () => {
-  it("dîner « œufs libres » car absent : la carte le signale avec « Je dîne à la maison » ; sans chat Conjoint, l'Athlète est quand même alertée", async () => {
+describe("carte Conjoint : avertissement œufs en lecture seule", () => {
+  it("dîner « contient des œufs » car absent : la carte le signale, en lecture seule (aucun bouton) ; sans chat Conjoint, l'Athlète est quand même alertée", async () => {
     const db = fresh();
     saveRecipe(db, OMELETTE);
     const omelette = listRecipes(db).find((r) => r.slug === "omelette-herbes")!;
@@ -174,13 +174,38 @@ describe("relecture jalon 5 : filet de sécurité Conjoint", () => {
     const notifier: Notifier = { chatIds: { athlete: "1", conjoint: "2" }, transport: { send: async (chatId, msg) => void outbox.push({ chatId, msg }) } };
     await runNotifications(db, notifier, { date: "2026-12-08", time: "17:30" });
     const card = outbox.find((o) => o.chatId === "2")!.msg;
-    expect(card.text).toContain("Plat aux œufs (œufs libres) : ne pas en manger");
-    expect(card.keyboard?.inline_keyboard[0]?.[0]?.callback_data).toBe("present:2026-12-08");
+    expect(card.text).toContain("Plat contenant des œufs (prévu car tu es noté absent) : ne pas en manger");
+    expect(card.keyboard).toBeUndefined();
 
     const athleteOnly: Notifier = { chatIds: { athlete: "1" }, transport: notifier.transport };
     outbox.length = 0;
     setPartnerOverride(db, "2026-12-08", "diner", true);
     await alertAllergyIfNeeded(db, athleteOnly, { date: "2026-12-08", time: "18:00" });
     expect(outbox.map((o) => o.chatId)).toEqual(["1"]);
+  });
+});
+
+describe("migration 0003 : plus d'exception « cuit à cœur »", () => {
+  it("une ancienne recette « cuit_a_coeur_four » devient « athlete_seule »", async () => {
+    const { readFileSync, readdirSync } = await import("node:fs");
+    const h = openDb(":memory:");
+    runMigrations(h, "./drizzle");
+    h.sqlite.prepare("insert into recipes (slug, title, slots_json, allowed_colors_json, office_friendly, eaten_cold, is_sos, protein_main, egg_status, appliance, prep_active_min, temps_cuisson_autonome_min, extra_tasks_json, batch_cooking, servings_famille, yield_athlete_meals, ingredients_json, lego_json, crudites, macros_athlete_json, steps_md) values ('quiche', 'Quiche', '[\"diner\"]', '[\"vert\"]', 0, 0, 0, 'jambon', 'cuit_a_coeur_four', 'four_180', 10, 40, '[]', 1, 4, 1, '[]', '{}', 0, '{}', '')").run();
+    const file = readdirSync("./drizzle").find((f) => f.startsWith("0003_"))!;
+    h.sqlite.exec(readFileSync(`./drizzle/${file}`, "utf8"));
+    expect(h.sqlite.prepare("select egg_status from recipes where slug = 'quiche'").pluck().get()).toBe("athlete_seule");
+  });
+});
+
+describe("agenda retiré de .env", () => {
+  it("clearPartnerCalendar efface événements et statut sans erreur (démarrage sans PARTNER_ICAL_URL)", async () => {
+    const { clearPartnerCalendar } = await import("./partner");
+    const db = fresh();
+    clearPartnerCalendar(db); // base neuve
+    const feed = icsFeed("UID:a\nDTSTART;TZID=Europe/Paris:20261208T190000\nDTEND;TZID=Europe/Paris:20261208T230000\nSUMMARY:Soirée rugby");
+    await syncPartnerCalendar(db, "https://cal/x.ics", "2026-12-07", TZ, fakeFetch(feed));
+    clearPartnerCalendar(db);
+    expect(getSetting(db, "partner_sync_status")).toBeNull();
+    expect(loadPresence(db, "2026-12-08").diner.present).toBe(true);
   });
 });

@@ -37,8 +37,7 @@ export default async function SosPage() {
                 <Badge>{r.prep_active_min + r.temps_cuisson_autonome_min} min</Badge>
                 <Badge>{r.macros_athlete.protein_g} g prot. (part athlète)</Badge>
                 {r.office_friendly && <Badge>Bureau</Badge>}
-                {r.egg_status === "athlete_seule" && <Badge tone="warn">🥚 Œufs libres — sans le conjoint</Badge>}
-                {r.egg_status === "cuit_a_coeur_four" && <Badge>Œufs cuits à cœur</Badge>}
+                {r.egg_status === "athlete_seule" && <Badge tone="warn">🥚 Contient des œufs — sans le conjoint</Badge>}
               </div>
             </Card>
           </summary>

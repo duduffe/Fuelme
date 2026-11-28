@@ -53,7 +53,7 @@ describe("liste de courses", () => {
   });
 
   it("agrège un même ingrédient entre recettes (brocoli : muffins 300 g + batch express 600 g)", () => {
-    expect(item("brocoli")).toMatchObject({ quantity: 900, store: "grand_frais", sources: ["Muffins salés jambon-brocoli (cuits à cœur)", "SOS Batch express 35 min : poulet Air Fry, brocoli vapeur & riz"] });
+    expect(item("brocoli")).toMatchObject({ quantity: 900, store: "grand_frais", sources: ["Muffins salés jambon-brocoli", "SOS Batch express 35 min : poulet Air Fry, brocoli vapeur & riz"] });
   });
 
   it("féculents Lego : grammes crus = cuits / rendement, arrondis à 10 g au-dessus", () => {

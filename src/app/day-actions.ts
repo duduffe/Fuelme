@@ -118,16 +118,3 @@ export async function partnerAction(fd: FormData) {
   if (await alertAllergyIfNeeded(getDb(), getNotifier(), localNow())) await setFlash("⚠️ Conjoint prévenu : le plat prévu contient des œufs");
   done();
 }
-
-/**
- * Filet de sécurité allergie, ouvert aux DEUX profils : le conjoint signale qu'il dîne finalement
- * à la maison ce soir (le verrou allergie se réactive et l'Athlète est prévenue).
- */
-export async function partnerHomeTonightAction() {
-  await requireRole(["athlete", "conjoint"]);
-  const now = localNow();
-  setPartnerOverride(getDb(), now.date, "diner", true);
-  await alertAllergyIfNeeded(getDb(), getNotifier(), now);
-  await setFlash("Noté : dîner à la maison ce soir — l'Athlète est prévenue si le plat contient des œufs");
-  done();
-}

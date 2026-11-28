@@ -42,6 +42,6 @@ describe("carte Conjoint (3 blocs)", () => {
       allergy: [{ slot: "diner", title: "Omelette" }],
     });
     expect(card.oil).toContain("~2 c. à s.");
-    expect(card.allergyAlerts).toEqual(["⚠️ ALLERGIE ŒUFS : « Omelette » (œufs libres) prévu au dîner partagé — changer le plat"]);
+    expect(card.allergyAlerts).toEqual(["⚠️ ALLERGIE ŒUFS : « Omelette » (contient des œufs) prévu au dîner partagé — changer le plat"]);
   });
 });

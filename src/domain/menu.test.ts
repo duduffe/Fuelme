@@ -132,20 +132,31 @@ describe("générateur de menu hebdomadaire", () => {
     expect(ranked.find((c) => c.recipe.id === catalog[1]!.id)?.relaxed).toContain("anti_repetition_14j");
   });
 
-  it("verrou allergie : en présence du conjoint, jamais de recette « œufs libres » ; sans lui, autorisée", () => {
+  it("verrou allergie : en présence du conjoint, jamais de recette « contient des œufs » ; sans lui, autorisée", () => {
     const omelette = recipe({ slug: "omelette", slots: ["diner", "dejeuner"], protein_main: "oeuf", egg_status: "athlete_seule" });
-    const quiche = recipe({ slug: "quiche", slots: ["diner"], protein_main: "jambon", egg_status: "cuit_a_coeur_four" });
+    const sansOeuf = recipe({ slug: "poulet", slots: ["diner"], protein_main: "poulet" });
     const day = { ...week()[0]!, partnerPresent: { diner: true, dejeuner: false } };
-    expect(hardCandidates([omelette, quiche], day, "diner").map((r) => r.slug)).toEqual(["quiche"]);
-    expect(hardCandidates([omelette, quiche], day, "dejeuner").map((r) => r.slug)).toEqual(["omelette"]);
-    const menu = generateWeekMenu({ weekStart: WEEK, days: week().map((d) => ({ ...d, partnerPresent: { diner: true } })), recipes: [omelette, quiche], history: [] });
-    expect(Object.values(menu).every((d) => d.diner.recipeId === quiche.id)).toBe(true);
+    expect(hardCandidates([omelette, sansOeuf], day, "diner").map((r) => r.slug)).toEqual(["poulet"]);
+    expect(hardCandidates([omelette, sansOeuf], day, "dejeuner").map((r) => r.slug)).toEqual(["omelette"]);
+    const menu = generateWeekMenu({ weekStart: WEEK, days: week().map((d) => ({ ...d, partnerPresent: { diner: true } })), recipes: [omelette, sansOeuf], history: [] });
+    expect(Object.values(menu).every((d) => d.diner.recipeId === sansOeuf.id)).toBe(true);
     // « Changer » ne propose jamais l'omelette au dîner partagé.
     let m = menu;
     for (let i = 0; i < 4; i++) {
-      m = swapPick({ menu: m, weekStart: WEEK, days: week().map((d) => ({ ...d, partnerPresent: { diner: true } })), recipes: [omelette, quiche], history: [], date: WEEK, slot: "diner" });
-      expect(m[WEEK]!.diner.recipeId).toBe(quiche.id);
+      m = swapPick({ menu: m, weekStart: WEEK, days: week().map((d) => ({ ...d, partnerPresent: { diner: true } })), recipes: [omelette, sansOeuf], history: [], date: WEEK, slot: "diner" });
+      expect(m[WEEK]!.diner.recipeId).toBe(sansOeuf.id);
     }
+  });
+
+  it("quiche et clafoutis cuits au four (contiennent des œufs) : jamais sur un repas partagé, même seuls candidats", () => {
+    const quiche = recipe({ slug: "quiche", slots: ["diner"], protein_main: "jambon", egg_status: "athlete_seule" });
+    const clafoutis = recipe({ slug: "clafoutis", slots: ["diner"], protein_main: "mixte", egg_status: "athlete_seule" });
+    const days = week().map((d) => ({ ...d, partnerPresent: { diner: true } }));
+    const menu = generateWeekMenu({ weekStart: WEEK, days, recipes: [quiche, clafoutis], history: [] });
+    expect(Object.values(menu).every((d) => d.diner.recipeId === null)).toBe(true);
+    expect(swapPick({ menu, weekStart: WEEK, days, recipes: [quiche, clafoutis], history: [], date: WEEK, slot: "diner" })[WEEK]!.diner.recipeId).toBeNull();
+    const absent = week().map((d) => ({ ...d, partnerPresent: { diner: false } }));
+    expect(generateWeekMenu({ weekStart: WEEK, days: absent, recipes: [quiche, clafoutis], history: [] })[WEEK]!.diner.recipeId).not.toBeNull();
   });
 
   it("créneau « lipides allégés » : uniquement des recettes ≤ 12 g de lipides", () => {
