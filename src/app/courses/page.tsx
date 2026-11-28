@@ -1,3 +1,4 @@
+import { getConfig } from "@/server/connections";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { BottomNav } from "@/components/BottomNav";
@@ -30,7 +31,7 @@ export default async function ShoppingPage({ searchParams }: { searchParams: Pro
   const home = new Set(stored?.shopping.home ?? []);
   const toBuy = stored ? shoppingExport(stored.shopping.groups, stored.shopping) : [];
   const canEdit = role === "athlete";
-  const env = getEnv();
+  const env = getConfig(getDb(), getEnv());
   const todoist = !!env.TODOIST_API_TOKEN && !!env.TODOIST_PROJECT_ID;
   const flash = await readFlash();
 

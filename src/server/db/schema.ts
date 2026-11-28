@@ -58,6 +58,17 @@ export const workoutOverrides = sqliteTable("workout_overrides", {
   ...timestamps,
 });
 
+/**
+ * Connexions saisies dans Réglages (jetons, liens iCal, chat_id) : valeur chiffrée (AES-256-GCM, clé
+ * dérivée de SESSION_SECRET), jamais réaffichée ; `hint` = aperçu non sensible (4 derniers caractères).
+ */
+export const connections = sqliteTable("connections", {
+  key: text("key").primaryKey(),
+  ciphertext: text("ciphertext").notNull(),
+  hint: text("hint").notNull(),
+  ...timestamps,
+});
+
 /** Choix locaux sur une journée. Le plan du jour est recalculé à la volée à partir de ces données. */
 export const dayOverrides = sqliteTable("day_overrides", {
   date: text("date").primaryKey(),

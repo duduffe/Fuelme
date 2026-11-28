@@ -12,6 +12,7 @@ import { chooseMeal, generateWeek, swapMeal, toggleShoppingItem } from "@/server
 import { sendShoppingTelegram, sendShoppingTodoist, shoppingLines } from "@/server/services/shoppingExport";
 import { getNotifier } from "@/server/telegram/notifier";
 import { getEnv } from "@/server/env";
+import { getConfig } from "@/server/connections";
 
 const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 const monday = date.refine((d) => mondayOf(d) === d, "La semaine doit commencer un lundi");
@@ -50,9 +51,9 @@ export async function sendShoppingTelegramAction(fd: FormData) {
 export async function sendShoppingTodoistAction(fd: FormData) {
   await requireRole();
   const week = monday.parse(fd.get("week"));
-  const env = getEnv();
+  const env = getConfig(getDb(), getEnv());
   if (!env.TODOIST_API_TOKEN || !env.TODOIST_PROJECT_ID) {
-    await setFlash("Todoist non configuré (TODOIST_API_TOKEN / TODOIST_PROJECT_ID dans .env)");
+    await setFlash("Todoist non configuré (Réglages → Connexions)");
     return revalidatePath("/courses");
   }
   const lines = shoppingLines(getDb(), week, localNow());

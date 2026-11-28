@@ -8,6 +8,23 @@ import { localNow, requireRole } from "@/server/guard";
 import { lutealFor } from "@/server/plan";
 import { getSetting } from "@/server/db/settings";
 import { getDb } from "@/server/runtime";
+import { CONNECTION_KEYS, saveConnections } from "@/server/connections";
+import { restartScheduler } from "@/server/scheduler";
+
+/**
+ * Connexions (jetons, liens iCal, chat_id) : chiffrées en base, jamais réaffichées. Ouvert aux deux
+ * profils (décision de la product owner) ; les tâches concernées sont redémarrées aussitôt.
+ */
+export async function saveConnectionsAction(fd: FormData) {
+  await requireRole(["athlete", "conjoint"]);
+  const input = Object.fromEntries(CONNECTION_KEYS.map((k) => [k, String(fd.get(k) ?? "").slice(0, 2100)]));
+  const clear = CONNECTION_KEYS.filter((k) => fd.get(`clear_${k}`) === "on");
+  const res = saveConnections(getDb(), input, clear);
+  if (!res.ok) redirect(`/reglages?error=${encodeURIComponent(res.error)}#connexions`);
+  if (res.changed.length > 0) await restartScheduler();
+  revalidatePath("/", "layout");
+  redirect(`/reglages?connexions=${res.changed.length}#connexions`);
+}
 
 export async function saveSettingsAction(fd: FormData) {
   await requireRole();
