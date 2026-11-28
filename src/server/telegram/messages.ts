@@ -38,7 +38,7 @@ function intakeLine(i: Intake, recipes: DayRecipes): string {
   if (r) line += ` — ${esc(r.title)}`;
   const flags = [i.lowFat ? "pauvre en graisses" : null, i.cookedVegInsteadOfRaw ? "légumes cuits" : null].filter(Boolean);
   if (flags.length) line += ` (${flags.join(", ")})`;
-  if (i.kind === "tampon" || i.kind === "pont") line += `\n    <i>${esc(i.notes[0] ?? "")}</i>`;
+  if (i.kind === "tampon" || i.kind === "tampon_seance" || i.kind === "pont") line += `\n    <i>${esc(i.notes[0] ?? "")}</i>`;
   return line;
 }
 
@@ -180,10 +180,10 @@ export function zapAlert(
     if (x !== y && y !== undefined && !after.intakes.find((i) => i.kind === slot)?.locked)
       lines.push(`${slot === "dejeuner" ? "Déjeuner" : "Dîner"}${when === "demain" ? " de demain" : ""} : ${x ?? "—"} g → <b>${y} g</b> de féculents cuits`);
   }
-  for (const kind of ["tampon", "shaker", "pont"] as const) {
+  for (const kind of ["tampon", "tampon_seance", "shaker", "pont"] as const) {
     const n0 = before.intakes.filter((i) => i.kind === kind).length;
     const n1 = after.intakes.filter((i) => i.kind === kind).length;
-    const label = { tampon: "Tampon anti-cortisol", shaker: "Shaker post-effort", pont: "Pont liquide" }[kind];
+    const label = { tampon: "Tampon anti-cortisol", tampon_seance: "Mini-tampon pré-séance", shaker: "Shaker post-effort", pont: "Pont liquide" }[kind];
     if (n1 < n0) lines.push(`${label} supprimé`);
     if (n1 > n0) lines.push(`${label} ajouté`);
   }

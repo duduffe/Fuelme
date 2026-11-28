@@ -51,7 +51,7 @@ export function loadEaTrend(db: Db, today: IsoDate): EaTrend {
             starch: (snap.starchType ?? r?.lego.starch_options[0] ?? (snap.starch ? "riz_basmati" : null)) as Starch | null,
             starchCookedG: snap.starch?.value ?? 0,
             effort:
-              (l.slot === "tampon" || l.slot === "shaker") && snap.protein
+              (l.slot === "tampon" || l.slot === "tampon_seance" || l.slot === "shaker") && snap.protein
                 ? { protein_g: snap.protein.value, carbs_g: snap.carbsG ?? 0 }
                 : null,
           };

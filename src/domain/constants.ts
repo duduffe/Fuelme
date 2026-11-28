@@ -134,6 +134,15 @@ export const PRE_EFFORT_BUFFER = {
   cardio: { carbsG: 30, content: "15 g Clear Whey + 30 g de glucides (½ banane + compote, ou boisson)" },
 } as const;
 
+/** Mini-tampon entre deux repas : séance ≥ 3 h après la dernière prise. */
+export const PRE_SESSION_BUFFER = {
+  minGapMin: 180,
+  /** Pris 30–45 min avant la séance. */
+  leadMin: 40,
+  light: { carbsG: 0, content: "15 g de protéines seules (Clear Whey ou Skyr)" },
+  cardio: { carbsG: 15, content: "15 g de protéines + 1 compote sans sucre ajouté (≈ 15–20 g de glucides)" },
+} as const;
+
 export const POST_EFFORT = {
   /** Prise protéique dans les 30–45 min après l'effort. */
   windowMaxMin: 45,
@@ -177,7 +186,7 @@ export const EA_RULES = {
   minLoggedMeals: 3,
   minCompleteDays: 3,
   /** Estimation d'une prise sans recette (ou « Hors-plan »). */
-  defaultKcal: { petit_dejeuner: 450, dejeuner: 650, collation: 280, diner: 650, tampon: 90, shaker: 120, pont: 100 },
+  defaultKcal: { petit_dejeuner: 450, dejeuner: 650, collation: 280, diner: 650, tampon: 90, tampon_seance: 90, shaker: 120, pont: 100 },
   portionFactor: { valide: 1, portion_plus: 1.2, portion_moins: 0.8, hors_plan: 1 },
   /** Dépense estimée si l'activité n'a pas de calories. */
   kcalPerMinFallback: 7,

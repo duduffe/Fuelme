@@ -576,3 +576,42 @@ describe("protocole périménopause : tampon différencié et shaker réglable",
     expect(intake(computeDayPlan(planInput({ workouts: { yesterday: [], today: [late], tomorrow: [] }, options: { shakerProteinG: 10 } })), "shaker")?.protein.value).toBe(30);
   });
 });
+
+describe("mini-tampon pré-séance (séance ≥ 3 h après la dernière prise)", () => {
+  const office = { yesterday: false, today: true, tomorrow: false };
+  it("course à 12h15 un jour de Bureau (petit-déj 08h30) → 15 g prot. + compote à 11h35, déjeuner décalé", () => {
+    const run = wo({ discipline: "run", durationMin: 50, startTime: "12:15", title: "Footing", tssPlanned: 40 });
+    const p = computeDayPlan(planInput({ office, workouts: { yesterday: [], today: [run], tomorrow: [] } }));
+    expect(intake(p, "tampon_seance")).toMatchObject({ time: "11:35", protein: { value: 15 }, carbsG: 15 });
+    expect(intake(p, "dejeuner")?.time).toBe("13:05");
+    expect(p.targets.effortProteinG).toBe(15 + 15 + (intake(p, "shaker")?.protein.value ?? 0));
+  });
+  it("musculation à 12h15 → protéines seules ; phase lutéale : compote +10 g seulement pour le cardio", () => {
+    const m = wo({ discipline: "strength", durationMin: 45, startTime: "12:15" });
+    expect(intake(computeDayPlan(planInput({ office, workouts: { yesterday: [], today: [m], tomorrow: [] }, options: { luteal: true } })), "tampon_seance")).toMatchObject({ carbsG: 0 });
+    const run = wo({ discipline: "run", durationMin: 50, startTime: "12:15", tssPlanned: 40 });
+    expect(intake(computeDayPlan(planInput({ office, workouts: { yesterday: [], today: [run], tomorrow: [] }, options: { luteal: true } })), "tampon_seance")?.carbsG).toBe(25);
+  });
+  it("moins de 3 h après une prise → rien (séance de 18h00 après la collation, course à 10h00 après le petit-déj de 07h30)", () => {
+    const evening = wo({ discipline: "run", durationMin: 50, startTime: "18:00", tssPlanned: 40 });
+    expect(intake(computeDayPlan(planInput({ workouts: { yesterday: [], today: [evening], tomorrow: [] } })), "tampon_seance")).toBeUndefined();
+    const morning = wo({ discipline: "run", durationMin: 50, startTime: "10:00", tssPlanned: 40 });
+    expect(intake(computeDayPlan(planInput({ workouts: { yesterday: [], today: [morning], tomorrow: [] } })), "tampon_seance")).toBeUndefined();
+  });
+  it("jamais avant le petit-déjeuner (tampon anti-cortisol) ni pour le vélotaf ; un seul par jour", () => {
+    const early = wo({ discipline: "ride", durationMin: 60, startTime: "06:00", tssPlanned: 45 });
+    const p = computeDayPlan(planInput({ office, workouts: { yesterday: [], today: [early], tomorrow: [] } }));
+    expect(intake(p, "tampon_seance")).toBeUndefined();
+    expect(intake(p, "tampon")).toBeDefined();
+    const two = [wo({ discipline: "run", durationMin: 40, startTime: "11:00", tssPlanned: 30 }), wo({ discipline: "strength", durationMin: 40, startTime: "16:00" })];
+    const q = computeDayPlan(planInput({ workouts: { yesterday: [], today: two, tomorrow: [] }, schedules: { office: { petit_dejeuner: "08:30", dejeuner: "12:30", collation: "17:00", diner: "19:30" }, remote: { petit_dejeuner: "07:30", dejeuner: "13:30", collation: "19:00", diner: "20:00" } } }));
+    expect(q.intakes.filter((i) => i.kind === "tampon_seance")).toHaveLength(1);
+  });
+});
+
+describe("EA : mini-tampon validé", () => {
+  it("compté comme le tampon matinal (protéines + glucides figés)", async () => {
+    const { intakeKcal } = await import("./ea");
+    expect(intakeKcal({ kind: "tampon_seance", status: "valide", macros: null, starch: null, starchCookedG: 0, effort: { protein_g: 15, carbs_g: 15 } })).toEqual({ kcal: 120, estimated: false });
+  });
+});

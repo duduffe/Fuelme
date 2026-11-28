@@ -23,7 +23,7 @@ export interface LoggedIntake {
 export function intakeKcal(i: LoggedIntake): { kcal: number; estimated: boolean } {
   const factor = EA_RULES.portionFactor[i.status];
   if (i.status === "hors_plan") return { kcal: EA_RULES.defaultKcal[i.kind], estimated: true };
-  if ((i.kind === "tampon" || i.kind === "shaker") && i.effort && !i.macros)
+  if ((i.kind === "tampon" || i.kind === "tampon_seance" || i.kind === "shaker") && i.effort && !i.macros)
     return { kcal: Math.round(4 * (i.effort.protein_g + i.effort.carbs_g) * factor), estimated: false };
   if (!i.macros) {
     const starch = i.starch ? (i.starchCookedG * STARCH_INFO[i.starch].kcalPer100Cooked) / 100 : 0;

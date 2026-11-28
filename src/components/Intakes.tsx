@@ -21,7 +21,7 @@ export function IntakeRow({ i, date, log, canEdit, recipe, presence }: {
   recipe?: { id: number; title: string; cooked_veg_swap: string | null };
   presence?: PartnerPresence;
 }) {
-  const isMeal = i.kind !== "tampon" && i.kind !== "shaker" && i.kind !== "pont";
+  const isMeal = i.kind !== "tampon" && i.kind !== "tampon_seance" && i.kind !== "shaker" && i.kind !== "pont";
   return (
     <li className={`rounded-2xl border bg-white p-4 dark:bg-zinc-900 ${log ? "border-green-300 dark:border-green-900" : "border-zinc-200 dark:border-zinc-800"} ${i.locked && !log ? "opacity-60" : ""}`}>
       <div className="flex items-baseline justify-between gap-2">
