@@ -54,6 +54,16 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
               </label>
             ))}
           </div>
+          <h3 className="mt-4 text-sm font-semibold">Transport par défaut les jours de Bureau</h3>
+          <p className="text-xs text-zinc-500">Coché = 🚗 Voiture, sinon 🚲 Vélotaf. Basculable jour par jour en 1 tap.</p>
+          <div className="mt-2 grid grid-cols-7 gap-1">
+            {DAYS.map((label, i) => (
+              <label key={label} className="flex min-h-11 cursor-pointer flex-col items-center justify-center rounded-xl bg-zinc-100 text-sm has-[:checked]:bg-zinc-700 has-[:checked]:text-white dark:bg-zinc-800">
+                <input type="checkbox" name="car" value={i + 1} defaultChecked={getSetting(db, "car_default_weekdays").includes(i + 1)} className="sr-only" />
+                {label}
+              </label>
+            ))}
+          </div>
           <h3 className="mt-4 text-sm font-semibold">Depuis mon agenda (facultatif)</h3>
           <p className="text-xs text-zinc-500">
             Événement journée entière contenant le mot-clé, ou événement dont le titre est exactement le mot-clé. Plusieurs le même jour : Télétravail, puis Déplacement, puis Bureau.

@@ -52,9 +52,22 @@ export function zappable(today: DayPlan, tomorrow: DayPlan): SessionEval[] {
   ];
 }
 
+/** « Bureau 🏢 · 🚲 Vélotaf », « Télétravail 🏠 », « Déplacement 🧳 ». */
+export function modeLabel(plan: DayPlan): string {
+  if (plan.isTravelDay) return "Déplacement 🧳";
+  if (!plan.isOfficeDay) return "Télétravail 🏠";
+  return `Bureau 🏢 · ${plan.commute === "voiture" ? "🚗 Voiture" : "🚲 Vélotaf"}`;
+}
+
 export function athleteKeyboard(plan: DayPlan, canZap: boolean): InlineKeyboard | undefined {
   const row = [];
   if (plan.isOfficeDay) row.push({ text: "🏠 Passer en Télétravail", callback_data: `office:tt:${plan.date}` });
+  if (plan.commute)
+    row.push(
+      plan.commute === "voiture"
+        ? { text: "🚲 Passer en Vélotaf", callback_data: `commute:velotaf:${plan.date}` }
+        : { text: "🚗 Passer en Voiture", callback_data: `commute:voiture:${plan.date}` },
+    );
   if (canZap) row.push({ text: "❌ Zapper une séance", callback_data: `zap:d:${plan.date}` });
   return row.length ? { inline_keyboard: [row] } : undefined;
 }
@@ -69,7 +82,7 @@ export function morningBrief(
   const c = plan.classification;
   const lines = [
     ...(extras.allergy ?? []).map((a) => `<b>${esc(a)}</b>\n`),
-    `${COLOR_EMOJI[c.color]} <b>${COLOR_NAME[c.color]}</b> · ${plan.isTravelDay ? "Déplacement 🧳" : plan.isOfficeDay ? "Bureau 🏢" : "Télétravail 🏠"} · ${dayLabel(plan.date)}`,
+    `${COLOR_EMOJI[c.color]} <b>${COLOR_NAME[c.color]}</b> · ${modeLabel(plan)} · ${dayLabel(plan.date)}`,
     `TSS cardio ${Math.round(c.cardioTss)}${c.anyTssEstimated ? " (estimé)" : ""}`,
   ];
   if (plan.j1.active) lines.push(`Dîner anticipé J-1 : ${COLOR_NAME[plan.dinnerColor]}`);
@@ -119,7 +132,10 @@ export function movementReminder(plan: DayPlan, inMinutes = 30): OutgoingMessage
 /** Rappel Athlète de 18h00 : anticipation J+1, dîner de ce soir, préparation de demain. */
 export function eveningBrief(today: DayPlan, tomorrow: DayPlan, card: ConjointCard, tomorrowRecipes: DayRecipes): OutgoingMessage {
   const t = tomorrow.classification;
-  const lines = [`🌙 <b>Demain</b> : ${COLOR_EMOJI[t.color]} ${COLOR_NAME[t.color]} · ${tomorrow.isTravelDay ? "Déplacement 🧳" : tomorrow.isOfficeDay ? "Bureau" : "Télétravail"}`];
+  const lines = [`🌙 <b>Demain</b> : ${COLOR_EMOJI[t.color]} ${COLOR_NAME[t.color]} · ${modeLabel(tomorrow)}`];
+  const snack = tomorrow.intakes.find((i) => i.kind === "collation");
+  const advanced = snack?.notes.find((n) => n.startsWith("Avancée à"));
+  if (snack && advanced) lines.push(`🍎 Collation avancée à <b>${snack.time}</b> : ${esc(advanced.replace(/^Avancée à \S+ \(prévue à [^)]+\) : /, ""))}`);
   lines.push(...(tomorrow.sessions.length ? tomorrow.sessions.map(sessionLine) : ["Aucune séance prévue"]));
   const d = today.intakes.find((i) => i.kind === "diner");
   for (const a of card.allergyAlerts) lines.push("", `<b>${esc(a)}</b>`);

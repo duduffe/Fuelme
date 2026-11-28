@@ -29,7 +29,7 @@ import { readFlash } from "@/server/flash";
 import { currentRole, currentView } from "@/server/session";
 import { FlashBanner } from "@/components/FlashBanner";
 import { setViewAction } from "./actions";
-import { officeAction, syncAction } from "./day-actions";
+import { commuteAction, officeAction, syncAction } from "./day-actions";
 
 export const dynamic = "force-dynamic";
 
@@ -134,7 +134,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
   const week: WeekDay[] = Array.from({ length: 7 }, (_, i) => {
     const day = addDays(monday, i);
     const p = day === date ? plan : day === tomorrow ? tomorrowPlan : loadDayPlan(db, day, now);
-    return { date: day, weekday: isoWeekday(day), color: p.classification.color, isOffice: p.isOfficeDay, isTravel: p.isTravelDay };
+    return { date: day, weekday: isoWeekday(day), color: p.classification.color, isOffice: p.isOfficeDay, isTravel: p.isTravelDay, commute: p.commute };
   });
   const logs = mealLogsFor(db, date);
   const stiffness = db.select().from(dayOverrides).where(eq(dayOverrides.date, date)).get()?.tendonStiffness ?? false;
@@ -187,6 +187,16 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
       <section className={`rounded-3xl p-5 ${COLOR_BG[c.color]}`}>
         <div className="flex flex-wrap items-center gap-2 text-sm opacity-80">
           <span>{plan.isTravelDay ? "Déplacement" : plan.isOfficeDay ? "Bureau" : "Télétravail"}</span>
+          {plan.commute && (canEdit ? (
+            <form action={commuteAction}>
+              <input type="hidden" name="date" value={date} />
+              <button name="value" value={plan.commute === "voiture" ? "velotaf" : "voiture"} className="min-h-8 rounded-full bg-black/15 px-3 text-xs" aria-label="Changer de transport">
+                {plan.commute === "voiture" ? "🚗 Voiture" : "🚲 Vélotaf"}
+              </button>
+            </form>
+          ) : (
+            <span className="text-xs">{plan.commute === "voiture" ? "🚗 Voiture" : "🚲 Vélotaf"}</span>
+          ))}
           {office.source === "agenda" && <span className="text-xs">· agenda {office.reason}</span>}
           {office.source === "manuel" && <span className="text-xs">· choix manuel</span>}
           {office.source === "manuel" && canEdit && (

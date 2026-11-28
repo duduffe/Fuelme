@@ -1,0 +1,1 @@
+ALTER TABLE `day_overrides` ADD `commute_mode` text;

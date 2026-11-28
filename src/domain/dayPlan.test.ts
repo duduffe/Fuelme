@@ -423,7 +423,8 @@ describe("jour de Bureau : séance du soir puis vélotaf retour", () => {
     expect(intake(p, "shaker")).toMatchObject({ time: "19:15", protein: { value: 40 }, workoutId: "swim" });
     expect(intake(p, "shaker")?.notes[0]).toContain("vestiaires");
     expect(intake(p, "diner")).toMatchObject({ time: "20:00", postEffort: false });
-    expect(intake(p, "collation")?.notes).toContain("Goûter pré-séance avant « Natation »");
+    expect(intake(p, "collation")?.time).toBe("16:00");
+    expect(intake(p, "collation")?.notes.join(" ")).toContain("digérée avant « Natation »");
   });
 
   it("séance commençant à 17h00 pile : collation avancée avant la séance", () => {
@@ -660,5 +661,39 @@ describe("mini-tampon et mouvement : run_walk oui, fast_walk non", () => {
     expect(intake(computeDayPlan(planInput({ workouts: { yesterday: [], today: [walk], tomorrow: [] } })), "tampon_seance")).toBeUndefined();
     const run = wo({ discipline: "run", durationMin: 20, startTime: "11:30" });
     expect(intake(computeDayPlan(planInput({ workouts: { yesterday: [], today: [run], tomorrow: [] } })), "tampon_seance")).toMatchObject({ carbsG: 0 });
+  });
+});
+
+describe("transport Vélotaf / Voiture et collation des fins de journée", () => {
+  const office = { yesterday: false, today: true, tomorrow: false };
+  const swim = wo({ id: "sw", discipline: "swim", durationMin: 60, startTime: "18:00", tssPlanned: 40, title: "Natation" });
+  it("Voiture : pas de tampon vélotaf aller, pas de shaker vestiaires ni de dîner décalé ; boîte bureau gardée", () => {
+    const p = computeDayPlan(planInput({ office, commute: "voiture", workouts: { yesterday: [], today: [swim], tomorrow: [] } }));
+    expect(p.commute).toBe("voiture");
+    expect(intake(p, "tampon")).toBeUndefined();
+    expect(intake(p, "dejeuner")?.officeFriendlyRequired).toBe(true);
+    // Dîner 19h30 dans les 30 min après la fin (19h00) : il couvre la fenêtre, pas de shaker.
+    expect(intake(p, "diner")).toMatchObject({ time: "19:30", postEffort: true });
+    expect(intake(p, "shaker")).toBeUndefined();
+  });
+  it("Voiture avec une vraie séance matinale : le tampon reste", () => {
+    const early = wo({ discipline: "run", durationMin: 45, startTime: "06:15", tssPlanned: 35 });
+    expect(intake(computeDayPlan(planInput({ office, commute: "voiture", workouts: { yesterday: [], today: [early], tomorrow: [] } })), "tampon")).toBeDefined();
+  });
+  it("Vélotaf : règles actuelles (shaker vestiaires, dîner après le retour)", () => {
+    const p = computeDayPlan(planInput({ office, commute: "velotaf", workouts: { yesterday: [], today: [swim], tomorrow: [] } }));
+    expect(intake(p, "shaker")?.notes[0]).toContain("vestiaires");
+    expect(intake(p, "diner")?.time).toBe("19:45");
+    expect(intake(p, "tampon")?.time).toBe("07:00");
+  });
+  it("natation 18h00 au Bureau → collation à 16h00 ; 17h30 → 15h30 ; jamais avant déjeuner + 2 h 30 ; hors Bureau inchangée", () => {
+    expect(intake(computeDayPlan(planInput({ office, workouts: { yesterday: [], today: [swim], tomorrow: [] } })), "collation")?.time).toBe("16:00");
+    const s1730 = { ...swim, startTime: "17:30" };
+    expect(intake(computeDayPlan(planInput({ office, commute: "voiture", workouts: { yesterday: [], today: [s1730], tomorrow: [] } })), "collation")?.time).toBe("15:30");
+    const lateLunch = { office: { petit_dejeuner: "08:30", dejeuner: "13:30", collation: "17:00", diner: "19:30" }, remote: { petit_dejeuner: "07:30", dejeuner: "12:30", collation: "16:30", diner: "19:30" } } as const;
+    expect(intake(computeDayPlan(planInput({ office, schedules: lateLunch, workouts: { yesterday: [], today: [s1730], tomorrow: [] } })), "collation")?.time).toBe("16:00");
+    expect(intake(computeDayPlan(planInput({ workouts: { yesterday: [], today: [swim], tomorrow: [] } })), "collation")?.time).toBe("16:30");
+    const s1915 = { ...swim, startTime: "19:15" };
+    expect(intake(computeDayPlan(planInput({ office, workouts: { yesterday: [], today: [s1915], tomorrow: [] } })), "collation")?.time).toBe("17:00");
   });
 });

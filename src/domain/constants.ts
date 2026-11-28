@@ -134,6 +134,20 @@ export const PRE_EFFORT_BUFFER = {
   cardio: { carbsG: 30, content: "15 g Clear Whey + 30 g de glucides (½ banane + compote, ou boisson)" },
 } as const;
 
+/**
+ * Séance de fin de journée un jour de Bureau (17h30–19h00, ex. natation 18h00 le jeudi, départ 16h30) :
+ * collation avancée à début − 2 h, au plus tard 16h00 (prise au bureau, digérée avant l'eau),
+ * jamais avant déjeuner + 2 h 30.
+ */
+export const EVENING_SESSION_SNACK = {
+  startWindow: ["17:30", "19:00"] as const,
+  leadMin: 120,
+  latest: "16:00" as HHMM,
+  minAfterLunchMin: 150,
+} as const;
+
+export type CommuteMode = "velotaf" | "voiture";
+
 /** Mode Déplacement : repas hors maison. */
 export const TRAVEL = {
   title: "Mode Déplacement",

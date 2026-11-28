@@ -15,6 +15,8 @@ import {
   EVENING_OFFICE_SESSION,
   PRE_SESSION_SNACK_LEAD_MIN,
   RIDE_SWIM_CHAIN,
+  EVENING_SESSION_SNACK,
+  type CommuteMode,
   type GramTarget,
   type MealSchedule,
 } from "./constants";
@@ -75,6 +77,8 @@ export interface DayPlan {
   isOfficeDay: boolean;
   /** Déplacement : prises hors maison (encart kit nomade + 3 Ancreurs). */
   isTravelDay: boolean;
+  /** Transport du jour de Bureau, `null` hors Bureau. */
+  commute: CommuteMode | null;
   classification: DayClassification;
   sessions: SessionEval[];
   lunchColor: DayColor;
@@ -104,6 +108,8 @@ export interface DayPlanInput {
   office: { yesterday: boolean; today: boolean; tomorrow: boolean };
   /** Mode Déplacement (repas hors maison, pas de vélotaf ni de boîte bureau). */
   travel?: { today: boolean; tomorrow: boolean };
+  /** Transport un jour de Bureau (défaut : vélotaf). */
+  commute?: CommuteMode;
   hrvSeries: readonly WellnessPoint[];
   tendonStiffness: boolean;
   movementSlot: MovementSlot | null;
@@ -224,6 +230,9 @@ export function computeDayPlan(rawInput: DayPlanInput): DayPlan {
     ? { ...rawInput, office: { ...rawInput.office, today: rawInput.office.today && !travel, tomorrow: rawInput.office.tomorrow && !rawInput.travel.tomorrow } }
     : rawInput;
   const schedules = input.schedules ?? MEAL_SCHEDULE;
+  // Voiture : pas de vélotaf aller / retour (ni tampon lié, ni shaker vestiaires, ni dîner décalé).
+  const commute: CommuteMode = input.commute ?? "velotaf";
+  const bike = input.office.today && commute === "velotaf";
   const schedule = input.office.today ? schedules.office : schedules.remote;
   const tomorrowSchedule = input.office.tomorrow ? schedules.office : schedules.remote;
 
@@ -265,7 +274,7 @@ export function computeDayPlan(rawInput: DayPlanInput): DayPlan {
     if (slot === "diner" && j1.active && j1.reason) notes.push(j1.reason);
     if (slot === "dejeuner" && input.movementSlot === "apres_dejeuner")
       notes.push("Mouvement juste après : alléger graisses et crudités (reportées au dîner)");
-    if (slot === "collation" && input.office.today) notes.push("Goûter pré-côte avant le vélotaf retour");
+    if (slot === "collation" && bike) notes.push("Goûter pré-côte avant le vélotaf retour");
     if (travel) notes.push("Hors maison (déplacement) : protéines d'abord, puis légumes, puis glucides");
     return {
       kind: slot,
@@ -297,7 +306,7 @@ export function computeDayPlan(rawInput: DayPlanInput): DayPlan {
   }
 
   // --- Plages d'effort : blocs cardio (Brick = 1 bloc) + musculation, puis enchaînements ---
-  const spans = effortSpans(sessions, input.office.today);
+  const spans = effortSpans(sessions, bike);
   const eveningSpan = spans.filter((sp) => sp.evening).at(-1) ?? null;
 
   // Repas tombant pendant une plage d'effort : repas principal décalé à la fin ; collation avancée
@@ -334,6 +343,26 @@ export function computeDayPlan(rawInput: DayPlanInput): DayPlan {
     const collation = intakes.find((i) => i.kind === "collation");
     if (collation) collation.notes = collation.notes.map((n) => (n.startsWith("Goûter pré-côte") ? `Goûter pré-séance avant « ${eveningSpan.title} »` : n));
   }
+  // Séance de fin de journée un jour de Bureau : collation avancée (début − 2 h, ≤ 16h00, ≥ déjeuner + 2 h 30).
+  if (input.office.today) {
+    const late = spans.find((sp) => {
+      const t = toMinutes(sp.start);
+      return t >= toMinutes(EVENING_SESSION_SNACK.startWindow[0]) && t <= toMinutes(EVENING_SESSION_SNACK.startWindow[1]);
+    });
+    const collation = intakes.find((i) => i.kind === "collation");
+    const lunch = intakes.find((i) => i.kind === "dejeuner");
+    if (late && collation && lunch) {
+      const target = Math.max(
+        toMinutes(lunch.time) + EVENING_SESSION_SNACK.minAfterLunchMin,
+        Math.min(toMinutes(EVENING_SESSION_SNACK.latest), toMinutes(late.start) - EVENING_SESSION_SNACK.leadMin),
+      );
+      if (target < toMinutes(collation.time) && !inside(target)) {
+        collation.notes = collation.notes.filter((n) => !n.startsWith("Goûter pré-"));
+        collation.notes.push(`Avancée à ${fromMinutes(target)} (prévue à ${collation.time}) : prise au bureau avant le départ, digérée avant « ${late.title} » (${late.start})`);
+        collation.time = fromMinutes(target);
+      }
+    }
+  }
   const mealTime = (slot: MealSlot) => toMinutes(intakes.find((i) => i.kind === slot)?.time ?? schedule[slot]);
 
   // --- Lipides allégés avant grosse séance (Jour Rouge) ---
@@ -364,7 +393,7 @@ export function computeDayPlan(rawInput: DayPlanInput): DayPlan {
   const preBreakfast = sessions
     .filter((e) => e.category !== "skipped" && toMinutes(e.start) < breakfast)
     .map((e) => ({ start: toMinutes(e.start), title: e.workout.title, id: e.workout.id as string | null, cardio: e.category === "cardio" || e.intense }));
-  if (input.office.today && toMinutes(COMMUTE_RULES.outbound) < breakfast) {
+  if (bike && toMinutes(COMMUTE_RULES.outbound) < breakfast) {
     preBreakfast.push({ start: toMinutes(COMMUTE_RULES.outbound), title: "Vélotaf aller", id: null, cardio: false });
   }
   if (input.movementSlot === "matin" && proposal.mode !== "covered" && movementState === "pending") {
@@ -543,6 +572,7 @@ export function computeDayPlan(rawInput: DayPlanInput): DayPlan {
     date: input.date,
     isOfficeDay: input.office.today && !travel,
     isTravelDay: travel,
+    commute: input.office.today ? commute : null,
     classification,
     sessions,
     lunchColor,

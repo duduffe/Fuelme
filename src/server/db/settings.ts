@@ -32,6 +32,8 @@ export const SETTINGS_SCHEMA = {
   /** Jours de Bureau par défaut, 1 = lundi … 7 = dimanche. */
   office_default_weekdays: z.array(z.number().int().min(1).max(7)).default([1, 2, 3, 4, 5]),
   meal_schedule_office: MealScheduleSchema.default(MEAL_SCHEDULE.office),
+  /** Jours où le transport par défaut est la voiture (sinon vélotaf), 1 = lundi … 7 = dimanche. */
+  car_default_weekdays: z.array(z.number().int().min(1).max(7)).default([]),
   meal_schedule_remote: MealScheduleSchema.default(MEAL_SCHEDULE.remote),
   notify_athlete_morning: hhmm.default("06:15"),
   notify_athlete_evening: hhmm.default("18:00"),

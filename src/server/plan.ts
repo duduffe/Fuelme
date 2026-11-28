@@ -3,6 +3,7 @@ import { computeDayPlan, type DayPlan } from "@/domain/dayPlan";
 import { addDays, isoWeekday, type IsoDate, type LocalNow } from "@/domain/time";
 import { workModeFromAgenda, type WorkMode } from "@/domain/workMode";
 import { lutealState, type LutealState } from "@/domain/luteal";
+import type { CommuteMode } from "@/domain/constants";
 import { athleteAgendaIsFresh, athleteEventsOn } from "./athleteCalendar";
 import type { Db } from "./db/client";
 import { dayOverrides, wellness } from "./db/schema";
@@ -57,6 +58,13 @@ export function lutealFor(db: Db, date: IsoDate): LutealState {
   return lutealState({ date, mode: getSetting(db, "luteal_mode"), forcedAt: getSetting(db, "luteal_forced_at"), phase: w?.phase, predicted: w?.predicted });
 }
 
+/** Transport d'un jour de Bureau : bascule 1 tap > défaut du jour (Réglages) > vélotaf. */
+export function commuteFor(db: Db, date: IsoDate): { mode: CommuteMode; source: "manuel" | "defaut" } {
+  const o = db.select().from(dayOverrides).where(eq(dayOverrides.date, date)).get();
+  if (o?.commuteMode) return { mode: o.commuteMode, source: "manuel" };
+  return { mode: getSetting(db, "car_default_weekdays").includes(isoWeekday(date)) ? "voiture" : "velotaf", source: "defaut" };
+}
+
 export function isOfficeDay(db: Db, date: IsoDate): boolean {
   return officeDayInfo(db, date).office;
 }
@@ -83,6 +91,7 @@ export function loadDayPlan(db: Db, date: IsoDate, now: LocalNow): DayPlan {
     },
     office: { yesterday: isOfficeDay(db, y), today: isOfficeDay(db, date), tomorrow: isOfficeDay(db, t) },
     travel: { today: officeDayInfo(db, date).travel, tomorrow: officeDayInfo(db, t).travel },
+    commute: commuteFor(db, date).mode,
     hrvSeries,
     tendonStiffness: override?.tendonStiffness ?? false,
     movementSlot: override?.movementSlot ?? null,

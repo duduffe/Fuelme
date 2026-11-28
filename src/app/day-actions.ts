@@ -11,7 +11,7 @@ import { intervalsClientFromEnv } from "@/server/intervals/fromEnv";
 import { runSync } from "@/server/intervals/sync";
 import { getDb } from "@/server/runtime";
 import {
-  clearMealLog, logMeal, MEAL_LOG_STATUSES, setMovementSlot, setMovementStatus, setTendonStiffness, setWorkMode,
+  clearMealLog, logMeal, MEAL_LOG_STATUSES, setMovementSlot, setCommuteMode, setMovementStatus, setTendonStiffness, setWorkMode,
   setWorkoutTiming,
 } from "@/server/services/day";
 import { alertConjointIfDinnerChanged, unzapWithAlerts, zapWithAlerts } from "@/server/telegram/alerts";
@@ -58,6 +58,14 @@ export async function officeAction(fd: FormData) {
   const now = localNow();
   await alertConjointIfDinnerChanged(db, getNotifier(), now);
   await alertAllergyIfNeeded(db, getNotifier(), now);
+  done();
+}
+
+/** Bascule 1 tap Vélotaf / Voiture (jours de Bureau). */
+export async function commuteAction(fd: FormData) {
+  await requireRole();
+  const value = z.enum(["velotaf", "voiture", "defaut"]).parse(fd.get("value"));
+  setCommuteMode(getDb(), date.parse(fd.get("date")), value === "defaut" ? null : value);
   done();
 }
 

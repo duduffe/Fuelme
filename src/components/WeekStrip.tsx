@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { DayColor } from "@/domain/types";
-import { officeAction } from "@/app/day-actions";
+import { commuteAction, officeAction } from "@/app/day-actions";
 import { TapButton } from "./TapButton";
 import { COLOR_DOT } from "./ui";
 
@@ -10,6 +10,8 @@ export interface WeekDay {
   color: DayColor;
   isOffice: boolean;
   isTravel?: boolean;
+  /** Transport d'un jour de Bureau. */
+  commute?: "velotaf" | "voiture" | null;
 }
 
 const MODE = {
@@ -47,6 +49,21 @@ export function WeekStrip({ days, selected, today, canEdit }: { days: WeekDay[];
               <span className="text-base" aria-label={m.label}>{m.icon}</span>
             );
           })()}
+          {d.isOffice && d.commute && (canEdit ? (
+            <form action={commuteAction} className="w-full">
+              <input type="hidden" name="date" value={d.date} />
+              <TapButton
+                name="value"
+                value={d.commute === "voiture" ? "velotaf" : "voiture"}
+                ariaLabel={`${d.date} : ${d.commute === "voiture" ? "Voiture" : "Vélotaf"} (changer)`}
+                className="w-full px-0 text-base bg-zinc-50 dark:bg-zinc-900"
+              >
+                {d.commute === "voiture" ? "🚗" : "🚲"}
+              </TapButton>
+            </form>
+          ) : (
+            <span className="text-base">{d.commute === "voiture" ? "🚗" : "🚲"}</span>
+          ))}
         </div>
       ))}
     </div>

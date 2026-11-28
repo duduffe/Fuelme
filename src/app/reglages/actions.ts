@@ -23,6 +23,7 @@ export async function saveSettingsAction(fd: FormData) {
     db.transaction(() => {
       setSetting(db, "office_default_weekdays", fd.getAll("office").map(Number).sort());
       setSetting(db, "meal_schedule_office", schedule("office"));
+      setSetting(db, "car_default_weekdays", fd.getAll("car").map(Number).sort());
       setSetting(db, "meal_schedule_remote", schedule("remote"));
       setSetting(db, "notify_athlete_morning", String(fd.get("notify_athlete_morning")));
       setSetting(db, "notify_athlete_evening", String(fd.get("notify_athlete_evening")));

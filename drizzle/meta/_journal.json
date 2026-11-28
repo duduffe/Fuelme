@@ -57,6 +57,13 @@
       "when": 1795889340990,
       "tag": "0007_day_work_mode",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "6",
+      "when": 1795890825589,
+      "tag": "0008_day_commute_mode",
+      "breakpoints": true
     }
   ]
 }

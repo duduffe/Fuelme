@@ -69,6 +69,15 @@ Repas principaux **40 g** (35–40), collation **30 g** (25–35) → 150 g/j (c
 
 Jour de Bureau : petit-déjeuner, déjeuner et collation en mode « boîte bureau ». Jours de Bureau par défaut : lundi → vendredi (Réglages), basculables jour par jour en 1 tap.
 
+### Transport des jours de Bureau : Vélotaf / Voiture
+- Indépendant du mode Bureau : transport par défaut pour chaque jour (Réglages ; défaut Vélotaf), basculable en 1 tap 🚲 / 🚗 (bande semaine et carte couleur du tableau de bord, bouton du brief Telegram de 06h15), seulement les jours de Bureau.
+- **Vélotaf** : toutes les règles vélotaf (tampon 07h00 avant le vélotaf aller, goûter pré-côte, séance du soir → shaker aux vestiaires puis vélotaf retour et dîner à fin + 45 min).
+- **Voiture** : boîte bureau et déjeuner sans conjoint conservés ; pas de tampon lié au vélotaf aller (une vraie séance matinale garde le sien), pas de vélotaf retour ; après une séance du soir, règle standard de la fenêtre post-effort (dîner dans les 30 min → il couvre la fenêtre, sinon shaker 15 min après), sans décalage forcé du dîner.
+- Brief de 06h15 et message de 18h00 (la veille) affichent le transport du jour (« Bureau 🏢 · 🚲 Vélotaf »).
+
+### Collation avant une séance de fin de journée
+- Jour de Bureau avec une séance démarrant entre **17h30 et 19h00** (ex. natation 18h00 le jeudi, départ du bureau 16h30) : collation avancée à **début − 2 h, au plus tard 16h00**, jamais avant **déjeuner + 2 h 30** (prise au bureau avant le départ, digérée avant l'eau). Ex. séance 18h00 → 16h00 ; 17h30 → 15h30. Le message de 18h00 la veille l'annonce.
+
 ### Bureau / Télétravail depuis l'agenda de l'Athlète (`ATHLETE_ICAL_URL`, facultatif)
 - Flux iCal privé lu avec le même moteur que l'agenda du conjoint (récurrences, fuseaux), toutes les 30 min + au démarrage + bouton Synchro ; le lien secret n'apparaît jamais dans les messages ni les logs.
 - En semaine, **Bureau est le mode par défaut** (Réglages) : l'Athlète n'écrit que ses jours de Télétravail / Congés et ses Déplacements.
