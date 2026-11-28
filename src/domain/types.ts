@@ -52,4 +52,7 @@ export type MovementStatus = "pending" | "done" | "skipped";
 export interface WellnessPoint {
   date: IsoDate;
   hrv: number | null;
+  restingHr?: number | null;
+  sleepSecs?: number | null;
+  sleepScore?: number | null;
 }

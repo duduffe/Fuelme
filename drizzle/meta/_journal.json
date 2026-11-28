@@ -36,6 +36,13 @@
       "when": 1795886873172,
       "tag": "0004_athlete_events",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "6",
+      "when": 1795887098013,
+      "tag": "0005_wellness_sleep_cycle",
+      "breakpoints": true
     }
   ]
 }

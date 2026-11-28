@@ -105,7 +105,9 @@ function weekStarch(db: Db, menu: WeekMenu, recipes: readonly RecipeWithId[], no
   for (const date of Object.keys(menu)) {
     const plan = loadDayPlan(db, date, now);
     for (const slot of ["dejeuner", "diner"] as const) {
-      const grams = plan.intakes.find((i) => i.kind === slot)?.starch?.value ?? 0;
+      const st = plan.intakes.find((i) => i.kind === slot)?.starch;
+      // Bonus « Vert entretien » (décidé le matin même) exclu des courses.
+      const grams = st ? st.value - (st.bonusG ?? 0) : 0;
       const id = menu[date]![slot].recipeId;
       const r = id !== null ? byId.get(id) : undefined;
       meals.push({ starch: r?.lego.starch_options[0] ?? "riz_basmati", cookedG: grams });

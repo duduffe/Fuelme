@@ -5,6 +5,9 @@ import { Card } from "@/components/ui";
 import { getSetting } from "@/server/db/settings";
 import { getDb } from "@/server/runtime";
 import { currentRole } from "@/server/session";
+import { localNow } from "@/server/guard";
+import { lutealFor } from "@/server/plan";
+import { addDays } from "@/domain/time";
 import { logoutAction } from "../actions";
 import { saveSettingsAction } from "./actions";
 
@@ -24,6 +27,9 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
   const readOnly = role !== "athlete";
   const partnerSync = getSetting(db, "partner_sync_status");
   const athleteSync = getSetting(db, "athlete_sync_status");
+  const today = localNow().date;
+  const luteal = lutealFor(db, today);
+  const forcedAt = getSetting(db, "luteal_forced_at");
 
   return (
     <div className="flex flex-col gap-4 pb-8">
@@ -105,6 +111,30 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
           <p className="text-xs text-zinc-500">
             Tampon avant le petit-déjeuner : 15 g de protéines seules (musculation, vélotaf, mouvement) ou + 30 g de glucides (cardio, intensité).
             Tampon et shaker sont des protéines d'effort, en plus de la cible de 145–160 g des plats.
+          </p>
+        </Card>
+
+        <Card>
+          <h2 className="font-semibold">Cycle — phase lutéale</h2>
+          <div className="mt-2 grid grid-cols-3 gap-1">
+            {(
+              [
+                ["auto", "Auto"],
+                ["on", "Forcer actif"],
+                ["off", "Forcer inactif"],
+              ] as const
+            ).map(([value, label]) => (
+              <label key={value} className="flex min-h-11 cursor-pointer items-center justify-center rounded-xl bg-zinc-100 text-center text-sm has-[:checked]:bg-violet-600 has-[:checked]:text-white dark:bg-zinc-800">
+                <input type="radio" name="luteal_mode" value={value} defaultChecked={luteal.mode === value} className="sr-only" />
+                {label}
+              </label>
+            ))}
+          </div>
+          <p className="mt-2 text-xs text-zinc-500">
+            Aujourd'hui : {luteal.active ? `phase lutéale (${luteal.source === "manuel" ? "forcée" : "intervals.icu"})` : "hors phase lutéale"}.
+            {luteal.mode === "on" && forcedAt && <> Retour à Auto le {addDays(forcedAt, 14).split("-").reverse().join("/")}.</>}
+            {" "}Auto = phase lue dans intervals.icu (peut manquer avec un stérilet hormonal). Les jours d'entraînement : +10 g de glucides au tampon,
+            +5 g au shaker s'il est réglé sous 40 g, sodium 700–1 000 mg/L, +500 ml d'eau.
           </p>
         </Card>
 

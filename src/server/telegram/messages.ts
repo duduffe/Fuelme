@@ -71,6 +71,9 @@ export function morningBrief(
     `TSS cardio ${Math.round(c.cardioTss)}${c.anyTssEstimated ? " (estimé)" : ""}`,
   ];
   if (plan.j1.active) lines.push(`Dîner anticipé J-1 : ${COLOR_NAME[plan.dinnerColor]}`);
+  if (plan.recovery.maintenance) lines.push(`🛌 Vert entretien (${esc(plan.recovery.degraded.join(", "))}) : dîner à 140 g de féculents`);
+  if (plan.luteal.active) lines.push("🌙 Phase lutéale");
+  for (const n of plan.luteal.notes) lines.push(`💧 ${esc(n)}`);
   lines.push("", "<b>Séances</b>", ...(plan.sessions.length ? plan.sessions.map(sessionLine) : ["Aucune séance"]));
   lines.push("", "<b>Prises</b>", ...plan.intakes.map((i) => intakeLine(i, recipes)));
   if (extras.oil) lines.push(`${extras.oil.status === "surplus" ? "⚠️" : "🫒"} ${esc(extras.oil.text)}`);

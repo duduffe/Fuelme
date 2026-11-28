@@ -49,6 +49,9 @@ export const SETTINGS_SCHEMA = {
   athlete_sync_status: SyncStatusSchema.default(null),
   /** Dose du shaker post-effort (g de protéines, ≥ 3 g de leucine). */
   shaker_protein_g: z.number().int().min(30).max(40).default(40),
+  /** Phase lutéale : Auto (intervals.icu) / Forcer actif / Forcer inactif ; « on » expire après 14 jours. */
+  luteal_mode: z.enum(["auto", "on", "off"]).default("auto"),
+  luteal_forced_at: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable().default(null),
   /** Masse maigre (kg) pour la disponibilité énergétique. */
   athlete_ffm_kg: z.number().min(30).max(120).default(50.4),
 } as const;

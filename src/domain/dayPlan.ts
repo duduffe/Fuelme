@@ -17,6 +17,8 @@ import {
   type GramTarget,
   type MealSchedule,
 } from "./constants";
+import { LUTEAL_RULES } from "./luteal";
+import { RECOVERY_RULES, recoveryStatus } from "./recovery";
 import { computeJ1, workoutsForTonightsDinner, type J1Result } from "./j1";
 import { hrvIsLow, movementSlotTiming, movementStatus, proposeMovement } from "./movement";
 import { cardioBlocks, evaluateSessions, type EffortBlock, type SessionEval } from "./sessions";
@@ -41,8 +43,8 @@ export interface Intake {
   protein: GramTarget;
   /** Glucides de la prise d'effort (tampon), en g ; 0 pour les repas (cibles portées par les recettes). */
   carbsG: number;
-  /** Féculents Lego cuits (déjeuner / dîner uniquement). */
-  starch: (GramTarget & { color: DayColor }) | null;
+  /** Féculents Lego cuits (déjeuner / dîner uniquement). `bonusG` : bonus « Vert entretien » (hors courses). */
+  starch: (GramTarget & { color: DayColor; bonusG?: number }) | null;
   /** Repas pauvre en graisses (vidange gastrique avant grosse séance en Jour Rouge). */
   lowFat: boolean;
   /** Règle J-1 : légumes cuits digestes à la place des crudités. */
@@ -83,6 +85,10 @@ export interface DayPlan {
     fatG: readonly [number, number];
   };
   movement: { mode: MovementMode; reasons: string[]; slot: MovementSlot | null; status: MovementStatus };
+  /** Garde-fou récupération : « Vert entretien » (dîner à 140 g de féculents). */
+  recovery: { maintenance: boolean; degraded: string[] };
+  /** Phase lutéale appliquée (jour avec séance cardio ou musculation). */
+  luteal: { active: boolean; applied: boolean; notes: string[] };
 }
 
 export interface DayPlanInput {
@@ -101,6 +107,10 @@ export interface DayPlanInput {
 export interface DayPlanOptions {
   /** Dose du shaker post-effort (30–40 g, défaut 40). */
   shakerProteinG?: number;
+  /** Garde-fou récupération évalué (le jour même seulement : dépend du wellness du matin). */
+  recoveryGuard?: boolean;
+  /** Phase lutéale active ce jour (bascule manuelle ou intervals.icu). */
+  luteal?: boolean;
 }
 
 const MAIN_MEALS: readonly MealSlot[] = ["petit_dejeuner", "dejeuner", "diner"];
@@ -184,6 +194,8 @@ export function plateCarbs(dayColor: DayColor, dinnerColor: DayColor): readonly 
   return extra === 0 ? DAILY_PLATE_CARBS[dayColor] : [lo + extra, hi + extra];
 }
 
+const shiftRange = (r: readonly [number, number], d: number): readonly [number, number] => (d === 0 ? r : [r[0] + d, r[1] + d]);
+
 export function computeDayPlan(input: DayPlanInput): DayPlan {
   const schedules = input.schedules ?? MEAL_SCHEDULE;
   const schedule = input.office.today ? schedules.office : schedules.remote;
@@ -245,6 +257,18 @@ export function computeDayPlan(input: DayPlanInput): DayPlan {
     };
   });
 
+  // --- Garde-fou récupération (Jour Vert, le jour même) : 2 signaux sur 3 → « Vert entretien » ---
+  const rec = input.options?.recoveryGuard ? recoveryStatus(input.hrvSeries, input.date) : { maintenance: false, degraded: [] };
+  const maintenance = color === "vert" && rec.maintenance;
+  if (maintenance) {
+    const dinner = intakes.find((i) => i.kind === "diner");
+    if (dinner?.starch && dinner.starch.color === "vert") {
+      const base = dinner.starch.value;
+      dinner.starch = { ...RECOVERY_RULES.dinnerStarch, color: "vert", bonusG: RECOVERY_RULES.dinnerStarch.value - base };
+      dinner.notes.push(`Vert entretien (${rec.degraded.join(", ")}) : ${RECOVERY_RULES.dinnerStarch.value} g de féculents ce soir ; caféine avant 14h, coucher tôt`);
+    }
+  }
+
   // --- Plages d'effort : blocs cardio (Brick = 1 bloc) + musculation, puis enchaînements ---
   const spans = effortSpans(sessions, input.office.today);
   const eveningSpan = spans.filter((sp) => sp.evening).at(-1) ?? null;
@@ -303,6 +327,9 @@ export function computeDayPlan(input: DayPlanInput): DayPlan {
     meal.notes.unshift(`Repas pauvre en graisses (≤ ${FAT.lowFatMealMaxG} g) avant la grosse séance`);
   }
 
+  // --- Phase lutéale : seulement les jours avec une séance cardio ou de musculation ---
+  const lutealApplied = !!input.options?.luteal && sessions.some((e) => e.category === "cardio" || e.category === "strength");
+
   // --- Tampon anti-cortisol : toute séance (vélotaf, mouvement compris) avant le petit-déjeuner ---
   // Différencié (périménopause) : protéines seules avant musculation / vélotaf / mouvement,
   // + 30 g de glucides avant une séance cardio ou intense (la plus exigeante décide).
@@ -325,18 +352,20 @@ export function computeDayPlan(input: DayPlanInput): DayPlan {
   if (first) {
     const demanding = preBreakfast.find((p) => p.cardio);
     const kind = demanding ? PRE_EFFORT_BUFFER.cardio : PRE_EFFORT_BUFFER.light;
+    const carbs = lutealApplied ? Math.min(LUTEAL_RULES.bufferMaxCarbsG, kind.carbsG + LUTEAL_RULES.bufferExtraCarbsG) : kind.carbsG;
+    const content = lutealApplied ? `${kind.content} ; phase lutéale : ${carbs} g de glucides au total` : kind.content;
     intakes.push({
       kind: "tampon",
       time: fromMinutes(first.start - PRE_EFFORT_BUFFER.leadMin),
       label: "Tampon anti-cortisol",
       protein: PROTEIN.buffer,
-      carbsG: kind.carbsG,
+      carbsG: carbs,
       starch: null,
       lowFat: false,
       cookedVegInsteadOfRaw: false,
       officeFriendlyRequired: false,
       postEffort: false,
-      notes: [`${kind.content} — 10–15 min avant « ${first.title} »${demanding && demanding !== first ? ` (puis « ${demanding.title} »)` : ""}`],
+      notes: [`${content} — 10–15 min avant « ${first.title} »${demanding && demanding !== first ? ` (puis « ${demanding.title} »)` : ""}`],
       workoutId: first.id,
       locked: false,
     });
@@ -363,10 +392,12 @@ export function computeDayPlan(input: DayPlanInput): DayPlan {
   }
 
   // --- Fenêtre post-effort (une fois par plage d'effort) ---
-  const shakerG = Math.min(
+  const settingG = Math.min(
     PROTEIN.shakerSetting.max,
     Math.max(PROTEIN.shakerSetting.min, Math.round(input.options?.shakerProteinG ?? PROTEIN.shakerSetting.default)),
   );
+  // Phase lutéale : +5 g seulement si la dose réglée est < 40 g, plafond 40 g.
+  const shakerG = lutealApplied && settingG < LUTEAL_RULES.shakerMaxG ? Math.min(LUTEAL_RULES.shakerMaxG, settingG + LUTEAL_RULES.shakerExtraG) : settingG;
   const shaker = (time: number, note: string, id: string): Intake => ({
     kind: "shaker",
     time: fromMinutes(time),
@@ -419,7 +450,7 @@ export function computeDayPlan(input: DayPlanInput): DayPlan {
         workoutId: b.workoutIds[0] ?? b.id,
         title: b.title,
         carbsPerHour: INTRA_FUELING.carbsPerHour,
-        sodiumMgPerL: INTRA_FUELING.sodiumMgPerL,
+        sodiumMgPerL: lutealApplied ? LUTEAL_RULES.sodiumMgPerL : INTRA_FUELING.sodiumMgPerL,
         totalCarbsG: [Math.round(h * INTRA_FUELING.carbsPerHour[0]), Math.round(h * INTRA_FUELING.carbsPerHour[1])],
       };
     });
@@ -440,7 +471,7 @@ export function computeDayPlan(input: DayPlanInput): DayPlan {
     intraFueling,
     targets: {
       proteinG: PROTEIN.dailyRange,
-      plateCarbsG: plateCarbs(color, dinnerColor),
+      plateCarbsG: shiftRange(plateCarbs(color, dinnerColor), Math.round((intakes.find((i) => i.kind === "diner")?.starch?.bonusG ?? 0) * COOKED_STARCH_CARB_RATIO)),
       effortCarbsG,
       effortProteinG: intakes.filter((i) => i.kind === "tampon" || i.kind === "shaker").reduce((s, i) => s + i.protein.value, 0),
       // Allègement porté par les repas concernés (≤ 12 g chacun) ; retour aux lipides normaux après la séance.
@@ -452,6 +483,8 @@ export function computeDayPlan(input: DayPlanInput): DayPlan {
       slot: input.movementSlot,
       status: movementState,
     },
+    recovery: { maintenance, degraded: maintenance ? rec.degraded : [] },
+    luteal: { active: !!input.options?.luteal, applied: lutealApplied, notes: lutealApplied ? [LUTEAL_RULES.hydration] : [] },
   };
 }
 
@@ -463,7 +496,8 @@ export function dinnerSignature(plan: DayPlan): string {
   const d = plan.intakes.find((i) => i.kind === "diner");
   return JSON.stringify({
     color: plan.dinnerColor,
-    starchG: d?.starch?.value ?? null,
+    // Bonus « Vert entretien » exclu : pas d'alerte Conjoint dédiée.
+    starchG: d?.starch ? d.starch.value - (d.starch.bonusG ?? 0) : null,
     cookedVeg: d?.cookedVegInsteadOfRaw ?? false,
     lowFat: d?.lowFat ?? false,
   });

@@ -194,6 +194,13 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
           {c.anyTssEstimated && <span className="ml-2 rounded-full bg-black/15 px-2 py-0.5 text-xs">TSS estimé</span>}
         </p>
         {plan.j1.active && <p className="mt-2 text-sm font-medium">Dîner anticipé J-1 : {COLOR_LABEL[plan.dinnerColor]}</p>}
+        {(plan.recovery.maintenance || plan.luteal.active) && (
+          <div className="mt-2 flex flex-wrap gap-2 text-xs">
+            {plan.recovery.maintenance && <span className="rounded-full bg-black/15 px-2 py-0.5" title={plan.recovery.degraded.join(", ")}>Vert entretien · dîner 140 g</span>}
+            {plan.luteal.active && <span className="rounded-full bg-black/15 px-2 py-0.5">Phase lutéale</span>}
+          </div>
+        )}
+        {plan.luteal.notes.map((n) => <p key={n} className="mt-1 text-sm">{n}</p>)}
         {plan.intraFueling.map((f) => (
           <p key={f.workoutId} className="mt-2 text-sm">
             Fueling « {f.title} » : {f.carbsPerHour.join("–")} g/h glucides ({f.totalCarbsG.join("–")} g) + {f.sodiumMgPerL.join("–")} mg/L sodium

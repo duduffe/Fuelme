@@ -105,6 +105,12 @@ export const wellness = sqliteTable("wellness", {
   date: text("date").primaryKey(),
   hrv: real("hrv"),
   restingHr: real("resting_hr"),
+  /** Sommeil (Garmin via intervals.icu) : durée en secondes et score 0–100. */
+  sleepSecs: integer("sleep_secs"),
+  sleepScore: real("sleep_score"),
+  /** Phase du cycle (intervals.icu) : réelle, puis prédite. */
+  menstrualPhase: text("menstrual_phase"),
+  menstrualPhasePredicted: text("menstrual_phase_predicted"),
   syncedAt: text("synced_at"),
 });
 

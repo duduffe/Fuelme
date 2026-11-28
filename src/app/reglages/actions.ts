@@ -4,7 +4,9 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { MEAL_SLOTS } from "@/domain/types";
 import { setSetting } from "@/server/db/settings";
-import { requireRole } from "@/server/guard";
+import { localNow, requireRole } from "@/server/guard";
+import { lutealFor } from "@/server/plan";
+import { getSetting } from "@/server/db/settings";
 import { getDb } from "@/server/runtime";
 
 export async function saveSettingsAction(fd: FormData) {
@@ -28,6 +30,12 @@ export async function saveSettingsAction(fd: FormData) {
       setSetting(db, "partner_lunch_weekday", fd.get("partner_lunch_weekday") === "on");
       setSetting(db, "partner_lunch_weekend", fd.get("partner_lunch_weekend") === "on");
       setSetting(db, "shaker_protein_g", Number(fd.get("shaker_protein_g") ?? 40));
+      const today = localNow().date;
+      const luteal = String(fd.get("luteal_mode") ?? "auto") as "auto" | "on" | "off";
+      const wasOn = lutealFor(db, today).mode === "on";
+      setSetting(db, "luteal_mode", luteal);
+      // « Forcer actif » : compte à rebours de 14 jours depuis l'activation (pas à chaque enregistrement).
+      setSetting(db, "luteal_forced_at", luteal === "on" ? (wasOn ? getSetting(db, "luteal_forced_at") : today) : null);
       setSetting(db, "partner_absence_keywords", keywords("partner_absence_keywords"));
       setSetting(db, "athlete_remote_keywords", keywords("athlete_remote_keywords"));
       setSetting(db, "athlete_office_keywords", keywords("athlete_office_keywords"));
