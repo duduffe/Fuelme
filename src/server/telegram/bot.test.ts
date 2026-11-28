@@ -48,7 +48,7 @@ describe("bot Telegram", () => {
     const h = openDb(":memory:");
     runMigrations(h, "./drizzle");
     const seen: string[] = [];
-    const bot = createBot("123:TEST", { getDb: () => h.db, now: () => ({ date: TODAY, time: "07:00" }), chatIds: {}, notifier: () => null, onUnknownChat: (id) => seen.push(id) }, {
+    const bot = createBot("123:TEST", { getDb: () => h.db, now: () => ({ date: TODAY, time: "07:00" }), chatIds: {}, notifier: () => null, onUnknownChat: (id, name) => seen.push(`${id} ${name}`) }, {
       id: 1, is_bot: true, first_name: "Fuelme", username: "fuelme_bot", can_join_groups: false, can_read_all_group_messages: false, supports_inline_queries: false,
     } as never);
     const calls: string[] = [];
@@ -61,7 +61,7 @@ describe("bot Telegram", () => {
     const group = t.command(999, "/start");
     (group.message as { chat: { id: number; type: string } }).chat = { id: -100123, type: "group" } as never;
     await bot.handleUpdate(group);
-    expect(seen).toEqual(["999"]);
+    expect(seen).toEqual(["999 x"]);
     expect(calls).toEqual([]);
   });
 

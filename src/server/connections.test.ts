@@ -24,6 +24,9 @@ describe("chiffrement des connexions", () => {
     expect(decryptValue("TODOIST_API_TOKEN", "n'importe quoi", SECRET)).toBeNull();
     expect(encryptValue("TODOIST_API_TOKEN", "abc123", SECRET)).not.toBe(blob);
     expect(blob).not.toContain("abc123");
+    // Étiquette GCM tronquée (4 octets) : refusée.
+    const raw = Buffer.from(blob, "base64");
+    expect(decryptValue("TODOIST_API_TOKEN", Buffer.concat([raw.subarray(0, 12), raw.subarray(12, 16)]).toString("base64"), SECRET)).toBeNull();
   });
 });
 
@@ -83,5 +86,6 @@ describe("connexions saisies dans Réglages", () => {
 
   it("redémarrage du planificateur : sans effet s'il n'a jamais démarré (tests, build)", async () => {
     await expect(restartScheduler()).resolves.toBeUndefined();
+    await expect(Promise.all([restartScheduler(), restartScheduler()])).resolves.toEqual([undefined, undefined]);
   });
 });

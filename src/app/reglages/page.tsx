@@ -12,6 +12,7 @@ import { logoutAction } from "../actions";
 import { saveSettingsAction } from "./actions";
 import { Connections } from "./Connections";
 import { connectionStatus, getConfig } from "@/server/connections";
+import { toLocalNow } from "@/server/clock";
 import { lastUnknownChat } from "@/server/scheduler";
 
 export const dynamic = "force-dynamic";
@@ -37,7 +38,10 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
   // Conversation inconnue proposée seulement tant qu'elle n'est pas déjà enregistrée.
   const cfg = getConfig(db);
   const seen = lastUnknownChat();
-  const pendingChat = seen && seen.id !== cfg.TELEGRAM_ATHLETE_CHAT_ID && seen.id !== cfg.TELEGRAM_CONJOINT_CHAT_ID ? seen : null;
+  const pendingChat =
+    seen && seen.id !== cfg.TELEGRAM_ATHLETE_CHAT_ID && seen.id !== cfg.TELEGRAM_CONJOINT_CHAT_ID
+      ? { id: seen.id, name: seen.name, time: toLocalNow(new Date(seen.at), cfg.APP_TIMEZONE).time }
+      : null;
 
   return (
     <div className="flex flex-col gap-4 pb-8">

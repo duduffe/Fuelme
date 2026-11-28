@@ -17,22 +17,46 @@ const g = globalThis as unknown as {
   __fuelmeStopBot?: (() => Promise<void>) | null;
   __fuelmeTimers?: ReturnType<typeof setTimeout>[];
   __fuelmeSignals?: boolean;
-  __fuelmeUnknownChat?: { id: string; at: string } | null;
+  __fuelmeUnknownChat?: UnknownChat | null;
+  /** File d'attente des redémarrages (jamais deux en parallèle). */
+  __fuelmeRestart?: Promise<void>;
 };
 
+export interface UnknownChat {
+  id: string;
+  /** Prénom / @pseudo Telegram, pour reconnaître SA conversation avant de l'autoriser. */
+  name: string;
+  at: string;
+}
+/** Une suggestion plus ancienne n'est plus proposée. */
+export const UNKNOWN_CHAT_TTL_MS = 15 * 60_000;
+
 /** Dernier chat Telegram non autorisé ayant écrit au bot (aide à trouver son chat_id dans Réglages). */
-export const lastUnknownChat = () => g.__fuelmeUnknownChat ?? null;
+export function lastUnknownChat(nowMs = Date.now()): UnknownChat | null {
+  const c = g.__fuelmeUnknownChat;
+  return c && nowMs - Date.parse(c.at) < UNKNOWN_CHAT_TTL_MS ? c : null;
+}
 
 /**
  * Redémarre les tâches après un changement de connexions (Réglages) : synchros, agendas, bot Telegram.
  * Sans effet si le planificateur n'a jamais démarré (tests, build).
  */
-export async function restartScheduler(): Promise<void> {
+export function restartScheduler(): Promise<void> {
+  // Sérialisé : deux enregistrements simultanés ne laissent jamais deux bots ni deux séries de tâches.
+  const run = () => doRestart().catch((e: Error) => console.error("[fuelme] redémarrage des tâches :", e.message));
+  g.__fuelmeRestart = (g.__fuelmeRestart ?? Promise.resolve()).then(run, run);
+  return g.__fuelmeRestart;
+}
+
+async function doRestart(): Promise<void> {
   if (!g.__fuelmeTasks) return;
   for (const t of g.__fuelmeTasks) await Promise.resolve(t.destroy()).catch(() => undefined);
   for (const t of g.__fuelmeTimers ?? []) clearTimeout(t);
-  await g.__fuelmeStopBot?.().catch(() => undefined);
+  // Arrêt du bot borné à 5 s : une connexion Telegram bloquée ne fige pas l'enregistrement.
+  const stop = g.__fuelmeStopBot;
+  if (stop) await Promise.race([stop().catch(() => undefined), new Promise((r) => setTimeout(r, 5_000))]);
   g.__fuelmeStopBot = null;
+  g.__fuelmeUnknownChat = null;
   setNotifier(null);
   g.__fuelmeTasks = undefined;
   startScheduler();
@@ -97,8 +121,8 @@ export function startScheduler(): void {
   if (!env.TELEGRAM_ATHLETE_CHAT_ID) console.info("[fuelme] Telegram : chat_id Athlète manquant — écris au bot puis reporte l'identifiant dans Réglages");
   const chatIds = { athlete: env.TELEGRAM_ATHLETE_CHAT_ID, conjoint: env.TELEGRAM_CONJOINT_CHAT_ID };
   let notifierRef: Parameters<typeof setNotifier>[0] = null;
-  const onUnknownChat = (id: string) => {
-    g.__fuelmeUnknownChat = { id, at: new Date().toISOString() };
+  const onUnknownChat = (id: string, name: string) => {
+    g.__fuelmeUnknownChat = { id, name: name.slice(0, 60), at: new Date().toISOString() };
   };
   const bot = createBot(env.TELEGRAM_BOT_TOKEN, { getDb, now, chatIds, notifier: () => notifierRef, onUnknownChat }, undefined, env.TELEGRAM_API_ROOT);
   notifierRef = { chatIds, transport: botTransport(bot) };

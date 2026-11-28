@@ -81,7 +81,7 @@ function keyFor(secret: string): Buffer {
 /** `iv(12) | tag(16) | chiffré`, en base64 ; le nom de la clé est authentifié (pas d'échange de lignes). */
 export function encryptValue(name: string, value: string, secret: string): string {
   const iv = randomBytes(12);
-  const cipher = createCipheriv("aes-256-gcm", keyFor(secret), iv);
+  const cipher = createCipheriv("aes-256-gcm", keyFor(secret), iv, { authTagLength: 16 });
   cipher.setAAD(Buffer.from(name));
   const ct = Buffer.concat([cipher.update(value, "utf8"), cipher.final()]);
   return Buffer.concat([iv, cipher.getAuthTag(), ct]).toString("base64");
@@ -91,7 +91,8 @@ export function encryptValue(name: string, value: string, secret: string): strin
 export function decryptValue(name: string, blob: string, secret: string): string | null {
   try {
     const raw = Buffer.from(blob, "base64");
-    const decipher = createDecipheriv("aes-256-gcm", keyFor(secret), raw.subarray(0, 12));
+    if (raw.length < 28) return null; // iv (12) + étiquette complète (16)
+    const decipher = createDecipheriv("aes-256-gcm", keyFor(secret), raw.subarray(0, 12), { authTagLength: 16 });
     decipher.setAAD(Buffer.from(name));
     decipher.setAuthTag(raw.subarray(12, 28));
     return Buffer.concat([decipher.update(raw.subarray(28)), decipher.final()]).toString("utf8");

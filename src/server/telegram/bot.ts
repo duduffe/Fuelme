@@ -22,7 +22,7 @@ export interface BotDeps {
   now: () => LocalNow;
   chatIds: { athlete?: string; conjoint?: string };
   /** Appelé pour un chat privé non autorisé (aide à la configuration). */
-  onUnknownChat?: (chatId: string) => void;
+  onUnknownChat?: (chatId: string, name: string) => void;
   notifier: () => Notifier | null;
 }
 
@@ -72,7 +72,8 @@ export function createBot(token: string, deps: BotDeps, botInfo?: UserFromGetMe,
     if (!role) {
       const key = String(id ?? "?");
       // Conversation privée inconnue : identifiant retenu pour Réglages → Connexions (jamais de réponse).
-      if (id !== undefined && id > 0 && ctx.chat?.type === "private") deps.onUnknownChat?.(String(id));
+      if (id !== undefined && id > 0 && ctx.chat?.type === "private")
+        deps.onUnknownChat?.(String(id), [ctx.from?.first_name, ctx.from?.username ? `@${ctx.from.username}` : null].filter(Boolean).join(" "));
       if (Date.now() - (lastLogged.get(key) ?? 0) > 3_600_000 && lastLogged.size < 1000) {
         lastLogged.set(key, Date.now());
         console.info(`[fuelme] Telegram : message ignoré (chat_id ${key} non autorisé)`);

@@ -48,7 +48,7 @@ const SOURCE: Record<ConnectionStatus["source"], string> = {
 };
 
 /** Connexions : on colle un jeton, il est chiffré sur le serveur et n'est jamais réaffiché. */
-export function Connections({ status, unknownChat }: { status: ConnectionStatus[]; unknownChat: { id: string; at: string } | null }) {
+export function Connections({ status, unknownChat }: { status: ConnectionStatus[]; unknownChat: { id: string; name: string; time: string } | null }) {
   const byKey = new Map(status.map((s) => [s.key, s]));
   return (
     <form action={saveConnectionsAction} id="connexions" className="flex scroll-mt-4 flex-col gap-4" autoComplete="off">
@@ -82,8 +82,9 @@ export function Connections({ status, unknownChat }: { status: ConnectionStatus[
                   </div>
                   {key === "TELEGRAM_ATHLETE_CHAT_ID" && unknownChat && (
                     <p className="mt-1 rounded-xl bg-sky-50 p-2 text-xs text-sky-900 dark:bg-sky-950 dark:text-sky-100">
-                      Dernière conversation non autorisée vue par le bot : <strong className="select-all tabular-nums">{unknownChat.id}</strong> — à coller
-                      ci-dessus (ou dans le champ du conjoint) si c&apos;est bien toi.
+                      Message reçu à {unknownChat.time} de <strong>{unknownChat.name || "inconnu"}</strong> (conversation non autorisée) :{" "}
+                      <strong className="select-all tabular-nums">{unknownChat.id}</strong>. À coller ci-dessus (ou dans le champ du conjoint){" "}
+                      <strong>seulement si c&apos;est bien toi</strong> : cette personne recevra tes notifications. Proposé pendant 15 min.
                     </p>
                   )}
                 </div>
