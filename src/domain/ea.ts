@@ -1,7 +1,9 @@
-import { EA_RULES, STARCH_INFO } from "./constants";
+import { EA_RULES, INTRA_FUELING, STARCH_INFO } from "./constants";
+import { effortSpans } from "./dayPlan";
+import { cardioBlocks, evaluateSessions } from "./sessions";
 import type { Starch } from "./shopping";
 import { addDays, type IsoDate } from "./time";
-import type { MealSlot } from "./types";
+import type { MealSlot, Workout } from "./types";
 
 export type IntakeKindForEa = keyof typeof EA_RULES.defaultKcal;
 export type LogStatus = keyof typeof EA_RULES.portionFactor;
@@ -13,12 +15,16 @@ export interface LoggedIntake {
   macros: { protein_g: number; carbs_g: number; fat_g: number; kcal?: number } | null;
   starch: Starch | null;
   starchCookedG: number;
+  /** Tampon / shaker : protéines et glucides figés à la validation. */
+  effort?: { protein_g: number; carbs_g: number } | null;
 }
 
 /** Apport estimé d'une prise validée (kcal). « Hors-plan » ou sans recette → estimation forfaitaire. */
 export function intakeKcal(i: LoggedIntake): { kcal: number; estimated: boolean } {
   const factor = EA_RULES.portionFactor[i.status];
   if (i.status === "hors_plan") return { kcal: EA_RULES.defaultKcal[i.kind], estimated: true };
+  if ((i.kind === "tampon" || i.kind === "shaker") && i.effort && !i.macros)
+    return { kcal: Math.round(4 * (i.effort.protein_g + i.effort.carbs_g) * factor), estimated: false };
   if (!i.macros) {
     const starch = i.starch ? (i.starchCookedG * STARCH_INFO[i.starch].kcalPer100Cooked) / 100 : 0;
     return { kcal: Math.round((EA_RULES.defaultKcal[i.kind] + starch) * factor), estimated: true };
@@ -33,11 +39,47 @@ export interface EaDayInput {
   logged: readonly LoggedIntake[];
   /** Dépense des activités réalisées (vélotaf, musculation et mouvement compris). */
   exercise: readonly { kcal: number | null; durationMin: number }[];
+  /** Fueling intra-effort estimé des séances réalisées (voir `estimatedFueling`). */
+  fueling?: readonly FuelingEstimate[];
+}
+
+export interface FuelingEstimate {
+  workoutId: string;
+  title: string;
+  carbsG: number;
+  kcal: number;
+  /** Vélo / HT d'un enchaînement vélo → natation : remplacé par le pont liquide s'il est validé. */
+  chained: boolean;
+}
+
+/**
+ * Fueling intra-effort estimé (40 g/h, bas de la fourchette) des séances cardio RÉALISÉES où un
+ * fueling est prévu : cardio > 60 min, cardio intense ≥ 45 min, ou vélo / HT enchaîné avec une
+ * natation. Rien pour la musculation, le vélotaf, le mouvement, les séances faciles ≤ 60 min.
+ */
+export function estimatedFueling(workouts: readonly Workout[], isOfficeDay: boolean): FuelingEstimate[] {
+  const evals = evaluateSessions(workouts.filter((w) => w.status === "completed"), isOfficeDay);
+  const chainStarts = new Set(effortSpans(evals, isOfficeDay).filter((sp) => sp.bridge).map((sp) => sp.start));
+  return cardioBlocks(evals).flatMap((b) => {
+    const chained = chainStarts.has(b.start) && b.disciplines.every((d) => d === "ride");
+    const due = b.durationMin > INTRA_FUELING.aboveDurationMin || (b.intense && b.durationMin >= EA_RULES.fuelingIntenseMinMin) || chained;
+    if (!due) return [];
+    const carbsG = Math.round((b.durationMin / 60) * EA_RULES.fuelingCarbsPerHour);
+    return [{ workoutId: b.workoutIds[0] ?? b.id, title: b.title, carbsG, kcal: carbsG * 4, chained }];
+  });
+}
+
+/** kcal de fueling estimé retenues pour la journée (pont validé → pas de double comptage). */
+export function fuelingKcal(fueling: readonly FuelingEstimate[], logged: readonly LoggedIntake[]): number {
+  const bridgeLogged = logged.some((l) => l.kind === "pont");
+  return fueling.filter((f) => !(f.chained && bridgeLogged)).reduce((s, f) => s + f.kcal, 0);
 }
 
 export interface EaDay {
   date: IsoDate;
   intakeKcal: number;
+  /** Dont fueling intra-effort estimé. */
+  fuelingKcal: number;
   exerciseKcal: number;
   /** kcal / kg masse maigre ; `null` si la journée est incomplète (moins de 3 prises validées). */
   ea: number | null;
@@ -56,11 +98,12 @@ export interface EaTrend {
 const MAIN: readonly MealSlot[] = ["petit_dejeuner", "dejeuner", "collation", "diner"];
 
 export function eaForDay(d: EaDayInput, ffmKg: number): EaDay {
-  const intake = d.logged.reduce((s, i) => s + intakeKcal(i).kcal, 0);
+  const fueling = fuelingKcal(d.fueling ?? [], d.logged);
+  const intake = d.logged.reduce((s, i) => s + intakeKcal(i).kcal, 0) + fueling;
   const exercise = Math.round(d.exercise.reduce((s, e) => s + (e.kcal ?? e.durationMin * EA_RULES.kcalPerMinFallback), 0));
   const mains = new Set(d.logged.map((l) => l.kind).filter((k) => MAIN.includes(k as MealSlot)));
   const complete = mains.size >= EA_RULES.minLoggedMeals;
-  return { date: d.date, intakeKcal: intake, exerciseKcal: exercise, ea: complete ? Math.round(((intake - exercise) / ffmKg) * 10) / 10 : null };
+  return { date: d.date, intakeKcal: intake, fuelingKcal: fueling, exerciseKcal: exercise, ea: complete ? Math.round(((intake - exercise) / ffmKg) * 10) / 10 : null };
 }
 
 const avg = (xs: number[]) => (xs.length ? Math.round((xs.reduce((s, x) => s + x, 0) / xs.length) * 10) / 10 : null);
@@ -81,7 +124,7 @@ export function eaTrend(inputs: readonly EaDayInput[], endDate: IsoDate, ffmKg: 
   const range = (from: number) =>
     Array.from({ length: EA_RULES.windowDays }, (_, i) => addDays(endDate, from - i))
       .reverse()
-      .map((date) => byDate.get(date) ?? { date, intakeKcal: 0, exerciseKcal: 0, ea: null });
+      .map((date) => byDate.get(date) ?? { date, intakeKcal: 0, fuelingKcal: 0, exerciseKcal: 0, ea: null });
   const days = range(0);
   const prev = range(-EA_RULES.windowDays);
   const complete = days.map((d) => d.ea).filter((x): x is number => x !== null);

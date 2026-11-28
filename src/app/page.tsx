@@ -81,6 +81,7 @@ const EA_LABEL = {
 
 function EaCard({ trend }: { trend: EaTrend }) {
   const s = EA_LABEL[trend.status];
+  const fueling = trend.days.filter((d) => d.ea !== null).reduce((s, d) => s + d.fuelingKcal, 0);
   const delta = trend.average !== null && trend.previousAverage !== null ? trend.average - trend.previousAverage : null;
   return (
     <Card>
@@ -101,7 +102,10 @@ function EaCard({ trend }: { trend: EaTrend }) {
           </div>
         ))}
       </div>
-      <p className="mt-2 text-xs text-zinc-500">Indicateur de tendance (jours avec ≥ 3 prises validées), jamais une alerte sur une journée isolée.</p>
+      <p className="mt-2 text-xs text-zinc-500">
+        Indicateur de tendance (jours avec ≥ 3 prises validées), jamais une alerte sur une journée isolée.
+        {fueling > 0 && <> Dont {fueling} kcal de fueling intra-effort estimé (40 g/h).</>}
+      </p>
     </Card>
   );
 }

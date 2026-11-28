@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { eaForDay, eaTrend, intakeKcal, type EaDayInput, type LoggedIntake } from "./ea";
+import { eaForDay, eaTrend, estimatedFueling, fuelingKcal, intakeKcal, type EaDayInput, type LoggedIntake } from "./ea";
+import { wo } from "./fixtures.test-utils";
 import { addDays } from "./time";
 
 const FFM = 50.4;
@@ -65,5 +66,49 @@ describe("EA journalière et tendance 7 jours", () => {
     const big = (date: string) => ({ ...fullDay(date, 0), logged: [...fullDay(date, 0).logged, meal("dejeuner", { macros: { protein_g: 0, carbs_g: 150, fat_g: 0 } })] });
     const t = eaTrend(["2026-12-12", "2026-12-13", "2026-12-14"].map(big), "2026-12-14", FFM);
     expect(t.status).toBe("moderee");
+  });
+});
+
+describe("fueling intra-effort estimé dans l'EA (40 g/h)", () => {
+  const done = (p: Parameters<typeof wo>[0]) => wo({ status: "completed", ...p });
+  it("sortie réalisée de 3 h → 120 g → +480 kcal", () => {
+    const f = estimatedFueling([done({ discipline: "ride", durationMin: 180, startTime: "09:00", tssActual: 150 })], false);
+    expect(f).toMatchObject([{ carbsG: 120, kcal: 480, chained: false }]);
+  });
+  it("séance zappée ou seulement planifiée → 0", () => {
+    expect(estimatedFueling([wo({ discipline: "ride", durationMin: 180, status: "skipped" }), wo({ discipline: "run", durationMin: 90 })], false)).toEqual([]);
+  });
+  it("séance facile de 60 min → 0 ; intense de 45 min → comptée ; intense de 40 min → 0", () => {
+    expect(estimatedFueling([done({ discipline: "run", durationMin: 60, startTime: "07:00" })], false)).toEqual([]);
+    expect(estimatedFueling([done({ discipline: "run", durationMin: 45, startTime: "07:00", title: "VMA 10x400" })], false)).toMatchObject([{ carbsG: 30 }]);
+    expect(estimatedFueling([done({ discipline: "run", durationMin: 40, startTime: "07:00", title: "VMA" })], false)).toEqual([]);
+  });
+  it("musculation, vélotaf et mouvement → 0", () => {
+    expect(estimatedFueling([
+      done({ discipline: "strength", durationMin: 75, startTime: "12:00" }),
+      done({ discipline: "ride", durationMin: 25, startTime: "07:15", title: "Vélotaf" }),
+      done({ discipline: "walk", durationMin: 40, startTime: "13:00" }),
+    ], true)).toEqual([]);
+  });
+  it("vélo 45 min enchaîné avec une natation → compté, remplacé par le pont validé", () => {
+    const f = estimatedFueling([
+      done({ discipline: "ride", durationMin: 45, startTime: "17:00" }),
+      done({ discipline: "swim", durationMin: 45, startTime: "18:00" }),
+    ], false);
+    expect(f).toMatchObject([{ carbsG: 30, chained: true }]);
+    expect(fuelingKcal(f, [])).toBe(120);
+    expect(fuelingKcal(f, [meal("pont", { macros: null })])).toBe(0);
+  });
+  it("le fueling s'ajoute à l'apport de la journée", () => {
+    const logged = (["petit_dejeuner", "dejeuner", "diner"] as const).map((k) => meal(k));
+    const base = eaForDay({ date: "2026-12-01", logged, exercise: [] }, FFM);
+    const withF = eaForDay({ date: "2026-12-01", logged, exercise: [], fueling: [{ workoutId: "x", title: "x", carbsG: 120, kcal: 480, chained: false }] }, FFM);
+    expect(withF.intakeKcal - base.intakeKcal).toBe(480);
+    expect(withF.fuelingKcal).toBe(480);
+  });
+  it("tampon et shaker validés : protéines + glucides figés (4 kcal/g)", () => {
+    expect(intakeKcal(meal("tampon", { macros: null, effort: { protein_g: 15, carbs_g: 30 } }))).toEqual({ kcal: 180, estimated: false });
+    expect(intakeKcal(meal("shaker", { macros: null, effort: { protein_g: 40, carbs_g: 0 } }))).toEqual({ kcal: 160, estimated: false });
+    expect(intakeKcal(meal("shaker", { macros: null }))).toEqual({ kcal: 120, estimated: true });
   });
 });

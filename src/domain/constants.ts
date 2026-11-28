@@ -175,6 +175,10 @@ export const EA_RULES = {
   portionFactor: { valide: 1, portion_plus: 1.2, portion_moins: 0.8, hors_plan: 1 },
   /** Dépense estimée si l'activité n'a pas de calories. */
   kcalPerMinFallback: 7,
+  /** Fueling intra-effort estimé (bas de la fourchette 40–60 g/h, hypothèse prudente). */
+  fuelingCarbsPerHour: 40,
+  /** Une séance cardio intense reçoit du fueling dès 45 min. */
+  fuelingIntenseMinMin: 45,
 } as const;
 
 /** Début présumé du mouvement quotidien selon le créneau choisi (rappel Telegram 30 min avant). */

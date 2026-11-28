@@ -195,6 +195,20 @@ describe("lipides allégés avant grosse séance (Jour Rouge)", () => {
     expect(p.targets.fatG).toEqual([65, 75]);
   });
 
+  it("dîner J-1 avant un Jour JAUNE (intensité matinale) → anticipation glucidique sans allègement", () => {
+    const w = wo({ date: "2026-12-02", discipline: "run", durationMin: 50, startTime: "07:00", title: "VMA 8x400", tssPlanned: 70 });
+    const p = computeDayPlan(planInput({ workouts: { yesterday: [], today: [], tomorrow: [w] } }));
+    expect(p.j1.active).toBe(true);
+    expect(intake(p, "diner")?.lowFat).toBe(false);
+  });
+
+  it("dîner J-1 avant une sortie longue Jaune (> 90 min, TSS ≤ 115) → pas d'allègement", () => {
+    const w = wo({ date: "2026-12-02", discipline: "ride", durationMin: 100, startTime: "08:00", tssPlanned: 100 });
+    const p = computeDayPlan(planInput({ workouts: { yesterday: [], today: [], tomorrow: [w] } }));
+    expect(p.j1.active).toBe(true);
+    expect(intake(p, "diner")?.lowFat).toBe(false);
+  });
+
   it("Jour Jaune → pas d'allègement", () => {
     const w = wo({ discipline: "ride", durationMin: 60, startTime: "17:00", tssPlanned: 90 });
     const p = computeDayPlan(planInput({ workouts: { yesterday: [], today: [w], tomorrow: [] } }));
