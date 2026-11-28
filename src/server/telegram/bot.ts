@@ -1,0 +1,162 @@
+import { Bot, type Context } from "grammy";
+import type { BotConfig } from "grammy";
+type UserFromGetMe = NonNullable<BotConfig<FuelmeContext>["botInfo"]>;
+import type { LocalNow } from "@/domain/time";
+import type { Db } from "../db/client";
+import { listSosRecipes } from "../db/recipes";
+import { setMovementStatus, setOfficeDay } from "../services/day";
+import { zapWithAlerts } from "./alerts";
+import { loadContext } from "./context";
+import type { InlineKeyboard, OutgoingMessage } from "./format";
+import { conjointMessage, HELP_TEXT, morningBrief, sosMessage, zappable } from "./messages";
+import type { Notifier, Transport } from "./notifier";
+
+type Role = "athlete" | "conjoint";
+export type FuelmeContext = Context & { role?: Role };
+
+export interface BotDeps {
+  getDb: () => Db;
+  now: () => LocalNow;
+  chatIds: { athlete?: string; conjoint?: string };
+  notifier: () => Notifier | null;
+}
+
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+const opts = (keyboard?: InlineKeyboard) => ({
+  parse_mode: "HTML" as const,
+  link_preview_options: { is_disabled: true },
+  ...(keyboard ? { reply_markup: keyboard } : {}),
+});
+
+export function botTransport(bot: Bot<FuelmeContext>): Transport {
+  return {
+    async send(chatId: string, msg: OutgoingMessage) {
+      await bot.api.sendMessage(chatId, msg.text, opts(msg.keyboard));
+    },
+  };
+}
+
+export function createBot(token: string, deps: BotDeps, botInfo?: UserFromGetMe, apiRoot?: string): Bot<FuelmeContext> {
+  const bot = new Bot<FuelmeContext>(token, {
+    ...(botInfo ? { botInfo } : {}),
+    ...(apiRoot ? { client: { apiRoot } } : {}),
+  });
+  const roleOf = (id: number | undefined): Role | null => {
+    if (id === undefined) return null;
+    if (deps.chatIds.athlete && String(id) === deps.chatIds.athlete) return "athlete";
+    if (deps.chatIds.conjoint && String(id) === deps.chatIds.conjoint) return "conjoint";
+    return null;
+  };
+
+  // Chats non autorisés : ignorés silencieusement (identifiant journalisé pour la configuration).
+  bot.use(async (ctx, next) => {
+    const id = ctx.chat?.id ?? ctx.from?.id;
+    const role = roleOf(id);
+    if (!role) {
+      console.info(`[fuelme] Telegram : message ignoré (chat_id ${id ?? "?"} non autorisé)`);
+      return;
+    }
+    ctx.role = role;
+    await next();
+  });
+
+  const reply = (ctx: FuelmeContext, msg: OutgoingMessage) => ctx.reply(msg.text, opts(msg.keyboard));
+  const context = () => {
+    const now = deps.now();
+    return { now, ...loadContext(deps.getDb(), now.date, now) };
+  };
+
+  bot.command(["start", "aide", "help"], (ctx) => reply(ctx, { text: HELP_TEXT }));
+
+  bot.command("today", async (ctx) => {
+    if (ctx.role !== "athlete") return reply(ctx, { text: "Le brief du jour est réservé au profil Athlète. Essaie /conjoint." });
+    const c = context();
+    return reply(ctx, morningBrief(c.plan, c.recipes, zappable(c.plan, c.tomorrowPlan).length > 0));
+  });
+
+  bot.command("conjoint", (ctx) => {
+    const c = context();
+    return reply(ctx, conjointMessage(c.card, c.now.date));
+  });
+
+  bot.command("sos", (ctx) => reply(ctx, sosMessage(listSosRecipes(deps.getDb()))));
+
+  // --- Boutons inline (profil Athlète uniquement) ---
+  bot.on("callback_query:data", async (ctx, next) => {
+    if (ctx.role !== "athlete") {
+      await ctx.answerCallbackQuery({ text: "Réservé au profil Athlète", show_alert: true });
+      return;
+    }
+    await next();
+  });
+
+  const zap = async (ctx: FuelmeContext, workoutId: number) => {
+    const res = await zapWithAlerts(deps.getDb(), deps.notifier(), workoutId, deps.now(), { notifyAthlete: false });
+    if (!res.ok) {
+      await ctx.answerCallbackQuery({ text: res.error, show_alert: true });
+      return;
+    }
+    await ctx.answerCallbackQuery({ text: "Séance zappée" });
+    await reply(ctx, {
+      text: res.message.text + (res.conjointAlerted ? "\n\n📨 Conjoint prévenu (dîner modifié)" : ""),
+    });
+  };
+
+  bot.callbackQuery("zap", async (ctx) => {
+    const c = context();
+    const list = zappable(c.plan, c.tomorrowPlan);
+    if (list.length === 0) return ctx.answerCallbackQuery({ text: "Aucune séance à zapper", show_alert: true });
+    if (list.length === 1) return zap(ctx, Number(list[0]!.workout.id));
+    await ctx.answerCallbackQuery();
+    return reply(ctx, {
+      text: "Quelle séance zapper ?",
+      keyboard: {
+        inline_keyboard: [
+          ...list.map((e) => [{
+            text: `${e.workout.date === c.now.date ? "Aujourd'hui" : "Demain"} ${e.start} · ${e.workout.title}`.slice(0, 60),
+            callback_data: `zap:${e.workout.id}`,
+          }]),
+          [{ text: "Annuler", callback_data: "zap:cancel" }],
+        ],
+      },
+    });
+  });
+
+  bot.callbackQuery("zap:cancel", async (ctx) => {
+    await ctx.answerCallbackQuery({ text: "Rien n'a été zappé" });
+    await ctx.editMessageText("Aucune séance zappée.").catch(() => undefined);
+  });
+
+  bot.callbackQuery(/^zap:(\d+)$/, (ctx) => zap(ctx, Number(ctx.match[1])));
+
+  bot.callbackQuery(/^office:tt:(\d{4}-\d{2}-\d{2})$/, async (ctx) => {
+    const date = ctx.match[1]!;
+    if (!DATE_RE.test(date)) return ctx.answerCallbackQuery();
+    setOfficeDay(deps.getDb(), date, false);
+    await ctx.answerCallbackQuery({ text: "Passé en Télétravail" });
+    const c = context();
+    const brief = morningBrief(c.plan, c.recipes, zappable(c.plan, c.tomorrowPlan).length > 0);
+    return reply(ctx, { text: `🏠 <b>Télétravail</b> — plan mis à jour\n\n${brief.text}`, keyboard: brief.keyboard });
+  });
+
+  bot.callbackQuery(/^move:(done|skip):(\d{4}-\d{2}-\d{2})$/, async (ctx) => {
+    const status = ctx.match[1] === "done" ? "done" : "skipped";
+    setMovementStatus(deps.getDb(), ctx.match[2]!, status);
+    await ctx.answerCallbackQuery({ text: status === "done" ? "Bravo ✅" : "Noté" });
+    await ctx.editMessageReplyMarkup().catch(() => undefined);
+    return reply(ctx, { text: status === "done" ? "✅ Mouvement du jour validé" : "❌ Mouvement du jour zappé" });
+  });
+
+  bot.on("callback_query:data", (ctx) => ctx.answerCallbackQuery());
+
+  bot.catch((err) => console.error("[fuelme] Telegram :", err.error instanceof Error ? err.error.message : err.error));
+  return bot;
+}
+
+export const BOT_COMMANDS = [
+  { command: "today", description: "Brief du jour (Athlète)" },
+  { command: "conjoint", description: "Carte du dîner de ce soir" },
+  { command: "sos", description: "Fiches secours" },
+  { command: "aide", description: "Aide" },
+];

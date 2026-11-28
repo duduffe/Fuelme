@@ -28,4 +28,10 @@ describe("validation .env", () => {
     expect(EnvSchema.safeParse({ ...base, INTERVALS_BASE_URL: "http://127.0.0.1:4010/api/v1" }).success).toBe(true);
     expect(EnvSchema.safeParse({ ...base, INTERVALS_BASE_URL: "https://intervals.icu/api/v1" }).success).toBe(true);
   });
+
+  it("Telegram : chat_id numériques, chat Athlète requis avec le token", () => {
+    expect(EnvSchema.safeParse({ ...base, TELEGRAM_BOT_TOKEN: "1:abc" }).success).toBe(false);
+    expect(EnvSchema.safeParse({ ...base, TELEGRAM_BOT_TOKEN: "1:abc", TELEGRAM_ATHLETE_CHAT_ID: "abc" }).success).toBe(false);
+    expect(EnvSchema.safeParse({ ...base, TELEGRAM_BOT_TOKEN: "1:abc", TELEGRAM_ATHLETE_CHAT_ID: "123456789", TELEGRAM_CONJOINT_CHAT_ID: "-100987" }).success).toBe(true);
+  });
 });

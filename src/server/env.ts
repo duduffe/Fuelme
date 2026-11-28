@@ -51,8 +51,22 @@ export const EnvSchema = z
     TELEGRAM_BOT_TOKEN: optionalStr,
     TELEGRAM_ATHLETE_CHAT_ID: optionalStr,
     TELEGRAM_CONJOINT_CHAT_ID: optionalStr,
+    /** Avancé (tests locaux) : racine de l'API Bot, par défaut https://api.telegram.org. */
+    TELEGRAM_API_ROOT: z
+      .string()
+      .url()
+      .refine((u) => {
+        const { protocol, hostname } = new URL(u);
+        return protocol === "https:" || hostname === "localhost" || hostname === "127.0.0.1";
+      }, "https obligatoire (le token y est envoyé)")
+      .optional(),
   })
   .superRefine((e, ctx) => {
+    const chatRe = /^-?\d{1,20}$/;
+    for (const k of ["TELEGRAM_ATHLETE_CHAT_ID", "TELEGRAM_CONJOINT_CHAT_ID"] as const)
+      if (e[k] && !chatRe.test(e[k])) ctx.addIssue({ code: "custom", path: [k], message: "chat_id numérique attendu" });
+    if (e.TELEGRAM_BOT_TOKEN && !e.TELEGRAM_ATHLETE_CHAT_ID)
+      ctx.addIssue({ code: "custom", path: ["TELEGRAM_ATHLETE_CHAT_ID"], message: "requis quand TELEGRAM_BOT_TOKEN est défini" });
     const pinRe = /^\d{6,12}$/;
     if (e.AUTH_MODE === "pin") {
       for (const k of ["ATHLETE_PIN", "CONJOINT_PIN"] as const) {

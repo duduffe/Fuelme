@@ -1,0 +1,183 @@
+import type { ConjointCard } from "@/domain/conjoint";
+import type { DayPlan, Intake } from "@/domain/dayPlan";
+import type { Recipe } from "@/domain/recipe.schema";
+import type { SessionEval } from "@/domain/sessions";
+import { isoWeekday } from "@/domain/time";
+import type { MealSlot } from "@/domain/types";
+import { COLOR_EMOJI, COLOR_NAME, esc, type InlineKeyboard, type OutgoingMessage } from "./format";
+
+type R = Pick<Recipe, "title">;
+export type DayRecipes = Partial<Record<MealSlot, R>>;
+
+const DAYS = ["", "lun.", "mar.", "mer.", "jeu.", "ven.", "sam.", "dim."];
+const dayLabel = (date: string) => `${DAYS[isoWeekday(date)]} ${Number(date.slice(8))}/${date.slice(5, 7)}`;
+const MOVEMENT = { run_walk: "Course/Marche ≤ 140 bpm", fast_walk: "Marche rapide GLUT4", covered: "Couvert par ta séance CAP/Brick" } as const;
+
+function sessionLine(e: SessionEval): string {
+  const w = e.workout;
+  const when = w.startTime ?? `${e.start} (sans heure)`;
+  const tags = [
+    e.category === "commute" ? "vélotaf" : null,
+    e.category === "strength" ? "muscu" : null,
+    e.category === "movement" ? "mouvement" : null,
+    e.brickId ? "Brick" : null,
+    w.status === "completed" ? "✅ réalisée" : null,
+    w.status === "skipped" ? "❌ zappée" : null,
+  ].filter(Boolean);
+  return `• ${when} ${esc(w.title)} — ${w.durationMin} min${tags.length ? ` (${tags.join(", ")})` : ""}`;
+}
+
+function intakeLine(i: Intake, recipes: DayRecipes): string {
+  const r = recipes[i.kind as MealSlot];
+  const parts = [`${i.time} <b>${esc(i.label)}</b>`];
+  if (i.protein.value > 0) parts.push(`${i.protein.value} g prot.`);
+  if (i.starch) parts.push(`${i.starch.value} g féculents cuits`);
+  let line = parts.join(" · ");
+  if (r) line += ` — ${esc(r.title)}`;
+  const flags = [i.lowFat ? "pauvre en graisses" : null, i.cookedVegInsteadOfRaw ? "légumes cuits" : null].filter(Boolean);
+  if (flags.length) line += ` (${flags.join(", ")})`;
+  if (i.kind === "tampon" || i.kind === "pont") line += `\n    <i>${esc(i.notes[0] ?? "")}</i>`;
+  return line;
+}
+
+/** Séances qui peuvent encore être zappées : prévues aujourd'hui, ou demain matin (avant 10h). */
+export function zappable(today: DayPlan, tomorrow: DayPlan): SessionEval[] {
+  const planned = (e: SessionEval) => e.workout.status === "planned";
+  return [
+    ...today.sessions.filter(planned),
+    ...tomorrow.sessions.filter((e) => planned(e) && e.start < "10:00"),
+  ];
+}
+
+export function athleteKeyboard(plan: DayPlan, canZap: boolean): InlineKeyboard | undefined {
+  const row = [];
+  if (plan.isOfficeDay) row.push({ text: "🏠 Passer en Télétravail", callback_data: `office:tt:${plan.date}` });
+  if (canZap) row.push({ text: "❌ Zapper une séance", callback_data: "zap" });
+  return row.length ? { inline_keyboard: [row] } : undefined;
+}
+
+/** Brief Athlète de 06h15 (et /today). */
+export function morningBrief(plan: DayPlan, recipes: DayRecipes, canZap: boolean): OutgoingMessage {
+  const c = plan.classification;
+  const lines = [
+    `${COLOR_EMOJI[c.color]} <b>${COLOR_NAME[c.color]}</b> · ${plan.isOfficeDay ? "Bureau 🏢" : "Télétravail 🏠"} · ${dayLabel(plan.date)}`,
+    `TSS cardio ${Math.round(c.cardioTss)}${c.anyTssEstimated ? " (estimé)" : ""}`,
+  ];
+  if (plan.j1.active) lines.push(`Dîner anticipé J-1 : ${COLOR_NAME[plan.dinnerColor]}`);
+  lines.push("", "<b>Séances</b>", ...(plan.sessions.length ? plan.sessions.map(sessionLine) : ["Aucune séance"]));
+  lines.push("", "<b>Prises</b>", ...plan.intakes.map((i) => intakeLine(i, recipes)));
+  for (const f of plan.intraFueling)
+    lines.push(`⚡ Fueling « ${esc(f.title)} » : ${f.carbsPerHour.join("–")} g/h glucides + ${f.sodiumMgPerL.join("–")} mg/L sodium`);
+  if (plan.isOfficeDay) {
+    const bag = [
+      ...(["petit_dejeuner", "dejeuner", "collation"] as const).map((s) => {
+        const i = plan.intakes.find((x) => x.kind === s);
+        const r = recipes[s];
+        return `☐ ${i?.label ?? s}${r ? ` : ${esc(r.title)}` : ""}${i?.starch ? ` + ${i.starch.value} g féculents` : ""}`;
+      }),
+      ...(plan.intakes.some((i) => i.kind === "shaker") ? ["☐ Shaker + 30 g Clear Whey / HiPRO"] : []),
+      ...(plan.intakes.some((i) => i.kind === "pont") || plan.intraFueling.length ? ["☐ Gels / boisson glucidique"] : []),
+    ];
+    lines.push("", "<b>Sac bureau</b>", ...bag);
+  }
+  const m = plan.movement;
+  lines.push("", `<b>Mouvement</b> : ${MOVEMENT[m.mode]}${m.mode !== "covered" ? " — 15 à 20 min" : ""}${m.status === "done" ? " ✅" : ""}`);
+  return { text: lines.join("\n"), keyboard: athleteKeyboard(plan, canZap) };
+}
+
+export function movementReminder(plan: DayPlan): OutgoingMessage {
+  const m = plan.movement;
+  const fait = m.mode === "fast_walk" ? "✅ Fait Marche" : "✅ Fait Run/Walk";
+  return {
+    text: `🏃 <b>Mouvement dans 30 min</b> : ${MOVEMENT[m.mode]} — 15 à 20 min\n<i>${esc(m.reasons.join(" · "))}</i>`,
+    keyboard: {
+      inline_keyboard: [[
+        { text: fait, callback_data: `move:done:${plan.date}` },
+        { text: "❌ Zappé", callback_data: `move:skip:${plan.date}` },
+      ]],
+    },
+  };
+}
+
+/** Rappel Athlète de 18h00 : anticipation J+1, dîner de ce soir, préparation de demain. */
+export function eveningBrief(today: DayPlan, tomorrow: DayPlan, card: ConjointCard, tomorrowRecipes: DayRecipes): OutgoingMessage {
+  const t = tomorrow.classification;
+  const lines = [`🌙 <b>Demain</b> : ${COLOR_EMOJI[t.color]} ${COLOR_NAME[t.color]} · ${tomorrow.isOfficeDay ? "Bureau" : "Télétravail"}`];
+  lines.push(...(tomorrow.sessions.length ? tomorrow.sessions.map(sessionLine) : ["Aucune séance prévue"]));
+  const d = today.intakes.find((i) => i.kind === "diner");
+  lines.push("", "<b>Dîner de ce soir</b>");
+  if (today.j1.active) lines.push(`⬆️ Anticipation J-1 : ${esc(today.j1.reason ?? "")}`);
+  if (d?.starch) lines.push(`${d.starch.value} g de ${esc(card.athletePlate.starchLabel?.toLowerCase() ?? "féculents")} cuits`);
+  if (card.athletePlate.vegetables) lines.push(esc(card.athletePlate.vegetables));
+  if (d?.lowFat) lines.push("Pauvre en graisses (grosse séance demain matin)");
+  const prep = [...card.tomorrowMorning.map((s) => `🧊 ${esc(s)}`)];
+  if (tomorrow.isOfficeDay) {
+    const box = tomorrowRecipes.dejeuner;
+    prep.push(`🍱 Boîte bureau${box ? ` : ${esc(box.title)}` : ""}`);
+  }
+  if (tomorrow.intakes.some((i) => i.kind === "tampon")) prep.push("🍌 Tampon anti-cortisol prêt pour demain matin");
+  if (prep.length) lines.push("", "<b>À préparer</b>", ...prep);
+  return { text: lines.join("\n") };
+}
+
+/** Carte Conjoint (17h30, /conjoint, alerte si le dîner change). */
+export function conjointMessage(card: ConjointCard, date: string, title = "🍽 Dîner de ce soir"): OutgoingMessage {
+  const a = card.athletePlate;
+  const lines = [
+    `<b>${title}</b> · ${dayLabel(date)}`,
+    "",
+    "<b>1. Socle commun famille</b>",
+    esc(card.familyBase.dish ?? "Pas de plat planifié"),
+    ...(card.familyBase.reheat ? [`Réchauffage : ${esc(card.familyBase.reheat)}`] : []),
+    "",
+    "<b>2. Assiette Athlète (Lego)</b>",
+    `${a.proteinG} g de protéines${a.starchG !== null ? ` · ${a.starchG} g de ${esc(a.starchLabel?.toLowerCase() ?? "féculents")} cuits, pesés à part` : ""}`,
+    ...(a.vegetables ? [esc(a.vegetables)] : []),
+    ...(a.lowFat ? ["Pauvre en graisses"] : []),
+    "",
+    "<b>3. Demain matin</b>",
+    ...(card.tomorrowMorning.length ? card.tomorrowMorning.map((s) => `🧊 ${esc(s)}`) : ["Rien à sortir du congélateur"]),
+  ];
+  return { text: lines.join("\n") };
+}
+
+/** Alerte Athlète après un zap : ce qui a changé. */
+export function zapAlert(title: string, before: DayPlan, after: DayPlan, when: "aujourd'hui" | "demain" = "aujourd'hui"): OutgoingMessage {
+  const lines = [`❌ <b>« ${esc(title)} » zappée</b> (${when})`];
+  const b = before.classification.color;
+  const a = after.classification.color;
+  const day = when === "demain" ? "Demain" : "Aujourd'hui";
+  lines.push(b !== a ? `${day} : ${COLOR_EMOJI[b]} ${COLOR_NAME[b]} → ${COLOR_EMOJI[a]} ${COLOR_NAME[a]}` : `${day} : couleur inchangée (${COLOR_EMOJI[a]} ${COLOR_NAME[a]})`);
+  for (const slot of ["dejeuner", "diner"] as const) {
+    const x = before.intakes.find((i) => i.kind === slot)?.starch?.value;
+    const y = after.intakes.find((i) => i.kind === slot)?.starch?.value;
+    if (x !== y && y !== undefined && !after.intakes.find((i) => i.kind === slot)?.locked)
+      lines.push(`${slot === "dejeuner" ? "Déjeuner" : "Dîner"}${when === "demain" ? " de demain" : ""} : ${x ?? "—"} g → <b>${y} g</b> de féculents cuits`);
+  }
+  for (const kind of ["tampon", "shaker", "pont"] as const) {
+    const n0 = before.intakes.filter((i) => i.kind === kind).length;
+    const n1 = after.intakes.filter((i) => i.kind === kind).length;
+    if (n1 < n0) lines.push(`${{ tampon: "Tampon anti-cortisol", shaker: "Shaker post-effort", pont: "Pont liquide" }[kind]} supprimé`);
+  }
+  if (before.intraFueling.length > after.intraFueling.length) lines.push("Fueling intra-effort supprimé");
+  if (before.j1.active && !after.j1.active) lines.push("Anticipation J-1 du dîner annulée");
+  return { text: lines.join("\n") };
+}
+
+export function sosMessage(recipes: readonly Pick<Recipe, "title" | "sos_kind" | "steps_md" | "prep_active_min" | "temps_cuisson_autonome_min">[]): OutgoingMessage {
+  const order = ["placard_5min", "batch_express_35min", "secours_bureau"];
+  const sorted = [...recipes].sort((a, b) => order.indexOf(a.sos_kind ?? "") - order.indexOf(b.sos_kind ?? ""));
+  if (!sorted.length) return { text: "Aucune fiche SOS dans le catalogue." };
+  return {
+    text: sorted
+      .map((r) => `🆘 <b>${esc(r.title)}</b> (${r.prep_active_min + r.temps_cuisson_autonome_min} min)\n${esc(r.steps_md)}`)
+      .join("\n\n"),
+  };
+}
+
+export const HELP_TEXT = [
+  "<b>Fuelme</b> — commandes",
+  "/today — brief du jour (Athlète)",
+  "/conjoint — carte du dîner de ce soir",
+  "/sos — fiches secours (placard, batch express, bureau)",
+].join("\n");

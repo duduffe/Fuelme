@@ -18,6 +18,7 @@
   "dependencies": {
     "better-sqlite3": "^12.11.1",
     "drizzle-orm": "^0.45.4",
+    "grammy": "^1.48.0",
     "jose": "^6.2.18",
     "next": "16.4.6",
     "node-cron": "^4.6.0",

@@ -22,6 +22,7 @@ docker compose up -d --build     # écoute sur 127.0.0.1:3000 → cible du tunne
 - La base vit dans `./data` (dossier monté : `fuelme.db`, `-wal`, `-shm`).
 - Au premier démarrage : migrations puis chargement de `seed_recipes.json` si la table `recipes` est vide.
 - Santé : `GET /api/health`.
+- Telegram : créer le bot avec @BotFather, renseigner `TELEGRAM_BOT_TOKEN`, écrire `/start` au bot depuis chaque téléphone, relever le `chat_id` dans `docker compose logs fuelme` (« message ignoré (chat_id …) »), le reporter dans `.env` puis `docker compose up -d`. Tester avec `/today`, `/conjoint`, `/sos`.
 
 ## Arborescence
 ```

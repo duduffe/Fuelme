@@ -178,3 +178,18 @@ export const EA_RULES = {
   /** Dépense estimée si l'activité n'a pas de calories. */
   kcalPerMinFallback: 7,
 } as const;
+
+/** Début présumé du mouvement quotidien selon le créneau choisi (rappel Telegram 30 min avant). */
+export const MOVEMENT_SLOT_START = {
+  /** Terminé 30 min avant le petit-déjeuner (20 min de mouvement). */
+  matin: { after: "petit_dejeuner", offsetMin: -50 },
+  apres_dejeuner: { after: "dejeuner", offsetMin: 30 },
+  fin_journee: { after: "collation", offsetMin: 60 },
+  apres_diner: { after: "diner", offsetMin: 45 },
+} as const;
+
+export const NOTIFICATION_RULES = {
+  movementReminderLeadMin: 30,
+  /** Après une coupure, une notification manquée n'est rattrapée que si elle a moins de 2 h de retard. */
+  maxCatchUpMin: 120,
+} as const;

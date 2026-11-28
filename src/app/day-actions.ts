@@ -12,8 +12,10 @@ import { runSync } from "@/server/intervals/sync";
 import { getDb } from "@/server/runtime";
 import {
   clearMealLog, logMeal, MEAL_LOG_STATUSES, setMovementSlot, setMovementStatus, setOfficeDay, setTendonStiffness,
-  setWorkoutTiming, unzapWorkout, zapWorkout,
+  setWorkoutTiming, unzapWorkout,
 } from "@/server/services/day";
+import { zapWithAlerts } from "@/server/telegram/alerts";
+import { getNotifier } from "@/server/telegram/notifier";
 
 const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 const id = z.coerce.number().int().positive();
@@ -26,9 +28,15 @@ function done() {
 export async function zapAction(fd: FormData) {
   await requireRole();
   const wid = id.parse(field(fd, "workoutId"));
-  const res = fd.get("undo") === "1" ? unzapWorkout(getDb(), wid) : zapWorkout(getDb(), wid, localNow());
-  if (!res.ok) await setFlash(res.error);
-  // Jalon 4 : alerte Telegram Athlète (+ Conjoint si l'empreinte du dîner change).
+  if (fd.get("undo") === "1") {
+    const res = unzapWorkout(getDb(), wid);
+    if (!res.ok) await setFlash(res.error);
+  } else {
+    // Alerte Telegram à l'Athlète, et au Conjoint si le dîner de ce soir change après la carte de 17h30.
+    const res = await zapWithAlerts(getDb(), getNotifier(), wid, localNow(), { notifyAthlete: true });
+    if (!res.ok) await setFlash(res.error);
+    else if (res.conjointAlerted) await setFlash("Séance zappée — Conjoint prévenu du changement de dîner");
+  }
   done();
 }
 

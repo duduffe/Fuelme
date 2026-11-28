@@ -1,0 +1,149 @@
+import { describe, expect, it } from "vitest";
+import { openDb, runMigrations } from "../db/client";
+import { loadSeedIfEmpty } from "../db/seed";
+import { workouts } from "../db/schema";
+import { listSosRecipes } from "../db/recipes";
+import { setMovementSlot, setOfficeDay } from "../services/day";
+import { generateWeek } from "../services/menu";
+import { zapWithAlerts } from "./alerts";
+import type { OutgoingMessage } from "./format";
+import { morningBrief, sosMessage, zappable } from "./messages";
+import { loadContext } from "./context";
+import type { Notifier } from "./notifier";
+import { runNotifications } from "./runner";
+
+const TODAY = "2026-12-08"; // mardi (Bureau par défaut)
+const at = (time: string, date = TODAY) => ({ date, time });
+
+function setup() {
+  const h = openDb(":memory:");
+  runMigrations(h, "./drizzle");
+  loadSeedIfEmpty(h.db, "./seed_recipes.json");
+  generateWeek(h.db, "2026-12-07", at("18:00", "2026-12-04"));
+  const outbox: { chatId: string; msg: OutgoingMessage }[] = [];
+  const notifier: Notifier = {
+    chatIds: { athlete: "111", conjoint: "222" },
+    transport: { send: async (chatId, msg) => void outbox.push({ chatId, msg }) },
+  };
+  return { db: h.db, outbox, notifier };
+}
+
+describe("notifications planifiées", () => {
+  it("06h15 : brief Athlète avec prises, plats, sac bureau et boutons", async () => {
+    const { db, outbox, notifier } = setup();
+    db.insert(workouts).values({ eventId: "e1", date: TODAY, startTime: "12:15", title: "Muscu", discipline: "strength", durationMin: 45 }).run();
+    expect(await runNotifications(db, notifier, at("06:15"))).toEqual(["athlete_morning"]);
+    const { chatId, msg } = outbox[0]!;
+    expect(chatId).toBe("111");
+    expect(msg.text).toContain("🟢 <b>Jour Vert</b> · Bureau");
+    expect(msg.text).toContain("Filet mignon basse température");
+    expect(msg.text).toContain("<b>Sac bureau</b>");
+    expect(msg.keyboard?.inline_keyboard[0]?.map((b) => b.callback_data)).toEqual([`office:tt:${TODAY}`, "zap"]);
+  });
+
+  it("une seule fois par jour, même si le serveur tourne en boucle", async () => {
+    const { db, outbox, notifier } = setup();
+    await runNotifications(db, notifier, at("06:15"));
+    await runNotifications(db, notifier, at("06:16"));
+    expect(outbox).toHaveLength(1);
+  });
+
+  it("redémarrage à 18h20 : 17h30 Conjoint et 18h00 Athlète rattrapés, pas le brief de 06h15", async () => {
+    const { db, outbox, notifier } = setup();
+    expect(await runNotifications(db, notifier, at("18:20"))).toEqual(["conjoint_evening", "athlete_evening"]);
+    expect(outbox.map((o) => o.chatId)).toEqual(["222", "111"]);
+    expect(outbox[0]!.msg.text).toContain("<b>1. Socle commun famille</b>");
+    expect(outbox[1]!.msg.text).toContain("🌙 <b>Demain</b>");
+  });
+
+  it("rappel mouvement 30 min avant le créneau, avec boutons Fait / Zappé", async () => {
+    const { db, outbox, notifier } = setup();
+    setMovementSlot(db, TODAY, "apres_dejeuner");
+    expect(await runNotifications(db, notifier, at("12:30"))).toEqual(["athlete_movement"]);
+    expect(outbox[0]!.msg.keyboard?.inline_keyboard[0]?.map((b) => b.callback_data)).toEqual([`move:done:${TODAY}`, `move:skip:${TODAY}`]);
+  });
+
+  it("envoi en échec → non marqué, réessayé à la minute suivante", async () => {
+    const { db, notifier } = setup();
+    const failing: Notifier = { ...notifier, transport: { send: async () => { throw new Error("réseau"); } } };
+    expect(await runNotifications(db, failing, at("06:15"))).toEqual([]);
+    expect(await runNotifications(db, notifier, at("06:16"))).toEqual(["athlete_morning"]);
+  });
+
+  it("chat non configuré : rien n'est envoyé", async () => {
+    const { db } = setup();
+    expect(await runNotifications(db, null, at("06:15"))).toEqual([]);
+  });
+});
+
+describe("zap + alertes", () => {
+  const vo2Tomorrow = (db: ReturnType<typeof setup>["db"]) =>
+    db.insert(workouts).values({ eventId: "t", date: "2026-12-09", startTime: "06:00", title: "VO2 5x4", discipline: "ride", durationMin: 60, tssPlanned: 70 }).returning().get().id;
+
+  it("zap de demain matin avant 17h30 : alerte Athlète (J-1 annulé), pas d'alerte Conjoint", async () => {
+    const { db, outbox, notifier } = setup();
+    const id = vo2Tomorrow(db);
+    const res = await zapWithAlerts(db, notifier, id, at("16:00"), { notifyAthlete: true });
+    expect(res).toMatchObject({ ok: true, conjointAlerted: false });
+    expect(outbox.map((o) => o.chatId)).toEqual(["111"]);
+    expect(outbox[0]!.msg.text).toContain("Ce soir : anticipation J-1 annulée, dîner à <b>90 g</b>");
+    expect(outbox[0]!.msg.text).toContain("zappée</b> (demain)");
+  });
+
+  it("zap après la carte de 17h30 qui change le dîner : alerte Conjoint", async () => {
+    const { db, outbox, notifier } = setup();
+    const id = vo2Tomorrow(db);
+    await runNotifications(db, notifier, at("17:30"));
+    outbox.length = 0;
+    const res = await zapWithAlerts(db, notifier, id, at("18:10"), { notifyAthlete: false });
+    expect(res).toMatchObject({ ok: true, conjointAlerted: true });
+    expect(outbox.map((o) => o.chatId)).toEqual(["222"]);
+    expect(outbox[0]!.msg.text).toContain("⚠️ Dîner modifié");
+  });
+
+  it("zap qui ne change pas le dîner : pas d'alerte Conjoint", async () => {
+    const { db, outbox, notifier } = setup();
+    const id = db.insert(workouts).values({ eventId: "m", date: TODAY, startTime: "12:15", title: "Muscu", discipline: "strength", durationMin: 45 }).returning().get().id;
+    await runNotifications(db, notifier, at("17:30"));
+    outbox.length = 0;
+    expect(await zapWithAlerts(db, notifier, id, at("17:40"), { notifyAthlete: false })).toMatchObject({ ok: true, conjointAlerted: false });
+    expect(outbox).toHaveLength(0);
+  });
+
+  it("séance réalisée : refus", async () => {
+    const { db, notifier } = setup();
+    const id = db.insert(workouts).values({ activityId: "a", date: TODAY, startTime: "06:00", title: "Fait", discipline: "run", durationMin: 40, status: "completed" }).returning().get().id;
+    expect(await zapWithAlerts(db, notifier, id, at("10:00"), { notifyAthlete: true })).toEqual({ ok: false, error: "Séance déjà réalisée" });
+  });
+});
+
+describe("messages", () => {
+  it("séances zappables : aujourd'hui + demain matin seulement", () => {
+    const { db } = setup();
+    db.insert(workouts).values([
+      { eventId: "a", date: TODAY, startTime: "18:00", title: "Natation", discipline: "swim", durationMin: 45, tssPlanned: 30 },
+      { eventId: "b", date: "2026-12-09", startTime: "06:00", title: "HT", discipline: "ride", durationMin: 60, tssPlanned: 50 },
+      { eventId: "c", date: "2026-12-09", startTime: "18:00", title: "CAP soir", discipline: "run", durationMin: 45, tssPlanned: 40 },
+    ]).run();
+    const ctx = loadContext(db, TODAY, at("07:00"));
+    expect(zappable(ctx.plan, ctx.tomorrowPlan).map((e) => e.workout.title)).toEqual(["Natation", "HT"]);
+  });
+
+  it("télétravail : pas de sac bureau ni de bouton Télétravail ; texte HTML échappé", () => {
+    const { db } = setup();
+    setOfficeDay(db, TODAY, false);
+    db.insert(workouts).values({ eventId: "x", date: TODAY, startTime: "18:00", title: "Seuil <3x10> & co", discipline: "run", durationMin: 50, tssPlanned: 55 }).run();
+    const ctx = loadContext(db, TODAY, at("06:15"));
+    const msg = morningBrief(ctx.plan, ctx.recipes, true);
+    expect(msg.text).not.toContain("Sac bureau");
+    expect(msg.text).toContain("Seuil &lt;3x10&gt; &amp; co");
+    expect(msg.keyboard?.inline_keyboard[0]?.map((b) => b.callback_data)).toEqual(["zap"]);
+  });
+
+  it("/sos : les 3 fiches dans l'ordre placard, batch express, bureau", () => {
+    const { db } = setup();
+    const text = sosMessage(listSosRecipes(db)).text;
+    expect(text.indexOf("Kit placard")).toBeLessThan(text.indexOf("Batch express"));
+    expect(text.indexOf("Batch express")).toBeLessThan(text.indexOf("Secours bureau"));
+  });
+});
