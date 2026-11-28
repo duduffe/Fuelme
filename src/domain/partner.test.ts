@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { absencesFor, expandEvents, parseIcs, partnerPresence, PARTNER_RULES, type IcsDate, type ToLocal } from "./partner";
+import { absencesFor, agendaSignals, expandEvents, parseIcs, partnerPresence, shiftOf, PARTNER_RULES, type IcsDate, type ToLocal } from "./partner";
 
 const pad = (n: number) => String(n).padStart(2, "0");
 /** Hiver : UTC+1 ; Europe/Paris et heures flottantes = heure locale. */
@@ -135,5 +135,83 @@ describe("relecture jalon 5 : absences prudentes (dans le doute, présent)", () 
   it("rappel de moins de 30 min ignoré", () => {
     expect(absencesFor("2026-12-01", [ev("Réserver resto", "19:00", "19:15")], KW).diner).toBeNull();
     expect(absencesFor("2026-12-01", [ev("Resto", "19:00", "19:30")], KW).diner).toBe("Resto");
+  });
+});
+
+describe("horaires postés du conjoint", () => {
+  const ev = (summary: string, start: string | null, end: string | null, date = "2026-12-01", endDate = date) =>
+    ({ uid: summary, summary, start: { date, time: start }, end: { date: start === null ? addDaysIso(date) : endDate, time: end } });
+  function addDaysIso(d: string) {
+    const t = new Date(`${d}T00:00:00Z`);
+    t.setUTCDate(t.getUTCDate() + 1);
+    return t.toISOString().slice(0, 10);
+  }
+  const sig = (evs: ReturnType<typeof ev>[], office = false, date = "2026-12-01") => {
+    const s = agendaSignals(date, evs, KW, office);
+    return { dejeuner: s.dejeuner?.present ?? null, diner: s.diner?.present ?? null };
+  };
+  const presence = (evs: ReturnType<typeof ev>[], office: boolean, date = "2026-12-01") => {
+    const s = agendaSignals(date, evs, KW, office);
+    const base = { date, isOfficeDay: office, override: null, lunchDefault: { weekday: true, weekend: true } };
+    return {
+      dejeuner: partnerPresence({ ...base, slot: "dejeuner", agenda: s.dejeuner }).present,
+      diner: partnerPresence({ ...base, slot: "diner", agenda: s.diner }).present,
+    };
+  };
+
+  it("reconnaissance stricte sur le titre entier", () => {
+    expect(shiftOf("Matin")).toBe("matin");
+    expect(shiftOf("Poste nuit")).toBe("nuit");
+    expect(shiftOf("Poste de nuit")).toBe("nuit");
+    expect(shiftOf("Équipe après-midi 13h-21h")).toBe("apres_midi");
+    expect(shiftOf("Équipe d'après-midi")).toBe("apres_midi");
+    expect(shiftOf("Apres-midi (13h00 - 21h00)")).toBe("apres_midi");
+    expect(shiftOf("Nuit 21h-05h")).toBe("nuit");
+    expect(shiftOf("ATELIER 6h")).toBe("atelier");
+    expect(shiftOf("Shift matin 6:00-14:00")).toBe("matin");
+    expect(shiftOf("Formation")).toBe("formation");
+    expect(shiftOf("Dentiste ce matin")).toBeNull();
+    expect(shiftOf("Après-midi piscine 14h-16h")).toBeNull();
+    expect(shiftOf("Réunion atelier")).toBeNull();
+    expect(shiftOf("Nuit annulée")).toBeNull();
+    expect(shiftOf("Formation sécurité")).toBeNull();
+  });
+
+  it("après-midi : absent aux deux repas (Télétravail, Bureau, week-end)", () => {
+    expect(sig([ev("Après-midi 13h-21h", "13:00", "21:00")])).toEqual({ dejeuner: false, diner: false });
+    expect(presence([ev("Après-midi", "13:00", "21:00")], false)).toEqual({ dejeuner: false, diner: false });
+    expect(presence([ev("Après-midi", "13:00", "21:00", "2026-12-05")], false, "2026-12-05")).toEqual({ dejeuner: false, diner: false });
+    expect(presence([ev("Après-midi", "13:00", "21:00")], true)).toEqual({ dejeuner: false, diner: false });
+  });
+
+  it("matin / atelier : présent au déjeuner en Télétravail ou week-end, règle Bureau sinon ; dîner neutre", () => {
+    expect(sig([ev("Matin", "06:00", "14:00")])).toEqual({ dejeuner: true, diner: null });
+    expect(sig([ev("Atelier", "06:00", "14:00")], true)).toEqual({ dejeuner: null, diner: null });
+    expect(presence([ev("Matin", "06:00", "14:00")], true)).toEqual({ dejeuner: false, diner: true });
+    const sat = presence([ev("Matin", "06:00", "14:00", "2026-12-05")], false, "2026-12-05");
+    expect(sat).toEqual({ dejeuner: true, diner: true });
+  });
+
+  it("nuit : présent au déjeuner (Télétravail / week-end), absent au dîner ; jamais le lendemain", () => {
+    expect(sig([ev("Nuit 21h-05h", "21:00", "05:00", "2026-12-01", "2026-12-02")])).toEqual({ dejeuner: true, diner: false });
+    expect(sig([ev("Nuit 21h-05h", "21:00", "05:00", "2026-12-01", "2026-12-02")], true)).toEqual({ dejeuner: null, diner: false });
+    expect(sig([ev("Nuit 21h-05h", "21:00", "05:00", "2026-11-30", "2026-12-01")])).toEqual({ dejeuner: null, diner: null });
+  });
+
+  it("formation : absent au déjeuner seulement", () => {
+    expect(sig([ev("Formation", null, null)])).toEqual({ dejeuner: false, diner: null });
+    expect(presence([ev("Formation", "08:30", "17:30")], false)).toEqual({ dejeuner: false, diner: true });
+  });
+
+  it("contradictions : un signal « présent » l'emporte ; sinon le mot-clé décide", () => {
+    expect(sig([ev("Nuit", "21:00", "05:00", "2026-12-01", "2026-12-02"), ev("Resto", "12:00", "14:00")]).dejeuner).toBe(true);
+    expect(sig([ev("Matin", "06:00", "14:00"), ev("Soirée foot", "19:00", "23:00")])).toEqual({ dejeuner: true, diner: false });
+    expect(sig([ev("Formation", "08:30", "17:30"), ev("Resto", "19:30", "22:30")])).toEqual({ dejeuner: false, diner: false });
+    expect(agendaSignals("2026-12-01", [ev("Nuit", "21:00", "05:00", "2026-12-01", "2026-12-02")], KW, false).diner?.reason).toBe("poste nuit");
+  });
+
+  it("bascule manuelle prioritaire sur un poste", () => {
+    const s = agendaSignals("2026-12-01", [ev("Après-midi", "13:00", "21:00")], KW, false);
+    expect(partnerPresence({ date: "2026-12-01", slot: "diner", isOfficeDay: false, override: true, agenda: s.diner, lunchDefault: { weekday: true, weekend: true } })).toMatchObject({ present: true, source: "manuel" });
   });
 });

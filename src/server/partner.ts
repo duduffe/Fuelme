@@ -1,5 +1,5 @@
 import { and, eq, gte, lte } from "drizzle-orm";
-import { absencesFor, expandEvents, parseIcs, partnerPresence, type CalendarEvent, type IcsDate, type PartnerPresence, type ToLocal } from "@/domain/partner";
+import { agendaSignals, expandEvents, parseIcs, partnerPresence, type AgendaSignal, type CalendarEvent, type IcsDate, type PartnerPresence, type ToLocal } from "@/domain/partner";
 import { addDays, type IsoDate } from "@/domain/time";
 import type { MealSlot } from "@/domain/types";
 import { toLocalNow } from "./clock";
@@ -115,19 +115,20 @@ export function loadPresence(db: Db, date: IsoDate): DayPresence {
   const override = db.select().from(dayOverrides).where(eq(dayOverrides.date, date)).get();
   // Synchro en échec ou trop ancienne (lien changé, flux retiré) : on n'ouvre jamais le verrou allergie.
   const events = agendaIsFresh(db) ? eventsOn(db, date) : [];
-  const absences = absencesFor(date, events, getSetting(db, "partner_absence_keywords"));
+  const office = isOfficeDay(db, date);
+  const agenda = agendaSignals(date, events, getSetting(db, "partner_absence_keywords"), office);
   const common = {
     date,
-    isOfficeDay: isOfficeDay(db, date),
+    isOfficeDay: office,
     lunchDefault: { weekday: getSetting(db, "partner_lunch_weekday"), weekend: getSetting(db, "partner_lunch_weekend") },
   };
-  const of = (slot: MealSlot, o: boolean | null | undefined, absence: string | null) =>
-    partnerPresence({ ...common, slot, override: o ?? null, absence });
+  const of = (slot: MealSlot, o: boolean | null | undefined, signal: AgendaSignal | null) =>
+    partnerPresence({ ...common, slot, override: o ?? null, agenda: signal });
   return {
     petit_dejeuner: of("petit_dejeuner", null, null),
-    dejeuner: of("dejeuner", override?.partnerLunch, absences.dejeuner),
+    dejeuner: of("dejeuner", override?.partnerLunch, agenda.dejeuner),
     collation: of("collation", null, null),
-    diner: of("diner", override?.partnerDinner, absences.diner),
+    diner: of("diner", override?.partnerDinner, agenda.diner),
   };
 }
 

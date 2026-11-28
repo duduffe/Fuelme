@@ -20,6 +20,12 @@ export const PARTNER_RULES = {
 
 export type PresenceSource = "manuel" | "bureau" | "agenda" | "defaut";
 
+/** Signal de l'agenda pour un créneau (poste ou mot-clé d'absence). */
+export interface AgendaSignal {
+  present: boolean;
+  reason: string;
+}
+
 export interface PartnerPresence {
   present: boolean;
   source: PresenceSource;
@@ -29,22 +35,26 @@ export interface PartnerPresence {
 /**
  * Règles :
  * - petit-déjeuner et collation : jamais ensemble ;
- * - déjeuner : choix manuel > Bureau (pas ensemble) > absence agenda > défaut (semaine / week-end) ;
- * - dîner : choix manuel > absence agenda > ensemble.
+ * - déjeuner : choix manuel > Bureau (pas ensemble) > agenda > défaut (semaine / week-end) ;
+ * - dîner : choix manuel > agenda > ensemble.
  */
 export function partnerPresence(input: {
   date: IsoDate;
   slot: MealSlot;
   isOfficeDay: boolean;
   override: boolean | null;
-  absence: string | null;
+  /** Ancien format : titre d'un événement d'absence (équivaut à un signal « absent »). */
+  absence?: string | null;
+  /** Signal combiné de l'agenda (postes + mots-clés), `null` si l'agenda ne dit rien. */
+  agenda?: AgendaSignal | null;
   lunchDefault: { weekday: boolean; weekend: boolean };
 }): PartnerPresence {
   const { slot } = input;
   if (slot === "petit_dejeuner" || slot === "collation") return { present: false, source: "defaut", reason: "Prise en solo" };
   if (input.override !== null) return { present: input.override, source: "manuel", reason: input.override ? "Avec conjoint (choix manuel)" : "Sans conjoint (choix manuel)" };
   if (slot === "dejeuner" && input.isOfficeDay) return { present: false, source: "bureau", reason: "Déjeuner au bureau" };
-  if (input.absence) return { present: false, source: "agenda", reason: `Agenda : « ${input.absence} »` };
+  const agenda = input.agenda ?? (input.absence ? { present: false, reason: `« ${input.absence} »` } : null);
+  if (agenda) return { present: agenda.present, source: "agenda", reason: `Agenda : ${agenda.reason}` };
   if (slot === "dejeuner") {
     const weekend = isoWeekday(input.date) >= 6;
     const present = weekend ? input.lunchDefault.weekend : input.lunchDefault.weekday;
@@ -306,6 +316,85 @@ export function absencesFor(
           : toKey(e.start, "00:00") < `${date}T${to}` && toKey(e.end, "23:59") > `${date}T${from}`;
       if (overlaps) res[slot] = e.summary;
     }
+  }
+  return res;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Horaires postés du conjoint
+// ---------------------------------------------------------------------------------------------
+
+export type ShiftKind = "apres_midi" | "matin" | "atelier" | "nuit" | "formation";
+
+const SHIFT_WORDS: Record<string, ShiftKind> = { "apres midi": "apres_midi", matin: "matin", atelier: "atelier", nuit: "nuit", formation: "formation" };
+const TIME = String.raw`\d{1,2}(?:h\d{0,2}|:\d{2})`;
+/**
+ * Le libellé doit être TOUT le titre : préfixe facultatif « poste / équipe / shift (de, du, d') »,
+ * suffixe facultatif d'horaires seulement (« 13h-21h », « 6h », « (21h00 - 05h00) »).
+ */
+const SHIFT_RE = new RegExp(
+  String.raw`^(?:(?:poste|equipe|shift)\s+(?:(?:de|du)\s+|d'\s*)?)?(apres midi|matin|atelier|nuit|formation)` +
+    String.raw`(?:\s*\(?\s*(?:de\s+)?${TIME}(?:\s*(?:a|au|\/)?\s*${TIME})?\s*\)?)?$`,
+);
+
+const SHIFT_LABEL: Record<ShiftKind, string> = { apres_midi: "après-midi", matin: "matin", atelier: "atelier", nuit: "nuit", formation: "formation" };
+
+/** Libellé de poste reconnu dans un titre d'agenda (titre entier uniquement), sinon `null`. */
+export function shiftOf(summary: string): ShiftKind | null {
+  const t = normalizeText(summary).replace(/[-_–—]/g, " ").replace(/\s+/g, " ").trim();
+  const m = SHIFT_RE.exec(t);
+  return m ? (SHIFT_WORDS[m[1]!] ?? null) : null;
+}
+
+/**
+ * Signaux d'un poste : absent / présent là où il change quelque chose, `null` ailleurs.
+ * Matin / atelier / nuit : présent au déjeuner si l'Athlète n'est pas au Bureau (au Bureau, la règle
+ * Bureau s'applique de toute façon).
+ */
+export function shiftSignals(kind: ShiftKind, athleteAtOffice: boolean): Record<"dejeuner" | "diner", boolean | null> {
+  switch (kind) {
+    case "apres_midi": return { dejeuner: false, diner: false };
+    case "matin":
+    case "atelier": return { dejeuner: athleteAtOffice ? null : true, diner: null };
+    case "nuit": return { dejeuner: athleteAtOffice ? null : true, diner: false };
+    case "formation": return { dejeuner: false, diner: null };
+  }
+}
+
+/**
+ * Signaux combinés de l'agenda pour un jour (postes + mots-clés d'absence).
+ * Fail-safe : dès qu'un signal dit « présent », le conjoint est présent ; absent seulement si au
+ * moins un signal dit absent et aucun ne dit présent. Un poste minuté ne vaut que pour le jour où
+ * il commence (« Nuit 21h-05h » ne touche pas le lendemain) ; un poste journée entière vaut pour
+ * chaque jour couvert.
+ */
+export function agendaSignals(
+  date: IsoDate,
+  events: readonly CalendarEvent[],
+  keywords: readonly string[],
+  athleteAtOffice: boolean,
+): { dejeuner: AgendaSignal | null; diner: AgendaSignal | null } {
+  const absences = absencesFor(date, events, keywords);
+  const res = { dejeuner: null as AgendaSignal | null, diner: null as AgendaSignal | null };
+  const signals: Record<"dejeuner" | "diner", AgendaSignal[]> = { dejeuner: [], diner: [] };
+  for (const slot of ["dejeuner", "diner"] as const) {
+    const a = absences[slot];
+    if (a) signals[slot].push({ present: false, reason: `« ${a} »` });
+  }
+  for (const e of events) {
+    const kind = shiftOf(e.summary);
+    if (!kind || durationMin(e) < PARTNER_RULES.minEventMin) continue;
+    const applies = e.start.time === null ? e.start.date <= date && e.end.date > date : e.start.date === date;
+    if (!applies) continue;
+    const sig = shiftSignals(kind, athleteAtOffice);
+    for (const slot of ["dejeuner", "diner"] as const) {
+      const v = sig[slot];
+      if (v !== null) signals[slot].push({ present: v, reason: `poste ${SHIFT_LABEL[kind]}` });
+    }
+  }
+  for (const slot of ["dejeuner", "diner"] as const) {
+    const list = signals[slot];
+    res[slot] = list.find((x) => x.present) ?? list[0] ?? null;
   }
   return res;
 }
