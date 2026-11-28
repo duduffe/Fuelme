@@ -66,7 +66,7 @@ describe("bot Telegram", () => {
   it("Zapper : une seule séance éligible → zappée directement", async () => {
     const t = setup();
     const id = t.db.insert(workouts).values({ eventId: "a", date: TODAY, startTime: "18:00", title: "Sweet spot", discipline: "ride", durationMin: 60, tssPlanned: 65 }).returning().get().id;
-    await t.bot.handleUpdate(t.press(ATHLETE, "zap"));
+    await t.bot.handleUpdate(t.press(ATHLETE, `zap:d:${TODAY}`));
     expect(t.db.select().from(workoutOverrides).get()).toMatchObject({ workoutId: id });
     expect(t.sent()[0]).toContain("« Sweet spot » zappée");
     expect(t.sent()[0]).toContain("Aujourd'hui : 🟡 Jour Jaune → 🟢 Jour Vert");
@@ -78,7 +78,7 @@ describe("bot Telegram", () => {
       { eventId: "a", date: TODAY, startTime: "18:00", title: "Natation", discipline: "swim", durationMin: 45, tssPlanned: 30 },
       { eventId: "b", date: "2026-12-09", startTime: "06:00", title: "HT VO2", discipline: "ride", durationMin: 60, tssPlanned: 70 },
     ]).run();
-    await t.bot.handleUpdate(t.press(ATHLETE, "zap"));
+    await t.bot.handleUpdate(t.press(ATHLETE, `zap:d:${TODAY}`));
     const menu = t.calls.find((c) => c.method === "sendMessage")!.payload.reply_markup as { inline_keyboard: { text: string; callback_data: string }[][] };
     expect(menu.inline_keyboard.map((r) => r[0]!.text)).toEqual(["Aujourd'hui 18:00 · Natation", "Demain 06:00 · HT VO2", "Annuler"]);
     await t.bot.handleUpdate(t.press(ATHLETE, menu.inline_keyboard[1]![0]!.callback_data));
@@ -107,5 +107,43 @@ describe("bot Telegram", () => {
     expect(t.db.select().from(dayOverrides).get()?.movementStatus).toBe("done");
     await t.bot.handleUpdate(t.press(ATHLETE, `move:skip:${TODAY}`));
     expect(t.db.select().from(dayOverrides).get()?.movementStatus).toBe("skipped");
+  });
+
+  it("boutons périmés (message d'hier) : rien n'est modifié", async () => {
+    const t = setup();
+    t.db.insert(workouts).values({ eventId: "a", date: TODAY, startTime: "18:00", title: "Natation", discipline: "swim", durationMin: 45, tssPlanned: 30 }).run();
+    for (const data of ["zap:d:2026-12-07", "office:tt:2026-12-07", "move:done:2026-12-07", "office:tt:9999-99-99"])
+      await t.bot.handleUpdate(t.press(ATHLETE, data));
+    expect(t.db.select().from(workoutOverrides).all()).toEqual([]);
+    expect(t.db.select().from(dayOverrides).all()).toEqual([]);
+    expect(t.calls.filter((c) => c.method === "answerCallbackQuery").every((c) => String(c.payload.text).startsWith("Bouton périmé"))).toBe(true);
+  });
+
+  it("ancien bouton d'une séance qui n'est plus zappable (réalisée, ou demain après-midi)", async () => {
+    const t = setup();
+    const done = t.db.insert(workouts).values({ activityId: "x", date: TODAY, startTime: "06:00", title: "Fait", discipline: "run", durationMin: 40, status: "completed" }).returning().get().id;
+    const pm = t.db.insert(workouts).values({ eventId: "pm", date: "2026-12-09", startTime: "18:00", title: "CAP soir", discipline: "run", durationMin: 45 }).returning().get().id;
+    await t.bot.handleUpdate(t.press(ATHLETE, `zap:${done}`));
+    await t.bot.handleUpdate(t.press(ATHLETE, `zap:${pm}`));
+    expect(t.db.select().from(workoutOverrides).all()).toEqual([]);
+  });
+
+  it("groupe contenant l'Athlète : ignoré (conversation privée uniquement)", async () => {
+    const t = setup();
+    const u = t.command(ATHLETE, "/today");
+    (u.message as { chat: { id: number } }).chat.id = -100123;
+    await t.bot.handleUpdate(u);
+    expect(t.calls).toEqual([]);
+  });
+
+  it("/sos très long : découpé en plusieurs messages ≤ 4000 caractères", async () => {
+    const t = setup();
+    const { recipes } = await import("../db/schema");
+    t.db.update(recipes).set({ stepsMd: "Étape très détaillée & précise. ".repeat(150) }).run();
+    await t.bot.handleUpdate(t.command(ATHLETE, "/sos"));
+    const texts = t.sent();
+    expect(texts.length).toBeGreaterThan(1);
+    expect(texts.every((x) => x.length <= 4000)).toBe(true);
+    expect(texts.join("")).not.toMatch(/&a?m?p?$/m);
   });
 });

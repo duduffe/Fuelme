@@ -9,6 +9,10 @@ export interface DueNotification {
   type: NotificationType;
   role: "athlete" | "conjoint";
   due: HHMM;
+  /** Au-delà, la notification n'a plus de sens (rappel mouvement : début du créneau). */
+  expires?: HHMM;
+  /** Clé de contenu : un rappel mouvement est renvoyé si le créneau change. */
+  key?: string;
 }
 
 /** Heure de début du mouvement quotidien selon le créneau et les horaires réels des prises du jour. */
@@ -29,7 +33,13 @@ export function dueNotifications(plan: DayPlan, times: { morning: HHMM; evening:
   ];
   const start = movementStart(plan);
   if (start && plan.movement.mode !== "covered" && plan.movement.status === "pending")
-    out.push({ type: "athlete_movement", role: "athlete", due: fromMinutes(toMinutes(start) - NOTIFICATION_RULES.movementReminderLeadMin) });
+    out.push({
+      type: "athlete_movement",
+      role: "athlete",
+      due: fromMinutes(toMinutes(start) - NOTIFICATION_RULES.movementReminderLeadMin),
+      expires: start,
+      key: plan.movement.slot ?? undefined,
+    });
   return out.sort((a, b) => toMinutes(a.due) - toMinutes(b.due));
 }
 
@@ -41,11 +51,16 @@ export function toSend(
   due: readonly DueNotification[],
   date: string,
   now: LocalNow,
-  alreadySent: ReadonlySet<NotificationType>,
+  alreadySent: ReadonlyMap<NotificationType, string | null> | ReadonlySet<NotificationType>,
 ): DueNotification[] {
   if (now.date !== date) return [];
   return due.filter((n) => {
-    if (alreadySent.has(n.type)) return false;
+    if (alreadySent.has(n.type)) {
+      // Rappel mouvement déjà envoyé pour un AUTRE créneau : on renvoie pour le nouveau.
+      const sentKey = alreadySent instanceof Map ? alreadySent.get(n.type) : undefined;
+      if (!(n.key && sentKey !== undefined && sentKey !== n.key)) return false;
+    }
+    if (n.expires && toMinutes(now.time) >= toMinutes(n.expires)) return false;
     const late = toMinutes(now.time) - toMinutes(n.due);
     return compareLocal({ date, time: n.due }, now) <= 0 && late <= NOTIFICATION_RULES.maxCatchUpMin;
   });

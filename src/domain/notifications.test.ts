@@ -51,4 +51,16 @@ describe("envoi et rattrapage (plafond 2 h)", () => {
   it("autre jour : rien", () => {
     expect(toSend(due, D, { date: "2026-12-02", time: "06:20" }, new Set())).toEqual([]);
   });
+
+  it("rappel mouvement : jamais après le début du créneau ; renvoyé si le créneau change", () => {
+    const plan = computeDayPlan(planInput({ movementSlot: "apres_dejeuner" }));
+    const d = dueNotifications(plan, TIMES);
+    expect(toSend(d, D, at("13:00"), new Set()).map((n) => n.type)).toEqual([]);
+    expect(toSend(d, D, at("12:59"), new Set()).map((n) => n.type)).toEqual(["athlete_movement"]);
+    const evening = dueNotifications(computeDayPlan(planInput({ movementSlot: "apres_diner" })), TIMES);
+    const sent = new Map([["athlete_movement" as const, "apres_dejeuner"]]);
+    const mv = (xs: { type: string }[]) => xs.filter((n) => n.type === "athlete_movement").length;
+    expect(mv(toSend(evening, D, at("19:45"), sent))).toBe(1);
+    expect(mv(toSend(evening, D, at("19:45"), new Map([["athlete_movement" as const, "apres_diner"]])))).toBe(0);
+  });
 });

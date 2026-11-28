@@ -29,6 +29,9 @@ export function zapWorkout(db: Db, workoutId: number, now: LocalNow): Result {
   if (!w) return fail("Séance introuvable");
   if (w.status === "completed") return fail("Séance déjà réalisée");
   if (w.date !== now.date && w.date !== addDays(now.date, 1)) return fail("Seules les séances d'aujourd'hui ou de demain peuvent être zappées");
+  const existing = db.select().from(workoutOverrides).where(eq(workoutOverrides.workoutId, workoutId)).get();
+  // Un second zap ne doit jamais déplacer l'heure du zap (règle J-1 des 19h00).
+  if (existing?.skippedAt) return fail("Séance déjà zappée");
   upsertWorkoutOverride(db, workoutId, { skippedAt: `${now.date}T${now.time}` });
   return OK;
 }

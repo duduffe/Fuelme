@@ -62,9 +62,10 @@ export const EnvSchema = z
       .optional(),
   })
   .superRefine((e, ctx) => {
-    const chatRe = /^-?\d{1,20}$/;
+    // Conversations privées uniquement (un groupe a un identifiant négatif : tous ses membres seraient autorisés).
+    const chatRe = /^\d{1,20}$/;
     for (const k of ["TELEGRAM_ATHLETE_CHAT_ID", "TELEGRAM_CONJOINT_CHAT_ID"] as const)
-      if (e[k] && !chatRe.test(e[k])) ctx.addIssue({ code: "custom", path: [k], message: "chat_id numérique attendu" });
+      if (e[k] && !chatRe.test(e[k])) ctx.addIssue({ code: "custom", path: [k], message: "chat_id d'une conversation privée (nombre positif) attendu" });
     if (e.TELEGRAM_BOT_TOKEN && !e.TELEGRAM_ATHLETE_CHAT_ID)
       ctx.addIssue({ code: "custom", path: ["TELEGRAM_ATHLETE_CHAT_ID"], message: "requis quand TELEGRAM_BOT_TOKEN est défini" });
     const pinRe = /^\d{6,12}$/;

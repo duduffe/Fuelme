@@ -52,7 +52,7 @@ export function zappable(today: DayPlan, tomorrow: DayPlan): SessionEval[] {
 export function athleteKeyboard(plan: DayPlan, canZap: boolean): InlineKeyboard | undefined {
   const row = [];
   if (plan.isOfficeDay) row.push({ text: "🏠 Passer en Télétravail", callback_data: `office:tt:${plan.date}` });
-  if (canZap) row.push({ text: "❌ Zapper une séance", callback_data: "zap" });
+  if (canZap) row.push({ text: "❌ Zapper une séance", callback_data: `zap:d:${plan.date}` });
   return row.length ? { inline_keyboard: [row] } : undefined;
 }
 
@@ -142,8 +142,14 @@ export function conjointMessage(card: ConjointCard, date: string, title = "🍽 
 }
 
 /** Alerte Athlète après un zap : ce qui a changé. */
-export function zapAlert(title: string, before: DayPlan, after: DayPlan, when: "aujourd'hui" | "demain" = "aujourd'hui"): OutgoingMessage {
-  const lines = [`❌ <b>« ${esc(title)} » zappée</b> (${when})`];
+export function zapAlert(
+  title: string,
+  before: DayPlan,
+  after: DayPlan,
+  when: "aujourd'hui" | "demain" = "aujourd'hui",
+  kind: "zap" | "unzap" = "zap",
+): OutgoingMessage {
+  const lines = [kind === "zap" ? `❌ <b>« ${esc(title)} » zappée</b> (${when})` : `↩️ <b>« ${esc(title)} » rétablie</b> (${when})`];
   const b = before.classification.color;
   const a = after.classification.color;
   const day = when === "demain" ? "Demain" : "Aujourd'hui";
@@ -157,10 +163,14 @@ export function zapAlert(title: string, before: DayPlan, after: DayPlan, when: "
   for (const kind of ["tampon", "shaker", "pont"] as const) {
     const n0 = before.intakes.filter((i) => i.kind === kind).length;
     const n1 = after.intakes.filter((i) => i.kind === kind).length;
-    if (n1 < n0) lines.push(`${{ tampon: "Tampon anti-cortisol", shaker: "Shaker post-effort", pont: "Pont liquide" }[kind]} supprimé`);
+    const label = { tampon: "Tampon anti-cortisol", shaker: "Shaker post-effort", pont: "Pont liquide" }[kind];
+    if (n1 < n0) lines.push(`${label} supprimé`);
+    if (n1 > n0) lines.push(`${label} ajouté`);
   }
   if (before.intraFueling.length > after.intraFueling.length) lines.push("Fueling intra-effort supprimé");
+  if (before.intraFueling.length < after.intraFueling.length) lines.push("Fueling intra-effort ajouté");
   if (before.j1.active && !after.j1.active) lines.push("Anticipation J-1 du dîner annulée");
+  if (!before.j1.active && after.j1.active) lines.push("Anticipation J-1 du dîner rétablie");
   return { text: lines.join("\n") };
 }
 

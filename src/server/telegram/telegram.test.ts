@@ -5,7 +5,7 @@ import { workouts } from "../db/schema";
 import { listSosRecipes } from "../db/recipes";
 import { setMovementSlot, setOfficeDay } from "../services/day";
 import { generateWeek } from "../services/menu";
-import { zapWithAlerts } from "./alerts";
+import { unzapWithAlerts, zapWithAlerts } from "./alerts";
 import type { OutgoingMessage } from "./format";
 import { morningBrief, sosMessage, zappable } from "./messages";
 import { loadContext } from "./context";
@@ -38,7 +38,7 @@ describe("notifications planifiées", () => {
     expect(msg.text).toContain("🟢 <b>Jour Vert</b> · Bureau");
     expect(msg.text).toContain("Filet mignon basse température");
     expect(msg.text).toContain("<b>Sac bureau</b>");
-    expect(msg.keyboard?.inline_keyboard[0]?.map((b) => b.callback_data)).toEqual([`office:tt:${TODAY}`, "zap"]);
+    expect(msg.keyboard?.inline_keyboard[0]?.map((b) => b.callback_data)).toEqual([`office:tt:${TODAY}`, `zap:d:${TODAY}`]);
   });
 
   it("une seule fois par jour, même si le serveur tourne en boucle", async () => {
@@ -86,7 +86,7 @@ describe("zap + alertes", () => {
     const res = await zapWithAlerts(db, notifier, id, at("16:00"), { notifyAthlete: true });
     expect(res).toMatchObject({ ok: true, conjointAlerted: false });
     expect(outbox.map((o) => o.chatId)).toEqual(["111"]);
-    expect(outbox[0]!.msg.text).toContain("Ce soir : anticipation J-1 annulée, dîner à <b>90 g</b>");
+    expect(outbox[0]!.msg.text).toContain("Ce soir : anticipation J-1 annulée, dîner 160 g → <b>90 g</b>");
     expect(outbox[0]!.msg.text).toContain("zappée</b> (demain)");
   });
 
@@ -99,6 +99,21 @@ describe("zap + alertes", () => {
     expect(res).toMatchObject({ ok: true, conjointAlerted: true });
     expect(outbox.map((o) => o.chatId)).toEqual(["222"]);
     expect(outbox[0]!.msg.text).toContain("⚠️ Dîner modifié");
+  });
+
+  it("annuler le zap après l'alerte : le Conjoint est re-prévenu ; un ancien bouton ne ré-arme rien", async () => {
+    const { db, outbox, notifier } = setup();
+    const id = vo2Tomorrow(db);
+    await runNotifications(db, notifier, at("17:30"));
+    await zapWithAlerts(db, notifier, id, at("18:00"), { notifyAthlete: false });
+    expect(await zapWithAlerts(db, notifier, id, at("19:30"), { notifyAthlete: false })).toEqual({ ok: false, error: "Séance déjà zappée" });
+    outbox.length = 0;
+    const undo = await unzapWithAlerts(db, notifier, id, at("18:10"), { notifyAthlete: true });
+    expect(undo).toMatchObject({ ok: true, conjointAlerted: true });
+    expect(outbox.map((o) => o.chatId)).toEqual(["111", "222"]);
+    expect(outbox[0]!.msg.text).toContain("rétablie");
+    expect(outbox[0]!.msg.text).toContain("anticipation J-1 rétablie");
+    expect(outbox[1]!.msg.text).toContain("160 g");
   });
 
   it("zap qui ne change pas le dîner : pas d'alerte Conjoint", async () => {
@@ -137,7 +152,7 @@ describe("messages", () => {
     const msg = morningBrief(ctx.plan, ctx.recipes, true);
     expect(msg.text).not.toContain("Sac bureau");
     expect(msg.text).toContain("Seuil &lt;3x10&gt; &amp; co");
-    expect(msg.keyboard?.inline_keyboard[0]?.map((b) => b.callback_data)).toEqual(["zap"]);
+    expect(msg.keyboard?.inline_keyboard[0]?.map((b) => b.callback_data)).toEqual([`zap:d:${TODAY}`]);
   });
 
   it("/sos : les 3 fiches dans l'ordre placard, batch express, bureau", () => {

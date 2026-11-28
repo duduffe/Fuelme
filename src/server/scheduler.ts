@@ -42,9 +42,22 @@ export function startScheduler(): void {
   setNotifier(notifierRef);
 
   void bot.api.setMyCommands(BOT_COMMANDS).catch((e: Error) => console.error("[fuelme] Telegram setMyCommands :", e.message));
-  bot
-    .start({ drop_pending_updates: false, onStart: (me) => console.info(`[fuelme] bot Telegram @${me.username} démarré (long-polling)`) })
-    .catch((e: Error) => console.error("[fuelme] bot Telegram arrêté :", e.message, "— un autre processus utilise-t-il le même token ?"));
+  // Long-polling relancé automatiquement (409 : autre instance sur le même token, 401 : token invalide,
+  // coupure réseau). Les boutons tapés pendant une coupure sont ignorés (drop_pending_updates) :
+  // un zap rejoué des heures plus tard fausserait la règle J-1 des 19h00.
+  let stopping = false;
+  const poll = async () => {
+    while (!stopping) {
+      try {
+        await bot.start({ drop_pending_updates: true, onStart: (me) => console.info(`[fuelme] bot Telegram @${me.username} démarré (long-polling)`) });
+        return;
+      } catch (e) {
+        console.error("[fuelme] bot Telegram interrompu :", (e as Error).message, "— nouvel essai dans 60 s (un autre processus utilise-t-il le même token ?)");
+        await new Promise((r) => setTimeout(r, 60_000));
+      }
+    }
+  };
+  void poll();
 
   // Notifications : vérifiées chaque minute (et au démarrage, avec rattrapage plafonné à 2 h).
   const tick = async () => {
@@ -53,7 +66,11 @@ export function startScheduler(): void {
   g.__fuelmeTasks.push(cron.schedule("* * * * *", tick, { timezone: env.APP_TIMEZONE, name: "telegram-notifications", noOverlap: true }));
   setTimeout(() => void tick(), 10_000);
 
-  const stop = () => void bot.stop();
-  process.once("SIGTERM", stop);
-  process.once("SIGINT", stop);
+  const stop = async () => {
+    stopping = true;
+    await bot.stop().catch(() => undefined);
+    process.exit(0);
+  };
+  process.once("SIGTERM", () => void stop());
+  process.once("SIGINT", () => void stop());
 }

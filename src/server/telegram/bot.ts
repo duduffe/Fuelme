@@ -7,7 +7,7 @@ import { listSosRecipes } from "../db/recipes";
 import { setMovementStatus, setOfficeDay } from "../services/day";
 import { zapWithAlerts } from "./alerts";
 import { loadContext } from "./context";
-import type { InlineKeyboard, OutgoingMessage } from "./format";
+import { splitMessage, truncate, type InlineKeyboard, type OutgoingMessage } from "./format";
 import { conjointMessage, HELP_TEXT, morningBrief, sosMessage, zappable } from "./messages";
 import type { Notifier, Transport } from "./notifier";
 
@@ -29,10 +29,19 @@ const opts = (keyboard?: InlineKeyboard) => ({
   ...(keyboard ? { reply_markup: keyboard } : {}),
 });
 
+/** Envoi découpé (≤ 4000 car. par message, clavier sur le dernier), 10 s max par requête. */
+async function sendChunks(
+  send: (text: string, o: ReturnType<typeof opts>) => Promise<unknown>,
+  msg: OutgoingMessage,
+): Promise<void> {
+  const parts = splitMessage(msg.text);
+  for (const [i, part] of parts.entries()) await send(part, opts(i === parts.length - 1 ? msg.keyboard : undefined));
+}
+
 export function botTransport(bot: Bot<FuelmeContext>): Transport {
   return {
     async send(chatId: string, msg: OutgoingMessage) {
-      await bot.api.sendMessage(chatId, msg.text, opts(msg.keyboard));
+      await sendChunks((text, o) => bot.api.sendMessage(chatId, text, o, AbortSignal.timeout(10_000) as unknown as Parameters<typeof bot.api.sendMessage>[3]), msg);
     },
   };
 }
@@ -49,19 +58,27 @@ export function createBot(token: string, deps: BotDeps, botInfo?: UserFromGetMe,
     return null;
   };
 
-  // Chats non autorisés : ignorés silencieusement (identifiant journalisé pour la configuration).
+  // Chats non autorisés : ignorés silencieusement (identifiant journalisé, au plus 1 fois / h / chat).
+  const lastLogged = new Map<string, number>();
   bot.use(async (ctx, next) => {
     const id = ctx.chat?.id ?? ctx.from?.id;
-    const role = roleOf(id);
+    // Conversation privée uniquement : chat et expéditeur doivent être la même personne autorisée.
+    const role = ctx.chat && ctx.from && ctx.chat.id !== ctx.from.id ? null : roleOf(id);
     if (!role) {
-      console.info(`[fuelme] Telegram : message ignoré (chat_id ${id ?? "?"} non autorisé)`);
+      const key = String(id ?? "?");
+      if (Date.now() - (lastLogged.get(key) ?? 0) > 3_600_000 && lastLogged.size < 1000) {
+        lastLogged.set(key, Date.now());
+        console.info(`[fuelme] Telegram : message ignoré (chat_id ${key} non autorisé)`);
+      }
       return;
     }
     ctx.role = role;
     await next();
   });
 
-  const reply = (ctx: FuelmeContext, msg: OutgoingMessage) => ctx.reply(msg.text, opts(msg.keyboard));
+  const reply = (ctx: FuelmeContext, msg: OutgoingMessage) => sendChunks((text, o) => ctx.reply(text, o), msg);
+  const stale = (ctx: FuelmeContext) =>
+    ctx.answerCallbackQuery({ text: "Bouton périmé : tape /today pour le plan à jour", show_alert: true });
   const context = () => {
     const now = deps.now();
     return { now, ...loadContext(deps.getDb(), now.date, now) };
@@ -92,7 +109,13 @@ export function createBot(token: string, deps: BotDeps, botInfo?: UserFromGetMe,
   });
 
   const zap = async (ctx: FuelmeContext, workoutId: number) => {
-    const res = await zapWithAlerts(deps.getDb(), deps.notifier(), workoutId, deps.now(), { notifyAthlete: false });
+    const c = context();
+    // Bouton d'un ancien message : la séance doit encore être zappable maintenant.
+    if (!zappable(c.plan, c.tomorrowPlan).some((e) => Number(e.workout.id) === workoutId)) {
+      await ctx.answerCallbackQuery({ text: "Cette séance n'est plus zappable", show_alert: true });
+      return;
+    }
+    const res = await zapWithAlerts(deps.getDb(), deps.notifier(), workoutId, c.now, { notifyAthlete: false });
     if (!res.ok) {
       await ctx.answerCallbackQuery({ text: res.error, show_alert: true });
       return;
@@ -103,18 +126,19 @@ export function createBot(token: string, deps: BotDeps, botInfo?: UserFromGetMe,
     });
   };
 
-  bot.callbackQuery("zap", async (ctx) => {
+  bot.callbackQuery(/^zap(?::d:(\d{4}-\d{2}-\d{2}))?$/, async (ctx) => {
     const c = context();
+    if (ctx.match[1] !== undefined && ctx.match[1] !== c.now.date) return stale(ctx);
     const list = zappable(c.plan, c.tomorrowPlan);
     if (list.length === 0) return ctx.answerCallbackQuery({ text: "Aucune séance à zapper", show_alert: true });
-    if (list.length === 1) return zap(ctx, Number(list[0]!.workout.id));
+    if (list.length === 1 && ctx.match[1] !== undefined) return zap(ctx, Number(list[0]!.workout.id));
     await ctx.answerCallbackQuery();
     return reply(ctx, {
       text: "Quelle séance zapper ?",
       keyboard: {
         inline_keyboard: [
           ...list.map((e) => [{
-            text: `${e.workout.date === c.now.date ? "Aujourd'hui" : "Demain"} ${e.start} · ${e.workout.title}`.slice(0, 60),
+            text: truncate(`${e.workout.date === c.now.date ? "Aujourd'hui" : "Demain"} ${e.start} · ${e.workout.title}`, 60),
             callback_data: `zap:${e.workout.id}`,
           }]),
           [{ text: "Annuler", callback_data: "zap:cancel" }],
@@ -132,7 +156,7 @@ export function createBot(token: string, deps: BotDeps, botInfo?: UserFromGetMe,
 
   bot.callbackQuery(/^office:tt:(\d{4}-\d{2}-\d{2})$/, async (ctx) => {
     const date = ctx.match[1]!;
-    if (!DATE_RE.test(date)) return ctx.answerCallbackQuery();
+    if (!DATE_RE.test(date) || date !== deps.now().date) return stale(ctx);
     setOfficeDay(deps.getDb(), date, false);
     await ctx.answerCallbackQuery({ text: "Passé en Télétravail" });
     const c = context();
@@ -141,6 +165,7 @@ export function createBot(token: string, deps: BotDeps, botInfo?: UserFromGetMe,
   });
 
   bot.callbackQuery(/^move:(done|skip):(\d{4}-\d{2}-\d{2})$/, async (ctx) => {
+    if (ctx.match[2] !== deps.now().date) return stale(ctx);
     const status = ctx.match[1] === "done" ? "done" : "skipped";
     setMovementStatus(deps.getDb(), ctx.match[2]!, status);
     await ctx.answerCallbackQuery({ text: status === "done" ? "Bravo ✅" : "Noté" });

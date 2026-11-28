@@ -35,11 +35,20 @@ describe("zapper une séance", () => {
     expect(zapWorkout(db, add({ status: "completed" }), NOW)).toEqual({ ok: false, error: "Séance déjà réalisée" });
     expect(zapWorkout(db, 999, NOW).ok).toBe(false);
   });
+  it("un second zap est refusé (il ne doit pas déplacer l'heure du zap)", () => {
+    const { db, add } = setup();
+    const id = add({ date: "2026-12-02", startTime: "06:00", title: "VO2 5x4" });
+    expect(zapWorkout(db, id, { date: TODAY, time: "18:00" }).ok).toBe(true);
+    expect(zapWorkout(db, id, { date: TODAY, time: "19:30" })).toEqual({ ok: false, error: "Séance déjà zappée" });
+    expect(loadDayPlan(db, TODAY, { date: TODAY, time: "19:31" }).j1.active).toBe(false);
+  });
+
   it("le zap mémorise l'heure (règle J-1 des 19h00)", () => {
     const { db, add } = setup();
     const id = add({ date: "2026-12-02", startTime: "06:00", title: "VO2 5x4" });
     zapWorkout(db, id, { date: TODAY, time: "19:30" });
     expect(loadDayPlan(db, TODAY, { date: TODAY, time: "19:31" }).j1.active).toBe(true);
+    unzapWorkout(db, id);
     zapWorkout(db, id, { date: TODAY, time: "18:30" });
     expect(loadDayPlan(db, TODAY, { date: TODAY, time: "18:31" }).j1.active).toBe(false);
   });
