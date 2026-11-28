@@ -62,4 +62,16 @@ describe("courses : « Déjà à la maison », chariot et export", () => {
     expect(res.message).not.toContain("secret-tok");
     expect(await sendShoppingTodoist([], { token: "t", projectId: "p" }, ok)).toMatchObject({ ok: false });
   });
+
+  it("Todoist : X-Request-Id déterministe (un renvoi après échec partiel ne duplique pas)", async () => {
+    const ids: string[] = [];
+    const f = vi.fn(async (_u: string, init: RequestInit) => {
+      ids.push((init.headers as Record<string, string>)["X-Request-Id"]!);
+      return new Response("{}", { status: 200 });
+    }) as unknown as typeof fetch;
+    await sendShoppingTodoist(["a", "b"], { token: "t", projectId: "42" }, f, "2026-12-07");
+    await sendShoppingTodoist(["a", "b"], { token: "t", projectId: "42" }, f, "2026-12-07");
+    expect(ids[0]).toBe(ids[2]);
+    expect(ids[0]).not.toBe(ids[1]);
+  });
 });

@@ -15,7 +15,7 @@ export function CopyButton({ text, label, className = "" }: { text: string; labe
     }
   };
   return (
-    <div className="flex flex-col gap-2">
+    <div className={`flex flex-col gap-2 ${state === "fallback" ? "col-span-2" : ""}`}>
       <button type="button" onClick={copy} disabled={!text} className={`min-h-11 rounded-xl px-3 text-sm font-medium active:scale-95 disabled:opacity-50 ${className}`}>
         {state === "ok" ? "✓ Copié" : label}
       </button>

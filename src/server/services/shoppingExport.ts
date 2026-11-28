@@ -1,3 +1,4 @@
+import { fnv1a } from "@/domain/hash";
 import { shoppingExport } from "@/domain/shopping";
 import type { IsoDate, LocalNow } from "@/domain/time";
 import type { Db } from "../db/client";
@@ -28,9 +29,12 @@ export async function sendShoppingTelegram(
   const ok = await notify(notifier, to, { text });
   const who = to === "athlete" ? "toi" : "ton conjoint";
   return ok
-    ? { ok, message: `Liste envoyée sur Telegram à ${who} (${lines.length} articles)` }
+    ? { ok, message: `Liste envoyée sur Telegram à ${who} (${lines.length} article${lines.length > 1 ? "s" : ""})` }
     : { ok, message: `Envoi Telegram impossible (${to === "conjoint" ? "TELEGRAM_CONJOINT_CHAT_ID" : "bot"} non configuré ou injoignable)` };
 }
+
+/** Identifiant de requête déterministe (déduplication côté Todoist). */
+const requestId = (s: string) => `fuelme-${fnv1a(s).toString(16)}-${fnv1a(`x${s}`).toString(16)}`;
 
 export const TODOIST_TASKS_URL = "https://api.todoist.com/api/v1/tasks";
 
@@ -42,6 +46,8 @@ export async function sendShoppingTodoist(
   lines: readonly string[],
   cfg: { token: string; projectId: string },
   fetchImpl: typeof fetch = fetch,
+  /** Clé stable (ex. semaine) : un renvoi après un échec partiel ne recrée pas les mêmes tâches. */
+  idempotencyKey = "",
 ): Promise<{ ok: boolean; message: string }> {
   if (lines.length === 0) return { ok: false, message: "Rien à acheter : tout est à la maison ou dans le chariot" };
   let sent = 0;
@@ -49,7 +55,11 @@ export async function sendShoppingTodoist(
     try {
       const res = await fetchImpl(TODOIST_TASKS_URL, {
         method: "POST",
-        headers: { Authorization: `Bearer ${cfg.token}`, "Content-Type": "application/json" },
+        headers: {
+          Authorization: `Bearer ${cfg.token}`,
+          "Content-Type": "application/json",
+          "X-Request-Id": requestId(`${idempotencyKey}|${cfg.projectId}|${content}`),
+        },
         body: JSON.stringify({ content, project_id: cfg.projectId }),
         signal: AbortSignal.timeout(10_000),
       });

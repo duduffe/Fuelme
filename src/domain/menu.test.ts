@@ -288,3 +288,15 @@ describe("plats complets : 2 créneaux max par semaine", () => {
   });
 });
 const MEAL_SLOTS_DD = ["dejeuner", "diner"] as const;
+
+describe("relecture : plafond des plats complets sur déjeuner / dîner seulement", () => {
+  it("un petit-déjeuner marqué « plat complet » ne consomme pas le plafond", () => {
+    const bf = recipe({ slug: "bf-complet", slots: ["petit_dejeuner"], protein_main: "skyr", starch_included: true });
+    const pizza = recipe({ slug: "pizza-r", protein_main: "jambon", starch_included: true });
+    const riz = recipe({ slug: "riz-r", protein_main: "dinde" });
+    const days = week().map((d) => ({ ...d, isOffice: false }));
+    const m = generateWeekMenu({ weekStart: WEEK, days, recipes: [bf, pizza, riz], history: [] });
+    expect(Object.values(m).every((d) => d.petit_dejeuner.recipeId === bf.id)).toBe(true);
+    expect(Object.values(m).filter((d) => d.dejeuner.recipeId === pizza.id || d.diner.recipeId === pizza.id).length).toBe(2);
+  });
+});

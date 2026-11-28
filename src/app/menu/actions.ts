@@ -56,7 +56,7 @@ export async function sendShoppingTodoistAction(fd: FormData) {
     return revalidatePath("/courses");
   }
   const lines = shoppingLines(getDb(), week, localNow());
-  const res = lines ? await sendShoppingTodoist(lines, { token: env.TODOIST_API_TOKEN, projectId: env.TODOIST_PROJECT_ID }) : { message: "Menu introuvable : génère d'abord la semaine" };
+  const res = lines ? await sendShoppingTodoist(lines, { token: env.TODOIST_API_TOKEN, projectId: env.TODOIST_PROJECT_ID }, fetch, week) : { message: "Menu introuvable : génère d'abord la semaine" };
   await setFlash(res.message);
   revalidatePath("/courses");
 }

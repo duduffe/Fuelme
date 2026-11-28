@@ -252,6 +252,8 @@ function checkRecipe(r: Recipe, ctx: z.RefinementCtx): void {
       err(["cooked_veg_swap"], "Épinards et endives : crus uniquement");
   }
 
+  if (r.starch_included && !r.slots.some((s) => s === "dejeuner" || s === "diner"))
+    err(["starch_included"], "« Plat complet » réservé aux déjeuners / dîners");
   if (!r.is_sos && !r.starch_included && r.slots.some((s) => s === "dejeuner" || s === "diner") && r.lego.starch_options.length === 0)
     err(["lego", "starch_options"], "Au moins un féculent Lego pour un déjeuner / dîner");
 

@@ -288,3 +288,9 @@ describe("plat complet hors-Lego (starch_included)", () => {
     expect(RecipeSchema.parse({ ...base, plat_complet: true, lego: { starch_options: [], instructions: "" } } as never).starch_included).toBe(true);
   });
 });
+
+describe("relecture : « plat complet » réservé aux déjeuners / dîners", () => {
+  it("refusé sur une recette de collation seule", () => {
+    expect(messages({ ...base, slots: ["collation"], starch_included: true, lego: { starch_options: [], instructions: "" } })).toContain("starch_included: « Plat complet » réservé aux déjeuners / dîners");
+  });
+});

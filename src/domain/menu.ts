@@ -18,7 +18,9 @@ function starchIncludedCapReached(date: IsoDate, slot: MealSlot, usages: readonl
   const from = weekStart(date);
   const to = addDays(from, 6);
   const n = usages.filter(
-    (u) => u.date >= from && u.date <= to && !(u.date === date && u.slot === slot) && byId.get(u.recipeId)?.starch_included,
+    (u) =>
+      (u.slot === "dejeuner" || u.slot === "diner") &&
+      u.date >= from && u.date <= to && !(u.date === date && u.slot === slot) && byId.get(u.recipeId)?.starch_included,
   ).length;
   return n >= STARCH_INCLUDED_WEEK_MAX;
 }
@@ -165,7 +167,7 @@ export function rankCandidates(input: {
   const byId = new Map(input.recipes.map((r) => [r.id, r]));
   const neighbours = neighbourFamilies(input.usages, byId, day.date, slot);
   const current = slotIndex(day.date, slot);
-  const capped = starchIncludedCapReached(day.date, slot, input.usages, byId);
+  const capped = (slot === "dejeuner" || slot === "diner") && starchIncludedCapReached(day.date, slot, input.usages, byId);
   return hardCandidates(input.recipes, day, slot)
     .filter((r) => !(capped && r.starch_included))
     .map((recipe) => {
@@ -312,7 +314,8 @@ export function choosePick(input: {
   if (!hardCandidates(input.recipes, input.day, input.slot).some((r) => r.id === input.recipeId)) return null;
   const date = input.day.date;
   const byId = new Map(input.recipes.map((r) => [r.id, r]));
-  if (byId.get(input.recipeId)?.starch_included && starchIncludedCapReached(date, input.slot, menuUsages(input.menu), byId)) return null;
+  const main = input.slot === "dejeuner" || input.slot === "diner";
+  if (main && byId.get(input.recipeId)?.starch_included && starchIncludedCapReached(date, input.slot, menuUsages(input.menu), byId)) return null;
   const menu = {
     ...input.menu,
     [date]: { ...(input.menu[date] ?? emptyDay()), [input.slot]: { recipeId: input.recipeId, relaxed: [], manual: true } },
@@ -336,7 +339,7 @@ export function keptManualPicks(
       const p = menu[day.date]?.[slot];
       if (!p?.manual || p.recipeId === null) continue;
       if (!hardCandidates(recipes, day, slot).some((r) => r.id === p.recipeId)) continue;
-      if (byId.get(p.recipeId)?.starch_included && starchIncludedCapReached(day.date, slot, kept, byId)) continue;
+      if ((slot === "dejeuner" || slot === "diner") && byId.get(p.recipeId)?.starch_included && starchIncludedCapReached(day.date, slot, kept, byId)) continue;
       (out[day.date] ??= {})[slot] = p.recipeId;
       kept.push({ date: day.date, slot, recipeId: p.recipeId });
     }

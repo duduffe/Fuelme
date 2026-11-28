@@ -222,6 +222,8 @@ export function zapAlert(
   after: DayPlan,
   when: "aujourd'hui" | "demain" = "aujourd'hui",
   kind: "zap" | "unzap" = "zap",
+  /** Plats complets du jour concerné : pas de grammage de féculents à annoncer. */
+  completeSlots: ReadonlySet<string> = new Set(),
 ): OutgoingMessage {
   const lines = [kind === "zap" ? `❌ <b>« ${esc(title)} » zappée</b> (${when})` : `↩️ <b>« ${esc(title)} » rétablie</b> (${when})`];
   const b = before.classification.color;
@@ -231,7 +233,7 @@ export function zapAlert(
   for (const slot of ["dejeuner", "diner"] as const) {
     const x = before.intakes.find((i) => i.kind === slot)?.starch?.value;
     const y = after.intakes.find((i) => i.kind === slot)?.starch?.value;
-    if (x !== y && y !== undefined && !after.intakes.find((i) => i.kind === slot)?.locked)
+    if (x !== y && y !== undefined && !completeSlots.has(slot) && !after.intakes.find((i) => i.kind === slot)?.locked)
       lines.push(`${slot === "dejeuner" ? "Déjeuner" : "Dîner"}${when === "demain" ? " de demain" : ""} : ${x ?? "—"} g → <b>${y} g</b> de féculents cuits`);
   }
   for (const kind of ["tampon", "tampon_seance", "shaker", "pont"] as const) {

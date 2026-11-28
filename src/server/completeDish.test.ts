@@ -18,7 +18,7 @@ const fresh = () => {
 };
 
 describe("plat complet hors-Lego (SQLite + Telegram)", () => {
-  it("courses sans féculent Lego, validation sans féculent, brief et carte « Plat complet »", () => {
+  it("courses sans féculent Lego, validation sans féculent, brief et carte « Plat complet »", async () => {
     const db = fresh();
     expect(saveRecipe(db, {
       slug: "pizza-skyr", title: "Pizza familiale au Skyr", slots: ["diner"], allowed_colors: ["vert", "jaune", "rouge"], protein_main: "jambon",
@@ -50,5 +50,11 @@ describe("plat complet hors-Lego (SQLite + Telegram)", () => {
     const card = conjointMessage(ctx.card, "2026-12-08").text;
     expect(card).toContain("Plat complet (féculent inclus) — 2 parts + salade");
     expect(card).not.toContain("cuits, pesés à part");
+    const { zapAlert } = await import("./telegram/messages");
+    const { loadDayPlan } = await import("./plan");
+    const p = loadDayPlan(db, "2026-12-08", { date: "2026-12-08", time: "06:15" });
+    const changed = { ...p, intakes: p.intakes.map((i) => (i.kind === "diner" && i.starch ? { ...i, starch: { ...i.starch, value: 160 } } : i)) };
+    expect(zapAlert("Seuil", changed, p, "aujourd'hui", "zap", new Set(["diner"])).text).not.toContain("féculents cuits");
+    expect(zapAlert("Seuil", changed, p).text).toContain("féculents cuits");
   });
 });

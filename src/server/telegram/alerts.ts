@@ -1,4 +1,5 @@
 import { and, eq } from "drizzle-orm";
+import { athleteRecipesForDate } from "../services/menu";
 import { dinnerSignature, type DayPlan } from "@/domain/dayPlan";
 import type { LocalNow } from "@/domain/time";
 import type { Db } from "../db/client";
@@ -28,13 +29,13 @@ export async function alertConjointIfDinnerChanged(db: Db, notifier: Notifier | 
   return ok;
 }
 
-function tonightLine(before: DayPlan, after: DayPlan): string | null {
+function tonightLine(before: DayPlan, after: DayPlan, dinnerComplete = false): string | null {
   const b = before.intakes.find((i) => i.kind === "diner")?.starch?.value;
   const a = after.intakes.find((i) => i.kind === "diner")?.starch?.value;
   if (dinnerSignature(before) === dinnerSignature(after)) return null;
   const j1 =
     before.j1.active && !after.j1.active ? "anticipation J-1 annulée" : !before.j1.active && after.j1.active ? "anticipation J-1 rétablie" : "dîner ajusté";
-  return `🍽 Ce soir : ${j1}${a !== undefined ? `, dîner ${b ?? "—"} g → <b>${a} g</b> de féculents cuits` : ""}`;
+  return `🍽 Ce soir : ${j1}${a !== undefined && !dinnerComplete ? `, dîner ${b ?? "—"} g → <b>${a} g</b> de féculents cuits` : ""}`;
 }
 
 async function changeWithAlerts(
@@ -56,8 +57,10 @@ async function changeWithAlerts(
   const afterToday = loadDayPlan(db, now.date, now);
   const afterDay = row.date === now.date ? afterToday : loadDayPlan(db, row.date, now);
   const when = row.date === now.date ? "aujourd'hui" : "demain";
-  const message = zapAlert(row.title, beforeDay, afterDay, when, kind);
-  const tonight = row.date !== now.date ? tonightLine(beforeToday, afterToday) : null;
+  const complete = (date: string) =>
+    new Set(Object.entries(athleteRecipesForDate(db, date)).filter(([, r]) => r?.starch_included).map(([slot]) => slot));
+  const message = zapAlert(row.title, beforeDay, afterDay, when, kind, complete(row.date));
+  const tonight = row.date !== now.date ? tonightLine(beforeToday, afterToday, complete(now.date).has("diner")) : null;
   if (tonight) message.text += `\n${tonight}`;
   if (opts.notifyAthlete) await notify(notifier, "athlete", message);
   const conjointAlerted = await alertConjointIfDinnerChanged(db, notifier, now);

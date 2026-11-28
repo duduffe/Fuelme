@@ -195,7 +195,7 @@ Jour de Bureau : petit-déjeuner, déjeuner et collation en mode « boîte burea
 ## Confort quotidien (PR #4)
 
 ### Plats complets hors-Lego (`starch_included`)
-- Champ recette `starch_included` (booléen, défaut `false`). À `true`, un déjeuner / dîner peut n'avoir **aucun féculent Lego** (`lego.starch_options: []`) : pizza familiale au Skyr, burritos, galettes de sarrasin, wraps… Ses glucides sont dans les macros de la recette.
+- Champ recette `starch_included` (booléen, défaut `false`), réservé aux recettes de déjeuner / dîner ; le plafond ne compte que ces créneaux. À `true`, un déjeuner / dîner peut n'avoir **aucun féculent Lego** (`lego.starch_options: []`) : pizza familiale au Skyr, burritos, galettes de sarrasin, wraps… Ses glucides sont dans les macros de la recette.
 - Affichage (tableau de bord, brief 06h15, carte Conjoint, boîte bureau de 18h00) : « **Plat complet (féculent inclus)** » + `lego.instructions`, jamais de pesée « Féculents cuits : 90 / 160 / 220 g » (ni le bonus « Vert entretien »).
 - Courses / batch : aucun féculent Lego cru pour ce créneau ; EA et bilan du jour : aucun glucide Lego ajouté (la validation fige `starch: null`).
 - Menu : **au plus 2 créneaux « plat complet » par semaine** (contrainte dure, jamais relâchée) — génération, « Changer », « Choisir » (liste et revalidation serveur) et régénération (un choix manuel au-delà du plafond est abandonné).
@@ -212,4 +212,4 @@ Jour de Bureau : petit-déjeuner, déjeuner et collation en mode « boîte burea
 - Export des **seuls articles restant à acheter** : hors fonds de placard (masqués), hors « Déjà à la maison », hors « Dans le chariot ». Une ligne par article, préfixée par l'enseigne : `[Grand Frais] haricots verts — 600 g` (directement utilisable par un Raccourci Apple « Rappels », une ligne = un rappel).
   - **Copier la liste** (presse-papiers, profils Athlète et Conjoint).
   - **Envoyer sur Telegram** (Athlète, ou au Conjoint au choix ; Athlète seulement).
-  - **Envoyer vers Todoist** (facultatif, `TODOIST_API_TOKEN` + `TODOIST_PROJECT_ID` dans `.env`, bouton visible seulement si configuré ; une tâche par article ; Athlète seulement ; le jeton n'apparaît jamais dans les messages ni les logs).
+  - **Envoyer vers Todoist** (facultatif, `TODOIST_API_TOKEN` + `TODOIST_PROJECT_ID` dans `.env`, bouton visible seulement si configuré ; une tâche par article, avec un identifiant de requête stable par semaine et par article pour qu'un renvoi ne crée pas de doublons ; Athlète seulement ; le jeton n'apparaît jamais dans les messages ni les logs).

@@ -58,7 +58,7 @@ export function IntakeRow({ i, date, log, canEdit, recipe, presence }: {
       {presence && (i.kind === "dejeuner" || i.kind === "diner") && (
         <div className="mt-2"><PartnerToggle date={date} slot={i.kind} presence={presence} canEdit={canEdit} /></div>
       )}
-      {i.notes.map((n) => (
+      {i.notes.map((n) => (recipe?.starch_included && n.startsWith("Vert entretien") ? n.replace(/ : \d+ g de féculents ce soir ;/, " :") : n)).map((n) => (
         <p key={n} className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">{n}</p>
       ))}
       {canEdit && (

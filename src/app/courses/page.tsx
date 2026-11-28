@@ -37,7 +37,7 @@ export default async function ShoppingPage({ searchParams }: { searchParams: Pro
   return (
     <div className="flex flex-col gap-4 pb-24">
       <h1 className="text-2xl font-bold">Liste de courses</h1>
-      {flash && <FlashBanner message={flash} />}
+      {flash && <FlashBanner key={Date.now()} message={flash} />}
       <WeekNav base="/courses" week={week} />
       {!stored ? (
         <Card>
@@ -100,8 +100,8 @@ export default async function ShoppingPage({ searchParams }: { searchParams: Pro
                             <span className={`min-w-0 flex-1 ${dim ? "text-zinc-400 line-through" : ""}`}>
                               {i.name}
                               {i.pantry && <span className="ml-1 text-xs text-zinc-500">(placard)</span>}
-                              {atHome && <span className="ml-1 text-xs text-zinc-500 no-underline">(à la maison)</span>}
                             </span>
+                            {atHome && <span className="shrink-0 text-xs text-zinc-500">à la maison</span>}
                             <span className={`shrink-0 tabular-nums ${dim ? "text-zinc-400" : "font-semibold"}`}>{formatQuantity(i.quantity, i.unit)}</span>
                           </TapButton>
                         </form>
