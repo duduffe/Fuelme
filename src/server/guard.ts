@@ -1,7 +1,9 @@
 import { redirect } from "next/navigation";
 import type { Role } from "./auth/core";
 import { toLocalNow } from "./clock";
+import { getConfig } from "./connections";
 import { getEnv } from "./env";
+import { getDb } from "./runtime";
 import { currentRole } from "./session";
 import { addDays, weekStart, type LocalNow } from "@/domain/time";
 
@@ -14,7 +16,7 @@ export async function requireRole(allowed: readonly Role[] = ["athlete"]): Promi
 }
 
 export function localNow(): LocalNow {
-  return toLocalNow(new Date(), getEnv().APP_TIMEZONE);
+  return toLocalNow(new Date(), getConfig(getDb(), getEnv()).APP_TIMEZONE);
 }
 
 /** Semaines dont le menu dépend du catalogue : semaine en cours et suivante. */

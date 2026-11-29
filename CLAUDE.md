@@ -18,7 +18,7 @@
 - Prévoir le chargement automatique d'un fichier `seed_recipes.json` au démarrage si la table `recipes` est vide, ainsi qu'un formulaire CRUD complet et un import JSON validé par Zod.
 
 ## Sécurité & Fiabilité
-- Les connexions (`INTERVALS_API_KEY`, `INTERVALS_ATHLETE_ID`, liens iCal, `TELEGRAM_BOT_TOKEN`, `chat_id` Telegram, Todoist) se saisissent dans **Réglages → Connexions** (chiffrées en base avec une clé dérivée de `SESSION_SECRET`, jamais réaffichées ni journalisées) ou, à défaut, dans `.env` (fournir un `.env.example` complet). `SESSION_SECRET`, les PIN et le mode d'authentification restent uniquement dans `.env`.
+- **Aucun fichier `.env` requis** : l'application se configure entièrement sur le site. Première visite → page d'installation (choix des PIN, stockés hachés par scrypt). Les connexions (`INTERVALS_API_KEY`, `INTERVALS_ATHLETE_ID`, liens iCal, `TELEGRAM_BOT_TOKEN`, `chat_id` Telegram, Todoist) se saisissent dans **Réglages → Connexions** (chiffrées en base, jamais réaffichées ni journalisées). La clé secrète est générée au premier démarrage dans `data/fuelme.key`. Les variables d'environnement restent acceptées en repli (installation existante, `AUTH_MODE=cloudflare`) et sont documentées dans `.env.example`.
 - Le bot Telegram doit ignorer silencieusement tout message provenant d'un `chat_id` non autorisé.
 - Prévoir une authentification simple par cookie signé (ou compatibilité directe Cloudflare Access) + sélecteur de vue Athlète / Conjoint.
 

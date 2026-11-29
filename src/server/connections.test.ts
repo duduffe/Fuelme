@@ -2,11 +2,11 @@ import { describe, expect, it } from "vitest";
 import { CONNECTION_KEYS, connectionStatus, decryptValue, encryptValue, getConfig, saveConnections } from "./connections";
 import { openDb, runMigrations } from "./db/client";
 import { connections } from "./db/schema";
-import { EnvSchema } from "./env";
+import { EnvSchema, resolveEnv } from "./env";
 import { restartScheduler } from "./scheduler";
 
 const SECRET = "s".repeat(32);
-const env = (over: Record<string, string> = {}) => EnvSchema.parse({ SESSION_SECRET: SECRET, ATHLETE_PIN: "123456", CONJOINT_PIN: "567890", ...over });
+const env = (over: Record<string, string> = {}) => resolveEnv(EnvSchema.parse({ SESSION_SECRET: SECRET, ATHLETE_PIN: "123456", CONJOINT_PIN: "567890", ...over }));
 const fresh = () => {
   const h = openDb(":memory:");
   runMigrations(h, "./drizzle");
@@ -79,7 +79,7 @@ describe("connexions saisies dans Réglages", () => {
   it("SESSION_SECRET changé : valeur ignorée (retour à .env) et signalée « illisible »", () => {
     const { db } = fresh();
     saveConnections(db, { TODOIST_API_TOKEN: "uitokenuitokenuitokenui99" }, [], env());
-    const other = EnvSchema.parse({ SESSION_SECRET: "z".repeat(32), ATHLETE_PIN: "123456", CONJOINT_PIN: "567890" });
+    const other = resolveEnv(EnvSchema.parse({ SESSION_SECRET: "z".repeat(32), ATHLETE_PIN: "123456", CONJOINT_PIN: "567890" }));
     expect(getConfig(db, other).TODOIST_API_TOKEN).toBeUndefined();
     expect(connectionStatus(db, other).find((s) => s.key === "TODOIST_API_TOKEN")?.source).toBe("illisible");
   });

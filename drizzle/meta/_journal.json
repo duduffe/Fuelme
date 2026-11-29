@@ -78,6 +78,13 @@
       "when": 1795899793358,
       "tag": "0010_connections",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "6",
+      "when": 1795984503879,
+      "tag": "0011_auth_pins",
+      "breakpoints": true
     }
   ]
 }
