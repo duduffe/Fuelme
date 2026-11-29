@@ -29,6 +29,20 @@ export type SyncStatus = z.output<typeof SyncStatusSchema>;
 
 /** Réglages applicatifs (aucun secret). Valeurs par défaut si absents en base. */
 export const SETTINGS_SCHEMA = {
+  /** Fuseau horaire des règles et des notifications (`null` = variable APP_TIMEZONE, défaut Europe/Paris). */
+  app_timezone: z
+    .string()
+    .max(64)
+    .refine((tz) => {
+      try {
+        new Intl.DateTimeFormat("fr-FR", { timeZone: tz });
+        return true;
+      } catch {
+        return false;
+      }
+    }, "Fuseau horaire inconnu (ex. Europe/Paris)")
+    .nullable()
+    .default(null),
   /** Jours de Bureau par défaut, 1 = lundi … 7 = dimanche. */
   office_default_weekdays: z.array(z.number().int().min(1).max(7)).default([1, 2, 3, 4, 5]),
   meal_schedule_office: MealScheduleSchema.default(MEAL_SCHEDULE.office),

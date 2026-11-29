@@ -2,12 +2,14 @@ import { cookies, headers } from "next/headers";
 import { isRole, SESSION_COOKIE, VIEW_COOKIE, type Role } from "./auth/core";
 import { resolveRole } from "./auth/resolve";
 import { getEnv } from "./env";
+import { getDb } from "./runtime";
 
 export async function currentRole(): Promise<Role | null> {
   const [c, h] = await Promise.all([cookies(), headers()]);
   return resolveRole(
     { sessionCookie: c.get(SESSION_COOKIE)?.value, cfJwt: h.get("cf-access-jwt-assertion") ?? undefined },
     getEnv(),
+    getDb(),
   );
 }
 

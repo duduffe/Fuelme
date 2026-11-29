@@ -1,5 +1,8 @@
 import { loginAction } from "../actions";
+import { redirect } from "next/navigation";
+import { setupNeeded } from "@/server/auth/pins";
 import { getEnv } from "@/server/env";
+import { getDb } from "@/server/runtime";
 
 const ERRORS: Record<string, string> = {
   pin: "PIN incorrect.",
@@ -8,6 +11,7 @@ const ERRORS: Record<string, string> = {
 
 export default async function LoginPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
   const { error } = await searchParams;
+  if (setupNeeded(getDb(), getEnv())) redirect("/installation");
   if (getEnv().AUTH_MODE === "cloudflare") {
     return <p className="pt-24 text-center">Connexion gérée par Cloudflare Access.</p>;
   }

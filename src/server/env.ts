@@ -1,3 +1,6 @@
+import { randomBytes } from "node:crypto";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
 import { z } from "zod";
 
 const csv = z
@@ -23,7 +26,12 @@ export const EnvSchema = z
     SEED_PATH: z.string().default("./seed_recipes.json"),
 
     AUTH_MODE: z.enum(["pin", "cloudflare"]).default("pin"),
-    SESSION_SECRET: z.string().min(32, "SESSION_SECRET : 32 caractères minimum"),
+    /** Facultatif : sinon généré au premier démarrage dans `fuelme.key`, à côté de la base. */
+    SESSION_SECRET: z
+      .string()
+      .optional()
+      .transform((s) => (s && s.trim() !== "" ? s.trim() : undefined))
+      .refine((s) => s === undefined || s.length >= 32, "SESSION_SECRET : 32 caractères minimum"),
     COOKIE_SECURE: z
       .enum(["true", "false"])
       .optional()
@@ -86,8 +94,9 @@ export const EnvSchema = z
     // Jeton sans chat_id Athlète : accepté (le chat_id peut être saisi dans Réglages → Connexions).
     const pinRe = /^\d{6,12}$/;
     if (e.AUTH_MODE === "pin") {
+      // PIN facultatifs ici : ils se choisissent sur la page d'installation du site (stockés hachés).
       for (const k of ["ATHLETE_PIN", "CONJOINT_PIN"] as const) {
-        if (!e[k] || !pinRe.test(e[k])) ctx.addIssue({ code: "custom", path: [k], message: "PIN de 6 à 12 chiffres requis" });
+        if (e[k] && !pinRe.test(e[k])) ctx.addIssue({ code: "custom", path: [k], message: "PIN de 6 à 12 chiffres attendu" });
       }
       if (e.ATHLETE_PIN && e.ATHLETE_PIN === e.CONJOINT_PIN)
         ctx.addIssue({ code: "custom", path: ["CONJOINT_PIN"], message: "Les deux PIN doivent être différents" });
@@ -99,7 +108,54 @@ export const EnvSchema = z
     }
   });
 
-export type Env = z.output<typeof EnvSchema>;
+export type RawEnv = z.output<typeof EnvSchema>;
+/** Configuration résolue : la clé secrète est toujours présente (variable d'environnement ou fichier généré). */
+export type Env = Omit<RawEnv, "SESSION_SECRET"> & { SESSION_SECRET: string };
+
+/** Fichier de la clé secrète, à côté de la base (volume `/data`) : jamais dans la base elle-même. */
+export const secretKeyPath = (databasePath: string) => join(dirname(databasePath), "fuelme.key");
+
+/**
+ * Clé secrète de l'installation (signature des sessions, chiffrement des connexions, poivre des PIN) :
+ * variable d'environnement si elle existe, sinon fichier `fuelme.key` créé au premier démarrage
+ * (48 octets aléatoires, lisible par le seul propriétaire).
+ */
+export function loadOrCreateSecret(databasePath: string, fromEnv?: string): string {
+  if (fromEnv) return fromEnv;
+  const file = secretKeyPath(databasePath);
+  try {
+    const existing = readFileSync(file, "utf8").trim();
+    if (existing.length >= 32) return existing;
+  } catch {
+    // absent : créé ci-dessous
+  }
+  const secret = randomBytes(48).toString("base64url");
+  mkdirSync(dirname(file), { recursive: true });
+  try {
+    // `wx` : jamais d'écrasement si un autre processus vient de le créer.
+    writeFileSync(file, `${secret}\n`, { mode: 0o600, flag: "wx" });
+    return secret;
+  } catch {
+    return readFileSync(file, "utf8").trim();
+  }
+}
+
+/** Reprise d'une installation `.env` : la clé fournie est copiée dans `fuelme.key` (si absent). */
+export function persistSecret(databasePath: string, secret: string): boolean {
+  const file = secretKeyPath(databasePath);
+  try {
+    mkdirSync(dirname(file), { recursive: true });
+    writeFileSync(file, `${secret}\n`, { mode: 0o600, flag: "wx" });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Complète une configuration validée avec la clé secrète (tests : clé fournie). */
+export function resolveEnv(raw: RawEnv, secret = loadOrCreateSecret(raw.DATABASE_PATH, raw.SESSION_SECRET)): Env {
+  return { ...raw, SESSION_SECRET: secret };
+}
 
 let cached: Env | undefined;
 
@@ -109,13 +165,18 @@ export function getEnv(): Env {
     const parsed = EnvSchema.safeParse(process.env);
     if (!parsed.success) {
       const details = parsed.error.issues.map((i) => `  - ${i.path.join(".")}: ${i.message}`).join("\n");
-      throw new Error(`Configuration .env invalide :\n${details}`);
+      throw new Error(`Configuration invalide :\n${details}`);
     }
-    cached = parsed.data;
+    cached = resolveEnv(parsed.data);
   }
   return cached;
 }
 
-export function cookieSecure(env: Env): boolean {
-  return env.COOKIE_SECURE ?? env.NODE_ENV === "production";
+/**
+ * Cookie « Secure » : forcé par COOKIE_SECURE s'il est défini, sinon selon la requête
+ * (https derrière le tunnel Cloudflare → `X-Forwarded-Proto: https` ; http en local → non).
+ */
+export function cookieSecure(env: Env, forwardedProto?: string | null): boolean {
+  // Sans en-tête : connexion directe au conteneur, donc http (le TLS est toujours géré en amont).
+  return env.COOKIE_SECURE ?? (forwardedProto ? forwardedProto.split(",")[0]!.trim() === "https" : false);
 }

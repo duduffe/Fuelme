@@ -4,7 +4,11 @@ services:
     image: fuelme:latest
     container_name: fuelme
     restart: unless-stopped
-    env_file: .env
+    # Aucun fichier de configuration à écrire : tout se règle sur le site (page d'installation, puis Réglages).
+    # Un ancien `.env` éventuel reste lu (et repris automatiquement dans l'application au démarrage).
+    env_file:
+      - path: .env
+        required: false
     environment:
       DATABASE_PATH: /data/fuelme.db
     volumes:

@@ -69,6 +69,16 @@ export const connections = sqliteTable("connections", {
   ...timestamps,
 });
 
+/**
+ * PIN d'accès (Athlète / Conjoint) choisis sur le site : jamais en clair, haché par scrypt avec un sel
+ * par PIN et la clé secrète de l'installation comme poivre (la base seule ne suffit pas à les retrouver).
+ */
+export const authPins = sqliteTable("auth_pins", {
+  role: text("role", { enum: ["athlete", "conjoint"] }).primaryKey(),
+  hash: text("hash").notNull(),
+  ...timestamps,
+});
+
 /** Choix locaux sur une journée. Le plan du jour est recalculé à la volée à partir de ces données. */
 export const dayOverrides = sqliteTable("day_overrides", {
   date: text("date").primaryKey(),

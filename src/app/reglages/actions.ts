@@ -8,7 +8,7 @@ import { localNow, requireRole } from "@/server/guard";
 import { lutealFor } from "@/server/plan";
 import { getSetting } from "@/server/db/settings";
 import { getDb } from "@/server/runtime";
-import { CONNECTION_KEYS, saveConnections } from "@/server/connections";
+import { CONNECTION_KEYS, getConfig, saveConnections } from "@/server/connections";
 import { restartScheduler } from "@/server/scheduler";
 
 /**
@@ -31,6 +31,7 @@ export async function saveSettingsAction(fd: FormData) {
   const db = getDb();
   const schedule = (prefix: string) =>
     Object.fromEntries(MEAL_SLOTS.map((s) => [s, String(fd.get(`${prefix}_${s}`) ?? "")])) as Record<(typeof MEAL_SLOTS)[number], string>;
+  const timezoneBefore = getConfig(db).APP_TIMEZONE;
   const keywords = (name: string) =>
     String(fd.get(name) ?? "")
       .split(/[,\n]/)
@@ -38,6 +39,8 @@ export async function saveSettingsAction(fd: FormData) {
       .filter(Boolean);
   try {
     db.transaction(() => {
+      const tz = String(fd.get("app_timezone") ?? "").trim();
+      setSetting(db, "app_timezone", tz === "" ? null : tz);
       setSetting(db, "office_default_weekdays", fd.getAll("office").map(Number).sort());
       setSetting(db, "meal_schedule_office", schedule("office"));
       setSetting(db, "car_default_weekdays", fd.getAll("car").map(Number).sort());
@@ -71,6 +74,8 @@ export async function saveSettingsAction(fd: FormData) {
     const issues = (e as { issues?: { message: string }[] }).issues;
     redirect(`/reglages?error=${encodeURIComponent(issues?.[0]?.message ?? "Réglages invalides")}`);
   }
+  // Fuseau horaire modifié : les tâches planifiées repartent avec le nouveau fuseau.
+  if (getConfig(db).APP_TIMEZONE !== timezoneBefore) await restartScheduler();
   revalidatePath("/", "layout");
   redirect("/reglages?saved=1");
 }

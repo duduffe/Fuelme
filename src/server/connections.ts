@@ -2,6 +2,7 @@ import { createCipheriv, createDecipheriv, randomBytes, scryptSync } from "node:
 import { eq } from "drizzle-orm";
 import type { Db } from "./db/client";
 import { connections } from "./db/schema";
+import { getSetting } from "./db/settings";
 import { getEnv, type Env } from "./env";
 
 /**
@@ -118,6 +119,8 @@ export function getConfig(db: Db, env: Env = getEnv()): Env {
     const v = over[k];
     if (v) out[k] = v;
   }
+  // Fuseau horaire choisi dans Réglages (prioritaire sur APP_TIMEZONE).
+  out.APP_TIMEZONE = getSetting(db, "app_timezone") ?? env.APP_TIMEZONE;
   return out;
 }
 

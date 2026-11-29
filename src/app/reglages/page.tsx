@@ -11,6 +11,9 @@ import { addDays } from "@/domain/time";
 import { logoutAction } from "../actions";
 import { saveSettingsAction } from "./actions";
 import { Connections } from "./Connections";
+import { Security } from "./Security";
+import { pinSources } from "@/server/auth/pins";
+import { getEnv } from "@/server/env";
 import { connectionStatus, getConfig } from "@/server/connections";
 import { toLocalNow } from "@/server/clock";
 import { lastUnknownChat } from "@/server/scheduler";
@@ -21,10 +24,10 @@ const DAYS = ["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"];
 const SLOT_LABEL = { petit_dejeuner: "Petit-déjeuner", dejeuner: "Déjeuner", collation: "Collation", diner: "Dîner" } as const;
 const input = "min-h-11 rounded-xl border border-zinc-300 bg-white px-3 tabular-nums dark:border-zinc-700 dark:bg-zinc-950";
 
-export default async function SettingsPage({ searchParams }: { searchParams: Promise<{ error?: string; saved?: string; connexions?: string }> }) {
+export default async function SettingsPage({ searchParams }: { searchParams: Promise<{ error?: string; saved?: string; connexions?: string; bienvenue?: string; pins?: string }> }) {
   const role = await currentRole();
   if (!role) redirect("/login");
-  const { error, saved, connexions } = await searchParams;
+  const { error, saved, connexions, bienvenue, pins } = await searchParams;
   const db = getDb();
   const office = getSetting(db, "office_default_weekdays");
   const schedules = { office: getSetting(db, "meal_schedule_office"), remote: getSetting(db, "meal_schedule_remote") };
@@ -56,9 +59,30 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
           {Number(connexions) > 0 ? "Connexions enregistrées : synchros et bot redémarrés." : "Aucune connexion modifiée."}
         </p>
       )}
+      {pins && <p className="rounded-xl bg-green-50 p-3 text-sm text-green-800 dark:bg-green-950 dark:text-green-300">PIN modifiés.</p>}
+      {bienvenue && (
+        <Card className="border-sky-300 bg-sky-50 dark:bg-sky-950">
+          <h2 className="font-semibold">Bienvenue ! Ton accès est créé.</h2>
+          <p className="mt-1 text-sm">Trois étapes pour finir l&apos;installation, toutes depuis cette page :</p>
+          <ol className="mt-2 flex list-decimal flex-col gap-2 pl-5 text-sm">
+            <li><a href="#connexions" className="font-medium text-sky-700 underline dark:text-sky-300">Brancher les connexions</a> : intervals.icu, agendas (liens iCal), Telegram, Todoist.</li>
+            <li><Link href="/recettes/import" className="font-medium text-sky-700 underline dark:text-sky-300">Importer mes recettes (fichier JSON)</Link> — ou les saisir une à une dans Recettes.</li>
+            <li>Vérifier les réglages ci-dessous (jours de Bureau, horaires, foyer, fuseau horaire), puis générer le menu.</li>
+          </ol>
+        </Card>
+      )}
       {saved && <p className="rounded-xl bg-green-50 p-3 text-sm text-green-800 dark:bg-green-950 dark:text-green-300">Réglages enregistrés.</p>}
 
       <fieldset disabled={readOnly} className="contents">
+        <Card>
+          <h2 className="font-semibold">Général</h2>
+          <label className="mt-2 flex flex-col gap-1 text-sm">
+            Fuseau horaire (règles, notifications, agendas)
+            <input name="app_timezone" defaultValue={cfg.APP_TIMEZONE} placeholder="Europe/Paris" autoCapitalize="off" spellCheck={false} className={input} />
+          </label>
+          <p className="mt-1 text-xs text-zinc-500">Nom IANA, ex. Europe/Paris. Vide = Europe/Paris.</p>
+        </Card>
+
         <Card>
           <h2 className="font-semibold">Jours de Bureau par défaut</h2>
           <p className="text-sm text-zinc-500">Modifiable jour par jour depuis le tableau de bord (prioritaire sur l'agenda).</p>
@@ -244,6 +268,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
       </fieldset>
     </form>
     <Connections status={connectionStatus(db)} unknownChat={pendingChat} />
+    {!readOnly && getEnv().AUTH_MODE === "pin" && <Security sources={pinSources(db, getEnv())} />}
     <form action={logoutAction}>
       <button type="submit" className="min-h-12 w-full rounded-2xl border border-zinc-300 font-medium text-zinc-600 dark:border-zinc-700 dark:text-zinc-300">
         Se déconnecter

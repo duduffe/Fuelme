@@ -42,9 +42,9 @@ const GROUPS: { title: string; help: string; keys: { key: ConnectionKey; placeho
 
 const SOURCE: Record<ConnectionStatus["source"], string> = {
   interface: "Configuré ici",
-  env: "Configuré dans .env",
+  env: "Repris de l'ancienne configuration",
   aucune: "Non configuré",
-  illisible: "Illisible (SESSION_SECRET changé) : à ressaisir",
+  illisible: "Illisible (clé secrète changée) : à ressaisir",
 };
 
 /** Connexions : on colle un jeton, il est chiffré sur le serveur et n'est jamais réaffiché. */
@@ -55,7 +55,7 @@ export function Connections({ status, unknownChat }: { status: ConnectionStatus[
       <Card>
         <h2 className="font-semibold">Connexions</h2>
         <p className="text-sm text-zinc-500">
-          Les jetons sont chiffrés sur le serveur et ne sont jamais réaffichés. Champ vide = inchangé. Une valeur saisie ici remplace celle de .env.
+          Les jetons sont chiffrés sur le serveur et ne sont jamais réaffichés. Champ vide = inchangé. Tout se règle ici, sans fichier à modifier sur le serveur.
         </p>
         {GROUPS.map((g) => (
           <div key={g.title} className="mt-4">
