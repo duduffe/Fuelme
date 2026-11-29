@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { linkSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { z } from "zod";
 
@@ -123,22 +123,39 @@ export const secretKeyPath = (databasePath: string) => join(dirname(databasePath
 export function loadOrCreateSecret(databasePath: string, fromEnv?: string): string {
   if (fromEnv) return fromEnv;
   const file = secretKeyPath(databasePath);
-  try {
-    const existing = readFileSync(file, "utf8").trim();
-    if (existing.length >= 32) return existing;
-  } catch {
-    // absent : créé ci-dessous
-  }
+  const read = (): string | null => {
+    try {
+      return readFileSync(file, "utf8").trim();
+    } catch {
+      return null;
+    }
+  };
+  const check = (value: string): string => {
+    // Jamais de clé courte ou vide (fichier tronqué, disque plein) : on s'arrête plutôt que de signer avec.
+    if (value.length < 32) throw new Error(`Clé secrète illisible ou trop courte : ${file}. Restaurer ce fichier depuis une sauvegarde, ou le supprimer pour repartir d'une installation neuve.`);
+    return value;
+  };
+  const existing = read();
+  if (existing !== null) return check(existing);
   const secret = randomBytes(48).toString("base64url");
   mkdirSync(dirname(file), { recursive: true });
+  // Création atomique : fichier temporaire complet, puis lien vers le nom final (échoue s'il existe déjà).
+  const tmp = `${file}.${process.pid}.${randomBytes(4).toString("hex")}.tmp`;
+  writeFileSync(tmp, `${secret}\n`, { mode: 0o600 });
   try {
-    // `wx` : jamais d'écrasement si un autre processus vient de le créer.
-    writeFileSync(file, `${secret}\n`, { mode: 0o600, flag: "wx" });
+    linkSync(tmp, file);
+    createdKeys.add(file);
     return secret;
   } catch {
-    return readFileSync(file, "utf8").trim();
+    return check(read() ?? "");
+  } finally {
+    rmSync(tmp, { force: true });
   }
 }
+
+const createdKeys = new Set<string>();
+/** La clé vient-elle d'être générée par ce processus (et non relue) ? Sert à détecter une clé perdue. */
+export const secretWasJustCreated = (databasePath: string) => createdKeys.has(secretKeyPath(databasePath));
 
 /** Reprise d'une installation `.env` : la clé fournie est copiée dans `fuelme.key` (si absent). */
 export function persistSecret(databasePath: string, secret: string): boolean {
@@ -173,10 +190,12 @@ export function getEnv(): Env {
 }
 
 /**
- * Cookie « Secure » : forcé par COOKIE_SECURE s'il est défini, sinon selon la requête
- * (https derrière le tunnel Cloudflare → `X-Forwarded-Proto: https` ; http en local → non).
+ * Cookie « Secure » : forcé par COOKIE_SECURE s'il est défini ; toujours vrai en production (les
+ * navigateurs l'acceptent aussi sur http://localhost) ; en développement, selon `X-Forwarded-Proto`.
  */
 export function cookieSecure(env: Env, forwardedProto?: string | null): boolean {
-  // Sans en-tête : connexion directe au conteneur, donc http (le TLS est toujours géré en amont).
-  return env.COOKIE_SECURE ?? (forwardedProto ? forwardedProto.split(",")[0]!.trim() === "https" : false);
+  if (env.COOKIE_SECURE !== undefined) return env.COOKIE_SECURE;
+  // Production : toujours « Secure » (jamais de cookie de 30 jours en clair, même si une visite arrive en http).
+  if (env.NODE_ENV === "production") return true;
+  return forwardedProto ? forwardedProto.split(",")[0]!.trim() === "https" : false;
 }

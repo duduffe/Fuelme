@@ -23,6 +23,8 @@ docker compose up -d --build     # écoute sur 127.0.0.1:3000 → cible du tunne
 3. Recettes → **Importer** un fichier JSON, ou saisie dans le formulaire.
 
 - Tout l'état vit dans `./data` (dossier monté) : `fuelme.db` (+ `-wal`, `-shm`) et `fuelme.key`, la clé secrète générée au premier démarrage. **Sauvegarder les deux** : sans `fuelme.key`, les connexions sont à ressaisir et les PIN à recréer.
+- `fuelme.key` perdu (base restaurée seule) : le site l'indique sur la page de connexion ; restaurer le fichier, ou vider la table `auth_pins` pour rouvrir la page d'installation.
+- `docker-compose.yml` lit un éventuel `.env` de façon facultative : syntaxe Docker Compose ≥ 2.24 (`docker compose version`).
 - Installation existante avec un `.env` : ses valeurs (clé secrète, PIN, connexions) sont reprises dans l'application au démarrage ; le fichier peut ensuite être supprimé.
 - Au premier démarrage : migrations puis chargement de `seed_recipes.json` si la table `recipes` est vide.
 - Santé : `GET /api/health`.

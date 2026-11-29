@@ -1,4 +1,4 @@
-import { mkdtempSync, readFileSync, statSync } from "node:fs";
+import { mkdtempSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -6,7 +6,7 @@ import { openDb, runMigrations } from "../db/client";
 import { authPins } from "../db/schema";
 import { connectionStatus, getConfig } from "../connections";
 import { setSetting } from "../db/settings";
-import { EnvSchema, loadOrCreateSecret, resolveEnv, secretKeyPath } from "../env";
+import { cookieSecure, EnvSchema, loadOrCreateSecret, resolveEnv, secretKeyPath } from "../env";
 import { adoptEnv } from "../runtime";
 import { signSession, verifySession } from "./core";
 import { hashPin, pinSources, roleForPinInput, setPins, setupNeeded, verifyPinHash, versionForRole } from "./pins";
@@ -81,6 +81,26 @@ describe("installation sans fichier .env", () => {
     expect(readFileSync(secretKeyPath(dbPath), "utf8").trim()).toBe(a);
     expect(statSync(secretKeyPath(dbPath)).mode & 0o077).toBe(0);
     expect(loadOrCreateSecret(dbPath, "variable-d-environnement-de-plus-de-32-car")).toBe("variable-d-environnement-de-plus-de-32-car");
+  });
+
+  it("clé tronquée ou vide : erreur explicite, jamais de signature avec une clé faible", () => {
+    for (const content of ["short", "", "   \n"]) {
+      const dir = mkdtempSync(join(tmpdir(), "fuelme-badkey-"));
+      const dbPath = join(dir, "fuelme.db");
+      writeFileSync(secretKeyPath(dbPath), content);
+      expect(() => loadOrCreateSecret(dbPath)).toThrow(/Clé secrète illisible ou trop courte/);
+    }
+  });
+
+  it("cookie « Secure » : toujours en production, selon l'en-tête en développement, COOKIE_SECURE prioritaire", () => {
+    const prod = env({ NODE_ENV: "production" });
+    expect(cookieSecure(prod, "http")).toBe(true);
+    expect(cookieSecure(prod, null)).toBe(true);
+    expect(cookieSecure(env({ NODE_ENV: "production", COOKIE_SECURE: "false" }), "https")).toBe(false);
+    const dev = env();
+    expect(cookieSecure(dev, "https")).toBe(true);
+    expect(cookieSecure(dev, "http, https")).toBe(false);
+    expect(cookieSecure(dev, undefined)).toBe(false);
   });
 });
 

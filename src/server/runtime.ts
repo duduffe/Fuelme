@@ -2,9 +2,13 @@ import { getDbHandle, runMigrations, type Db } from "./db/client";
 import { loadSeedIfEmpty } from "./db/seed";
 import { pinSources, setPins } from "./auth/pins";
 import { CONNECTION_KEYS, connectionStatus, saveConnections } from "./connections";
-import { getEnv, persistSecret } from "./env";
+import { authPins, connections } from "./db/schema";
+import { getEnv, persistSecret, secretWasJustCreated } from "./env";
 
-const g = globalThis as unknown as { __fuelmeBooted?: boolean };
+const g = globalThis as unknown as { __fuelmeBooted?: boolean; __fuelmeKeyLost?: boolean };
+
+/** La clé secrète d'origine a-t-elle été perdue (base restaurée sans `fuelme.key`) ? Affiché sur /login. */
+export const secretKeyLost = () => g.__fuelmeKeyLost === true;
 
 /** Migrations + seed, une seule fois par processus. Idempotent. */
 export function bootstrap(): void {
@@ -16,6 +20,20 @@ export function bootstrap(): void {
   console.info(
     `[fuelme] base prête (${env.DATABASE_PATH}) — seed : ${seed.status === "inserted" ? `${seed.count} recette(s) chargée(s)` : seed.reason}`,
   );
+  // Clé secrète neuve à côté d'une base qui contient déjà des PIN ou des connexions : la clé d'origine
+  // a été perdue (base restaurée seule). Rien n'est rouvert tout seul ; on le dit clairement.
+  if (secretWasJustCreated(env.DATABASE_PATH) && !process.env.SESSION_SECRET?.trim()) {
+    const pins = handle.db.select().from(authPins).all().length;
+    const conns = handle.db.select().from(connections).all().length;
+    if (pins + conns > 0) {
+      g.__fuelmeKeyLost = true;
+      console.error(
+        `[fuelme] ATTENTION : clé secrète (fuelme.key) absente alors que la base contient ${pins} PIN et ${conns} connexion(s). ` +
+          "Une nouvelle clé a été créée : les PIN ne sont plus reconnus et les connexions sont illisibles. " +
+          "Restaurer fuelme.key depuis une sauvegarde, ou vider la table auth_pins pour rouvrir la page d'installation.",
+      );
+    }
+  }
   adoptEnv(handle.db, env);
   g.__fuelmeBooted = true;
 }
