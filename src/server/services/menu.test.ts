@@ -64,6 +64,15 @@ describe("menu de la semaine (SQLite)", () => {
       lego: { starch_options: ["riz_basmati"], instructions: "" }, macros_athlete: { protein_g: 38, carbs_g: 5, fat_g: 10 },
       storage: { mode: "frigo", keeps_days: 3, thaw_lead_h: 0 },
     });
+    // Deux plats de plus que nécessaire : « Changer » a de quoi tourner sans répéter un plat de la semaine.
+    for (const slug of ["poulet-citron", "dinde-paprika"])
+      expect(saveRecipe(db, {
+        slug, title: slug, slots: ["diner"], allowed_colors: ["vert", "jaune", "rouge"], protein_main: slug.startsWith("poulet") ? "poulet" : "dinde",
+        appliance: "wok_inox", prep_active_min: 15, temps_cuisson_autonome_min: 0,
+        ingredients: [{ name: "volaille", quantity: 600, unit: "g", store: "ferme_collonges", scope: "famille" }],
+        lego: { starch_options: ["riz_basmati"], instructions: "" }, macros_athlete: { protein_g: 38, carbs_g: 5, fat_g: 10 },
+        storage: { mode: "frigo", keeps_days: 3, thaw_lead_h: 0 },
+      }), slug).toMatchObject({ ok: true });
     const week = generateWeek(db, WEEK, NOW);
     const key = week.shopping.groups[0]!.items[0]!.key;
     toggleShoppingItem(db, WEEK, key);
@@ -71,7 +80,8 @@ describe("menu de la semaine (SQLite)", () => {
     const after = swapMeal(db, WEEK, "2026-12-09", "diner", NOW)!;
     expect(after.menu["2026-12-09"]!.diner.recipeId).not.toBe(before);
     expect(Object.values(after.menu["2026-12-10"]!).map((p) => p.recipeId)).toEqual(Object.values(week.menu["2026-12-10"]!).map((p) => p.recipeId));
-    const again = swapMeal(db, WEEK, "2026-12-09", "diner", NOW)!;
+    let again = after;
+    for (let i = 0; i < 6 && again.menu["2026-12-09"]!.diner.recipeId !== before; i++) again = swapMeal(db, WEEK, "2026-12-09", "diner", NOW)!;
     expect(again.menu["2026-12-09"]!.diner.recipeId).toBe(before);
     expect(getWeek(db, WEEK)?.shopping.checked).toEqual(
       getWeek(db, WEEK)!.shopping.groups.flatMap((g) => g.items).some((i) => i.key === key) ? [key] : [],
@@ -120,7 +130,8 @@ describe("menu de la semaine (SQLite)", () => {
   it("courses et batch recalculés à la volée quand une journée change de couleur", async () => {
     const db = fresh();
     generateWeek(db, WEEK, NOW);
-    const riz = (w: ReturnType<typeof liveWeek>) => w!.shopping.groups.flatMap((g) => g.items).find((i) => i.name.includes("Lego"))!.quantity;
+    // Tous les féculents Lego (plusieurs féculents possibles selon les plats de la semaine).
+    const riz = (w: ReturnType<typeof liveWeek>) => w!.shopping.groups.flatMap((g) => g.items).filter((i) => i.name.includes("Lego")).reduce((t, i) => t + i.quantity, 0);
     const before = riz(liveWeek(db, WEEK, NOW));
     const { workouts } = await import("../db/schema");
     db.insert(workouts).values({ eventId: "big", date: "2026-12-09", startTime: "09:00", title: "Sortie longue", discipline: "ride", durationMin: 180, tssPlanned: 160 }).run();

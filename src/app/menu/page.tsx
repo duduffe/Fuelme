@@ -6,7 +6,7 @@ import { TapButton } from "@/components/TapButton";
 import { Badge, Card, COLOR_DOT, formatDay } from "@/components/ui";
 import { parseWeek, WeekNav } from "@/components/WeekNav";
 import { isoWeekday, weekStart } from "@/domain/time";
-import { catalogSize, emptySlots } from "@/domain/menu";
+import { catalogSize, emptySlots, overRepeatedSlots } from "@/domain/menu";
 import { MEAL_SLOTS } from "@/domain/types";
 import { localNow } from "@/server/guard";
 import { getDb } from "@/server/runtime";
@@ -38,6 +38,7 @@ export default async function MenuPage({ searchParams }: { searchParams: Promise
   const recipes = listRecipes(db);
   const byId = new Map(recipes.map((r) => [r.id, r]));
   const stale = stored ? staleSlots(stored.menu, days, recipes) : new Set<string>();
+  const repeated = stored ? overRepeatedSlots(stored.menu, recipes) : new Set<string>();
   const presences = Object.fromEntries(days.map((d) => [d.date, loadPresence(db, d.date)]));
   const canEdit = role === "athlete";
   const flash = await readFlash();
@@ -73,10 +74,10 @@ export default async function MenuPage({ searchParams }: { searchParams: Promise
         const size = catalogSize(recipes);
         return (
           <Card className="border-2 border-amber-400">
-            <h2 className="font-semibold">Catalogue trop petit : {total} repas sans recette cette semaine</h2>
+            <h2 className="font-semibold">{total} repas sans recette cette semaine</h2>
             <p className="mt-1 text-sm">
-              Un même plat n&apos;est jamais proposé plus d&apos;une préparation par semaine (ex. dîner + boîte du lendemain), ni deux fois le même jour.
-              Il faut donc plus de recettes, surtout là où il en manque :
+              Un même plat n&apos;est cuisiné qu&apos;une fois par semaine (dîner + boîte du lendemain selon son rendement), jamais deux fois le même jour,
+              et doit respecter la couleur du jour, la boîte bureau et l&apos;allergie du conjoint. Ajoute des recettes, surtout là où il en manque :
             </p>
             <ul className="mt-2 grid grid-cols-2 gap-1 text-sm">
               {MEAL_SLOTS.map((s) => (
@@ -96,7 +97,13 @@ export default async function MenuPage({ searchParams }: { searchParams: Promise
       })()}
       {stale.size > 0 && (
         <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-200">
-          ⚠ {stale.size} plat(s) ne correspondent plus à la couleur ou au mode Bureau du jour (séances modifiées depuis la génération) : utilise « Changer » ou régénère.
+          ⚠ {stale.size} plat(s) ne correspondent plus au jour (couleur, Bureau, présence du conjoint) : utilise « Changer » ou régénère.
+        </p>
+      )}
+      {repeated.size > 0 && (
+        <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-200">
+          ⚠ {repeated.size} repas reprennent un plat déjà cuisiné cette semaine (menu créé avant la règle « une préparation par plat ») :
+          appuie sur « Régénérer tout le menu » pour corriger le menu et la liste de courses.
         </p>
       )}
       {days.map((day) => (
@@ -132,6 +139,7 @@ export default async function MenuPage({ searchParams }: { searchParams: Promise
                       <div className="mt-1"><PartnerToggle date={day.date} slot={slot} presence={presences[day.date]![slot]} canEdit={canEdit} compact /></div>
                     )}
                     <div className="flex flex-wrap gap-1">
+                      {repeated.has(`${day.date}#${slot}`) && !stale.has(`${day.date}#${slot}`) && <Badge tone="warn">⚠ Trop répété</Badge>}
                       {stale.has(`${day.date}#${slot}`) && (
                         <Badge tone="warn">
                           {recipe?.egg_status === "athlete_seule" && presences[day.date]![slot].present

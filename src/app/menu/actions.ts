@@ -8,7 +8,7 @@ import { weekStart as mondayOf } from "@/domain/time";
 import { setFlash } from "@/server/flash";
 import { localNow, requireRole } from "@/server/guard";
 import { getDb } from "@/server/runtime";
-import { chooseMeal, generateWeek, swapMeal, toggleShoppingItem } from "@/server/services/menu";
+import { chooseMeal, generateWeek, getWeek, swapMeal, toggleShoppingItem } from "@/server/services/menu";
 import { sendShoppingTelegram, sendShoppingTodoist, shoppingLines } from "@/server/services/shoppingExport";
 import { getNotifier } from "@/server/telegram/notifier";
 import { getEnv } from "@/server/env";
@@ -25,8 +25,14 @@ export async function generateMenuAction(fd: FormData) {
 
 export async function swapMealAction(fd: FormData) {
   await requireRole();
-  const res = swapMeal(getDb(), monday.parse(fd.get("week")), date.parse(fd.get("date")), z.enum(MEAL_SLOTS).parse(fd.get("slot")), localNow());
+  const week = monday.parse(fd.get("week"));
+  const day = date.parse(fd.get("date"));
+  const slot = z.enum(MEAL_SLOTS).parse(fd.get("slot"));
+  const before = getWeek(getDb(), week)?.menu[day]?.[slot]?.recipeId ?? null;
+  const res = swapMeal(getDb(), week, day, slot, localNow());
   if (!res) await setFlash("Menu introuvable : génère d'abord la semaine");
+  // Aucun autre plat disponible (tous déjà cuisinés cette semaine ou incompatibles) : on le dit.
+  else if ((res.menu[day]?.[slot]?.recipeId ?? null) === before) await setFlash("Aucun autre plat disponible pour ce repas cette semaine : ajoute des recettes");
   revalidatePath("/", "layout");
 }
 

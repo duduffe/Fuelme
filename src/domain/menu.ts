@@ -29,7 +29,18 @@ function repetitionAllowed(recipe: MenuRecipe, date: IsoDate, slot: MealSlot, us
   const to = addDays(from, 6);
   const others = usages.filter((u) => u.recipeId === recipe.id && !(u.date === date && u.slot === slot));
   if (others.some((u) => u.date === date)) return false;
-  return others.filter((u) => u.date >= from && u.date <= to).length < weekUseCap(recipe);
+  const inWeek = others.filter((u) => u.date >= from && u.date <= to);
+  if (inWeek.length >= weekUseCap(recipe)) return false;
+  if (slot !== "dejeuner" && slot !== "diner") return true;
+  // Déjeuner / dîner : UNE cuisson par semaine. Un seul dîner ; les autres repas sont des déjeuners
+  // de restes dans les jours qui suivent ce dîner (au plus rendement − 1 jours après), ex. la boîte bureau.
+  const main = inWeek.filter((u) => u.slot === "dejeuner" || u.slot === "diner");
+  const reach = weekUseCap(recipe) - 1;
+  const leftoverOf = (dinner: IsoDate, lunch: IsoDate) => lunch > dinner && lunch <= addDays(dinner, reach);
+  if (slot === "diner") return main.every((u) => u.slot === "dejeuner" && leftoverOf(date, u.date));
+  const dinner = main.find((u) => u.slot === "diner");
+  // Sans dîner : série de déjeuners (boîtes) préparée en une fois.
+  return dinner ? leftoverOf(dinner.date, date) : true;
 }
 
 /** Plats complets hors-Lego (féculent inclus) : au plus 2 créneaux par semaine (contrainte dure). */
@@ -148,6 +159,16 @@ function neighbourFamilies(
 }
 
 /** Contraintes souples non respectées par une recette sur un créneau, compte tenu des autres usages. */
+/**
+ * Reste du batch : le déjeuner du lendemain reprend le dîner de la veille (ex. boîte bureau), ou
+ * l'inverse. Ce n'est ni une répétition ni un écart d'alternance : c'est la préparation qui sert 2 repas.
+ */
+export function leftoverPartner(recipeId: number, date: IsoDate, slot: MealSlot, usages: readonly Usage[]): boolean {
+  if (slot === "dejeuner") return usages.some((u) => u.recipeId === recipeId && u.slot === "diner" && u.date === addDays(date, -1));
+  if (slot === "diner") return usages.some((u) => u.recipeId === recipeId && u.slot === "dejeuner" && u.date === addDays(date, 1));
+  return false;
+}
+
 export function relaxationsFor(
   recipe: MenuRecipe,
   date: IsoDate,
@@ -161,11 +182,20 @@ export function relaxationsFor(
     .filter((u) => u.date === date && u.slot !== slot)
     .map((u) => byId.get(u.recipeId))
     .filter((r): r is MenuRecipe => r !== undefined);
+  // Le repas « jumeau » du batch (dîner J / déjeuner J+1) ne compte ni comme répétition ni pour l'alternance.
+  const twin = (u: Usage) =>
+    u.recipeId === recipe.id &&
+    ((slot === "dejeuner" && u.slot === "diner" && u.date === addDays(date, -1)) || (slot === "diner" && u.slot === "dejeuner" && u.date === addDays(date, 1)));
+  const isLeftover = others.some(twin);
+  // Petit-déjeuner / collation : les autres repas de la MÊME semaine viennent de la même fournée (ex. muffins).
+  const from = weekStart(date);
+  const sameBatch = (u: Usage) => slot !== "dejeuner" && slot !== "diner" && u.slot === slot && u.date >= from && u.date <= addDays(from, 6);
   let nearest = Infinity;
-  for (const u of others) if (u.recipeId === recipe.id && slotIndex(u.date, u.slot) !== here) nearest = Math.min(nearest, dayDiff(u.date, date));
+  for (const u of others)
+    if (u.recipeId === recipe.id && slotIndex(u.date, u.slot) !== here && !twin(u) && !sameBatch(u)) nearest = Math.min(nearest, dayDiff(u.date, date));
   const family = PROTEIN_FAMILY[recipe.protein_main];
   const clash =
-    ALTERNATION_SLOTS.includes(slot) && family !== "mixte" && (family === neighbours.prev || family === neighbours.next);
+    !isLeftover && ALTERNATION_SLOTS.includes(slot) && family !== "mixte" && (family === neighbours.prev || family === neighbours.next);
   const relaxed: Relaxation[] = [];
   if (fatSurplus(recipe, sameDay)) relaxed.push("surplus_lipides");
   if (nearest < ANTI_REPEAT_DAYS) relaxed.push("anti_repetition_14j");
@@ -194,11 +224,18 @@ export function rankCandidates(input: {
     .filter((r) => !(capped && r.starch_included) && repetitionAllowed(r, day.date, slot, input.usages))
     .map((recipe) => {
       const { relaxed, nearestDays } = relaxationsFor(recipe, day.date, slot, input.usages, neighbours, byId);
-      return { recipe, relaxed, nearestDays, tie: fnv1a(`${input.seed}|${current}|${recipe.slug}`) };
+      const leftover = leftoverPartner(recipe.id, day.date, slot, input.usages);
+      // Réutilisation dans la semaine qui n'est pas un reste du batch : après les recettes fraîches.
+      const from = weekStart(day.date);
+      const reused = !leftover && input.usages.some((u) => u.recipeId === recipe.id && u.date >= from && u.date <= addDays(from, 6) && !(u.date === day.date && u.slot === slot));
+      return { recipe, relaxed, nearestDays, leftover, reused, tie: fnv1a(`${input.seed}|${current}|${recipe.slug}`) };
     })
     .sort(
       (a, b) =>
         Number(a.relaxed.includes("surplus_lipides")) - Number(b.relaxed.includes("surplus_lipides")) ||
+        // Reste du dîner de la veille pour le déjeuner (une préparation = 2 repas), avant toute autre recette.
+        Number(b.leftover) - Number(a.leftover) ||
+        Number(a.reused) - Number(b.reused) ||
         Number(a.relaxed.includes("anti_repetition_14j")) - Number(b.relaxed.includes("anti_repetition_14j")) ||
         Number(a.relaxed.includes("alternance_proteines")) - Number(b.relaxed.includes("alternance_proteines")) ||
         b.nearestDays - a.nearestDays ||
@@ -251,20 +288,28 @@ export function generateWeekMenu(input: {
   const byId = new Map(input.recipes.map((r) => [r.id, r]));
   const menu: WeekMenu = {};
 
-  for (const day of [...input.days].sort((a, b) => a.date.localeCompare(b.date))) {
-    menu[day.date] = emptyDay();
-    for (const slot of MEAL_SLOTS) {
-      const fixedId = input.fixed?.[day.date]?.[slot];
-      let pick: MenuPick;
-      if (fixedId !== undefined) {
-        pick = { recipeId: fixedId, relaxed: [] };
-      } else {
-        const best = rankCandidates({ recipes: input.recipes, day, slot, usages, seed: input.weekStart })[0];
-        pick = best ? { recipeId: best.recipe.id, relaxed: best.relaxed } : { recipeId: null, relaxed: [] };
-      }
-      menu[day.date]![slot] = pick;
-      if (pick.recipeId !== null && fixedId === undefined) usages.push({ date: day.date, slot, recipeId: pick.recipeId });
+  const days = [...input.days].sort((a, b) => a.date.localeCompare(b.date));
+  for (const day of days) menu[day.date] = emptyDay();
+  // Créneaux les plus contraints d'abord (boîte bureau, repas partagés sans œufs…), puis
+  // chronologiquement : les recettes rares ne sont pas consommées par des créneaux qui avaient le choix.
+  // Le classement regarde les usages avant ET après : l'ordre de remplissage ne change pas ses critères.
+  // À contrainte égale, les dîners avant les déjeuners : le déjeuner du lendemain peut alors reprendre le
+  // reste du dîner (boîte bureau) au lieu de lancer une nouvelle préparation.
+  const GROUP: Record<MealSlot, number> = { diner: 0, dejeuner: 1, petit_dejeuner: 2, collation: 3 };
+  const order = days
+    .flatMap((day, d) => MEAL_SLOTS.map((slot) => ({ day, slot, d, n: hardCandidates(input.recipes, day, slot).length })))
+    .sort((a, b) => a.n - b.n || GROUP[a.slot] - GROUP[b.slot] || a.d - b.d);
+  for (const { day, slot } of order) {
+    const fixedId = input.fixed?.[day.date]?.[slot];
+    let pick: MenuPick;
+    if (fixedId !== undefined) {
+      pick = { recipeId: fixedId, relaxed: [] };
+    } else {
+      const best = rankCandidates({ recipes: input.recipes, day, slot, usages, seed: input.weekStart })[0];
+      pick = best ? { recipeId: best.recipe.id, relaxed: best.relaxed } : { recipeId: null, relaxed: [] };
     }
+    menu[day.date]![slot] = pick;
+    if (pick.recipeId !== null && fixedId === undefined) usages.push({ date: day.date, slot, recipeId: pick.recipeId });
   }
   return annotateMenu(menu, input.recipes, input.history);
 }
@@ -388,5 +433,20 @@ export function emptySlots(menu: WeekMenu, days: readonly MenuDay[]): Record<Mea
 export function catalogSize(recipes: readonly MenuRecipe[]): Record<MealSlot, number> {
   const out: Record<MealSlot, number> = { petit_dejeuner: 0, dejeuner: 0, collation: 0, diner: 0 };
   for (const r of recipes) if (!r.is_sos) for (const s of r.slots) out[s] += 1;
+  return out;
+}
+
+/**
+ * Créneaux qui dépassent les règles de répétition (menu enregistré avant ces règles, ou modifié) :
+ * plus de `yield_athlete_meals` utilisations dans la semaine, ou deux fois le même jour.
+ */
+export function overRepeatedSlots(menu: WeekMenu, recipes: readonly MenuRecipe[]): Set<string> {
+  const byId = new Map(recipes.map((r) => [r.id, r]));
+  const usages = menuUsages(menu);
+  const out = new Set<string>();
+  for (const u of usages) {
+    const r = byId.get(u.recipeId);
+    if (r && !repetitionAllowed(r, u.date, u.slot, usages)) out.add(`${u.date}#${u.slot}`);
+  }
   return out;
 }
