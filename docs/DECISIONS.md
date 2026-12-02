@@ -235,3 +235,18 @@ Jour de Bureau : petit-déjeuner, déjeuner et collation en mode « boîte burea
 - **Mise à jour d'une installation `.env`** : la reprise des PIN déconnecte une fois tous les appareils (reconnexion avec le même PIN).
 - **Accueil après installation** : Réglages affiche les 3 étapes — brancher les connexions, importer les recettes (JSON validé par Zod), vérifier les réglages.
 - Restent des variables d'environnement (cas avancés) : `AUTH_MODE=cloudflare` et ses paramètres, `DATABASE_PATH`, URL d'API de test.
+
+## Menu varié, catalogue de départ, import (PR #7)
+- **Une préparation par plat et par semaine** : un plat de déjeuner / dîner est cuisiné une fois (dîner, puis boîte(s) du lendemain selon `yield_athlete_meals`), jamais deux fois le même jour. Créneaux les plus contraints remplis d'abord, dîners avant déjeuners. Un créneau sans candidat reste **vide et signalé** (bandeau « N repas sans recette », compte par repas) plutôt que rempli par une répétition. Menus antérieurs trop répétés : badge « Trop répété ».
+- **Petits-déjeuners et collations** : maximum hebdomadaire par recette = `weekly_max` (champ facultatif, 1–7, alias `max_par_semaine`), sinon max(`yield_athlete_meals`, 3).
+- **Cible de glucides du jour** : la cible d'assiette est répartie par créneau (petit-déjeuner 45 %, collation 25 %, déjeuner et dîner 15 % chacun, hors féculents Lego déjà comptés) ; à critères égaux, le générateur préfère la recette dont les glucides approchent le mieux la part du créneau (paliers de 15 g). Critère de classement, jamais une contrainte dure.
+- **Catalogue de départ** (`seed_recipes.json`, 33 recettes : 18 plats dont 3 plats complets, 6 petits-déjeuners, 6 collations, 3 fiches SOS) : macros **calculées** depuis une table de composition (`scripts/generate-seed-catalog.py`), plats à 38–40 g de protéines et ≤ 12 g de lipides, aucun poisson (deux recettes aux fruits de mer — moules, crevettes — à supprimer si non souhaitées). Chargé si la table est vide ; sinon carte « Catalogue de départ » dans Recettes → Importer (ajoute seulement les recettes manquantes). Les tests utilisent `src/test-fixtures/seed-minimal.json`.
+- **Écran d'import** : fichier (ou collage) → aperçu vérifié côté serveur, recette par recette (nouvelle / remplacée / déjà présente / erreur), sans rien écrire → import de **ce qui a été vérifié** ; « recettes valides seulement » sur choix explicite. 2 Mo max.
+
+## Retours de la revue « application réelle » (PR #7)
+- **Deux prises du même type le même jour** (ex. deux shakers post-effort) : une ligne de journal par prise — clé = type, puis `type#2`… (`intakeLogKeys`). Avant : valider l'une validait l'autre et l'EA n'en comptait qu'une.
+- **Huile crue conseillée comptée dans l'EA** : à la validation d'un déjeuner / dîner, la part d'huile de la consigne « Marge Huile Crue » de ce repas est figée (consigne ÷ repas non allégés) et comptée à 9 kcal/g (±20 % en Portion +/−, rien en Hors-plan). Affichée à part (« dont … kcal d'huile crue conseillée »). Hypothèse : « Validé » = plan suivi, huile comprise.
+- **EA sous 3 jours complets** : pas de moyenne mise en avant — « n jour(s) complet(s) sur 7 », valeur provisoire en gris.
+- **Tableau de bord** : cibles du jour (protéines, glucides, lipides, + effort) dans le bandeau coloré ; la prochaine prise à venir est encadrée ; une prise passée non validée reste lisible (plus d'estompage).
+- **Batch-cooking** : deux durées affichées — du début à la fin (appareils en parallèle) et travail cumulé ; si le cumul dépasse la durée, mention explicite qu'il faut de l'aide. Quantités repliées par plat.
+- **Réglages** : barre de rubriques (Connexions en premier) ; plus aucune mention de `.env` dans l'interface.

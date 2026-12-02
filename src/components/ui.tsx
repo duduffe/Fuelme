@@ -8,9 +8,9 @@ export const COLOR_BG: Record<DayColor, string> = {
 export const COLOR_DOT: Record<DayColor, string> = { vert: "bg-vert", jaune: "bg-jaune", rouge: "bg-rouge" };
 export const COLOR_LABEL: Record<DayColor, string> = { vert: "Jour Vert", jaune: "Jour Jaune", rouge: "Jour Rouge" };
 
-export function Card({ children, className = "" }: { children: React.ReactNode; className?: string }) {
+export function Card({ children, className = "", id }: { children: React.ReactNode; className?: string; id?: string }) {
   return (
-    <section className={`rounded-2xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900 ${className}`}>
+    <section id={id} className={`scroll-mt-16 rounded-2xl border border-zinc-200 bg-white p-4 shadow-sm dark:border-zinc-800 dark:bg-zinc-900 ${className}`}>
       {children}
     </section>
   );

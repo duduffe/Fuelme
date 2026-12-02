@@ -7,7 +7,7 @@ const SOURCE = { site: "choisi sur le site (haché)", env: "défini dans l'envir
 /** Sécurité : changer les PIN d'accès (profil Athlète, PIN actuel exigé). */
 export function Security({ sources }: { sources: { athlete: keyof typeof SOURCE; conjoint: keyof typeof SOURCE } }) {
   return (
-    <form action={changePinsAction} id="securite" className="scroll-mt-4" autoComplete="off">
+    <form action={changePinsAction} id="securite" className="scroll-mt-16" autoComplete="off">
       <Card>
         <h2 className="font-semibold">Sécurité — codes PIN</h2>
         <p className="text-sm text-zinc-500">

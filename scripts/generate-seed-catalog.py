@@ -223,8 +223,8 @@ solo("galettes-riz-cottage-jambon", "Galettes de riz, cottage cheese et jambon",
   [ing("cottage cheese", 150, store=GMS, scope="athlete"), ing("galettes de riz", 3, "piece", GMS, "athlete"), ing("jambon blanc supérieur dégraissé", 50, store=GMS, scope="athlete")],
   [("cottage", 150), ("galette_riz", 27), ("jambon", 50)], "1. Tartiner les galettes de cottage cheese.\n2. Ajouter le jambon.\n3. Au bureau : assembler au dernier moment.", colors=("vert", "jaune"))
 solo("wrap-dinde-fromage-frais", "Mini-wrap dinde et fromage frais", "collation", "dinde",
-  [ing("blanc de dinde en tranches", 110, store=GMS, scope="athlete"), ing("wraps au blé complet", 1, "piece", GMS, "athlete"), ing("fromage frais allégé", 30, store=GMS, scope="athlete"), ing("salade verte", 20, scope="athlete")],
-  [("blanc_dinde_tranche", 110), ("wrap", 60), ("fromage_frais_leger", 30), ("salade", 20)], "1. Tartiner le wrap de fromage frais.\n2. Dinde, salade, rouler serré.\n3. Tient 24 h au frais.")
+  [ing("blanc de dinde en tranches", 110, store=GMS, scope="athlete"), ing("wraps au blé complet", 1, "piece", GMS, "athlete"), ing("fromage frais allégé", 30, store=GMS, scope="athlete"), ing("concombre", 40, scope="athlete")],
+  [("blanc_dinde_tranche", 110), ("wrap", 60), ("fromage_frais_leger", 30), ("salade", 40)], "1. Tartiner le wrap de fromage frais.\n2. Dinde, bâtonnets de concombre, rouler serré.\n3. Tient 24 h au frais.")
 solo("fromage-blanc-banane-granola", "Fromage blanc, banane et granola", "collation", "skyr",
   [ing("fromage blanc 0 %", 320, store=GMS, scope="athlete"), ing("banane", 1, "piece", scope="athlete"), ing("muesli sans sucres ajoutés", 30, store=GMS, scope="athlete")],
   [("fb0", 320), ("banane", 120), ("muesli", 30)], "1. Fromage blanc dans une boîte.\n2. Banane en rondelles, muesli à part.\n3. Goûter des jours de grosse séance.", colors=("jaune", "rouge"))

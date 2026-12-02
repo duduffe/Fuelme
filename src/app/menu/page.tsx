@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { BottomNav } from "@/components/BottomNav";
 import { SLOT_LABEL } from "@/components/labels";
 import { TapButton } from "@/components/TapButton";
-import { Badge, Card, COLOR_DOT, formatDay } from "@/components/ui";
+import { Badge, Card, COLOR_DOT, COLOR_LABEL, formatDay } from "@/components/ui";
 import { parseWeek, WeekNav } from "@/components/WeekNav";
 import { isoWeekday, weekStart } from "@/domain/time";
 import { catalogSize, emptySlots, overRepeatedSlots } from "@/domain/menu";
@@ -111,9 +111,12 @@ export default async function MenuPage({ searchParams }: { searchParams: Promise
           <div className="mb-2 flex items-center justify-between">
             <h2 className="font-semibold">{formatDay(day.date, isoWeekday(day.date))}</h2>
             <div className="flex items-center gap-2 text-sm">
-              <span className={`h-3 w-3 rounded-full ${COLOR_DOT[day.colors.dejeuner]}`} aria-label={`midi ${day.colors.dejeuner}`} />
-              {day.colors.diner !== day.colors.dejeuner && <span className="text-xs">→ dîner <span className={`inline-block h-3 w-3 rounded-full align-middle ${COLOR_DOT[day.colors.diner]}`} /></span>}
-              <span>{day.travel ? "🧳" : day.isOffice ? "🏢" : "🏠"}</span>
+              <span className="flex items-center gap-1 rounded-full bg-zinc-100 px-2 py-0.5 text-xs font-medium dark:bg-zinc-800">
+                <span className={`h-2.5 w-2.5 rounded-full ${COLOR_DOT[day.colors.dejeuner]}`} aria-hidden />
+                {COLOR_LABEL[day.colors.dejeuner].replace("Jour ", "")}
+              </span>
+              {day.colors.diner !== day.colors.dejeuner && <span className="text-xs">→ dîner <span className={`inline-block h-2.5 w-2.5 rounded-full align-middle ${COLOR_DOT[day.colors.diner]}`} aria-hidden /> {COLOR_LABEL[day.colors.diner].replace("Jour ", "")}</span>}
+              <span title={day.travel ? "Déplacement" : day.isOffice ? "Bureau" : "Maison"}>{day.travel ? "🧳" : day.isOffice ? "🏢" : "🏠"}</span>
             </div>
           </div>
           <ul className="flex flex-col divide-y divide-zinc-100 dark:divide-zinc-800">
@@ -122,16 +125,15 @@ export default async function MenuPage({ searchParams }: { searchParams: Promise
               const recipe = pick?.recipeId != null ? byId.get(pick.recipeId) : undefined;
               return (
                 <li key={slot} className="flex items-center justify-between gap-2 py-2">
-                  <div className="min-w-0">
+                  <div className="min-w-0 flex-1">
                     <p className="text-xs text-zinc-500">{SLOT_LABEL[slot]}</p>
                     {canEdit && stored ? (
                       // Athlète : toucher le nom du plat ouvre « Choisir un plat précis » (candidats compatibles).
-                      <Link href={`/menu/choisir?w=${week}&d=${day.date}&slot=${slot}`} className="block truncate font-medium">
-                        {recipe ? recipe.title : <span className="text-sm font-normal text-zinc-400">Aucune recette — choisir…</span>}
-                        <span className="ml-1 text-zinc-400" aria-hidden>›</span>
+                      <Link href={`/menu/choisir?w=${week}&d=${day.date}&slot=${slot}`} className="block font-medium leading-snug">
+                        {recipe ? <span className="line-clamp-2">{recipe.title}<span className="ml-1 text-zinc-400" aria-hidden>›</span></span> : <span className="text-sm font-normal text-zinc-400">Aucune recette — choisir… ›</span>}
                       </Link>
                     ) : recipe ? (
-                      <Link href={`/recettes/${recipe.id}`} className="block truncate font-medium">{recipe.title}</Link>
+                      <Link href={`/recettes/${recipe.id}`} className="line-clamp-2 font-medium leading-snug">{recipe.title}</Link>
                     ) : (
                       <p className="text-sm text-zinc-400">{stored ? "Aucune recette (compatible ou supprimée)" : "—"}</p>
                     )}

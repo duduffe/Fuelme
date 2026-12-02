@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { computeDayPlan, dinnerSignature, type DayPlan } from "./dayPlan";
+import { computeDayPlan, dinnerSignature, intakeLogKeys, logKeyKind, type DayPlan } from "./dayPlan";
 import { planInput, wo } from "./fixtures.test-utils";
 import type { Workout } from "./types";
 
@@ -724,5 +724,13 @@ describe("relecture : transport et collation de fin de journée", () => {
     const notes = intake(q, "collation")!.notes.filter((n) => n.startsWith("Avancée"));
     expect(notes).toHaveLength(1);
     expect(notes[0]).toContain("prévue à 17:00");
+  });
+});
+
+describe("clés de journal des prises", () => {
+  it("le type pour la 1re prise, « type#n » à partir de la 2e du même type", () => {
+    const keys = intakeLogKeys([{ kind: "tampon" }, { kind: "shaker" }, { kind: "petit_dejeuner" }, { kind: "shaker" }, { kind: "diner" }]);
+    expect(keys).toEqual(["tampon", "shaker", "petit_dejeuner", "shaker#2", "diner"]);
+    expect(keys.map(logKeyKind)).toEqual(["tampon", "shaker", "petit_dejeuner", "shaker", "diner"]);
   });
 });

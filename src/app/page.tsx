@@ -5,6 +5,7 @@ import { eq } from "drizzle-orm";
 import { buildConjointCard, type ConjointCard } from "@/domain/conjoint";
 import type { EaTrend } from "@/domain/ea";
 import { dayTotals } from "@/domain/dayTotals";
+import { intakeLogKeys } from "@/domain/dayPlan";
 import { TRAVEL } from "@/domain/constants";
 import { addDays, isoWeekday, weekStart } from "@/domain/time";
 import { IntakeRow } from "@/components/Intakes";
@@ -81,6 +82,17 @@ function ConjointCardView({ card }: { card: ConjointCard }) {
   );
 }
 
+/** Tuile de cible (dans le bandeau coloré du jour). */
+function Target({ label, value, extra }: { label: string; value: string; extra?: string | null }) {
+  return (
+    <div className="rounded-2xl bg-black/10 px-2.5 py-2">
+      <p className="text-[11px] uppercase tracking-wide opacity-80">{label}</p>
+      <p className="whitespace-nowrap text-[15px] font-semibold tabular-nums leading-tight">{value}</p>
+      {extra && <p className="text-[11px] leading-tight opacity-80">{extra}</p>}
+    </div>
+  );
+}
+
 const EA_LABEL = {
   basse: { text: "Basse (< 30 kcal/kg MM)", tone: "warn" },
   moderee: { text: "Modérée (30–45)", tone: "neutral" },
@@ -90,7 +102,10 @@ const EA_LABEL = {
 
 function EaCard({ trend }: { trend: EaTrend }) {
   const s = EA_LABEL[trend.status];
-  const fueling = trend.days.filter((d) => d.ea !== null).reduce((s, d) => s + d.fuelingKcal, 0);
+  const counted = trend.days.filter((d) => d.ea !== null);
+  const fueling = counted.reduce((s, d) => s + d.fuelingKcal, 0);
+  const oil = counted.reduce((s, d) => s + d.oilKcal, 0);
+  const enough = trend.status !== "insuffisant";
   const delta = trend.average !== null && trend.previousAverage !== null ? trend.average - trend.previousAverage : null;
   return (
     <Card>
@@ -99,13 +114,20 @@ function EaCard({ trend }: { trend: EaTrend }) {
         <Badge tone={s.tone === "muted" ? "neutral" : s.tone}>{s.text}</Badge>
       </div>
       <p className="mt-1 text-sm">
-        {trend.average !== null ? <>Moyenne <strong>{trend.average}</strong> kcal/kg de masse maigre</> : "—"}
-        {delta !== null && <span className="text-zinc-500"> ({delta >= 0 ? "+" : ""}{delta.toFixed(1)} vs semaine précédente)</span>}
+        {enough && trend.average !== null ? (
+          <>Moyenne <strong>{trend.average}</strong> kcal/kg de masse maigre</>
+        ) : (
+          <>
+            {trend.completeDays} jour{trend.completeDays > 1 ? "s" : ""} complet{trend.completeDays > 1 ? "s" : ""} sur 7 — il en faut 3 pour une tendance.
+            {trend.average !== null && <span className="text-zinc-500"> Provisoire : {trend.average} kcal/kg.</span>}
+          </>
+        )}
+        {enough && delta !== null && <span className="text-zinc-500"> ({delta >= 0 ? "+" : ""}{delta.toFixed(1)} vs semaine précédente)</span>}
       </p>
       <div className="mt-2 flex items-end gap-1" aria-label="EA par jour">
         {trend.days.map((d) => (
           <div key={d.date} className="flex flex-1 flex-col items-center gap-1">
-            <div className={`w-full rounded-sm ${d.ea === null ? "bg-zinc-200 dark:bg-zinc-800" : d.ea < 30 ? "bg-amber-400" : d.ea < 45 ? "bg-zinc-400" : "bg-vert"}`}
+            <div className={`w-full rounded-sm ${d.ea === null ? "bg-zinc-200 dark:bg-zinc-800" : d.ea < 30 ? "bg-amber-400" : d.ea < 45 ? "bg-sky-500" : "bg-vert"}`}
               style={{ height: `${d.ea === null ? 4 : Math.max(4, Math.min(48, d.ea))}px` }} title={d.ea === null ? "incomplet" : `${d.ea}`} />
             <span className="text-[10px] text-zinc-500">{Number(d.date.slice(8))}</span>
           </div>
@@ -114,6 +136,7 @@ function EaCard({ trend }: { trend: EaTrend }) {
       <p className="mt-2 text-xs text-zinc-500">
         Indicateur de tendance (jours avec ≥ 3 prises validées), jamais une alerte sur une journée isolée.
         {fueling > 0 && <> Dont {fueling} kcal de fueling intra-effort estimé (40 g/h).</>}
+        {oil > 0 && <> Dont {oil} kcal d&apos;huile crue conseillée (comptée avec le déjeuner / dîner validé).</>}
       </p>
     </Card>
   );
@@ -158,6 +181,9 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
     partnerAtDinner: presence.diner.present, allergy: conflicts,
   });
   const ea = date === now.date ? loadEaTrend(db, now.date) : null;
+  // Prochaine prise : la première d'aujourd'hui pas encore passée ni validée.
+  const logKeys = intakeLogKeys(plan.intakes);
+  const nextIndex = date === now.date ? plan.intakes.findIndex((i, k) => !i.locked && !logs.get(logKeys[k]!)) : -1;
 
   return (
     <div className="flex flex-col gap-4 pb-24">
@@ -238,6 +264,13 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
             Fueling « {f.title} » : {f.carbsPerHour.join("–")} g/h glucides ({f.totalCarbsG.join("–")} g) + {f.sodiumMgPerL.join("–")} mg/L sodium
           </p>
         ))}
+        {view === "athlete" && (
+          <div className="mt-3 grid grid-cols-3 gap-2" aria-label="Cibles du jour">
+            <Target label="Protéines" value={`${plan.targets.proteinG.join("–")} g`} extra={plan.targets.effortProteinG > 0 ? `+ ${plan.targets.effortProteinG} g d'effort` : null} />
+            <Target label="Glucides" value={`${plan.targets.plateCarbsG.join("–")} g`} extra={plan.targets.effortCarbsG[1] > 0 ? `+ ${plan.targets.effortCarbsG.join("–")} g à l'effort` : "à l'assiette"} />
+            <Target label="Lipides" value={`${plan.targets.fatG.join("–")} g`} />
+          </div>
+        )}
       </section>
 
       <AllergyBanner conflicts={conflicts} week={monday} canEdit={canEdit} />
@@ -280,7 +313,9 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
             )}
             <p className="mt-3 text-xs text-zinc-500">
               {!syncConfigured
-                ? "intervals.icu non configuré (.env)"
+                ? canEdit || role === "conjoint"
+                  ? <>intervals.icu non connecté : <Link href="/reglages#connexions" className="font-medium text-sky-700 underline dark:text-sky-400">Réglages → Connexions</Link></>
+                  : "intervals.icu non connecté"
                 : sync
                   ? <>{sync.ok ? "Synchro" : <Badge tone="warn">Échec synchro</Badge>} {syncLabel(sync.at, env.APP_TIMEZONE)} — {sync.message}</>
                   : "Première synchro en cours…"}
@@ -288,8 +323,8 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
           </Card>
 
           <ul className="flex flex-col gap-3">
-            {plan.intakes.map((i) => (
-              <IntakeRow key={`${i.kind}-${i.time}`} i={i} date={date} log={logs.get(i.kind)} canEdit={canEdit}
+            {plan.intakes.map((i, k) => (
+              <IntakeRow key={logKeys[k]} i={i} logKey={logKeys[k]!} date={date} log={logs.get(logKeys[k]!)} canEdit={canEdit} next={k === nextIndex}
                 recipe={i.kind in recipesToday ? recipesToday[i.kind as keyof typeof recipesToday] : undefined}
                 presence={i.kind in presence ? presence[i.kind as keyof typeof presence] : undefined} />
             ))}
@@ -315,10 +350,6 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
 
           {ea && <EaCard trend={ea} />}
 
-          <p className="text-center text-xs text-zinc-500">
-            Cibles : {plan.targets.proteinG.join("–")} g prot.{plan.targets.effortProteinG > 0 && <> + {plan.targets.effortProteinG} g d'effort</>} · {plan.targets.plateCarbsG.join("–")} g gluc./j (hors effort) · {plan.targets.fatG.join("–")} g lip.
-            {plan.targets.effortCarbsG[1] > 0 && <> · + {plan.targets.effortCarbsG.join("–")} g gluc. d'effort</>}
-          </p>
         </>
       )}
       <BottomNav active="/" />

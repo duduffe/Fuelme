@@ -96,4 +96,22 @@ describe("validation des repas 1-tap", () => {
     clearMealLog(db, TODAY, "dejeuner");
     expect(mealLogsFor(db, TODAY).size).toBe(0);
   });
+
+  it("deux shakers le même jour : chacun se valide séparément (clés « shaker » et « shaker#2 »)", () => {
+    const { db, add } = setup();
+    // Musculation tôt le matin (shaker avant un petit-déjeuner trop éloigné) + séance du soir (shaker avant le dîner décalé).
+    add({ title: "Renforcement", discipline: "strength", durationMin: 45, tssPlanned: 0, startTime: "06:30" });
+    add({ title: "Home-Trainer", startTime: "18:00" });
+    setOfficeDay(db, TODAY, true);
+    const plan = loadDayPlan(db, TODAY, NOW);
+    const shakers = plan.intakes.filter((i) => i.kind === "shaker");
+    expect(shakers).toHaveLength(2);
+    expect(logMeal(db, TODAY, "shaker", "valide", NOW)).toEqual({ ok: true });
+    const logs = mealLogsFor(db, TODAY);
+    expect(logs.get("shaker")).toBe("valide");
+    expect(logs.has("shaker#2")).toBe(false);
+    expect(logMeal(db, TODAY, "shaker#2", "valide", NOW)).toEqual({ ok: true });
+    expect(mealLogsFor(db, TODAY).size).toBe(2);
+    expect(logMeal(db, TODAY, "shaker#3", "valide", NOW).ok).toBe(false);
+  });
 });

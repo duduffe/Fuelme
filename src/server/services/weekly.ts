@@ -2,6 +2,7 @@ import { and, gte, lte } from "drizzle-orm";
 import { EA_RULES } from "@/domain/constants";
 import { addDays, weekStart, type IsoDate, type LocalNow } from "@/domain/time";
 import { MEAL_SLOTS, type MealSlot } from "@/domain/types";
+import { intakeLogKeys } from "@/domain/dayPlan";
 import { weeklySummary, type SummaryDay, type WeeklySummary } from "@/domain/weeklySummary";
 import type { Db } from "../db/client";
 import { mealLogs } from "../db/schema";
@@ -33,12 +34,13 @@ export function loadWeeklySummary(db: Db, now: LocalNow): { summary: WeeklySumma
         return s + (macros?.protein_g ?? 0) * EA_RULES.portionFactor[l.status as keyof typeof EA_RULES.portionFactor];
       }, 0);
     const plan = loadDayPlan(db, date, now);
-    const post = plan.intakes.filter((i) => i.postEffort);
+    const keys = intakeLogKeys(plan.intakes);
+    const post = plan.intakes.map((i, k) => ({ i, key: keys[k]! })).filter((x) => x.i.postEffort);
     days.push({
       date,
       mealProteinG: Math.round(mealProteinG),
       postEffortPlanned: post.length > 0,
-      postEffortHeld: post.length > 0 && post.every((i) => logged.has(i.kind)),
+      postEffortHeld: post.length > 0 && post.every((x) => logged.has(x.key)),
       movementDone: plan.movement.status === "done" || plan.movement.mode === "covered",
       zapped: plan.sessions.filter((e) => e.category === "skipped").length,
     });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { oilMargin } from "./fatBudget";
+import { oilMargin, oilShareG } from "./fatBudget";
 
 describe("Marge Huile Crue", () => {
   it("marge ≥ 10 g : cuillères d'huile crue arrondies à la demi-cuillère, midi/soir", () => {
@@ -24,5 +24,24 @@ describe("Marge Huile Crue", () => {
     expect(oilMargin({}, [])).toBeNull();
     expect(oilMargin({ petit_dejeuner: 8 }, [])).toBeNull();
     expect(oilMargin({ petit_dejeuner: 8, dejeuner: 10 }, [])).toBeNull();
+  });
+});
+
+describe("part d'huile par repas (figée à la validation)", () => {
+  it("consigne répartie à parts égales sur les repas non allégés", () => {
+    const a = oilMargin({ petit_dejeuner: 10, dejeuner: 12, collation: 8, diner: 10 }, []);
+    expect(a?.status).toBe("huile");
+    const total = a!.tablespoons! * 10;
+    expect(oilShareG(a, "dejeuner")).toBe(total / 2);
+    expect(oilShareG(a, "diner")).toBe(total / 2);
+    expect(oilShareG(a, "collation")).toBe(0);
+  });
+
+  it("repas allégé : toute l'huile sur l'autre repas ; pas de consigne → 0", () => {
+    const a = oilMargin({ petit_dejeuner: 10, dejeuner: 12, collation: 8, diner: 10 }, ["diner"]);
+    expect(oilShareG(a, "diner")).toBe(0);
+    expect(oilShareG(a, "dejeuner")).toBe(a!.tablespoons! * 10);
+    expect(oilShareG(oilMargin({ dejeuner: 40, diner: 30 }, []), "dejeuner")).toBe(0);
+    expect(oilShareG(null, "dejeuner")).toBe(0);
   });
 });

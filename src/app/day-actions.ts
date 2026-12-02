@@ -75,7 +75,8 @@ const MEAL_KINDS = [...MEAL_SLOTS, "tampon", "tampon_seance", "shaker", "pont"] 
 export async function mealAction(fd: FormData) {
   await requireRole();
   const d = date.parse(fd.get("date"));
-  const slot = z.enum(MEAL_KINDS).parse(fd.get("slot"));
+  // Clé de journal : type de prise, suffixé « #2 »… pour une 2ᵉ prise du même type le même jour.
+  const slot = z.string().regex(/^[a-z_]+(#[2-9])?$/).refine((s) => (MEAL_KINDS as readonly string[]).includes(s.split("#")[0]!)).parse(fd.get("slot"));
   const status = fd.get("status");
   if (status === "clear") clearMealLog(getDb(), d, slot);
   else {

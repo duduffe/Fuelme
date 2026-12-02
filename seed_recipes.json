@@ -2492,8 +2492,8 @@
      "scope": "athlete"
     },
     {
-     "name": "salade verte",
-     "quantity": 20,
+     "name": "concombre",
+     "quantity": 40,
      "unit": "g",
      "store": "grand_frais",
      "scope": "athlete"
@@ -2503,9 +2503,9 @@
     "protein_g": 32,
     "carbs_g": 31,
     "fat_g": 8,
-    "leucine_g": 2.4
+    "leucine_g": 2.5
    },
-   "steps_md": "1. Tartiner le wrap de fromage frais.\n2. Dinde, salade, rouler serré.\n3. Tient 24 h au frais."
+   "steps_md": "1. Tartiner le wrap de fromage frais.\n2. Dinde, bâtonnets de concombre, rouler serré.\n3. Tient 24 h au frais."
   },
   {
    "slug": "fromage-blanc-banane-granola",

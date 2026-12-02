@@ -53,3 +53,14 @@ export function oilMargin(fatBySlot: Partial<Record<MealSlot, number>>, lowFatSl
   }
   return { ...base, status: "quota", tablespoons: null, slots: [], text: "Quota lipides atteint via les plats → pas d'huile ajoutée" };
 }
+
+/**
+ * Part de l'huile crue conseillée revenant à un repas (g de lipides) : la consigne du jour répartie
+ * à parts égales sur les repas non allégés. 0 hors déjeuner / dîner, ou sans consigne d'huile.
+ * Figée à la validation du repas pour l'estimation de l'apport (EA).
+ */
+export function oilShareG(advice: OilAdvice | null, slot: string): number {
+  if (!advice || advice.status !== "huile" || advice.tablespoons === null) return 0;
+  if (!(advice.slots as readonly string[]).includes(slot)) return 0;
+  return Math.round(((advice.tablespoons * FAT_BUDGET.tablespoonG) / advice.slots.length) * 10) / 10;
+}
