@@ -1,6 +1,7 @@
 import { and, eq, gte, lte } from "drizzle-orm";
 import { scheduleBatch, type BatchPlan } from "@/domain/batch";
-import { annotateMenu, candidatesFor, choosePick, keptManualPicks, hardCandidates, generateWeekMenu, menuUsages, swapPick, ANTI_REPEAT_DAYS, type MenuDay, type MenuHistoryEntry, type WeekMenu } from "@/domain/menu";
+import { COOKED_STARCH_CARB_RATIO } from "@/domain/constants";
+import { slotCarbTargets, annotateMenu, candidatesFor, choosePick, keptManualPicks, hardCandidates, generateWeekMenu, menuUsages, swapPick, ANTI_REPEAT_DAYS, type MenuDay, type MenuHistoryEntry, type WeekMenu } from "@/domain/menu";
 import { buildShoppingList, familyLunchDay, starchNeeds, weekPreparations, type ShoppingGroup, type Starch } from "@/domain/shopping";
 import { addDays, weekStart as mondayOf, type IsoDate, type LocalNow } from "@/domain/time";
 import { MEAL_SLOTS, type MealSlot } from "@/domain/types";
@@ -53,6 +54,14 @@ export function menuDays(db: Db, weekStart: IsoDate, now: LocalNow): MenuDay[] {
     return {
       date,
       isOffice: p.isOfficeDay,
+      carbs: slotCarbTargets(
+        p.targets.plateCarbsG,
+        Object.fromEntries((["dejeuner", "diner"] as const).map((s) => {
+          const st = p.intakes.find((i) => i.kind === s)?.starch;
+          return [s, st ? st.value - (st.bonusG ?? 0) : 0];
+        })) as { dejeuner: number; diner: number },
+        COOKED_STARCH_CARB_RATIO,
+      ),
       travel: p.isTravelDay,
       familyLunch: p.isTravelDay && familyLunchDay(getSetting(db, "household"), date),
       colors: { petit_dejeuner: p.lunchColor, dejeuner: p.lunchColor, collation: p.lunchColor, diner: p.dinnerColor },

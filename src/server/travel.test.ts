@@ -14,7 +14,7 @@ import { eveningBrief, morningBrief, conjointMessage } from "./telegram/messages
 const fresh = () => {
   const h = openDb(":memory:");
   runMigrations(h, "./drizzle");
-  loadSeedIfEmpty(h.db, "./seed_recipes.json");
+  loadSeedIfEmpty(h.db, "./src/test-fixtures/seed-minimal.json");
   addTestCatalog(h.db);
   return h.db;
 };

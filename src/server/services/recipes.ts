@@ -110,7 +110,7 @@ export function previewImport(db: Db, raw: unknown, overwrite: boolean): ImportP
   const current = listRecipes(db);
   const catalog = emptyCatalog();
   for (const r of current) if (!r.is_sos) for (const s of r.slots) catalog[s] += 1;
-  return previewRecipeImport(raw, new Set(current.map((r) => r.slug)), overwrite, catalog);
+  return previewRecipeImport(raw, new Map(current.map((r) => [r.slug, r.is_sos ? [] : r.slots])), overwrite, catalog);
 }
 
 /**

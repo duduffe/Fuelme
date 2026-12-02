@@ -18,7 +18,7 @@ const NOW = { date: "2026-12-04", time: "18:00" };
 const fresh = () => {
   const h = openDb(":memory:");
   runMigrations(h, "./drizzle");
-  loadSeedIfEmpty(h.db, "./seed_recipes.json");
+  loadSeedIfEmpty(h.db, "./src/test-fixtures/seed-minimal.json");
   addTestCatalog(h.db);
   return h.db;
 };

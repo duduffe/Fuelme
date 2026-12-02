@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useRef, useState } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import { importValidRecipesAction, previewImportAction, type ImportState, type PreviewState } from "@/app/recettes/actions";
 import type { ImportItemStatus } from "@/domain/recipeImport";
 import { RECOMMENDED_CATALOG } from "@/domain/recipeImport";
@@ -15,9 +15,15 @@ const STATUS: Record<ImportItemStatus, { label: string; cls: string }> = {
   erreur: { label: "Erreur", cls: "bg-red-100 text-red-900 dark:bg-red-950 dark:text-red-200" },
 };
 
+interface Snapshot {
+  text: string;
+  overwrite: boolean;
+}
+
 /**
  * Import de recettes : choisir (ou déposer) le fichier JSON → aperçu vérifié sur le serveur (rien n'est
- * écrit) → import. Coller le texte reste possible.
+ * écrit) → import. L'import envoie exactement ce qui a été vérifié : modifier le texte ou l'option
+ * « Remplacer » masque l'aperçu jusqu'à une nouvelle vérification.
  */
 export function ImportForm() {
   const [text, setText] = useState("");
@@ -25,9 +31,25 @@ export function ImportForm() {
   const [readError, setReadError] = useState<string | null>(null);
   const [overwrite, setOverwrite] = useState(false);
   const [dragging, setDragging] = useState(false);
+  const [pasteOpen, setPasteOpen] = useState(false);
+  /** Ce qui a été envoyé à la dernière vérification. */
+  const [checked, setChecked] = useState<Snapshot | null>(null);
+  /** L'import de `checked` a réussi : l'aperçu laisse la place au résultat. */
+  const [imported, setImported] = useState<Snapshot | null>(null);
+  const [autoCheck, setAutoCheck] = useState(0);
   const [preview, previewAction, previewing] = useActionState<PreviewState, FormData>(previewImportAction, null);
   const [result, importAction, importing] = useActionState<ImportState, FormData>(importValidRecipesAction, null);
   const previewForm = useRef<HTMLFormElement>(null);
+
+  // Vérification automatique une fois le fichier lu ET l'état appliqué (jamais avec l'ancien texte).
+  useEffect(() => {
+    if (autoCheck > 0) previewForm.current?.requestSubmit();
+  }, [autoCheck]);
+  useEffect(() => {
+    if (result?.ok) setImported(checked);
+    // `checked` volontairement hors dépendances : on fige l'instantané au moment où l'import aboutit.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [result]);
 
   const load = async (file: File | undefined) => {
     setReadError(null);
@@ -36,16 +58,17 @@ export function ImportForm() {
     const content = await file.text();
     setText(content);
     setFileName(file.name);
-    // Aperçu automatique dès que le fichier est lu.
-    requestAnimationFrame(() => previewForm.current?.requestSubmit());
+    setAutoCheck((n) => n + 1);
   };
 
-  const p = preview?.ok ? preview.preview : null;
+  const current = checked !== null && checked.text === text && checked.overwrite === overwrite;
+  const done = imported !== null && imported === checked;
+  const p = current && !done && !previewing && preview?.ok ? preview.preview : null;
   const toImport = p ? p.counts.nouvelle + p.counts.remplacee : 0;
 
   return (
     <div className="flex flex-col gap-4">
-      <form ref={previewForm} action={previewAction} className="flex flex-col gap-3">
+      <form ref={previewForm} action={previewAction} onSubmit={() => setChecked({ text, overwrite })} className="flex flex-col gap-3">
         <label
           onDragOver={(e) => { e.preventDefault(); setDragging(true); }}
           onDragLeave={() => setDragging(false)}
@@ -58,7 +81,7 @@ export function ImportForm() {
           <input type="file" accept=".json,application/json,text/plain" className="sr-only" onChange={(e) => void load(e.target.files?.[0])} />
         </label>
 
-        <details className="text-sm" open={!fileName && text.length > 0}>
+        <details className="text-sm" open={pasteOpen} onToggle={(e) => setPasteOpen(e.currentTarget.open)}>
           <summary className="min-h-11 cursor-pointer py-2 text-zinc-500">…ou coller le contenu du fichier</summary>
           <textarea value={text} aria-label="Contenu du fichier JSON" onChange={(e) => { setText(e.target.value); setFileName(null); }} rows={10} spellCheck={false}
             placeholder='{ "version": 1, "recipes": [ … ] }  ou  [ … ]'
@@ -71,15 +94,15 @@ export function ImportForm() {
           Remplacer les recettes déjà présentes (même identifiant)
         </label>
         <button type="submit" disabled={previewing || !text.trim()} className="min-h-12 rounded-2xl border border-zinc-300 font-semibold disabled:opacity-50 dark:border-zinc-700">
-          {previewing ? "Vérification…" : "Vérifier le fichier"}
+          {previewing ? "Vérification…" : checked && !current ? "Vérifier à nouveau" : "Vérifier le fichier"}
         </button>
       </form>
 
       {readError && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-rouge dark:bg-red-950">{readError}</p>}
-      {preview && !preview.ok && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-rouge dark:bg-red-950">{preview.error}</p>}
+      {current && !previewing && preview && !preview.ok && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-rouge dark:bg-red-950">{preview.error}</p>}
       {p?.fileError && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-rouge dark:bg-red-950">{p.fileError}</p>}
 
-      {p && !p.fileError && (
+      {p && !p.fileError && checked && (
         <section className="flex flex-col gap-3 rounded-2xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900">
           <h2 className="font-semibold">Aperçu — rien n&apos;est encore enregistré</h2>
           <div className="flex flex-wrap gap-2 text-sm">
@@ -112,9 +135,10 @@ export function ImportForm() {
             ))}
           </ul>
 
+          {/* On envoie l'instantané vérifié, jamais l'état courant du formulaire. */}
           <form action={importAction} className="flex flex-col gap-2">
-            <input type="hidden" name="json" value={text} />
-            {overwrite && <input type="hidden" name="overwrite" value="on" />}
+            <input type="hidden" name="json" value={checked.text} />
+            {checked.overwrite && <input type="hidden" name="overwrite" value="on" />}
             {p.counts.erreur > 0 && <input type="hidden" name="partial" value="on" />}
             <button type="submit" disabled={importing || toImport === 0}
               className="min-h-12 rounded-2xl bg-zinc-900 font-semibold text-white disabled:opacity-50 dark:bg-zinc-100 dark:text-zinc-900">
@@ -127,13 +151,13 @@ export function ImportForm() {
         </section>
       )}
 
-      {result && !result.ok && (
+      {current && !done && result && !result.ok && (
         <div role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-rouge dark:bg-red-950">
           <p className="font-semibold">{result.parseError ?? "Import refusé : rien n'a été enregistré."}</p>
           <ul className="mt-1 list-disc pl-5">{result.issues.slice(0, 20).map((i, k) => <li key={k}><code>{i.path}</code> : {i.message}</li>)}</ul>
         </div>
       )}
-      {result?.ok && (
+      {done && result?.ok && (
         <div role="status" className="rounded-xl bg-green-50 p-3 text-sm text-green-800 dark:bg-green-950 dark:text-green-300">
           <p className="font-semibold">
             {result.created.length} recette{result.created.length > 1 ? "s" : ""} ajoutée{result.created.length > 1 ? "s" : ""}

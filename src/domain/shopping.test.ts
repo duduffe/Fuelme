@@ -5,7 +5,7 @@ import { RecipeFileSchema } from "./recipe.schema";
 import { buildShoppingList, familyFactor, occurrenceWeight, shoppingExport, starchNeeds, weekPreparations } from "./shopping";
 import type { MealSlot } from "./types";
 
-const seed = RecipeFileSchema.parse(JSON.parse(readFileSync("seed_recipes.json", "utf8"))).map((r, i) => ({ ...r, id: i + 1 }));
+const seed = RecipeFileSchema.parse(JSON.parse(readFileSync("src/test-fixtures/seed-minimal.json", "utf8"))).map((r, i) => ({ ...r, id: i + 1 }));
 const id = (slug: string) => seed.find((r) => r.slug === slug)!.id;
 const pick = (recipeId: number | null) => ({ recipeId, relaxed: [] });
 const day = (p: Partial<Record<MealSlot, number | null>>) => ({

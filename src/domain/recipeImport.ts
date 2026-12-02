@@ -35,6 +35,9 @@ const FIELD_LABEL: Record<string, string> = {
   starch_options: "féculents", macros_athlete: "macros", protein_g: "protéines (g)", carbs_g: "glucides (g)",
   fat_g: "lipides (g)", storage: "conservation", steps_md: "étapes", cooked_veg_swap: "remplacement cuit",
   prep_active_min: "temps actif", temps_cuisson_autonome_min: "cuisson autonome", yield_athlete_meals: "rendement",
+  sos_kind: "type de fiche SOS", extra_tasks: "tâches secondaires", label: "libellé", kids_task: "atelier enfants",
+  office_friendly: "boîte bureau", starch_included: "plat complet", reheat_steps: "réchauffage", servings_famille: "parts famille",
+  keeps_days: "jours de conservation", mode: "mode", instructions: "instructions",
 };
 
 function readablePath(path: readonly PropertyKey[]): string {
@@ -49,14 +52,19 @@ const str = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : null
  * Analyse un fichier de recettes (tableau, ou `{ version: 1, recipes: [...] }`) : statut de chaque
  * recette (nouvelle, remplacée, ignorée car déjà présente, en erreur), slugs dupliqués signalés.
  */
-export function previewRecipeImport(raw: unknown, existingSlugs: ReadonlySet<string>, overwrite: boolean, existingCatalog: Record<MealSlot, number>): ImportPreview {
+export function previewRecipeImport(
+  raw: unknown,
+  /** Recettes déjà en base : slug → créneaux comptés dans le catalogue (vide pour une fiche SOS). */
+  existing: ReadonlyMap<string, readonly MealSlot[]> | ReadonlySet<string>,
+  overwrite: boolean,
+  existingCatalog: Record<MealSlot, number>,
+): ImportPreview {
   const empty = { nouvelle: 0, remplacee: 0, ignoree: 0, erreur: 0 };
-  const list =
-    Array.isArray(raw)
-      ? raw
-      : raw && typeof raw === "object" && Array.isArray((raw as { recipes?: unknown }).recipes)
-        ? (raw as { recipes: unknown[] }).recipes
-        : null;
+  const existingSlots = (slug: string): readonly MealSlot[] => (existing instanceof Map ? (existing.get(slug) ?? []) : []);
+  const wrapped = !Array.isArray(raw) && raw && typeof raw === "object" ? (raw as { recipes?: unknown; version?: unknown }) : null;
+  if (wrapped && wrapped.version !== undefined && wrapped.version !== 1)
+    return { fileError: "Version de fichier inconnue (attendu : \"version\": 1)", items: [], counts: empty, catalogAfter: existingCatalog, valid: [] };
+  const list = Array.isArray(raw) ? raw : wrapped && Array.isArray(wrapped.recipes) ? wrapped.recipes : null;
   if (!list) return { fileError: "Format attendu : un tableau de recettes, ou { \"version\": 1, \"recipes\": [ … ] }", items: [], counts: empty, catalogAfter: existingCatalog, valid: [] };
   if (list.length > 1000) return { fileError: "Trop de recettes dans un seul fichier (1000 au maximum)", items: [], counts: empty, catalogAfter: existingCatalog, valid: [] };
 
@@ -67,19 +75,24 @@ export function previewRecipeImport(raw: unknown, existingSlugs: ReadonlySet<str
     const obj = item && typeof item === "object" ? (item as Record<string, unknown>) : {};
     const title = str(obj.title) ?? str(obj.titre) ?? str(obj.slug) ?? `Recette n°${index + 1}`;
     const parsed = RecipeSchema.safeParse(item);
+    // Identifiant dupliqué : signalé même si la première occurrence est elle-même en erreur.
+    const rawSlug = parsed.success ? parsed.data.slug : str(obj.slug);
+    const dup = rawSlug ? seen.get(rawSlug) : undefined;
+    if (rawSlug && dup === undefined) seen.set(rawSlug, index);
     if (!parsed.success) {
       const errors = parsed.error.issues.slice(0, 8).map((i) => (i.path.length ? `${readablePath(i.path)} : ${i.message}` : i.message));
-      return { index, slug: str(obj.slug), title, slots: [], status: "erreur" as const, errors };
+      if (dup !== undefined) errors.unshift(`identifiant « ${rawSlug} » déjà utilisé par la recette n°${dup + 1} du fichier`);
+      return { index, slug: rawSlug, title, slots: [], status: "erreur" as const, errors };
     }
     const r = parsed.data;
-    const dup = seen.get(r.slug);
     if (dup !== undefined) return { index, slug: r.slug, title: r.title, slots: r.slots, status: "erreur" as const, errors: [`identifiant « ${r.slug} » déjà utilisé par la recette n°${dup + 1} du fichier`] };
-    seen.set(r.slug, index);
-    const exists = existingSlugs.has(r.slug);
+    const exists = existing.has(r.slug);
     const status: ImportItemStatus = !exists ? "nouvelle" : overwrite ? "remplacee" : "ignoree";
     if (status !== "ignoree") {
       valid.push(r);
-      if (!r.is_sos && !exists) for (const s of r.slots) catalogAfter[s] += 1;
+      // Recette remplacée : ses anciens créneaux sortent du décompte avant d'ajouter les nouveaux.
+      for (const s of existingSlots(r.slug)) catalogAfter[s] -= 1;
+      if (!r.is_sos) for (const s of r.slots) catalogAfter[s] += 1;
     }
     return { index, slug: r.slug, title: r.title, slots: r.slots, status, errors: [] };
   });
@@ -88,20 +101,49 @@ export function previewRecipeImport(raw: unknown, existingSlugs: ReadonlySet<str
   return { fileError: null, items, counts, catalogAfter, valid };
 }
 
-/** Lecture du texte d'un fichier JSON (BOM, virgules finales tolérées : messages en français). */
+/** Retire les virgules finales (« , } » / « , ] ») HORS des chaînes : le contenu des textes n'est jamais touché. */
+export function stripTrailingCommas(text: string): string {
+  let out = "";
+  let inString = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i]!;
+    if (inString) {
+      out += c;
+      if (c === "\\") out += text[++i] ?? "";
+      else if (c === '"') inString = false;
+      continue;
+    }
+    if (c === '"') {
+      inString = true;
+      out += c;
+      continue;
+    }
+    if (c === ",") {
+      let j = i + 1;
+      while (j < text.length && /\s/.test(text[j]!)) j++;
+      if (text[j] === "}" || text[j] === "]") continue; // virgule finale : ignorée
+    }
+    out += c;
+  }
+  return out;
+}
+
+/** Lecture du texte d'un fichier JSON (BOM et virgules finales tolérés ; messages en français). */
 export function parseRecipeFileText(text: string): { ok: true; raw: unknown } | { ok: false; error: string } {
-  const clean = text.replace(/^﻿/, "").trim();
-  if (!clean) return { ok: false, error: "Fichier vide" };
+  const clean = text.replace(/^\uFEFF/, "");
+  if (!clean.trim()) return { ok: false, error: "Fichier vide" };
   try {
     return { ok: true, raw: JSON.parse(clean) };
   } catch {
+    // Les virgules finales sont retirées sans toucher aux retours à la ligne : les numéros de ligne restent justes.
+    const stripped = stripTrailingCommas(clean);
     try {
-      // Tolérance courante : virgules finales avant } ou ].
-      return { ok: true, raw: JSON.parse(clean.replace(/,\s*([}\]])/g, "$1")) };
+      return { ok: true, raw: JSON.parse(stripped) };
     } catch (e) {
-      const m = /position (\d+)/.exec((e as Error).message);
-      const at = m ? Number(m[1]) : null;
-      const line = at === null ? null : clean.slice(0, at).split("\n").length;
+      const msg = (e as Error).message;
+      const byLine = /line (\d+)/.exec(msg);
+      const byPos = /position (\d+)/.exec(msg);
+      const line = byLine ? Number(byLine[1]) : byPos ? stripped.slice(0, Number(byPos[1])).split("\n").length : null;
       return { ok: false, error: `Ce fichier n'est pas un JSON valide${line ? ` (vers la ligne ${line})` : ""}. Vérifie les guillemets, virgules et accolades.` };
     }
   }

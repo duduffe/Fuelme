@@ -14,7 +14,7 @@ import { loadWeeklySummary, summaryRange } from "./weekly";
 const fresh = () => {
   const h = openDb(":memory:");
   runMigrations(h, "./drizzle");
-  loadSeedIfEmpty(h.db, "./seed_recipes.json");
+  loadSeedIfEmpty(h.db, "./src/test-fixtures/seed-minimal.json");
   return h.db;
 };
 const SUNDAY = { date: "2026-12-13", time: "14:30" };

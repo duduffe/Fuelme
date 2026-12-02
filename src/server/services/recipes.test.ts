@@ -7,10 +7,10 @@ import { deleteRecipe, duplicateRecipe, exportRecipes, getRecipe, importRecipes,
 const fresh = () => {
   const h = openDb(":memory:");
   runMigrations(h, "./drizzle");
-  loadSeedIfEmpty(h.db, "./seed_recipes.json");
+  loadSeedIfEmpty(h.db, "./src/test-fixtures/seed-minimal.json");
   return h.db;
 };
-const seedJson = JSON.parse(readFileSync("seed_recipes.json", "utf8")) as { recipes: Record<string, unknown>[] };
+const seedJson = JSON.parse(readFileSync("src/test-fixtures/seed-minimal.json", "utf8")) as { recipes: Record<string, unknown>[] };
 const base: Record<string, unknown> = { ...seedJson.recipes[0]!, slug: "nouveau-plat", title: "Nouveau plat" };
 
 describe("CRUD recettes", () => {

@@ -12,7 +12,7 @@ const NOW = { date: "2026-12-04", time: "18:00" };
 const fresh = () => {
   const h = openDb(":memory:");
   runMigrations(h, "./drizzle");
-  loadSeedIfEmpty(h.db, "./seed_recipes.json");
+  loadSeedIfEmpty(h.db, "./src/test-fixtures/seed-minimal.json");
   addTestCatalog(h.db);
   return h.db;
 };
@@ -45,7 +45,7 @@ describe("menu de la semaine (SQLite)", () => {
   it("seed minimal seul : la semaine n'est pas remplie de force (créneaux vides comptés)", async () => {
     const h = openDb(":memory:");
     runMigrations(h, "./drizzle");
-    loadSeedIfEmpty(h.db, "./seed_recipes.json");
+    loadSeedIfEmpty(h.db, "./src/test-fixtures/seed-minimal.json");
     const week = generateWeek(h.db, WEEK, NOW);
     const fm = listRecipes(h.db).find((r) => r.slug === "filet-mignon-basse-temp-moutarde")!;
     expect(Object.values(week.menu).flatMap((d) => [d.dejeuner, d.diner]).filter((p) => p.recipeId === fm.id)).toHaveLength(2);

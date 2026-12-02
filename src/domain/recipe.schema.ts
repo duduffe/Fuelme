@@ -118,6 +118,11 @@ export const RecipeObject = z.object({
   servings_famille: z.number().int().min(1).max(12).default(4),
   /** Nombre de repas athlète produits par une préparation (ex. dîner + boîte bureau). */
   yield_athlete_meals: z.number().int().min(1).max(6).default(1),
+  /**
+   * Petit-déjeuner / collation : nombre maximum de fois par semaine (variété). Défaut : 3, ou le
+   * rendement s'il est plus grand (ex. 4 muffins = 4 collations). Sans effet au déjeuner / dîner.
+   */
+  weekly_max: z.number().int().min(1).max(7).nullable().default(null),
   ingredients: z.array(Ingredient).min(1).max(40),
   /** Plat complet (pizza, burritos, galettes, wraps…) : féculent inclus, aucun féculent Lego à peser. */
   starch_included: z.boolean().default(false),
@@ -274,6 +279,7 @@ const FIELD_ALIASES: Record<string, string> = {
   appareil: "appliance",
   temps_actif_min: "prep_active_min",
   tache_enfants: "kids_task",
+  max_par_semaine: "weekly_max",
   plat_complet: "starch_included",
   feculent_inclus: "starch_included",
 };

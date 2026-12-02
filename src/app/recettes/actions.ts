@@ -6,8 +6,10 @@ import { z } from "zod";
 import { defaultMenuWeekFor, localNow, requireRole } from "@/server/guard";
 import { getDb } from "@/server/runtime";
 import { refreshWeek } from "@/server/services/menu";
-import { deleteRecipe, duplicateRecipe, importFromPreview, importRecipes, previewImport, saveRecipe, type ImportResult, type Issue } from "@/server/services/recipes";
+import { deleteRecipe, duplicateRecipe, importFromPreview, previewImport, saveRecipe, type ImportResult, type Issue } from "@/server/services/recipes";
 import { parseRecipeFileText, type ImportPreview } from "@/domain/recipeImport";
+import { readFileSync } from "node:fs";
+import { getEnv } from "@/server/env";
 
 export type RecipeFormState = { issues: Issue[] } | null;
 export type ImportState = (ImportResult & { parseError?: undefined }) | { ok: false; issues: Issue[]; parseError?: string } | null;
@@ -50,14 +52,31 @@ export async function duplicateRecipeAction(fd: FormData) {
   redirect(copy ? `/recettes/${copy}` : "/recettes");
 }
 
+/**
+ * Catalogue de départ livré avec l'application (une trentaine de recettes dans les cibles) : ajoute
+ * celles qui manquent, sans jamais toucher aux recettes déjà présentes.
+ */
+export async function importStarterAction(_prev: ImportState, _fd: FormData): Promise<ImportState> {
+  await requireRole();
+  let raw: unknown;
+  try {
+    raw = JSON.parse(readFileSync(getEnv().SEED_PATH, "utf8"));
+  } catch {
+    return { ok: false, issues: [], parseError: "Catalogue de départ introuvable sur le serveur" };
+  }
+  const res = importFromPreview(getDb(), previewImport(getDb(), raw, false), false, false);
+  if (res.ok) refreshMenus();
+  return res;
+}
+
 /** Aperçu sans écriture, envoyé au navigateur (sans le détail des recettes validées). */
 export type PreviewState = { ok: true; preview: Omit<ImportPreview, "valid"> } | { ok: false; error: string } | null;
 
-const MAX_IMPORT_CHARS = 2_000_000;
+const MAX_IMPORT_BYTES = 2_000_000;
 
 function readImport(fd: FormData): { ok: true; raw: unknown } | { ok: false; error: string } {
   const text = String(fd.get("json") ?? "");
-  if (text.length > MAX_IMPORT_CHARS) return { ok: false, error: "Fichier trop volumineux (2 Mo max)" };
+  if (Buffer.byteLength(text, "utf8") > MAX_IMPORT_BYTES) return { ok: false, error: "Fichier trop volumineux (2 Mo max)" };
   return parseRecipeFileText(text);
 }
 
@@ -80,17 +99,3 @@ export async function importValidRecipesAction(_prev: ImportState, fd: FormData)
   return res;
 }
 
-export async function importRecipesAction(_prev: ImportState, fd: FormData): Promise<ImportState> {
-  await requireRole();
-  const text = String(fd.get("json") ?? "");
-  if (text.length > 2_000_000) return { ok: false, issues: [], parseError: "Fichier trop volumineux (2 Mo max)" };
-  let raw: unknown;
-  try {
-    raw = JSON.parse(text);
-  } catch (e) {
-    return { ok: false, issues: [], parseError: `JSON invalide : ${(e as Error).message}` };
-  }
-  const res = importRecipes(getDb(), raw, fd.get("overwrite") === "on");
-  if (res.ok) refreshMenus();
-  return res;
-}

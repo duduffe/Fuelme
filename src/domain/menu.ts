@@ -10,18 +10,60 @@ export type MenuRecipe = Pick<
   "slug" | "title" | "slots" | "allowed_colors" | "office_friendly" | "is_sos" | "protein_main" | "egg_status"
 > & {
   id: number;
-  macros_athlete: Pick<Recipe["macros_athlete"], "fat_g">;
+  macros_athlete: Pick<Recipe["macros_athlete"], "fat_g"> & { carbs_g?: number };
   starch_included?: boolean;
   /** Repas Athlète couverts par une préparation (défaut 1) : plafond d'utilisations par semaine. */
   yield_athlete_meals?: number;
+  /** Petit-déjeuner / collation : maximum par semaine (défaut : 3 ou le rendement). */
+  weekly_max?: number | null;
 };
+
+/** Petit-déjeuner / collation sans réglage : au plus 3 fois par semaine (variété), ou le rendement. */
+export const DEFAULT_SMALL_MEAL_WEEKLY_MAX = 3;
+
+/** Répartition des glucides HORS féculents Lego entre les prises (petit-déjeuner et collation portent l'écart entre couleurs). */
+export const CARB_SHARE: Record<MealSlot, number> = { petit_dejeuner: 0.45, dejeuner: 0.15, collation: 0.25, diner: 0.15 };
+/** Écart à la cible regroupé par paliers de 15 g : en dessous, la variété prime. */
+export const CARB_GAP_STEP_G = 15;
+
+/**
+ * Cibles de glucides par prise à partir de la fourchette d'assiette du jour et des pesées Lego
+ * (grammes cuits) : le milieu de la fourchette, moins les glucides Lego, réparti entre les prises.
+ */
+export function slotCarbTargets(
+  plateCarbsG: readonly [number, number],
+  starchCookedG: { dejeuner: number; diner: number },
+  cookedCarbRatio: number,
+): NonNullable<MenuDay["carbs"]> {
+  const lego: Record<MealSlot, number> = {
+    petit_dejeuner: 0, collation: 0,
+    dejeuner: Math.round(starchCookedG.dejeuner * cookedCarbRatio), diner: Math.round(starchCookedG.diner * cookedCarbRatio),
+  };
+  const free = Math.max(0, (plateCarbsG[0] + plateCarbsG[1]) / 2 - lego.dejeuner - lego.diner);
+  const target = Object.fromEntries(MEAL_SLOTS.map((s) => [s, Math.round(free * CARB_SHARE[s] + lego[s])])) as Record<MealSlot, number>;
+  return { target, lego };
+}
+
+/** Palier d'écart entre les glucides qu'apporte la recette sur ce créneau et la cible de la prise (0 = dans la cible). */
+function carbGap(recipe: MenuRecipe, day: MenuDay, slot: MealSlot): number {
+  const carbs = recipe.macros_athlete.carbs_g;
+  if (!day.carbs || carbs === undefined) return 0;
+  const brought = carbs + (recipe.starch_included ? 0 : day.carbs.lego[slot]);
+  return Math.round(Math.abs(brought - day.carbs.target[slot]) / CARB_GAP_STEP_G);
+}
 
 /**
  * Répétitions (contraintes dures, jamais relâchées) : une recette sert au plus UNE préparation par
  * semaine (≤ `yield_athlete_meals` repas, ex. dîner + boîte du lendemain) et jamais deux fois le même
  * jour. Un catalogue trop petit laisse des créneaux vides (signalés) plutôt que de répéter un plat.
  */
-export const weekUseCap = (r: Pick<MenuRecipe, "yield_athlete_meals">) => Math.max(1, r.yield_athlete_meals ?? 1);
+export function weekUseCap(r: Pick<MenuRecipe, "yield_athlete_meals" | "weekly_max">, slot?: MealSlot): number {
+  const y = Math.max(1, r.yield_athlete_meals ?? 1);
+  // Déjeuner / dîner : une seule cuisson (rendement). Petit-déjeuner / collation : assemblés à la minute,
+  // on peut en refaire dans la semaine, dans la limite du maximum hebdomadaire.
+  if (slot === "petit_dejeuner" || slot === "collation") return r.weekly_max ?? Math.max(y, DEFAULT_SMALL_MEAL_WEEKLY_MAX);
+  return y;
+}
 
 /** La recette peut-elle encore être placée sur ce créneau (plafond hebdomadaire, même jour) ? */
 function repetitionAllowed(recipe: MenuRecipe, date: IsoDate, slot: MealSlot, usages: readonly Usage[]): boolean {
@@ -30,7 +72,7 @@ function repetitionAllowed(recipe: MenuRecipe, date: IsoDate, slot: MealSlot, us
   const others = usages.filter((u) => u.recipeId === recipe.id && !(u.date === date && u.slot === slot));
   if (others.some((u) => u.date === date)) return false;
   const inWeek = others.filter((u) => u.date >= from && u.date <= to);
-  if (inWeek.length >= weekUseCap(recipe)) return false;
+  if (inWeek.length >= weekUseCap(recipe, slot)) return false;
   if (slot !== "dejeuner" && slot !== "diner") return true;
   // Déjeuner / dîner : UNE cuisson par semaine. Un seul dîner ; les autres repas sont des déjeuners
   // de restes dans les jours qui suivent ce dîner (au plus rendement − 1 jours après), ex. la boîte bureau.
@@ -68,6 +110,11 @@ export interface MenuDay {
   lowFat?: Partial<Record<MealSlot, boolean>>;
   /** Le conjoint (allergique aux œufs, quelle que soit la cuisson) partage ce repas. */
   partnerPresent?: Partial<Record<MealSlot, boolean>>;
+  /**
+   * Cible de glucides par prise (recette + féculents Lego) et glucides Lego du créneau : le classement
+   * préfère les recettes qui rapprochent la journée de sa cible d'assiette (voir `slotCarbTargets`).
+   */
+  carbs?: { target: Record<MealSlot, number>; lego: Record<MealSlot, number> };
   /** Déplacement : seul le dîner familial (à la maison) est planifié… */
   travel?: boolean;
   /** …et le déjeuner familial les jours où les enfants déjeunent à la maison. */
@@ -227,8 +274,12 @@ export function rankCandidates(input: {
       const leftover = leftoverPartner(recipe.id, day.date, slot, input.usages);
       // Réutilisation dans la semaine qui n'est pas un reste du batch : après les recettes fraîches.
       const from = weekStart(day.date);
-      const reused = !leftover && input.usages.some((u) => u.recipeId === recipe.id && u.date >= from && u.date <= addDays(from, 6) && !(u.date === day.date && u.slot === slot));
-      return { recipe, relaxed, nearestDays, leftover, reused, tie: fnv1a(`${input.seed}|${current}|${recipe.slug}`) };
+      const weekUses = input.usages.filter((u) => u.recipeId === recipe.id && u.date >= from && u.date <= addDays(from, 6) && !(u.date === day.date && u.slot === slot)).length;
+      const small = slot === "petit_dejeuner" || slot === "collation";
+      // Midi / soir : une réutilisation qui n'est pas un reste passe après les recettes fraîches.
+      const reused = !small && !leftover && weekUses > 0;
+      // Petit-déjeuner / collation : la cible de glucides d'abord, puis la recette la moins servie cette semaine.
+      return { recipe, relaxed, nearestDays, leftover, reused, gap: carbGap(recipe, day, slot), weekUses: small ? weekUses : 0, tie: fnv1a(`${input.seed}|${current}|${recipe.slug}`) };
     })
     .sort(
       (a, b) =>
@@ -238,6 +289,9 @@ export function rankCandidates(input: {
         Number(a.reused) - Number(b.reused) ||
         Number(a.relaxed.includes("anti_repetition_14j")) - Number(b.relaxed.includes("anti_repetition_14j")) ||
         Number(a.relaxed.includes("alternance_proteines")) - Number(b.relaxed.includes("alternance_proteines")) ||
+        // À priorités égales : la recette qui rapproche la journée de sa cible de glucides.
+        a.gap - b.gap ||
+        a.weekUses - b.weekUses ||
         b.nearestDays - a.nearestDays ||
         a.tie - b.tie ||
         a.recipe.slug.localeCompare(b.recipe.slug),

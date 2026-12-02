@@ -181,6 +181,11 @@ export function RecipeForm({ initial, id }: { initial: Draft; id?: number }) {
             + Tâche secondaire (ex. légumes au Varoma)
           </button>
         )}
+        {(d.slots.includes("petit_dejeuner") || d.slots.includes("collation")) && (
+          <Field label="Maximum par semaine (petit-déj. / collation ; vide = 3)" error={err("weekly_max")}>
+            <input type="number" min={1} max={7} className={input} value={d.weekly_max ?? ""} onChange={(e) => set({ weekly_max: e.target.value === "" ? null : Number(e.target.value) })} />
+          </Field>
+        )}
         <Toggle label="Préparé en batch-cooking" checked={d.batch_cooking} onChange={(v) => set({ batch_cooking: v })} />
         <Field label="Atelier enfants" error={err("kids_task")}>
           <input className={input} value={d.kids_task ?? ""} onChange={(e) => set({ kids_task: e.target.value || null })} />
