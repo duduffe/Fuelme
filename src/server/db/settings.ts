@@ -82,6 +82,12 @@ export const SETTINGS_SCHEMA = {
       childrenLunchWeekdays: z.array(z.number().int().min(1).max(7)),
     })
     .default({ ...DEFAULT_HOUSEHOLD, childrenLunchWeekdays: [...DEFAULT_HOUSEHOLD.childrenLunchWeekdays] }),
+  /** Motivation : mantras dans les messages et sur le tableau de bord. */
+  mantras_enabled: z.boolean().default(true),
+  /** Mantras personnels de l'Athlète (un jour sur deux le matin et avant les séances). */
+  custom_mantras: z.array(z.string().trim().min(3).max(200)).max(40).default([]),
+  /** Rappel Telegram avant chaque séance prévue (minutes ; 0 = pas de rappel). */
+  session_reminder_min: z.number().int().min(0).max(180).default(60),
   /** Masse maigre (kg) pour la disponibilité énergétique. */
   athlete_ffm_kg: z.number().min(30).max(120).default(50.4),
 } as const;

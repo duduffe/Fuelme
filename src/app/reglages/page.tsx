@@ -29,6 +29,7 @@ const SECTIONS = [
   { id: "bureau", label: "Bureau" },
   { id: "horaires", label: "Horaires" },
   { id: "notifications", label: "Notifications" },
+  { id: "motivation", label: "Motivation" },
   { id: "effort", label: "Effort" },
   { id: "foyer", label: "Foyer" },
   { id: "cycle", label: "Cycle" },
@@ -185,6 +186,28 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
               <input type="time" name="weekly_summary_time" defaultValue={getSetting(db, "weekly_summary_time")} required className={input} />
             </label>
           </div>
+        </Card>
+
+        <Card id="motivation">
+          <h2 className="font-semibold">Motivation</h2>
+          <p className="text-sm text-zinc-500">Séries de réussites, rappels avant les séances et mantras (tableau de bord et Telegram).</p>
+          <label className="mt-3 flex min-h-11 items-center justify-between gap-3 text-sm">
+            Mantras dans les messages et sur le tableau de bord
+            <input type="checkbox" name="mantras_enabled" defaultChecked={getSetting(db, "mantras_enabled")} className="h-6 w-6" />
+          </label>
+          <label className="mt-2 flex items-center justify-between gap-3 text-sm">
+            <span>Rappel avant chaque séance (minutes, 0 = aucun)</span>
+            <input type="number" name="session_reminder_min" min={0} max={180} step={5} defaultValue={getSetting(db, "session_reminder_min")} required className={`${input} w-24`} />
+          </label>
+          <label className="mt-3 flex flex-col gap-1 text-sm">
+            Mes mantras (un par ligne)
+            <textarea name="custom_mantras" rows={4} defaultValue={getSetting(db, "custom_mantras").join("\n")}
+              placeholder="Mon travail me permet de m'entraîner pour un Ironman." className={`${input} py-2`} />
+          </label>
+          <p className="mt-1 text-xs text-zinc-500">
+            Tes mantras passent un jour sur deux le matin et avant les séances ; les autres jours, l&apos;appli pioche dans sa liste
+            (boulot, séance, poids de forme, nutrition, récupération, Ironman) selon la journée.
+          </p>
         </Card>
 
         <Card id="effort">

@@ -23,6 +23,7 @@ import { loadDayPlan, officeDayInfo } from "@/server/plan";
 import { getDb } from "@/server/runtime";
 import { mealLogsFor } from "@/server/services/day";
 import { loadEaTrend } from "@/server/services/ea";
+import { loadStreaks, mantraFor } from "@/server/services/motivation";
 import { allergyConflicts, athleteRecipesForDate, oilAdviceFor, recipesForDate } from "@/server/services/menu";
 import { loadPresence } from "@/server/partner";
 import { AllergyBanner } from "@/components/Partner";
@@ -182,6 +183,10 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
   });
   const ea = date === now.date ? loadEaTrend(db, now.date) : null;
   // Prochaine prise : la première d'aujourd'hui pas encore passée ni validée.
+  // Motivation : mantra du jour affiché, séries de réussites sur la journée en cours.
+  const mantra = mantraFor(db, plan, "matin");
+  const streaks = date === now.date ? loadStreaks(db, now, plan) : null;
+  const sessionToday = plan.sessions.some((e) => e.category === "cardio" || e.category === "strength");
   const logKeys = intakeLogKeys(plan.intakes);
   const nextIndex = date === now.date ? plan.intakes.findIndex((i, k) => !i.locked && !logs.get(logKeys[k]!)) : -1;
 
@@ -272,6 +277,24 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
           </div>
         )}
       </section>
+
+      {view === "athlete" && mantra && (
+        <p className="px-2 text-center text-[15px] italic leading-snug text-zinc-700 dark:text-zinc-300">« {mantra.text} »</p>
+      )}
+      {view === "athlete" && streaks && (
+        <section aria-label="Séries de réussites" className="grid grid-cols-3 gap-2">
+          {streaks.map((s) => (
+            <div key={s.id} className={`rounded-2xl border p-2 text-center shadow-sm ${s.todayDone ? "border-green-300 bg-green-50 dark:border-green-900 dark:bg-green-950" : "border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900"}`}>
+              <p className="text-lg font-bold tabular-nums leading-tight">{s.current > 0 ? "🔥 " : ""}{s.current}</p>
+              <p className="text-[11px] leading-tight text-zinc-600 dark:text-zinc-400">{s.id === "mouvement" ? "Mouvement" : s.label}</p>
+              <p className="mt-0.5 text-[10px] leading-tight text-zinc-500">
+                {s.todayDone ? "fait aujourd'hui ✓" : s.id === "seances" && !sessionToday ? "pas de séance aujourd'hui" : s.current > 0 ? "à prolonger aujourd'hui" : "à lancer aujourd'hui"}
+                {s.best > s.current && <> · record {s.best}</>}
+              </p>
+            </div>
+          ))}
+        </section>
+      )}
 
       <AllergyBanner conflicts={conflicts} week={monday} canEdit={canEdit} />
 

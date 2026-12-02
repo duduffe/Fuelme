@@ -4,7 +4,8 @@ import { weeklySummaryLines, type WeeklySummary } from "@/domain/weeklySummary";
 import type { DayPlan, Intake } from "@/domain/dayPlan";
 import type { Recipe } from "@/domain/recipe.schema";
 import type { SessionEval } from "@/domain/sessions";
-import { isoWeekday } from "@/domain/time";
+import type { SessionReminder } from "@/domain/motivation";
+import { isoWeekday, toMinutes, type LocalNow } from "@/domain/time";
 import type { MealSlot } from "@/domain/types";
 import { COLOR_EMOJI, COLOR_NAME, esc, type InlineKeyboard, type OutgoingMessage } from "./format";
 
@@ -80,7 +81,7 @@ export function morningBrief(
   plan: DayPlan,
   recipes: DayRecipes,
   canZap: boolean,
-  extras: { oil?: { text: string; status: string } | null; allergy?: readonly string[] } = {},
+  extras: { oil?: { text: string; status: string } | null; allergy?: readonly string[]; motivation?: readonly string[] } = {},
 ): OutgoingMessage {
   const c = plan.classification;
   const lines = [
@@ -115,6 +116,7 @@ export function morningBrief(
   }
   const m = plan.movement;
   lines.push("", `<b>Mouvement</b> : ${MOVEMENT[m.mode]}${m.mode !== "covered" ? " — 15 à 20 min" : ""}${m.status === "done" ? " ✅" : ""}`);
+  if (extras.motivation?.length) lines.push("", ...extras.motivation.map(esc));
   return { text: lines.join("\n"), keyboard: athleteKeyboard(plan, canZap) };
 }
 
@@ -133,7 +135,7 @@ export function movementReminder(plan: DayPlan, inMinutes = 30): OutgoingMessage
 }
 
 /** Rappel Athlète de 18h00 : anticipation J+1, dîner de ce soir, préparation de demain. */
-export function eveningBrief(today: DayPlan, tomorrow: DayPlan, card: ConjointCard, tomorrowRecipes: DayRecipes): OutgoingMessage {
+export function eveningBrief(today: DayPlan, tomorrow: DayPlan, card: ConjointCard, tomorrowRecipes: DayRecipes, motivation: readonly string[] = []): OutgoingMessage {
   const t = tomorrow.classification;
   const lines = [`🌙 <b>Demain</b> : ${COLOR_EMOJI[t.color]} ${COLOR_NAME[t.color]} · ${modeLabel(tomorrow)}`];
   const snack = tomorrow.intakes.find((i) => i.kind === "collation");
@@ -149,6 +151,7 @@ export function eveningBrief(today: DayPlan, tomorrow: DayPlan, card: ConjointCa
   if (card.athletePlate.vegetables) lines.push(esc(card.athletePlate.vegetables));
   if (d?.lowFat) lines.push("Pauvre en graisses (grosse séance demain matin)");
   lines.push("", ...preparationLines(tomorrow, card, tomorrowRecipes));
+  if (motivation.length) lines.push("", ...motivation.map(esc));
 
   return { text: lines.join("\n") };
 }
@@ -264,8 +267,23 @@ export function sosMessage(recipes: readonly (Pick<Recipe, "title" | "sos_kind" 
 }
 
 /** Bilan du dimanche (avant le batch). */
-export function weeklySummaryMessage(summary: WeeklySummary, nextWeekMenuReady: boolean): OutgoingMessage {
-  return { text: ["📊 <b>Bilan de la semaine</b>", "", ...weeklySummaryLines(summary, nextWeekMenuReady).map((l) => `• ${esc(l)}`)].join("\n") };
+export function weeklySummaryMessage(summary: WeeklySummary, nextWeekMenuReady: boolean, motivation: readonly string[] = []): OutgoingMessage {
+  const lines = ["📊 <b>Bilan de la semaine</b>", "", ...weeklySummaryLines(summary, nextWeekMenuReady).map((l) => `• ${esc(l)}`)];
+  if (motivation.length) lines.push("", ...motivation.map(esc));
+  return { text: lines.join("\n") };
+}
+
+/** Rappel avant une séance prévue : heure, fueling éventuel, série en cours et mantra. */
+export function sessionReminderMessage(r: SessionReminder, plan: DayPlan, now: LocalNow, motivation: readonly string[] = []): OutgoingMessage {
+  const inMin = Math.max(1, toMinutes(r.start) - toMinutes(now.time));
+  const when = inMin >= 60 && inMin % 60 === 0 ? `${inMin / 60} h` : inMin > 60 ? `${Math.floor(inMin / 60)} h ${String(inMin % 60).padStart(2, "0")}` : `${inMin} min`;
+  const lines = [`⏰ <b>Dans ${when} : ${esc(r.title)}</b>`, `${r.timed ? r.start : `vers ${r.start} (créneau estimé)`} · ${r.durationMin} min`];
+  const fuel = plan.intraFueling.find((f) => String(f.workoutId) === r.workoutId);
+  if (fuel) lines.push(`⚡ Fueling : ${fuel.carbsPerHour.join("–")} g/h de glucides + ${fuel.sodiumMgPerL.join("–")} mg/L de sodium`);
+  const before = plan.intakes.filter((i) => toMinutes(i.time) <= toMinutes(r.start) && toMinutes(i.time) >= toMinutes(now.time)).at(-1);
+  if (before) lines.push(`🍽 Avant : ${esc(before.label)} à ${before.time}`);
+  if (motivation.length) lines.push("", ...motivation.map(esc));
+  return { text: lines.join("\n") };
 }
 
 export const HELP_TEXT = [

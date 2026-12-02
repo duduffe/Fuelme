@@ -1,3 +1,4 @@
+import { motivationLines } from "../services/motivation";
 import { Bot, type Context } from "grammy";
 import { isOfficeDay } from "../plan";
 import type { BotConfig } from "grammy";
@@ -97,7 +98,8 @@ export function createBot(token: string, deps: BotDeps, botInfo?: UserFromGetMe,
   bot.command("today", async (ctx) => {
     if (ctx.role !== "athlete") return reply(ctx, { text: "Le brief du jour est réservé au profil Athlète. Essaie /conjoint." });
     const c = context();
-    return reply(ctx, morningBrief(c.plan, c.recipes, zappable(c.plan, c.tomorrowPlan).length > 0, { oil: c.oil, allergy: c.card.allergyAlerts }));
+    const motivation = motivationLines(deps.getDb(), c.plan, deps.now(), "matin");
+    return reply(ctx, morningBrief(c.plan, c.recipes, zappable(c.plan, c.tomorrowPlan).length > 0, { oil: c.oil, allergy: c.card.allergyAlerts, motivation }));
   });
 
   bot.command("conjoint", (ctx) => {

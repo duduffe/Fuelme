@@ -2,14 +2,16 @@ import { and, eq } from "drizzle-orm";
 import { officeDayInfo } from "../plan";
 import { allergyConflicts } from "../services/menu";
 import { esc } from "./format";
-import { dinnerSignature } from "@/domain/dayPlan";
+import { dinnerSignature, type DayPlan } from "@/domain/dayPlan";
+import { remindersToSend, sessionReminders } from "@/domain/motivation";
+import { motivationLines } from "../services/motivation";
 import { dueNotifications, toSend, type NotificationType } from "@/domain/notifications";
 import { toMinutes, type LocalNow } from "@/domain/time";
 import type { Db } from "../db/client";
 import { notificationsSent } from "../db/schema";
 import { getSetting } from "../db/settings";
 import { loadContext } from "./context";
-import { conjointMessage, eveningBrief, morningBrief, movementReminder, weeklySummaryMessage, zappable } from "./messages";
+import { conjointMessage, eveningBrief, morningBrief, movementReminder, sessionReminderMessage, weeklySummaryMessage, zappable } from "./messages";
 import { loadWeeklySummary } from "../services/weekly";
 import { notify, type Notifier } from "./notifier";
 
@@ -49,7 +51,9 @@ async function runOnce(db: Db, notifier: Notifier | null, now: LocalNow): Promis
   for (const n of toSend(due, now.date, now, sentToday(db, now.date))) {
     const msg =
       n.type === "athlete_morning"
-        ? morningBrief(ctx.plan, ctx.recipes, zappable(ctx.plan, ctx.tomorrowPlan).length > 0, { oil: ctx.oil, allergy: ctx.card.allergyAlerts })
+        ? morningBrief(ctx.plan, ctx.recipes, zappable(ctx.plan, ctx.tomorrowPlan).length > 0, {
+            oil: ctx.oil, allergy: ctx.card.allergyAlerts, motivation: motivationLines(db, ctx.plan, now, "matin"),
+          })
         : n.type === "athlete_movement"
           ? movementReminder(ctx.plan, n.expires ? toMinutes(n.expires) - toMinutes(n.due) : 30)
           : n.type === "conjoint_evening"
@@ -57,9 +61,9 @@ async function runOnce(db: Db, notifier: Notifier | null, now: LocalNow): Promis
             : n.type === "weekly_summary"
               ? (() => {
                   const w = loadWeeklySummary(db, now);
-                  return weeklySummaryMessage(w.summary, w.nextWeekMenuReady);
+                  return weeklySummaryMessage(w.summary, w.nextWeekMenuReady, motivationLines(db, ctx.plan, now, "matin"));
                 })()
-              : eveningBrief(ctx.plan, ctx.tomorrowPlan, ctx.card, ctx.tomorrowRecipes);
+              : eveningBrief(ctx.plan, ctx.tomorrowPlan, ctx.card, ctx.tomorrowRecipes, motivationLines(db, ctx.plan, now, "soir"));
     if (!(await notify(notifier, n.role, msg))) continue;
     const payloadHash = n.type === "conjoint_evening" ? dinnerSignature(ctx.plan) : (n.key ?? null);
     const sentAt = new Date().toISOString();
@@ -72,6 +76,29 @@ async function runOnce(db: Db, notifier: Notifier | null, now: LocalNow): Promis
     if (n.type === "conjoint_evening" && ctx.allergy.length > 0) remember(db, now.date, "allergy_alert", allergyKey(ctx.allergy));
   }
   await alertAllergyIfNeeded(db, notifier, now);
+  await remindSessions(db, notifier, now, ctx.plan);
+  return sent;
+}
+
+const SESSION_PREFIX = "session:";
+
+/**
+ * Rappel avant chaque séance encore à faire (délai réglable, 0 = désactivé) : une fois par séance,
+ * jamais après son début. Série en cours et mantra joints pour donner l'élan.
+ */
+export async function remindSessions(db: Db, notifier: Notifier | null, now: LocalNow, plan: DayPlan): Promise<string[]> {
+  const reminders = sessionReminders(plan, getSetting(db, "session_reminder_min"));
+  if (reminders.length === 0) return [];
+  const already = new Set(
+    db.select().from(notificationsSent).where(eq(notificationsSent.date, now.date)).all()
+      .filter((r) => r.type.startsWith(SESSION_PREFIX)).map((r) => r.type.slice(SESSION_PREFIX.length)),
+  );
+  const sent: string[] = [];
+  for (const r of remindersToSend(reminders, plan.date, now, already)) {
+    if (!(await notify(notifier, "athlete", sessionReminderMessage(r, plan, now, motivationLines(db, plan, now, "seance"))))) continue;
+    remember(db, now.date, `${SESSION_PREFIX}${r.workoutId}`, r.start);
+    sent.push(r.workoutId);
+  }
   return sent;
 }
 
