@@ -6,6 +6,7 @@ import { TapButton } from "@/components/TapButton";
 import { Badge, Card, COLOR_DOT, formatDay } from "@/components/ui";
 import { parseWeek, WeekNav } from "@/components/WeekNav";
 import { isoWeekday, weekStart } from "@/domain/time";
+import { catalogSize, emptySlots } from "@/domain/menu";
 import { MEAL_SLOTS } from "@/domain/types";
 import { localNow } from "@/server/guard";
 import { getDb } from "@/server/runtime";
@@ -65,6 +66,34 @@ export default async function MenuPage({ searchParams }: { searchParams: Promise
         week={week}
         canEdit={canEdit}
       />
+      {stored && (() => {
+        const empty = emptySlots(stored.menu, days);
+        const total = MEAL_SLOTS.reduce((n, s) => n + empty[s], 0);
+        if (total === 0) return null;
+        const size = catalogSize(recipes);
+        return (
+          <Card className="border-2 border-amber-400">
+            <h2 className="font-semibold">Catalogue trop petit : {total} repas sans recette cette semaine</h2>
+            <p className="mt-1 text-sm">
+              Un même plat n&apos;est jamais proposé plus d&apos;une préparation par semaine (ex. dîner + boîte du lendemain), ni deux fois le même jour.
+              Il faut donc plus de recettes, surtout là où il en manque :
+            </p>
+            <ul className="mt-2 grid grid-cols-2 gap-1 text-sm">
+              {MEAL_SLOTS.map((s) => (
+                <li key={s} className={empty[s] > 0 ? "font-medium" : "text-zinc-500"}>
+                  {SLOT_LABEL[s]} : {size[s]} recette{size[s] > 1 ? "s" : ""}{empty[s] > 0 ? ` · ${empty[s]} vide${empty[s] > 1 ? "s" : ""}` : ""}
+                </li>
+              ))}
+            </ul>
+            {canEdit && (
+              <div className="mt-3 grid grid-cols-2 gap-2">
+                <Link href="/recettes/import" className="flex min-h-11 items-center justify-center rounded-xl bg-zinc-900 text-sm font-medium text-white dark:bg-zinc-100 dark:text-zinc-900">Importer (JSON)</Link>
+                <Link href="/recettes/nouvelle" className="flex min-h-11 items-center justify-center rounded-xl border border-zinc-300 text-sm font-medium dark:border-zinc-700">Ajouter une recette</Link>
+              </div>
+            )}
+          </Card>
+        );
+      })()}
       {stale.size > 0 && (
         <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-200">
           ⚠ {stale.size} plat(s) ne correspondent plus à la couleur ou au mode Bureau du jour (séances modifiées depuis la génération) : utilise « Changer » ou régénère.

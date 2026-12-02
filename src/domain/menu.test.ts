@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { candidatesFor, choosePick, generateWeekMenu, hardCandidates, keptManualPicks, menuUsages, rankCandidates, swapPick, type MenuDay, type MenuRecipe } from "./menu";
+import { candidatesFor, catalogSize, choosePick, emptySlots, generateWeekMenu, hardCandidates, keptManualPicks, menuUsages, rankCandidates, swapPick, type MenuDay, type MenuRecipe } from "./menu";
 import { addDays } from "./time";
 import type { DayColor, MealSlot } from "./types";
 
@@ -7,7 +7,9 @@ const WEEK = "2026-12-07"; // lundi
 let nextId = 1;
 const recipe = (p: Partial<MenuRecipe> & Pick<MenuRecipe, "slug">): MenuRecipe => ({
   id: nextId++, title: p.slug, slots: ["diner", "dejeuner"], allowed_colors: ["vert", "jaune", "rouge"],
-  office_friendly: true, is_sos: false, protein_main: "poulet", egg_status: "aucun", macros_athlete: { fat_g: 10 }, ...p,
+  office_friendly: true, is_sos: false, protein_main: "poulet", egg_status: "aucun", macros_athlete: { fat_g: 10 },
+  // Plafond de répétitions hors sujet dans la plupart des tests : rendement large par défaut.
+  yield_athlete_meals: 14, ...p,
 });
 const colors = (c: DayColor, dinner: DayColor = c): Record<MealSlot, DayColor> => ({ petit_dejeuner: c, dejeuner: c, collation: c, diner: dinner });
 const week = (over: Partial<MenuDay>[] = []): MenuDay[] =>
@@ -101,7 +103,8 @@ describe("générateur de menu hebdomadaire", () => {
       for (const s of ["petit_dejeuner", "dejeuner", "collation", "diner"] as const)
         expect(m[addDays(WEEK, 3)]![s].recipeId).toBe(menu[addDays(WEEK, 3)]![s].recipeId);
     }
-    const eligible = catalog.filter((r) => !r.is_sos && r.slots.includes("diner") && r.allowed_colors.includes("vert"));
+    // Jamais deux fois le même plat le même jour : le déjeuner de ce jour-là est exclu du cycle.
+    const eligible = catalog.filter((r) => !r.is_sos && r.slots.includes("diner") && r.allowed_colors.includes("vert") && r.id !== menu[date]!.dejeuner.recipeId);
     expect(seen.size).toBe(eligible.length);
   });
 
@@ -298,5 +301,41 @@ describe("relecture : plafond des plats complets sur déjeuner / dîner seulemen
     const m = generateWeekMenu({ weekStart: WEEK, days, recipes: [bf, pizza, riz], history: [] });
     expect(Object.values(m).every((d) => d.petit_dejeuner.recipeId === bf.id)).toBe(true);
     expect(Object.values(m).filter((d) => d.dejeuner.recipeId === pizza.id || d.diner.recipeId === pizza.id).length).toBe(2);
+  });
+});
+
+describe("répétitions : une préparation par semaine au plus, jamais deux fois le même jour", () => {
+  const filet = recipe({ slug: "filet-r", protein_main: "porc", yield_athlete_meals: 2 });
+  const muffins = recipe({ slug: "muffins-r", slots: ["collation"], protein_main: "jambon", yield_athlete_meals: 4 });
+  const days = week().map((d) => ({ ...d, isOffice: false }));
+
+  it("catalogue minimal : le filet mignon 2 fois (dîner + reste), les muffins 4 fois ; le reste vide et compté", () => {
+    const m = generateWeekMenu({ weekStart: WEEK, days, recipes: [filet, muffins], history: [] });
+    const uses = (id: number) => Object.values(m).flatMap((d) => Object.values(d)).filter((p) => p.recipeId === id).length;
+    expect(uses(filet.id)).toBe(2);
+    expect(uses(muffins.id)).toBe(4);
+    expect(Object.values(m).every((d) => d.dejeuner.recipeId === null || d.diner.recipeId === null)).toBe(true);
+    const empty = emptySlots(m, days);
+    expect(empty).toMatchObject({ petit_dejeuner: 7, collation: 3 });
+    expect(empty.dejeuner + empty.diner).toBe(12);
+    expect(catalogSize([filet, muffins])).toEqual({ petit_dejeuner: 0, dejeuner: 1, collation: 1, diner: 1 });
+  });
+
+  it("le plafond est par semaine (lundi → dimanche) ; « Changer » et « Choisir » le respectent", () => {
+    const poulet = recipe({ slug: "poulet-r", protein_main: "poulet", yield_athlete_meals: 1 });
+    const m = generateWeekMenu({ weekStart: WEEK, days, recipes: [filet, poulet], history: [] });
+    const day = days.find((d) => m[d.date]!.diner.recipeId === null || m[d.date]!.dejeuner.recipeId === null)!;
+    const slot = m[day.date]!.diner.recipeId === null ? "diner" : "dejeuner";
+    expect(candidatesFor({ menu: m, weekStart: WEEK, day, recipes: [filet, poulet], history: [], slot })).toEqual([]);
+    expect(choosePick({ menu: m, day, recipes: [filet, poulet], history: [], slot, recipeId: filet.id })).toBeNull();
+    // La semaine suivante, le plafond repart de zéro (l'anti-répétition 14 j reste une préférence).
+    const next = generateWeekMenu({ weekStart: addDays(WEEK, 7), days: days.map((d) => ({ ...d, date: addDays(d.date, 7) })), recipes: [filet, poulet], history: menuUsages(m) });
+    expect(Object.values(next).flatMap((d) => Object.values(d)).filter((p) => p.recipeId === filet.id)).toHaveLength(2);
+  });
+
+  it("jamais le même plat au déjeuner et au dîner du même jour", () => {
+    const big = recipe({ slug: "big-r", yield_athlete_meals: 14 });
+    const m = generateWeekMenu({ weekStart: WEEK, days, recipes: [big], history: [] });
+    for (const d of Object.values(m)) expect(d.dejeuner.recipeId === big.id && d.diner.recipeId === big.id).toBe(false);
   });
 });

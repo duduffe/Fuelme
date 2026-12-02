@@ -8,7 +8,29 @@ import { MEAL_SLOTS, type DayColor, type MealSlot } from "./types";
 export type MenuRecipe = Pick<
   Recipe,
   "slug" | "title" | "slots" | "allowed_colors" | "office_friendly" | "is_sos" | "protein_main" | "egg_status"
-> & { id: number; macros_athlete: Pick<Recipe["macros_athlete"], "fat_g">; starch_included?: boolean };
+> & {
+  id: number;
+  macros_athlete: Pick<Recipe["macros_athlete"], "fat_g">;
+  starch_included?: boolean;
+  /** Repas Athlète couverts par une préparation (défaut 1) : plafond d'utilisations par semaine. */
+  yield_athlete_meals?: number;
+};
+
+/**
+ * Répétitions (contraintes dures, jamais relâchées) : une recette sert au plus UNE préparation par
+ * semaine (≤ `yield_athlete_meals` repas, ex. dîner + boîte du lendemain) et jamais deux fois le même
+ * jour. Un catalogue trop petit laisse des créneaux vides (signalés) plutôt que de répéter un plat.
+ */
+export const weekUseCap = (r: Pick<MenuRecipe, "yield_athlete_meals">) => Math.max(1, r.yield_athlete_meals ?? 1);
+
+/** La recette peut-elle encore être placée sur ce créneau (plafond hebdomadaire, même jour) ? */
+function repetitionAllowed(recipe: MenuRecipe, date: IsoDate, slot: MealSlot, usages: readonly Usage[]): boolean {
+  const from = weekStart(date);
+  const to = addDays(from, 6);
+  const others = usages.filter((u) => u.recipeId === recipe.id && !(u.date === date && u.slot === slot));
+  if (others.some((u) => u.date === date)) return false;
+  return others.filter((u) => u.date >= from && u.date <= to).length < weekUseCap(recipe);
+}
 
 /** Plats complets hors-Lego (féculent inclus) : au plus 2 créneaux par semaine (contrainte dure). */
 export const STARCH_INCLUDED_WEEK_MAX = 2;
@@ -169,7 +191,7 @@ export function rankCandidates(input: {
   const current = slotIndex(day.date, slot);
   const capped = (slot === "dejeuner" || slot === "diner") && starchIncludedCapReached(day.date, slot, input.usages, byId);
   return hardCandidates(input.recipes, day, slot)
-    .filter((r) => !(capped && r.starch_included))
+    .filter((r) => !(capped && r.starch_included) && repetitionAllowed(r, day.date, slot, input.usages))
     .map((recipe) => {
       const { relaxed, nearestDays } = relaxationsFor(recipe, day.date, slot, input.usages, neighbours, byId);
       return { recipe, relaxed, nearestDays, tie: fnv1a(`${input.seed}|${current}|${recipe.slug}`) };
@@ -316,6 +338,8 @@ export function choosePick(input: {
   const byId = new Map(input.recipes.map((r) => [r.id, r]));
   const main = input.slot === "dejeuner" || input.slot === "diner";
   if (main && byId.get(input.recipeId)?.starch_included && starchIncludedCapReached(date, input.slot, menuUsages(input.menu), byId)) return null;
+  const chosen = byId.get(input.recipeId);
+  if (chosen && !repetitionAllowed(chosen, date, input.slot, [...input.history, ...menuUsages(input.menu)])) return null;
   const menu = {
     ...input.menu,
     [date]: { ...(input.menu[date] ?? emptyDay()), [input.slot]: { recipeId: input.recipeId, relaxed: [], manual: true } },
@@ -340,8 +364,29 @@ export function keptManualPicks(
       if (!p?.manual || p.recipeId === null) continue;
       if (!hardCandidates(recipes, day, slot).some((r) => r.id === p.recipeId)) continue;
       if ((slot === "dejeuner" || slot === "diner") && byId.get(p.recipeId)?.starch_included && starchIncludedCapReached(day.date, slot, kept, byId)) continue;
+      const r = byId.get(p.recipeId);
+      if (r && !repetitionAllowed(r, day.date, slot, kept)) continue;
       (out[day.date] ??= {})[slot] = p.recipeId;
       kept.push({ date: day.date, slot, recipeId: p.recipeId });
     }
+  return out;
+}
+
+/** Créneaux restés sans recette dans une semaine, par type de prise (catalogue trop petit ou trop contraint). */
+export function emptySlots(menu: WeekMenu, days: readonly MenuDay[]): Record<MealSlot, number> {
+  const out: Record<MealSlot, number> = { petit_dejeuner: 0, dejeuner: 0, collation: 0, diner: 0 };
+  for (const day of days)
+    for (const slot of MEAL_SLOTS) {
+      // Déplacement : petit-déjeuner, collation (et déjeuner hors enfants) volontairement non planifiés.
+      if (day.travel && slot !== "diner" && !(slot === "dejeuner" && day.familyLunch)) continue;
+      if ((menu[day.date]?.[slot]?.recipeId ?? null) === null) out[slot] += 1;
+    }
+  return out;
+}
+
+/** Recettes non SOS du catalogue utilisables sur chaque type de prise (indicateur de taille du catalogue). */
+export function catalogSize(recipes: readonly MenuRecipe[]): Record<MealSlot, number> {
+  const out: Record<MealSlot, number> = { petit_dejeuner: 0, dejeuner: 0, collation: 0, diner: 0 };
+  for (const r of recipes) if (!r.is_sos) for (const s of r.slots) out[s] += 1;
   return out;
 }

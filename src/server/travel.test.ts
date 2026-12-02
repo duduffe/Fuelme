@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { addTestCatalog } from "./test-catalog.test-utils";
 import { syncAthleteCalendar } from "./athleteCalendar";
 import { openDb, runMigrations } from "./db/client";
 import { dayOverrides } from "./db/schema";
@@ -14,6 +15,7 @@ const fresh = () => {
   const h = openDb(":memory:");
   runMigrations(h, "./drizzle");
   loadSeedIfEmpty(h.db, "./seed_recipes.json");
+  addTestCatalog(h.db);
   return h.db;
 };
 const WEEK = "2026-12-07";
