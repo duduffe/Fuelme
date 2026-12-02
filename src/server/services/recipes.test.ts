@@ -76,3 +76,19 @@ describe("import JSON", () => {
     expect(exportRecipes(db2.db)).toEqual(dump);
   });
 });
+
+describe("import depuis l'aperçu", () => {
+  it("tout ou rien par défaut ; « recettes valides seulement » sur demande ; menus rafraîchis côté action", async () => {
+    const { previewImport, importFromPreview, listRecipes } = await import("./recipes");
+    const db = fresh();
+    const base = listRecipes(db)[0]!;
+    const { id: _, ...r } = base;
+    const raw = [{ ...r, slug: "nouveau-plat", title: "Nouveau plat" }, { ...r, slug: "plat-invalide", title: "Plat invalide", slots: [] }];
+    const p = previewImport(db, raw, false);
+    expect(p.counts).toMatchObject({ nouvelle: 1, erreur: 1 });
+    expect(importFromPreview(db, p, false, false)).toMatchObject({ ok: false });
+    expect(listRecipes(db).some((x) => x.slug === "nouveau-plat")).toBe(false);
+    expect(importFromPreview(db, p, false, true)).toMatchObject({ ok: true, created: ["nouveau-plat"] });
+    expect(listRecipes(db).some((x) => x.slug === "nouveau-plat")).toBe(true);
+  });
+});

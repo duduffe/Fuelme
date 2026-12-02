@@ -1,3 +1,4 @@
+import { emptyCatalog, previewRecipeImport, type ImportPreview } from "@/domain/recipeImport";
 import { eq, ne, and } from "drizzle-orm";
 import { lintRecipe, type LintWarning } from "@/domain/recipe.lint";
 import { RecipeFileSchema, RecipeSchema, type Recipe } from "@/domain/recipe.schema";
@@ -99,6 +100,40 @@ export function importRecipes(db: Db, raw: unknown, overwrite: boolean): ImportR
         tx.update(recipes).set({ ...recipeToRow(r), updatedAt: new Date().toISOString() }).where(eq(recipes.id, existing.id)).run();
         updated.push(r.slug);
       } else skipped.push(r.slug);
+    }
+  });
+  return { ok: true, created, updated, skipped };
+}
+
+/** Aperçu d'un import (aucune écriture) : statut de chaque recette et catalogue après import. */
+export function previewImport(db: Db, raw: unknown, overwrite: boolean): ImportPreview {
+  const current = listRecipes(db);
+  const catalog = emptyCatalog();
+  for (const r of current) if (!r.is_sos) for (const s of r.slots) catalog[s] += 1;
+  return previewRecipeImport(raw, new Set(current.map((r) => r.slug)), overwrite, catalog);
+}
+
+/**
+ * Import depuis l'aperçu : toutes les recettes valides, en une transaction. `partial` : les recettes en
+ * erreur sont laissées de côté (sinon, la moindre erreur refuse tout le fichier).
+ */
+export function importFromPreview(db: Db, preview: ImportPreview, overwrite: boolean, partial: boolean): ImportResult {
+  if (preview.fileError) return { ok: false, issues: [{ path: "fichier", message: preview.fileError }] };
+  if (preview.counts.erreur > 0 && !partial)
+    return { ok: false, issues: preview.items.filter((i) => i.status === "erreur").flatMap((i) => i.errors.map((message) => ({ path: i.title, message }))).slice(0, 50) };
+  const created: string[] = [];
+  const updated: string[] = [];
+  const skipped = preview.items.filter((i) => i.status === "ignoree").map((i) => i.slug ?? i.title);
+  db.transaction((tx) => {
+    for (const r of preview.valid) {
+      const existing = tx.select({ id: recipes.id }).from(recipes).where(eq(recipes.slug, r.slug)).get();
+      if (!existing) {
+        tx.insert(recipes).values(recipeToRow(r)).run();
+        created.push(r.slug);
+      } else if (overwrite) {
+        tx.update(recipes).set({ ...recipeToRow(r), updatedAt: new Date().toISOString() }).where(eq(recipes.id, existing.id)).run();
+        updated.push(r.slug);
+      }
     }
   });
   return { ok: true, created, updated, skipped };

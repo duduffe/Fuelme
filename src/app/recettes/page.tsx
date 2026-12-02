@@ -28,7 +28,7 @@ export default async function RecipesPage({ searchParams }: { searchParams: Prom
         <h1 className="text-2xl font-bold">Recettes <span className="text-base font-normal text-zinc-500">({all.length})</span></h1>
         {canEdit && (
           <div className="flex gap-2">
-            <Link href="/recettes/import" className="flex min-h-11 items-center rounded-xl bg-zinc-100 px-3 text-sm dark:bg-zinc-800">Import JSON</Link>
+            <Link href="/recettes/import" className="flex min-h-11 items-center rounded-xl bg-zinc-100 px-3 text-sm dark:bg-zinc-800">📄 Importer mon fichier</Link>
             <Link href="/recettes/nouvelle" className="flex min-h-11 items-center rounded-xl bg-zinc-900 px-3 text-sm font-semibold text-white dark:bg-zinc-100 dark:text-zinc-900">+ Nouvelle</Link>
           </div>
         )}

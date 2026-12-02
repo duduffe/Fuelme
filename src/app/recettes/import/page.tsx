@@ -12,8 +12,9 @@ export default async function ImportPage() {
         <h1 className="text-2xl font-bold">Import JSON</h1>
       </header>
       <p className="text-sm text-zinc-500">
-        Même format que <code>seed_recipes.json</code>. Tout le lot est validé (allergie, exclusions, cohérence) avant d'écrire quoi que ce soit.{" "}
-        <a href="/api/recettes/export" className="text-sky-600 underline">Exporter le catalogue</a>
+        Charge ton fichier de recettes : chaque recette est vérifiée (allergie œufs, aliments exclus, protéines, boîte bureau…) et tu vois
+        un aperçu avant que quoi que ce soit soit enregistré. Format : celui de <code>seed_recipes.json</code>.{" "}
+        <a href="/api/recettes/export" className="text-sky-600 underline">Exporter mon catalogue actuel</a> (modèle à compléter).
       </p>
       <ImportForm />
     </div>
