@@ -5,12 +5,13 @@ import { SLOT_LABEL } from "@/components/labels";
 import { TapButton } from "@/components/TapButton";
 import { Badge, Card, COLOR_DOT, COLOR_LABEL, formatDay } from "@/components/ui";
 import { parseWeek, WeekNav } from "@/components/WeekNav";
-import { isoWeekday, weekStart } from "@/domain/time";
+import { addDays, isoWeekday, weekStart } from "@/domain/time";
 import { catalogSize, emptySlots, overRepeatedSlots } from "@/domain/menu";
 import { MEAL_SLOTS } from "@/domain/types";
 import { localNow } from "@/server/guard";
+import { getSetting } from "@/server/db/settings";
 import { getDb } from "@/server/runtime";
-import { allergyConflicts, defaultMenuWeek, liveWeek, menuDays, staleSlots } from "@/server/services/menu";
+import { allergyConflicts, defaultMenuWeek, liveWeek, menuDays, menuHistory, staleSlots } from "@/server/services/menu";
 import { listRecipes } from "@/server/services/recipes";
 import { currentRole } from "@/server/session";
 import { loadPresence } from "@/server/partner";
@@ -20,6 +21,8 @@ import { FlashBanner } from "@/components/FlashBanner";
 import { readFlash } from "@/server/flash";
 
 export const dynamic = "force-dynamic";
+
+const hm = (min: number) => `${Math.floor(min / 60)} h ${String(min % 60).padStart(2, "0")}`;
 
 const RELAX_LABEL = {
   surplus_lipides: "⚠ Surplus lipides",
@@ -37,8 +40,17 @@ export default async function MenuPage({ searchParams }: { searchParams: Promise
   const days = menuDays(db, week, now);
   const recipes = listRecipes(db);
   const byId = new Map(recipes.map((r) => [r.id, r]));
-  const stale = stored ? staleSlots(stored.menu, days, recipes) : new Set<string>();
-  const repeated = stored ? overRepeatedSlots(stored.menu, recipes) : new Set<string>();
+  const stale = stored ? staleSlots(stored.menu, days, recipes, menuHistory(db, week)) : new Set<string>();
+  const repeated = stored ? overRepeatedSlots(stored.menu, recipes, days) : new Set<string>();
+  // Portion en plus : boîte bureau d'un plat du batch servi au-delà de son rendement (la dernière de la semaine).
+  const extraBox = new Set<string>();
+  if (stored)
+    for (const r of recipes) {
+      if (!r.batch_cooking) continue;
+      const uses = days.flatMap((d) => (["dejeuner", "diner"] as const).filter((s) => stored.menu[d.date]?.[s]?.recipeId === r.id).map((s) => ({ d, s })));
+      const box = uses.filter((u) => u.s === "dejeuner" && u.d.isOffice).at(-1);
+      if (box && uses.length > r.yield_athlete_meals) extraBox.add(`${box.d.date}#dejeuner`);
+    }
   const presences = Object.fromEntries(days.map((d) => [d.date, loadPresence(db, d.date)]));
   const canEdit = role === "athlete";
   const flash = await readFlash();
@@ -62,6 +74,26 @@ export default async function MenuPage({ searchParams }: { searchParams: Promise
           <Link href={`/batch?w=${week}`} className="flex min-h-11 items-center justify-center rounded-xl bg-zinc-100 text-sm font-medium dark:bg-zinc-800">⏱ Batch-cooking</Link>
         </div>
       )}
+      {stored && (() => {
+        const goal = getSetting(db, "batch_work_max_min");
+        const b = stored.batch;
+        const dishes = (b.dishes ?? []).filter((d) => d.batch !== false && b.phases.some((ph) => ph.tasks.some((t) => t.recipeSlug === d.slug)));
+        if (dishes.length === 0) return null;
+        const over = Math.max(b.activeMin, b.launchedMin ?? 0) - goal;
+        return (
+          <Link href={`/batch?w=${week}`} className={`block rounded-2xl p-3 text-sm ${over > 0 ? "border-2 border-amber-400 bg-amber-50 text-amber-900 dark:bg-amber-950 dark:text-amber-200" : "bg-emerald-50 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200"}`}>
+            <p className="font-semibold">
+              {over > 0 ? "⚠ " : "✓ "}Batch : {dishes.length} plat{dishes.length > 1 ? "s" : ""} · {hm(b.activeMin)} de travail
+              <span className="font-normal"> (objectif {hm(goal)})</span>
+            </p>
+            <p className="mt-0.5 text-xs">
+              {over > 0
+                ? `${over} min de trop : remplace un plat « Batch » par une cuisson du jour avec « Changer ».`
+                : "Les plats « Batch » sont cuits en une fois et resservis en boîtes ; le reste se cuisine le jour même."}
+            </p>
+          </Link>
+        );
+      })()}
       <AllergyBanner
         conflicts={days.flatMap((d) => allergyConflicts(db, d.date).map((c) => ({ slot: c.slot, date: d.date, title: `${c.recipe.title} (${d.date.slice(8)}/${d.date.slice(5, 7)})`, reason: c.reason })))}
         week={week}
@@ -76,8 +108,8 @@ export default async function MenuPage({ searchParams }: { searchParams: Promise
           <Card className="border-2 border-amber-400">
             <h2 className="font-semibold">{total} repas sans recette cette semaine</h2>
             <p className="mt-1 text-sm">
-              Un même plat n&apos;est cuisiné qu&apos;une fois par semaine (dîner + boîte du lendemain selon son rendement), jamais deux fois le même jour,
-              et doit respecter la couleur du jour, la boîte bureau et l&apos;allergie du conjoint. Ajoute des recettes, surtout là où il en manque :
+              Un même plat n&apos;est cuisiné qu&apos;une fois par semaine (un dîner + des boîtes selon son rendement), jamais deux fois le même jour,
+              et doit respecter la couleur du jour, la boîte bureau, sa durée de conservation et l&apos;allergie du conjoint. Ajoute des recettes, surtout là où il en manque :
             </p>
             <ul className="mt-2 grid grid-cols-2 gap-1 text-sm">
               {MEAL_SLOTS.map((s) => (
@@ -126,7 +158,18 @@ export default async function MenuPage({ searchParams }: { searchParams: Promise
               return (
                 <li key={slot} className="flex items-center justify-between gap-2 py-2">
                   <div className="min-w-0 flex-1">
-                    <p className="text-xs text-zinc-500">{SLOT_LABEL[slot]}</p>
+                    <p className="text-xs text-zinc-500">
+                      {SLOT_LABEL[slot]}
+                      {recipe && (slot === "dejeuner" || slot === "diner") && (() => {
+                        const prev = stored?.menu[addDays(day.date, -1)]?.diner.recipeId;
+                        const label = recipe.batch_cooking
+                          ? extraBox.has(`${day.date}#${slot}`) ? "Batch · portion en plus" : "Batch"
+                          : slot === "dejeuner" && prev === recipe.id
+                            ? "Reste d'hier soir"
+                            : `Cuisson du jour · ${recipe.prep_active_min + recipe.temps_cuisson_autonome_min} min`;
+                        return <span className={`ml-1.5 rounded-full px-1.5 py-0.5 text-[11px] font-medium ${recipe.batch_cooking ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-900 dark:text-emerald-200" : "bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300"}`}>{label}</span>;
+                      })()}
+                    </p>
                     {canEdit && stored ? (
                       // Athlète : toucher le nom du plat ouvre « Choisir un plat précis » (candidats compatibles).
                       <Link href={`/menu/choisir?w=${week}&d=${day.date}&slot=${slot}`} className="block font-medium leading-snug">
@@ -148,7 +191,11 @@ export default async function MenuPage({ searchParams }: { searchParams: Promise
                             ? "⚠ Allergie : œufs avec conjoint"
                             : day.travel && slot !== "diner" && !(slot === "dejeuner" && day.familyLunch)
                               ? "Déplacement : hors maison"
-                              : "⚠ Incompatible"}
+                              : recipe?.batch_cooking && recipe.storage && day.batchAgeDays !== undefined && recipe.storage.keeps_days < day.batchAgeDays
+                                ? `⚠ Se garde ${recipe.storage.keeps_days} j : trop tard dans la semaine`
+                                : day.isOffice && slot === "dejeuner" && recipe?.batch_cooking === false && recipe.office_friendly
+                                  ? "⚠ Bureau : pas de boîte prête (à cuire la veille)"
+                                  : "⚠ Incompatible"}
                         </Badge>
                       )}
                       {pick?.manual && <Badge tone="neutral">Choix manuel</Badge>}

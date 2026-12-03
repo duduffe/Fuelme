@@ -7,11 +7,18 @@ import type { MealSlot } from "./types";
 type R = Pick<Recipe, "title" | "reheat_steps" | "lego" | "cooked_veg_swap" | "crudites" | "storage"> & {
   egg_status?: Recipe["egg_status"];
   starch_included?: boolean;
-};
+} & Partial<Pick<Recipe, "batch_cooking" | "prep_active_min" | "temps_cuisson_autonome_min" | "steps_md">>;
 
 /** Carte Conjoint (17h30) en 3 blocs fixes — affichée sur le tableau de bord et envoyée par Telegram. */
 export interface ConjointCard {
-  familyBase: { dish: string | null; reheat: string | null };
+  familyBase: {
+    dish: string | null;
+    reheat: string | null;
+    /** Cuisson du jour (plat hors batch) : à cuisiner ce soir, durée et étapes. `null` : plat du batch à réchauffer. */
+    cook?: { min: number; steps: string[] } | null;
+  };
+  /** L'Athlète rentre tard à cause d'une séance : heure de son dîner, séance en cause. */
+  lateReturn?: { dinnerTime: string; plannedTime: string; session: string; sessionEnd: string } | null;
   athletePlate: {
     proteinG: number;
     starchG: number | null;
@@ -59,8 +66,21 @@ export function buildConjointCard(input: {
       tomorrowMorning.push(`Sortir « ${r.title} » du congélateur ce soir (${{ petit_dejeuner: "petit-déjeuner", dejeuner: "déjeuner", collation: "collation", diner: "dîner" }[slot]})`);
   }
 
+  // Cuisson du jour : le plat n'est pas dans les boîtes du batch, il est à cuisiner ce soir.
+  const fresh = input.dinner?.batch_cooking === false;
+  const late = input.plan.lateDinner && !input.plan.isTravelDay ? input.plan.lateDinner : null;
   return {
-    familyBase: { dish: input.dinner?.title ?? null, reheat: input.dinner?.reheat_steps ?? null },
+    familyBase: {
+      dish: input.dinner?.title ?? null,
+      reheat: fresh ? null : (input.dinner?.reheat_steps ?? null),
+      cook: fresh
+        ? {
+            min: (input.dinner?.prep_active_min ?? 0) + (input.dinner?.temps_cuisson_autonome_min ?? 0),
+            steps: (input.dinner?.steps_md ?? "").split("\n").map((l) => l.trim()).filter(Boolean).slice(0, 6),
+          }
+        : null,
+    },
+    lateReturn: late ? { dinnerTime: late.time, plannedTime: late.planned, session: late.session, sessionEnd: late.sessionEnd } : null,
     athletePlate: {
       proteinG: d?.protein.value ?? 0,
       starchG: complete ? null : (d?.starch?.value ?? null),

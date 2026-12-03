@@ -1,9 +1,9 @@
 import { and, eq, gte, lte } from "drizzle-orm";
 import { scheduleBatch, type BatchPlan } from "@/domain/batch";
 import { COOKED_STARCH_CARB_RATIO } from "@/domain/constants";
-import { slotCarbTargets, annotateMenu, candidatesFor, choosePick, keptManualPicks, hardCandidates, generateWeekMenu, menuUsages, swapPick, ANTI_REPEAT_DAYS, type MenuDay, type MenuHistoryEntry, type WeekMenu } from "@/domain/menu";
+import { slotCarbTargets, annotateMenu, candidatesFor, choosePick, keptManualPicks, hardCandidates, generateWeekMenu, menuUsages, officeBoxReady, swapPick, ANTI_REPEAT_DAYS, type MenuDay, type MenuHistoryEntry, type WeekMenu } from "@/domain/menu";
 import { buildShoppingList, familyLunchDay, starchNeeds, weekPreparations, type ShoppingGroup, type Starch } from "@/domain/shopping";
-import { addDays, weekStart as mondayOf, type IsoDate, type LocalNow } from "@/domain/time";
+import { addDays, isoWeekday, weekStart as mondayOf, type IsoDate, type LocalNow } from "@/domain/time";
 import { MEAL_SLOTS, type MealSlot } from "@/domain/types";
 import type { Db } from "../db/client";
 import { weeklyMenus } from "../db/schema";
@@ -47,13 +47,17 @@ export function weekDates(weekStart: IsoDate): IsoDate[] {
  * créneaux « lipides allégés » et présence du conjoint (verrou allergie œufs).
  */
 export function menuDays(db: Db, weekStart: IsoDate, now: LocalNow): MenuDay[] {
-  return weekDates(weekStart).map((date) => {
+  return weekDates(weekStart).map((date, i) => {
     const p = loadDayPlan(db, date, now);
     const presence = loadPresence(db, date);
     const lowFat = Object.fromEntries(MEAL_SLOTS.map((s) => [s, p.intakes.find((i) => i.kind === s)?.lowFat ?? false]));
     return {
       date,
       isOffice: p.isOfficeDay,
+      // Batch la veille du lundi : lundi = J+1 … dimanche = J+7 (fraîcheur des plats du batch).
+      batchAgeDays: i + 1,
+      // Week-end : on cuisine volontiers à la minute, les plats du batch couvrent la semaine de travail.
+      cookFresh: isoWeekday(date) >= 6,
       carbs: slotCarbTargets(
         p.targets.plateCarbsG,
         Object.fromEntries((["dejeuner", "diner"] as const).map((s) => {
@@ -70,6 +74,9 @@ export function menuDays(db: Db, weekStart: IsoDate, now: LocalNow): MenuDay[] {
     };
   });
 }
+
+/** Objectif de travail du batch (Réglages) : le menu choisit ses plats pour tenir dedans. */
+export const batchBudget = (db: Db) => ({ maxWorkMin: getSetting(db, "batch_work_max_min") });
 
 /**
  * Conflits allergie : repas partagé avec le conjoint (présence passée à « avec » après la génération,
@@ -187,7 +194,7 @@ export function generateWeek(db: Db, weekStart: IsoDate, now: LocalNow): StoredW
   );
   const manual = keptManualPicks(previous?.menu ?? {}, days.filter((d) => d.date >= now.date), recipes, pastFixed);
   for (const [date, slots] of Object.entries(manual)) fixed[date] = { ...fixed[date], ...slots };
-  const generated = generateWeekMenu({ weekStart, days, recipes, history: menuHistory(db, weekStart), fixed });
+  const generated = generateWeekMenu({ weekStart, days, recipes, history: menuHistory(db, weekStart), fixed, batch: batchBudget(db) });
   for (const [date, slots] of Object.entries(manual))
     for (const slot of Object.keys(slots ?? {}) as MealSlot[]) if (generated[date]?.[slot]) generated[date]![slot]!.manual = true;
   // Jours passés : le badge « Choix manuel » est conservé.
@@ -214,6 +221,7 @@ export function swapMeal(db: Db, weekStart: IsoDate, date: IsoDate, slot: MealSl
   if (!week || !week.menu[date]) return null;
   const menu = swapPick({
     menu: week.menu, weekStart, days: menuDays(db, weekStart, now), recipes: listRecipes(db), history: menuHistory(db, weekStart), date, slot,
+    batch: batchBudget(db),
   });
   return writeWeek(db, weekStart, menu, now, week.shopping);
 }
@@ -226,7 +234,7 @@ export function mealCandidates(db: Db, weekStart: IsoDate, date: IsoDate, slot: 
   const recipes = listRecipes(db);
   return {
     current: week.menu[date]?.[slot] ?? null,
-    candidates: candidatesFor({ menu: week.menu, weekStart, day, recipes, history: menuHistory(db, weekStart), slot }),
+    candidates: candidatesFor({ menu: week.menu, weekStart, day, recipes, history: menuHistory(db, weekStart), slot, batch: batchBudget(db) }),
   };
 }
 
@@ -261,14 +269,20 @@ export function toggleShoppingItem(db: Db, weekStart: IsoDate, key: string, list
   return true;
 }
 
-/** Créneaux dont la recette ne respecte plus une contrainte dure (couleur / bureau changés depuis la génération). */
-export function staleSlots(menu: WeekMenu, days: readonly MenuDay[], recipes: readonly RecipeWithId[]): Set<string> {
+/**
+ * Créneaux dont la recette ne respecte plus une contrainte dure (couleur / bureau changés depuis la
+ * génération), dont la boîte bureau qui ne serait plus prête (cuisson du jour sans dîner la veille).
+ */
+export function staleSlots(menu: WeekMenu, days: readonly MenuDay[], recipes: readonly RecipeWithId[], history: readonly MenuHistoryEntry[] = []): Set<string> {
   const out = new Set<string>();
+  const usages = [...history, ...menuUsages(menu)];
+  const byId = new Map(recipes.map((r) => [r.id, r]));
   for (const day of days)
     for (const slot of MEAL_SLOTS) {
       const id = menu[day.date]?.[slot]?.recipeId;
       if (id === null || id === undefined) continue;
-      if (!hardCandidates(recipes, day, slot).some((r) => r.id === id)) out.add(`${day.date}#${slot}`);
+      const r = byId.get(id);
+      if (!hardCandidates(recipes, day, slot).some((c) => c.id === id) || (r && !officeBoxReady(r, day, slot, usages))) out.add(`${day.date}#${slot}`);
     }
   return out;
 }

@@ -1,17 +1,20 @@
 import { STARCH_INFO } from "./constants";
-import { PHASE_BY_APPLIANCE, type Appliance } from "./recipe.schema";
+import { PHASE_BY_APPLIANCE, type Appliance, type Recipe } from "./recipe.schema";
 import { preparationIngredients, type Preparation, type Starch } from "./shopping";
 
 /** Appareils des tâches féculents (en plus de ceux des recettes). */
 export type BatchAppliance = Appliance | "monsieur_cuisine_varoma" | "plaque_induction";
 
 export const PHASES = [
-  { phase: 1, offsetMin: 0, title: "Cuissons longues autonomes", detail: "Cocotte Doufeu, four basse température 80 °C" },
-  { phase: 2, offsetMin: 20, title: "Cuissons simultanées", detail: "Four 180 °C / Air Fry, Monsieur Cuisine (bol + Varoma), féculents Lego" },
-  { phase: 3, offsetMin: 50, title: "Saisies minute", detail: "Wok inox, poêle fonte sur induction" },
-  { phase: 4, offsetMin: 75, title: "Assemblage & conservation", detail: "Assemblage Lego, pesée des portions, mise sous vide FoodSaver" },
+  { phase: 1, title: "Cuissons longues autonomes", detail: "Cocotte Doufeu, four basse température : lancées en premier, elles finissent seules" },
+  { phase: 2, title: "Cuissons simultanées", detail: "Four 180 °C / Air Fry, Monsieur Cuisine (bol + Varoma), féculents Lego" },
+  { phase: 3, title: "Saisies minute", detail: "Wok inox, poêle fonte sur induction" },
+  { phase: 4, title: "Assemblage & conservation", detail: "Assemblage Lego, pesée des portions, mise sous vide FoodSaver" },
 ] as const;
 export type Phase = (typeof PHASES)[number]["phase"];
+
+/** Objectif par défaut : pas plus de 2 h de travail pour l'Athlète (les cuissons peuvent finir seules après). */
+export const BATCH_WORK_MAX_MIN = 120;
 
 /** Parc électroménager : nombre d'unités utilisables en parallèle. */
 export const RESOURCES = {
@@ -65,57 +68,71 @@ export interface BatchTask {
 }
 
 export interface BatchPlan {
+  /** `offsetMin` : début de la première tâche de la phase (celui de la phase précédente si elle est vide). */
   phases: { phase: Phase; offsetMin: number; title: string; detail: string; tasks: BatchTask[] }[];
   /** Quantités à cuire par plat (identiques à la liste de courses : facteur foyer appliqué). */
-  dishes?: { slug: string; title: string; preparations: number; ingredients: ReturnType<typeof preparationIngredients> }[];
+  dishes?: {
+    slug: string; title: string; preparations: number; ingredients: ReturnType<typeof preparationIngredients>;
+    /** `false` : cuisson du jour (hors batch), avec sa durée (travail + cuisson). Absent : plan enregistré avant cette distinction. */
+    batch?: boolean;
+    cookMin?: number;
+  }[];
+  /** Fin de la dernière cuisson / mise en boîte. */
   totalMin: number;
+  /** Travail cumulé de l'Athlète (une seule personne : les temps actifs ne se chevauchent jamais). */
   activeMin: number;
+  /** Moment où tout est lancé : fin du dernier temps actif d'une cuisson. Ensuite, seulement des mises en boîte. */
+  launchedMin?: number;
+  /** Mises en boîte à faire après le lancement (cuissons longues) : retours brefs en cuisine. */
+  lateMin?: number;
 }
 
+/** Ce que l'ordonnanceur lit d'une recette (le générateur de menu s'en sert pour estimer la charge). */
+export type BatchRecipe = Pick<Recipe, "slug" | "title" | "appliance" | "prep_active_min" | "temps_cuisson_autonome_min"> &
+  Partial<Pick<Recipe, "batch_cooking" | "oven_temp_c" | "kids_task" | "extra_tasks" | "egg_status" | "storage">>;
+
 interface PendingTask extends Omit<BatchTask, "start" | "end"> {
+  /** Au plus tôt (mise en boîte : fin des cuissons du plat). */
   earliest: number;
 }
 
 const ASSEMBLY_MIN = 5;
+const STARCH_ACTIVE_MIN = 5;
 
 /**
- * Ordonnanceur déterministe : tâches triées par phase puis `temps_cuisson_autonome_min` décroissant,
- * placées au plus tôt à l'ouverture de leur phase (T+0 / 20 / 50 / 75) et dès qu'une unité de
- * l'appareil est libre. L'assemblage d'une recette attend la fin de toutes ses cuissons.
+ * Ordonnanceur déterministe, **une seule cuisinière** : les temps actifs s'enchaînent sans jamais se
+ * chevaucher, les cuissons autonomes tournent en parallèle sur les appareils libres.
+ * Priorité : phase (1 cuissons longues → 2 simultanées → 3 saisies → 4 mises en boîte), puis
+ * `temps_cuisson_autonome_min` décroissant. À chaque pas, la tâche qui peut démarrer le plus tôt
+ * (cuisinière libre + appareil libre) ; à égalité, la plus prioritaire. La mise en boîte d'un plat
+ * attend la fin de toutes ses cuissons.
  */
-export function scheduleBatch(input: {
-  preparations: readonly Preparation[];
-  starchCookedG: ReadonlyMap<Starch, number>;
-}): BatchPlan {
+function plan(dishes: readonly { recipe: BatchRecipe; preparations: number }[], starches: readonly { starch: Starch; cookedG: number | null }[]) {
   const pending: PendingTask[] = [];
-  const offset = (p: Phase) => PHASES.find((x) => x.phase === p)!.offsetMin;
+  const batch = dishes.filter((d) => d.recipe.batch_cooking !== false);
 
-  for (const p of input.preparations) {
+  for (const p of batch) {
     const r = p.recipe;
-    if (!r.batch_cooking) continue;
     const mult = p.preparations > 1 ? ` (×${p.preparations})` : "";
     const steps = [
-      { label: `${r.title}${mult}${r.egg_status === "athlete_seule" ? " 🥚 contient des œufs (portions sans le conjoint)" : ""}`, appliance: r.appliance as BatchAppliance, active: r.prep_active_min, auto: r.temps_cuisson_autonome_min, temp: r.oven_temp_c, kids: r.kids_task },
-      ...r.extra_tasks.map((t) => ({ label: `${t.label} — ${r.title}`, appliance: t.appliance as BatchAppliance, active: t.prep_active_min, auto: t.temps_cuisson_autonome_min, temp: t.oven_temp_c, kids: null })),
+      { label: `${r.title}${mult}${r.egg_status === "athlete_seule" ? " 🥚 contient des œufs (portions sans le conjoint)" : ""}`, appliance: r.appliance as BatchAppliance, active: r.prep_active_min, auto: r.temps_cuisson_autonome_min, temp: r.oven_temp_c ?? null, kids: r.kids_task ?? null },
+      ...(r.extra_tasks ?? []).map((t) => ({ label: `${t.label} — ${r.title}`, appliance: t.appliance as BatchAppliance, active: t.prep_active_min, auto: t.temps_cuisson_autonome_min, temp: t.oven_temp_c, kids: null })),
     ];
     steps.forEach((s, i) => {
       if (s.appliance === "aucun" && s.auto === 0 && s.active === 0) return;
-      const phase = PHASE_OF[s.appliance];
       pending.push({
-        id: `${r.slug}#${i}`, kind: "cuisson", phase, label: s.label, recipeSlug: r.slug, appliance: s.appliance,
-        resource: RESOURCE_OF[s.appliance], activeMin: s.active, autonomousMin: s.auto, ovenTempC: s.temp, kidsTask: s.kids,
-        earliest: offset(phase),
+        id: `${r.slug}#${i}`, kind: "cuisson", phase: PHASE_OF[s.appliance], label: s.label, recipeSlug: r.slug, appliance: s.appliance,
+        resource: RESOURCE_OF[s.appliance], activeMin: s.active, autonomousMin: s.auto, ovenTempC: s.temp, kidsTask: s.kids, earliest: 0,
       });
     });
   }
 
-  for (const [starch, cooked] of [...input.starchCookedG.entries()].sort(([a], [b]) => a.localeCompare(b))) {
-    if (cooked <= 0) continue;
+  for (const { starch, cookedG } of [...starches].sort((a, b) => a.starch.localeCompare(b.starch))) {
     const info = STARCH_INFO[starch];
     pending.push({
-      id: `starch#${starch}`, kind: "feculent", phase: 2, label: `${info.label} — ${Math.round(cooked)} g cuits pour la semaine`,
-      recipeSlug: null, appliance: info.appliance, resource: RESOURCE_OF[info.appliance], activeMin: 5, autonomousMin: info.cookMin,
-      ovenTempC: info.appliance === "air_fry" ? 200 : null, kidsTask: null, earliest: offset(2),
+      id: `starch#${starch}`, kind: "feculent", phase: 2, label: cookedG === null ? info.label : `${info.label} — ${Math.round(cookedG)} g cuits pour la semaine`,
+      recipeSlug: null, appliance: info.appliance, resource: RESOURCE_OF[info.appliance], activeMin: STARCH_ACTIVE_MIN, autonomousMin: info.cookMin,
+      ovenTempC: info.appliance === "air_fry" ? 200 : null, kidsTask: null, earliest: 0,
     });
   }
 
@@ -123,56 +140,101 @@ export function scheduleBatch(input: {
     (a, b) => a.phase - b.phase || b.autonomousMin - a.autonomousMin || a.label.localeCompare(b.label, "fr") || a.id.localeCompare(b.id),
   );
 
-  const free: Record<string, number[]> = {};
-  const place = (t: PendingTask): BatchTask => {
-    let start = t.earliest;
-    let unit = -1;
-    if (t.resource) {
-      const units = (free[t.resource] ??= Array(RESOURCES[t.resource].capacity).fill(0) as number[]);
-      unit = units.indexOf(Math.min(...units));
-      start = Math.max(start, units[unit]!);
-    }
-    const end = start + t.activeMin + t.autonomousMin;
-    if (t.resource) free[t.resource]![unit] = end;
-    const { earliest: _, ...rest } = t;
-    return { ...rest, start, end };
-  };
-
-  const placed = pending.map(place);
-
-  // Assemblage Lego + pesée + conservation, après toutes les cuissons de la recette (décalage des cuissons longues).
-  const assemblies: PendingTask[] = [];
-  for (const p of input.preparations) {
+  // Mises en boîte : disponibles dès que toutes les cuissons du plat sont placées (au plus tôt à leur fin).
+  const assemblies = new Map<string, PendingTask>();
+  for (const p of batch) {
     const r = p.recipe;
-    if (!r.batch_cooking) continue;
-    const done = Math.max(offset(4), ...placed.filter((t) => t.recipeSlug === r.slug).map((t) => t.end));
     const vacuum = r.storage?.mode === "sous_vide";
-    assemblies.push({
+    assemblies.set(r.slug, {
       id: `${r.slug}#assemblage`, kind: "assemblage", phase: 4,
       label: `Assembler, peser et ${vacuum ? "mettre sous vide" : r.storage?.mode === "congelateur" ? "congeler" : "mettre en boîtes"} — ${r.title}`,
       recipeSlug: r.slug, appliance: vacuum ? "foodsaver" : "aucun", resource: vacuum ? "foodsaver" : null,
-      activeMin: ASSEMBLY_MIN * p.preparations, autonomousMin: 0, ovenTempC: null, kidsTask: null, earliest: done,
+      activeMin: ASSEMBLY_MIN, autonomousMin: 0, ovenTempC: null, kidsTask: null, earliest: 0,
     });
   }
-  const starchDone = placed.filter((t) => t.kind === "feculent").map((t) => t.end);
-  if (starchDone.length)
-    assemblies.push({
+  if (starches.length)
+    assemblies.set("", {
       id: "starch#pesee", kind: "assemblage", phase: 4, label: "Portionner et peser les féculents Lego",
-      recipeSlug: null, appliance: "aucun", resource: null, activeMin: ASSEMBLY_MIN * starchDone.length, autonomousMin: 0,
-      ovenTempC: null, kidsTask: "Remplir les boîtes de féculents sur la balance", earliest: Math.max(offset(4), ...starchDone),
+      recipeSlug: null, appliance: "aucun", resource: null, activeMin: ASSEMBLY_MIN * starches.length, autonomousMin: 0,
+      ovenTempC: null, kidsTask: "Remplir les boîtes de féculents sur la balance", earliest: 0,
     });
-  assemblies.sort((a, b) => a.earliest - b.earliest || a.id.localeCompare(b.id));
-  const all = [...placed, ...assemblies.map(place)];
 
+  const free: Record<string, number[]> = {};
+  const unitOf = (t: PendingTask) => {
+    if (!t.resource) return { unit: -1, at: 0 };
+    const units = (free[t.resource] ??= Array(RESOURCES[t.resource].capacity).fill(0) as number[]);
+    const unit = units.indexOf(Math.min(...units));
+    return { unit, at: units[unit]! };
+  };
+  const placed: BatchTask[] = [];
+  let cookFree = 0;
+  const cooking = [...pending];
+  const waiting = [...assemblies.entries()];
+  while (cooking.length > 0 || waiting.length > 0) {
+    // Mises en boîte prêtes à être planifiées : plus aucune cuisson du plat (ou féculent) en attente.
+    const ready = waiting
+      .filter(([slug]) => !cooking.some((t) => (slug === "" ? t.kind === "feculent" : t.recipeSlug === slug)))
+      .map(([slug, t]) => ({
+        ...t,
+        earliest: placed.filter((x) => (slug === "" ? x.kind === "feculent" : x.recipeSlug === slug)).reduce((m, x) => Math.max(m, x.end), 0),
+      }))
+      .sort((a, b) => a.earliest - b.earliest || a.id.localeCompare(b.id));
+    let best: { t: PendingTask; start: number; unit: number } | null = null;
+    for (const t of [...cooking, ...ready]) {
+      const { unit, at } = unitOf(t);
+      const start = Math.max(cookFree, at, t.earliest);
+      if (!best || start < best.start) best = { t, start, unit };
+    }
+    const { t, start, unit } = best!;
+    const end = start + t.activeMin + t.autonomousMin;
+    if (t.resource) free[t.resource]![unit] = end;
+    cookFree = start + t.activeMin;
+    const { earliest: _, ...rest } = t;
+    placed.push({ ...rest, start, end });
+    if (t.kind === "assemblage") waiting.splice(waiting.findIndex(([, w]) => w.id === t.id), 1);
+    else cooking.splice(cooking.indexOf(t), 1);
+  }
+
+  const launchedMin = placed.filter((t) => t.kind !== "assemblage").reduce((m, t) => Math.max(m, t.start + t.activeMin), 0);
   return {
-    phases: PHASES.map((ph) => ({
-      ...ph,
-      tasks: all.filter((t) => t.phase === ph.phase).sort((a, b) => a.start - b.start || a.id.localeCompare(b.id)),
-    })),
-    totalMin: all.reduce((m, t) => Math.max(m, t.end), 0),
-    activeMin: all.reduce((s, t) => s + t.activeMin, 0),
+    tasks: placed,
+    totalMin: placed.reduce((m, t) => Math.max(m, t.end), 0),
+    activeMin: placed.reduce((s, t) => s + t.activeMin, 0),
+    launchedMin,
+    lateMin: placed.filter((t) => t.kind === "assemblage" && t.start >= launchedMin).reduce((s, t) => s + t.activeMin, 0),
+  };
+}
+
+/** Charge d'un batch (plats + féculents à cuire), sans les quantités : même calcul que le plan affiché. */
+export function batchLoad(recipes: readonly BatchRecipe[], starches: readonly Starch[]): { activeMin: number; launchedMin: number; totalMin: number } {
+  const { activeMin, launchedMin, totalMin } = plan(recipes.map((recipe) => ({ recipe, preparations: 1 })), [...new Set(starches)].map((starch) => ({ starch, cookedG: null })));
+  return { activeMin, launchedMin, totalMin };
+}
+
+/** Le batch tient-il dans l'objectif : travail cumulé ET dernier lancement avant la limite ? */
+export const batchFits = (load: { activeMin: number; launchedMin: number }, maxWorkMin: number) => load.activeMin <= maxWorkMin && load.launchedMin <= maxWorkMin;
+
+export function scheduleBatch(input: {
+  preparations: readonly Preparation[];
+  starchCookedG: ReadonlyMap<Starch, number>;
+}): BatchPlan {
+  const p = plan(input.preparations, [...input.starchCookedG.entries()].filter(([, g]) => g > 0).map(([starch, cookedG]) => ({ starch, cookedG })));
+  let offset = 0;
+  return {
+    phases: PHASES.map((ph) => {
+      const tasks = p.tasks.filter((t) => t.phase === ph.phase).sort((a, b) => a.start - b.start || a.id.localeCompare(b.id));
+      offset = tasks[0]?.start ?? offset;
+      return { ...ph, offsetMin: offset, tasks };
+    }),
+    totalMin: p.totalMin,
+    activeMin: p.activeMin,
+    launchedMin: p.launchedMin,
+    lateMin: p.lateMin,
     dishes: [...input.preparations]
       .sort((a, b) => a.recipe.slug.localeCompare(b.recipe.slug))
-      .map((p) => ({ slug: p.recipe.slug, title: p.recipe.title, preparations: p.preparations, ingredients: preparationIngredients(p) })),
+      .map((d) => ({
+        slug: d.recipe.slug, title: d.recipe.title, preparations: d.preparations, ingredients: preparationIngredients(d),
+        batch: d.recipe.batch_cooking, cookMin: d.recipe.prep_active_min + d.recipe.temps_cuisson_autonome_min,
+      })),
   };
 }

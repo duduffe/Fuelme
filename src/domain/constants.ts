@@ -52,6 +52,14 @@ export const RIDE_SWIM_CHAIN = {
 /** Collation tombant pendant une séance : avancée avant le début. */
 export const PRE_SESSION_SNACK_LEAD_MIN = 30;
 
+/**
+ * Longue séance du matin : si le petit-déjeuner, repoussé après la séance, tombait à moins de 2 h du
+ * déjeuner, il est AVANCÉ avant la séance (1 h 30 avant le départ, jamais avant 05h30) : la séance est
+ * faite nourrie, les 4 prises restent espacées. Départ trop matinal pour cela : il reste après la
+ * séance (tampon avant) et c'est le déjeuner qui recule pour garder 2 h d'écart.
+ */
+export const BREAKFAST_BEFORE_SESSION = { leadMin: 90, earliest: "05:30", minGapBeforeLunchMin: 120 } as const;
+
 /** Le mouvement quotidien (15–20 min) n'entre pas dans le TSS cardio. */
 export const MOVEMENT_RULES = {
   runMaxMin: 25,
@@ -182,6 +190,12 @@ export const MEAL_SCHEDULE: { office: MealSchedule; remote: MealSchedule } = {
 
 /** Créneaux à préparer en mode « boîte bureau » un jour de Bureau. */
 export const OFFICE_SLOTS: readonly MealSlot[] = ["petit_dejeuner", "dejeuner", "collation"];
+
+/**
+ * Boîte bureau sans boîte disponible : un plat du batch fournit au plus UNE portion en plus de son
+ * rendement (la préparation est agrandie au prorata, courses comprises), jamais une cuisson du jour.
+ */
+export const OFFICE_EXTRA_BOX = 1;
 
 /**
  * Féculents Lego batch-cookés (phase 2) : rendement cuit / cru, appareil, durée et enseigne.

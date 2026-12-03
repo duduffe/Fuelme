@@ -1,7 +1,8 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { COOKED_STARCH_CARB_RATIO, DAILY_PLATE_CARBS, FAT, PROTEIN, STARCH_PER_MEAL } from "./constants";
-import { generateWeekMenu, emptySlots, slotCarbTargets, type MenuDay } from "./menu";
+import { BATCH_WORK_MAX_MIN, batchLoad } from "./batch";
+import { generateWeekMenu, emptySlots, menuUsages, slotCarbTargets, type MenuDay } from "./menu";
 import { lintRecipe } from "./recipe.lint";
 import { RecipeFileSchema } from "./recipe.schema";
 import { addDays } from "./time";
@@ -64,6 +65,73 @@ describe("catalogue de départ (seed_recipes.json)", () => {
       }
     });
   }
+});
+
+describe("catalogue de départ : un vrai batch, pas plus de 2 h de travail", () => {
+  for (const [name, cs, office] of [
+    ["semaine calme, 5 jours de Bureau", ["vert", "vert", "vert", "vert", "vert", "vert", "vert"], [true, true, true, true, true, false, false]],
+    ["semaine type, 3 jours de Bureau", ["vert", "jaune", "vert", "jaune", "vert", "rouge", "jaune"], [true, true, false, true, false, false, false]],
+    ["semaine chargée, télétravail", ["jaune", "rouge", "jaune", "rouge", "jaune", "rouge", "rouge"], [false, false, false, false, false, false, false]],
+  ] as const) {
+    it(name, () => {
+      const days = week([...cs], [...office]).map((d, i) => ({ ...d, batchAgeDays: i + 1, cookFresh: i >= 5 }));
+      let history: { date: string; slot: MealSlot; recipeId: number }[] = [];
+      // Trois semaines de suite : l'anti-répétition fait tourner le catalogue, l'objectif doit tenir à chaque fois.
+      for (let w = 0; w < 3; w++) {
+        const ws = addDays(WEEK, 7 * w);
+        const wd = days.map((d, i) => ({ ...d, date: addDays(ws, i) }));
+        const menu = generateWeekMenu({ weekStart: ws, days: wd, recipes: plain, history, batch: { maxWorkMin: BATCH_WORK_MAX_MIN } });
+        expect(emptySlots(menu, wd), `semaine ${w + 1}`).toEqual({ petit_dejeuner: 0, dejeuner: 0, collation: 0, diner: 0 });
+        const mains = menuUsages(menu).filter((u) => u.slot === "dejeuner" || u.slot === "diner");
+        const used = [...new Set(menuUsages(menu).map((u) => byId.get(u.recipeId)!))];
+        const cooked = used.filter((r) => r.batch_cooking);
+        const starches = mains.map((u) => byId.get(u.recipeId)!).filter((r) => !r.starch_included).map((r) => r.lego.starch_options[0] ?? "riz_basmati");
+        const load = batchLoad(cooked, starches);
+        expect(load.activeMin, `semaine ${w + 1} : travail`).toBeLessThanOrEqual(BATCH_WORK_MAX_MIN);
+        expect(load.launchedMin, `semaine ${w + 1} : tout est lancé`).toBeLessThanOrEqual(BATCH_WORK_MAX_MIN);
+        // Un vrai batch : au moins 4 plats cuisinés d'avance, qui couvrent au moins 4 dîners de la semaine de travail.
+        const dishes = cooked.filter((r) => r.slots.includes("diner"));
+        expect(dishes.length, `semaine ${w + 1} : plats du batch`).toBeGreaterThanOrEqual(4);
+        const dinner = (i: number) => byId.get(menu[wd[i]!.date]!.diner.recipeId!)!;
+        expect([0, 1, 2, 3, 4].filter((i) => dinner(i).batch_cooking).length, `semaine ${w + 1} : dîners du batch`).toBeGreaterThanOrEqual(4);
+        // Week-end : cuisson du jour.
+        expect(dinner(5).batch_cooking || dinner(6).batch_cooking, `semaine ${w + 1} : week-end`).toBe(false);
+        // Fraîcheur : aucun plat du batch servi au-delà de sa conservation.
+        for (const u of menuUsages(menu)) {
+          const r = byId.get(u.recipeId)!;
+          const age = wd.findIndex((d) => d.date === u.date) + 1;
+          if (r.batch_cooking && r.storage) expect(r.storage.keeps_days, `${r.slug} servi à J+${age}`).toBeGreaterThanOrEqual(age);
+        }
+        // Boîte bureau : toujours prête (plat du batch ou reste du dîner de la veille), jamais une cuisson du jour.
+        for (const [i, d] of wd.entries()) {
+          if (!d.isOffice) continue;
+          const lunch = byId.get(menu[d.date]!.dejeuner.recipeId!)!;
+          // Le lundi, la veille est le dimanche de la semaine précédente (historique).
+          const veille = i > 0 ? menu[wd[i - 1]!.date]!.diner.recipeId : (history.find((u) => u.date === addDays(d.date, -1) && u.slot === "diner")?.recipeId ?? null);
+          expect(lunch.batch_cooking || veille === lunch.id, `${d.date} : boîte bureau « ${lunch.slug} »`).toBe(true);
+        }
+        // Un plat du batch : au plus son rendement, plus une portion en plus pour une boîte bureau.
+        for (const r of cooked) expect(mains.filter((u) => u.recipeId === r.id).length, r.slug).toBeLessThanOrEqual(r.yield_athlete_meals + 1);
+        // Les 4 prises restent dans les cibles de protéines.
+        for (const d of wd) {
+          const protein = (["petit_dejeuner", "dejeuner", "collation", "diner"] as const).reduce((t, s) => t + byId.get(menu[d.date]![s].recipeId!)!.macros_athlete.protein_g, 0);
+          expect(protein, `${d.date} protéines`).toBeGreaterThanOrEqual(PROTEIN.dailyRange[0]);
+        }
+        history = [...history, ...menuUsages(menu)];
+      }
+    });
+  }
+
+  it("plats du batch : peu de travail, cuisson autonome ; les sautés minute sont des cuissons du jour", () => {
+    const batch = plain.filter((r) => r.batch_cooking && r.slots.includes("diner"));
+    expect(batch.length).toBeGreaterThanOrEqual(14);
+    // Au moins 8 plats à lancer en 15 min ou moins, dont 6 qui couvrent 3 repas.
+    expect(batch.filter((r) => r.prep_active_min <= 15).length).toBeGreaterThanOrEqual(8);
+    expect(batch.filter((r) => r.prep_active_min <= 15 && r.yield_athlete_meals >= 3).length).toBeGreaterThanOrEqual(6);
+    for (const r of plain.filter((x) => (x.appliance === "wok_inox" || x.appliance === "poele_fonte") && x.slots.includes("diner"))) expect(r.batch_cooking, r.slug).toBe(false);
+    // Assez de cuissons du jour pour deux week-ends sans répétition.
+    expect(plain.filter((r) => !r.batch_cooking && r.slots.includes("diner")).length).toBeGreaterThanOrEqual(6);
+  });
 });
 
 describe("cibles de glucides par prise", () => {

@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { athleteRecipesForDate } from "../services/menu";
-import { dinnerSignature, type DayPlan } from "@/domain/dayPlan";
+import { conjointSignature, dinnerSignature, type DayPlan } from "@/domain/dayPlan";
 import type { LocalNow } from "@/domain/time";
 import type { Db } from "../db/client";
 import { notificationsSent, workouts } from "../db/schema";
@@ -22,7 +22,7 @@ export async function alertConjointIfDinnerChanged(db: Db, notifier: Notifier | 
   const row = db.select().from(notificationsSent).where(where).get();
   if (!row) return false;
   const ctx = loadContext(db, now.date, now);
-  const signature = dinnerSignature(ctx.plan);
+  const signature = conjointSignature(ctx.plan);
   if (signature === row.payloadHash) return false;
   const ok = await notify(notifier, "conjoint", conjointMessage(ctx.card, now.date, "⚠️ Dîner modifié"));
   if (ok) db.update(notificationsSent).set({ payloadHash: signature, sentAt: new Date().toISOString() }).where(where).run();

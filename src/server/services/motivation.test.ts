@@ -216,3 +216,33 @@ describe("rappels autour d'une séance", () => {
     expect(off.outbox.some((o) => o.msg.text.startsWith("🍽"))).toBe(false);
   });
 });
+
+describe("Conjoint : seulement le plat à préparer et le retour tardif de l'Athlète", () => {
+  it("toute une journée avec séance du soir : rappels, mantras et félicitations vont à l'Athlète ; le Conjoint ne reçoit que sa carte", async () => {
+    const { db, outbox, notifier } = setup();
+    // Série en cours (2 journées complètes) + séance du soir qui repousse le dîner.
+    for (const offset of [-2, -1]) {
+      const d = addDays(TODAY, offset);
+      for (const s of MAIN) logMeal(db, d, s, "valide", at("21:00", d));
+      setMovementStatus(db, d, "done");
+    }
+    db.insert(workouts).values({ eventId: "soir", date: TODAY, startTime: "18:45", title: "Natation seuils", discipline: "swim", durationMin: 75, tssPlanned: 60, status: "planned" }).run();
+    for (const time of ["06:20", "12:00", "16:50", "17:35", "17:46", "18:05", "18:41", "19:00"]) await runNotifications(db, notifier, at(time));
+    // Journée bouclée : félicitations (à l'Athlète seulement).
+    db.update(workouts).set({ status: "completed" }).run();
+    for (const s of MAIN) logMeal(db, TODAY, s, "valide", at("21:00"));
+    setMovementStatus(db, TODAY, "done");
+    await runNotifications(db, notifier, at("21:05"));
+
+    const toAthlete = outbox.filter((o) => o.chatId === "111").map((o) => o.msg.text);
+    const toConjoint = outbox.filter((o) => o.chatId === "222").map((o) => o.msg.text);
+    expect(toAthlete.some((t) => t.includes("C'est l'heure"))).toBe(true);
+    expect(toAthlete.some((t) => t.includes("🏅"))).toBe(true);
+    // Conjoint : une seule carte, celle du dîner, avec le retour tardif.
+    expect(toConjoint).toHaveLength(1);
+    expect(toConjoint[0]).toContain("Dîner de ce soir");
+    expect(toConjoint[0]).toContain("Retour tardif de l'Athlète");
+    expect(toConjoint[0]).toContain("« Natation seuils »");
+    for (const banned of ["C'est l'heure", "Dans 1 h", "🏅", "🎁", "🎯", "série", "Série", "mantra", "Ironman", "🚀", "⏰ Dans"]) expect(toConjoint[0], banned).not.toContain(banned);
+  });
+});

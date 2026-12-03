@@ -13,6 +13,7 @@ import {
   COMMUTE_RULES,
   COOKED_STARCH_CARB_RATIO,
   EVENING_OFFICE_SESSION,
+  BREAKFAST_BEFORE_SESSION,
   PRE_SESSION_SNACK_LEAD_MIN,
   RIDE_SWIM_CHAIN,
   EVENING_SESSION_SNACK,
@@ -115,6 +116,8 @@ export interface DayPlan {
   recovery: { maintenance: boolean; degraded: string[] };
   /** Phase lutéale appliquée (jour avec séance cardio ou musculation). */
   luteal: { active: boolean; applied: boolean; notes: string[] };
+  /** Dîner repoussé par une séance : l'Athlète rentre tard (carte Conjoint). `null` sinon. */
+  lateDinner?: { time: HHMM; planned: HHMM; session: string; sessionEnd: HHMM } | null;
 }
 
 export interface DayPlanInput {
@@ -334,6 +337,8 @@ export function computeDayPlan(rawInput: DayPlanInput): DayPlan {
   // 30 min avant si elle reste ≥ 1 h après le déjeuner, sinon décalée à la fin. Répété jusqu'à ce
   // qu'aucune prise ne tombe dans une plage (plages successives).
   const inside = (t: number) => spans.find((e) => t >= toMinutes(e.start) && t < toMinutes(e.end));
+  type LateDinner = NonNullable<DayPlan["lateDinner"]>;
+  const late: { dinner: LateDinner | null } = { dinner: null };
   for (let pass = 0; pass < 10; pass++) {
     let moved = false;
     for (const meal of intakes) {
@@ -342,11 +347,28 @@ export function computeDayPlan(rawInput: DayPlanInput): DayPlan {
       moved = true;
       const before = toMinutes(during.start) - PRE_SESSION_SNACK_LEAD_MIN;
       const lunch = toMinutes(intakes.find((i) => i.kind === "dejeuner")?.time ?? schedule.dejeuner);
+      const early = toMinutes(during.start) - BREAKFAST_BEFORE_SESSION.leadMin;
+      const tooCloseToLunch = meal.kind === "petit_dejeuner" && toMinutes(during.end) > lunch - BREAKFAST_BEFORE_SESSION.minGapBeforeLunchMin;
       if (meal.kind === "collation" && before >= lunch + 60 && !inside(before)) {
         meal.notes.push(`Avancée avant « ${during.title} » (prévue à ${meal.time})`);
         meal.time = fromMinutes(before);
+      } else if (tooCloseToLunch && early >= toMinutes(BREAKFAST_BEFORE_SESSION.earliest) && !inside(early)) {
+        // Longue séance du matin : petit-déjeuner pris AVANT (sinon il tomberait sur le déjeuner).
+        meal.notes.push(`Avancé à ${fromMinutes(early)}, avant « ${during.title} » (prévu à ${meal.time}) : après la séance, il tomberait sur le déjeuner`);
+        meal.time = fromMinutes(early);
+      } else if (tooCloseToLunch) {
+        // Départ trop matinal pour manger avant : petit-déjeuner après la séance, déjeuner reculé de 2 h.
+        meal.notes.push(`Décalé après « ${during.title} » (prévu à ${meal.time})`);
+        meal.time = during.end;
+        const lunchMeal = intakes.find((i) => i.kind === "dejeuner");
+        const lunchAt = toMinutes(during.end) + BREAKFAST_BEFORE_SESSION.minGapBeforeLunchMin;
+        if (lunchMeal && toMinutes(lunchMeal.time) < lunchAt) {
+          lunchMeal.notes.push(`Reculé à ${fromMinutes(lunchAt)} (prévu à ${lunchMeal.time}) : 2 h après le petit-déjeuner pris après « ${during.title} »`);
+          lunchMeal.time = fromMinutes(lunchAt);
+        }
       } else {
         meal.notes.push(`Décalé après « ${during.title} » (prévu à ${meal.time})`);
+        if (meal.kind === "diner") late.dinner = { time: during.end, planned: late.dinner?.planned ?? meal.time, session: during.title, sessionEnd: during.end };
         meal.time = during.end;
       }
     }
@@ -359,6 +381,7 @@ export function computeDayPlan(rawInput: DayPlanInput): DayPlan {
     const earliest = toMinutes(eveningSpan.end) + EVENING_OFFICE_SESSION.dinnerAfterEndMin;
     if (dinner && toMinutes(dinner.time) < earliest) {
       dinner.notes.push(`Après « ${eveningSpan.title} » et le vélotaf retour (prévu à ${dinner.time})`);
+      late.dinner = { time: fromMinutes(earliest), planned: late.dinner?.planned ?? dinner.time, session: eveningSpan.title, sessionEnd: eveningSpan.end };
       dinner.time = fromMinutes(earliest);
     }
     const collation = intakes.find((i) => i.kind === "collation");
@@ -626,6 +649,8 @@ export function computeDayPlan(rawInput: DayPlanInput): DayPlan {
     },
     recovery: { maintenance, degraded: maintenance ? rec.degraded : [] },
     luteal: { active: !!input.options?.luteal, applied: lutealApplied, notes: lutealApplied ? [LUTEAL_RULES.hydration] : [] },
+    // Heure finale du dîner (d'autres règles ont pu la retoucher après le décalage).
+    lateDinner: late.dinner ? { ...late.dinner, time: intakes.find((i) => i.kind === "diner")?.time ?? late.dinner.time } : null,
   };
 }
 
@@ -633,6 +658,14 @@ export function computeDayPlan(rawInput: DayPlanInput): DayPlan {
  * Empreinte du dîner telle que vue par le Conjoint (plat exclu, ajouté au jalon menu).
  * Une alerte Conjoint n'est envoyée que si cette empreinte change.
  */
+/**
+ * Empreinte de la carte Conjoint : le dîner, plus le retour tardif de l'Athlète (séance du soir
+ * ajoutée, déplacée ou zappée après l'envoi de la carte → le Conjoint est prévenu).
+ */
+export function conjointSignature(plan: DayPlan): string {
+  return plan.lateDinner ? `${dinnerSignature(plan)}|retard:${plan.lateDinner.time}` : dinnerSignature(plan);
+}
+
 export function dinnerSignature(plan: DayPlan): string {
   const d = plan.intakes.find((i) => i.kind === "diner");
   return JSON.stringify({

@@ -30,6 +30,7 @@ const SECTIONS = [
   { id: "bureau", label: "Bureau" },
   { id: "horaires", label: "Horaires" },
   { id: "notifications", label: "Notifications" },
+  { id: "batch", label: "Batch" },
   { id: "motivation", label: "Motivation" },
   { id: "effort", label: "Effort" },
   { id: "foyer", label: "Foyer" },
@@ -187,6 +188,18 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
               <input type="time" name="weekly_summary_time" defaultValue={getSetting(db, "weekly_summary_time")} required className={input} />
             </label>
           </div>
+        </Card>
+
+        <Card id="batch">
+          <h2 className="font-semibold">Batch-cooking</h2>
+          <p className="text-sm text-zinc-500">
+            Le menu choisit ses plats pour que la séance de batch (la veille du lundi) ne te demande pas plus de travail que cet objectif. Les cuissons
+            peuvent finir seules après. Le reste de la semaine : restes en boîtes, et cuissons du jour le week-end.
+          </p>
+          <label className="mt-3 flex min-h-11 items-center justify-between gap-3 text-sm">
+            Travail maximal pendant le batch (minutes)
+            <input type="number" name="batch_work_max_min" min={45} max={300} step={15} defaultValue={getSetting(db, "batch_work_max_min")} required className={`${input} w-24 text-right`} />
+          </label>
         </Card>
 
         <Card id="motivation">

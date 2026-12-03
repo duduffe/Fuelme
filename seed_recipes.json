@@ -514,7 +514,7 @@
    "appliance": "wok_inox",
    "prep_active_min": 20,
    "temps_cuisson_autonome_min": 0,
-   "batch_cooking": true,
+   "batch_cooking": false,
    "servings_famille": 4,
    "yield_athlete_meals": 2,
    "ingredients": [
@@ -604,7 +604,7 @@
    "appliance": "poele_fonte",
    "prep_active_min": 20,
    "temps_cuisson_autonome_min": 5,
-   "batch_cooking": true,
+   "batch_cooking": false,
    "servings_famille": 4,
    "yield_athlete_meals": 2,
    "ingredients": [
@@ -700,7 +700,7 @@
    "appliance": "wok_inox",
    "prep_active_min": 15,
    "temps_cuisson_autonome_min": 0,
-   "batch_cooking": true,
+   "batch_cooking": false,
    "servings_famille": 4,
    "yield_athlete_meals": 2,
    "ingredients": [
@@ -791,18 +791,18 @@
    "temps_cuisson_autonome_min": 25,
    "batch_cooking": true,
    "servings_famille": 4,
-   "yield_athlete_meals": 2,
+   "yield_athlete_meals": 3,
    "ingredients": [
     {
      "name": "steak haché 5 %",
-     "quantity": 650,
+     "quantity": 780,
      "unit": "g",
      "store": "ferme_collonges",
      "scope": "famille"
     },
     {
      "name": "steak haché 5 %",
-     "quantity": 50,
+     "quantity": 75,
      "unit": "g",
      "store": "ferme_collonges",
      "scope": "athlete"
@@ -878,18 +878,18 @@
    "temps_cuisson_autonome_min": 120,
    "batch_cooking": true,
    "servings_famille": 4,
-   "yield_athlete_meals": 2,
+   "yield_athlete_meals": 3,
    "ingredients": [
     {
      "name": "bœuf à braiser maigre",
-     "quantity": 500,
+     "quantity": 600,
      "unit": "g",
      "store": "ferme_collonges",
      "scope": "famille"
     },
     {
      "name": "bœuf à braiser maigre",
-     "quantity": 50,
+     "quantity": 75,
      "unit": "g",
      "store": "ferme_collonges",
      "scope": "athlete"
@@ -973,18 +973,18 @@
    "temps_cuisson_autonome_min": 75,
    "batch_cooking": true,
    "servings_famille": 4,
-   "yield_athlete_meals": 2,
+   "yield_athlete_meals": 3,
    "ingredients": [
     {
      "name": "hauts de cuisse de poulet sans peau",
-     "quantity": 600,
+     "quantity": 720,
      "unit": "g",
      "store": "ferme_collonges",
      "scope": "famille"
     },
     {
      "name": "filets de poulet",
-     "quantity": 50,
+     "quantity": 75,
      "unit": "g",
      "store": "ferme_collonges",
      "scope": "athlete"
@@ -1062,18 +1062,18 @@
    "temps_cuisson_autonome_min": 18,
    "batch_cooking": true,
    "servings_famille": 4,
-   "yield_athlete_meals": 2,
+   "yield_athlete_meals": 3,
    "ingredients": [
     {
      "name": "dinde hachée",
-     "quantity": 550,
+     "quantity": 660,
      "unit": "g",
      "store": "ferme_collonges",
      "scope": "famille"
     },
     {
      "name": "dinde hachée",
-     "quantity": 50,
+     "quantity": 75,
      "unit": "g",
      "store": "ferme_collonges",
      "scope": "athlete"
@@ -1148,7 +1148,7 @@
    "office_friendly": true,
    "eaten_cold": false,
    "protein_main": "poulet",
-   "appliance": "papillote",
+   "appliance": "four_180",
    "prep_active_min": 15,
    "temps_cuisson_autonome_min": 25,
    "batch_cooking": true,
@@ -1214,16 +1214,8 @@
     "leucine_g": 3.0
    },
    "steps_md": "1. Une papillote par personne : poulet, rondelles de courgette, tomates cerises, citron, thym.\n2. Fermer hermétiquement.\n3. Four 180 °C, 25 min.\n4. Très pauvre en graisses : idéal avant une grosse séance.",
+   "oven_temp_c": 180,
    "kids_task": "Garnir sa propre papillote",
-   "extra_tasks": [
-    {
-     "label": "Cuisson des papillotes au four",
-     "appliance": "four_180",
-     "oven_temp_c": 180,
-     "prep_active_min": 0,
-     "temps_cuisson_autonome_min": 25
-    }
-   ],
    "storage": {
     "mode": "frigo",
     "keeps_days": 3,
@@ -1420,7 +1412,7 @@
    "appliance": "wok_inox",
    "prep_active_min": 20,
    "temps_cuisson_autonome_min": 0,
-   "batch_cooking": true,
+   "batch_cooking": false,
    "servings_famille": 4,
    "yield_athlete_meals": 2,
    "ingredients": [
@@ -1517,7 +1509,7 @@
    "appliance": "poele_fonte",
    "prep_active_min": 15,
    "temps_cuisson_autonome_min": 0,
-   "batch_cooking": true,
+   "batch_cooking": false,
    "servings_famille": 4,
    "yield_athlete_meals": 2,
    "ingredients": [
@@ -1684,6 +1676,550 @@
     "keeps_days": 3,
     "thaw_lead_h": 0
    }
+  },
+  {
+   "slug": "effiloche-poulet-tomate-doufeu",
+   "title": "Effiloché de poulet à la tomate et au paprika (Doufeu)",
+   "slots": [
+    "diner",
+    "dejeuner"
+   ],
+   "allowed_colors": [
+    "vert",
+    "jaune",
+    "rouge"
+   ],
+   "office_friendly": true,
+   "eaten_cold": false,
+   "protein_main": "poulet",
+   "appliance": "cocotte_doufeu",
+   "prep_active_min": 10,
+   "temps_cuisson_autonome_min": 90,
+   "batch_cooking": true,
+   "servings_famille": 4,
+   "yield_athlete_meals": 3,
+   "ingredients": [
+    {
+     "name": "filets de poulet",
+     "quantity": 750,
+     "unit": "g",
+     "store": "ferme_collonges",
+     "scope": "famille"
+    },
+    {
+     "name": "filets de poulet",
+     "quantity": 75,
+     "unit": "g",
+     "store": "ferme_collonges",
+     "scope": "athlete"
+    },
+    {
+     "name": "coulis de tomate",
+     "quantity": 500,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille"
+    },
+    {
+     "name": "poivrons en lanières surgelés",
+     "quantity": 600,
+     "unit": "g",
+     "store": "picard",
+     "scope": "famille"
+    },
+    {
+     "name": "oignons émincés surgelés",
+     "quantity": 200,
+     "unit": "g",
+     "store": "picard",
+     "scope": "famille"
+    },
+    {
+     "name": "paprika doux",
+     "quantity": 5,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    }
+   ],
+   "lego": {
+    "starch_options": [
+     "riz_basmati",
+     "pates_semi_completes"
+    ],
+    "instructions": "Féculent pesé à part selon la couleur du jour"
+   },
+   "crudites": false,
+   "macros_athlete": {
+    "protein_g": 39,
+    "carbs_g": 14,
+    "fat_g": 3,
+    "leucine_g": 3.0
+   },
+   "steps_md": "1. Tout mettre dans la Doufeu : filets entiers, coulis, poivrons et oignons encore surgelés, paprika, sel.\n2. Couvercle rempli de glaçons, 1 h 30 à feu doux, sans surveillance.\n3. Effilocher à la fourchette dans la sauce.\n4. Un dîner + deux boîtes ; se congèle très bien.",
+   "kids_task": "Effilocher le poulet à la fourchette",
+   "storage": {
+    "mode": "congelateur",
+    "keeps_days": 60,
+    "thaw_lead_h": 12
+   },
+   "reheat_steps": "2 min 30 au micro-ondes, couvert"
+  },
+  {
+   "slug": "roti-dinde-basse-temp-herbes",
+   "title": "Rôti de dinde basse température aux herbes, haricots verts",
+   "slots": [
+    "diner",
+    "dejeuner"
+   ],
+   "allowed_colors": [
+    "vert",
+    "jaune",
+    "rouge"
+   ],
+   "office_friendly": true,
+   "eaten_cold": true,
+   "protein_main": "dinde",
+   "appliance": "four_basse_temp",
+   "prep_active_min": 10,
+   "temps_cuisson_autonome_min": 120,
+   "batch_cooking": true,
+   "servings_famille": 4,
+   "yield_athlete_meals": 3,
+   "ingredients": [
+    {
+     "name": "rôti de filet de dinde",
+     "quantity": 690,
+     "unit": "g",
+     "store": "ferme_collonges",
+     "scope": "famille"
+    },
+    {
+     "name": "rôti de filet de dinde",
+     "quantity": 75,
+     "unit": "g",
+     "store": "ferme_collonges",
+     "scope": "athlete"
+    },
+    {
+     "name": "haricots verts extra-fins surgelés",
+     "quantity": 900,
+     "unit": "g",
+     "store": "picard",
+     "scope": "famille"
+    },
+    {
+     "name": "moutarde à l'ancienne",
+     "quantity": 30,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille"
+    },
+    {
+     "name": "herbes de Provence",
+     "quantity": 5,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    },
+    {
+     "name": "huile d'olive",
+     "quantity": 15,
+     "unit": "ml",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    }
+   ],
+   "lego": {
+    "starch_options": [
+     "pomme_de_terre",
+     "riz_basmati"
+    ],
+    "instructions": "Féculent pesé à part selon la couleur du jour"
+   },
+   "crudites": false,
+   "macros_athlete": {
+    "protein_g": 39,
+    "carbs_g": 8,
+    "fat_g": 7,
+    "leucine_g": 3.0
+   },
+   "steps_md": "1. Badigeonner le rôti de moutarde, herbes, huile, sel.\n2. Four 100 °C, 2 h (sonde : 68 °C à cœur), sans surveillance.\n3. Laisser reposer, trancher finement.\n4. Haricots verts réchauffés le jour même (3 min au micro-ondes). Se mange chaud ou froid.",
+   "oven_temp_c": 100,
+   "kids_task": "Badigeonner le rôti au pinceau",
+   "storage": {
+    "mode": "sous_vide",
+    "keeps_days": 5,
+    "thaw_lead_h": 0
+   }
+  },
+  {
+   "slug": "plaque-poulet-legumes-rotis",
+   "title": "Poulet et légumes rôtis sur une seule plaque",
+   "slots": [
+    "diner",
+    "dejeuner"
+   ],
+   "allowed_colors": [
+    "vert",
+    "jaune",
+    "rouge"
+   ],
+   "office_friendly": true,
+   "eaten_cold": false,
+   "protein_main": "poulet",
+   "appliance": "four_180",
+   "prep_active_min": 10,
+   "temps_cuisson_autonome_min": 30,
+   "batch_cooking": true,
+   "servings_famille": 4,
+   "yield_athlete_meals": 3,
+   "ingredients": [
+    {
+     "name": "aiguillettes de poulet",
+     "quantity": 720,
+     "unit": "g",
+     "store": "ferme_collonges",
+     "scope": "famille"
+    },
+    {
+     "name": "aiguillettes de poulet",
+     "quantity": 75,
+     "unit": "g",
+     "store": "ferme_collonges",
+     "scope": "athlete"
+    },
+    {
+     "name": "courgettes",
+     "quantity": 500,
+     "unit": "g",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "poivrons",
+     "quantity": 400,
+     "unit": "g",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "oignons rouges",
+     "quantity": 150,
+     "unit": "g",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "herbes de Provence",
+     "quantity": 5,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    },
+    {
+     "name": "huile d'olive",
+     "quantity": 20,
+     "unit": "ml",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    }
+   ],
+   "lego": {
+    "starch_options": [
+     "riz_basmati",
+     "quinoa"
+    ],
+    "instructions": "Féculent pesé à part selon la couleur du jour"
+   },
+   "crudites": false,
+   "macros_athlete": {
+    "protein_g": 39,
+    "carbs_g": 11,
+    "fat_g": 8,
+    "leucine_g": 3.0
+   },
+   "steps_md": "1. Légumes en gros morceaux sur la plaque, huile, herbes, sel.\n2. Poser les aiguillettes par-dessus.\n3. Four 200 °C, 30 min, sans y toucher.\n4. Répartir : un dîner + deux boîtes (frigo 3 jours).",
+   "oven_temp_c": 200,
+   "kids_task": "Mélanger les légumes avec l'huile, à la main",
+   "storage": {
+    "mode": "frigo",
+    "keeps_days": 3,
+    "thaw_lead_h": 0
+   },
+   "reheat_steps": "2 min 30 au micro-ondes, couvert"
+  },
+  {
+   "slug": "boeuf-carottes-doufeu",
+   "title": "Bœuf mijoté aux carottes (Doufeu)",
+   "slots": [
+    "diner",
+    "dejeuner"
+   ],
+   "allowed_colors": [
+    "vert",
+    "jaune",
+    "rouge"
+   ],
+   "office_friendly": true,
+   "eaten_cold": false,
+   "protein_main": "boeuf",
+   "appliance": "cocotte_doufeu",
+   "prep_active_min": 15,
+   "temps_cuisson_autonome_min": 180,
+   "batch_cooking": true,
+   "servings_famille": 4,
+   "yield_athlete_meals": 3,
+   "ingredients": [
+    {
+     "name": "bœuf à braiser maigre en cubes",
+     "quantity": 870,
+     "unit": "g",
+     "store": "ferme_collonges",
+     "scope": "famille"
+    },
+    {
+     "name": "bœuf à braiser maigre en cubes",
+     "quantity": 75,
+     "unit": "g",
+     "store": "ferme_collonges",
+     "scope": "athlete"
+    },
+    {
+     "name": "carottes en rondelles surgelées",
+     "quantity": 1000,
+     "unit": "g",
+     "store": "picard",
+     "scope": "famille"
+    },
+    {
+     "name": "oignons émincés surgelés",
+     "quantity": 200,
+     "unit": "g",
+     "store": "picard",
+     "scope": "famille"
+    },
+    {
+     "name": "tomates concassées",
+     "quantity": 400,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille"
+    },
+    {
+     "name": "thym",
+     "quantity": 1,
+     "unit": "piece",
+     "store": "grand_frais",
+     "scope": "famille",
+     "pantry": true
+    }
+   ],
+   "lego": {
+    "starch_options": [
+     "pomme_de_terre",
+     "pates_semi_completes"
+    ],
+    "instructions": "Féculent pesé à part selon la couleur du jour"
+   },
+   "crudites": false,
+   "macros_athlete": {
+    "protein_g": 39,
+    "carbs_g": 19,
+    "fat_g": 10,
+    "leucine_g": 3.0
+   },
+   "steps_md": "1. Saisir le bœuf 5 min dans la Doufeu.\n2. Ajouter carottes et oignons encore surgelés, tomates, thym, un verre d'eau.\n3. Couvercle rempli de glaçons, 3 h à feu doux, sans surveillance.\n4. Un dîner + deux boîtes ; se congèle très bien.",
+   "kids_task": "Remplir le couvercle de glaçons",
+   "storage": {
+    "mode": "congelateur",
+    "keeps_days": 60,
+    "thaw_lead_h": 12
+   },
+   "reheat_steps": "2 min 30 au micro-ondes, couvert"
+  },
+  {
+   "slug": "mijote-dinde-champignons-monsieur-cuisine",
+   "title": "Mijoté de dinde aux champignons (Monsieur Cuisine)",
+   "slots": [
+    "diner",
+    "dejeuner"
+   ],
+   "allowed_colors": [
+    "vert",
+    "jaune",
+    "rouge"
+   ],
+   "office_friendly": true,
+   "eaten_cold": false,
+   "protein_main": "dinde",
+   "appliance": "monsieur_cuisine",
+   "prep_active_min": 10,
+   "temps_cuisson_autonome_min": 30,
+   "batch_cooking": true,
+   "servings_famille": 4,
+   "yield_athlete_meals": 3,
+   "ingredients": [
+    {
+     "name": "sauté de dinde en cubes",
+     "quantity": 690,
+     "unit": "g",
+     "store": "ferme_collonges",
+     "scope": "famille"
+    },
+    {
+     "name": "sauté de dinde en cubes",
+     "quantity": 75,
+     "unit": "g",
+     "store": "ferme_collonges",
+     "scope": "athlete"
+    },
+    {
+     "name": "champignons émincés surgelés",
+     "quantity": 600,
+     "unit": "g",
+     "store": "picard",
+     "scope": "famille"
+    },
+    {
+     "name": "oignons émincés surgelés",
+     "quantity": 150,
+     "unit": "g",
+     "store": "picard",
+     "scope": "famille"
+    },
+    {
+     "name": "crème légère 15 %",
+     "quantity": 150,
+     "unit": "ml",
+     "store": "gms",
+     "scope": "famille"
+    },
+    {
+     "name": "moutarde",
+     "quantity": 20,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    }
+   ],
+   "lego": {
+    "starch_options": [
+     "riz_basmati",
+     "pates_semi_completes"
+    ],
+    "instructions": "Féculent pesé à part selon la couleur du jour"
+   },
+   "crudites": false,
+   "macros_athlete": {
+    "protein_g": 39,
+    "carbs_g": 5,
+    "fat_g": 8,
+    "leucine_g": 3.0
+   },
+   "steps_md": "1. Oignons 3 min dans le bol, puis la dinde 5 min.\n2. Ajouter les champignons encore surgelés : 25 min à 100 °C, sens inverse, vitesse 1.\n3. Crème et moutarde en fin de cuisson.\n4. Un dîner + deux boîtes ; se congèle très bien.",
+   "kids_task": "Verser les champignons dans le bol",
+   "storage": {
+    "mode": "congelateur",
+    "keeps_days": 60,
+    "thaw_lead_h": 12
+   },
+   "reheat_steps": "2 min 30 au micro-ondes, couvert"
+  },
+  {
+   "slug": "emince-porc-tomate-poivrons-monsieur-cuisine",
+   "title": "Émincé de porc à la tomate et aux poivrons (Monsieur Cuisine)",
+   "slots": [
+    "diner",
+    "dejeuner"
+   ],
+   "allowed_colors": [
+    "vert",
+    "jaune",
+    "rouge"
+   ],
+   "office_friendly": true,
+   "eaten_cold": false,
+   "protein_main": "porc",
+   "appliance": "monsieur_cuisine",
+   "prep_active_min": 10,
+   "temps_cuisson_autonome_min": 35,
+   "batch_cooking": true,
+   "servings_famille": 4,
+   "yield_athlete_meals": 3,
+   "ingredients": [
+    {
+     "name": "filet mignon de porc",
+     "quantity": 810,
+     "unit": "g",
+     "store": "ferme_collonges",
+     "scope": "famille"
+    },
+    {
+     "name": "filet mignon de porc",
+     "quantity": 75,
+     "unit": "g",
+     "store": "ferme_collonges",
+     "scope": "athlete"
+    },
+    {
+     "name": "poivrons en lanières surgelés",
+     "quantity": 600,
+     "unit": "g",
+     "store": "picard",
+     "scope": "famille"
+    },
+    {
+     "name": "tomates concassées",
+     "quantity": 400,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille"
+    },
+    {
+     "name": "oignons émincés surgelés",
+     "quantity": 150,
+     "unit": "g",
+     "store": "picard",
+     "scope": "famille"
+    },
+    {
+     "name": "paprika doux",
+     "quantity": 5,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    }
+   ],
+   "lego": {
+    "starch_options": [
+     "riz_basmati",
+     "semoule"
+    ],
+    "instructions": "Féculent pesé à part selon la couleur du jour"
+   },
+   "crudites": false,
+   "macros_athlete": {
+    "protein_g": 39,
+    "carbs_g": 10,
+    "fat_g": 6,
+    "leucine_g": 3.0
+   },
+   "steps_md": "1. Oignons 3 min dans le bol, puis le porc émincé 5 min.\n2. Ajouter poivrons encore surgelés, tomates, paprika : 30 min à 100 °C, sens inverse, vitesse 1.\n3. Rectifier l'assaisonnement.\n4. Un dîner + deux boîtes ; se congèle très bien.",
+   "kids_task": "Verser les poivrons dans le bol",
+   "storage": {
+    "mode": "congelateur",
+    "keeps_days": 60,
+    "thaw_lead_h": 12
+   },
+   "reheat_steps": "2 min 30 au micro-ondes, couvert"
   },
   {
    "slug": "hachis-parmentier-patate-douce",
@@ -2019,6 +2555,64 @@
     "leucine_g": 3.5
    },
    "steps_md": "1. Skyr dans une boîte.\n2. Flocons d'avoine, fruits rouges, amandes.\n3. Se prépare la veille pour le bureau."
+  },
+  {
+   "slug": "fromage-blanc-pomme-avoine-amandes",
+   "title": "Fromage blanc, pomme, flocons d'avoine et amandes",
+   "slots": [
+    "petit_dejeuner"
+   ],
+   "allowed_colors": [
+    "vert",
+    "jaune"
+   ],
+   "office_friendly": true,
+   "eaten_cold": true,
+   "protein_main": "skyr",
+   "appliance": "aucun",
+   "prep_active_min": 5,
+   "temps_cuisson_autonome_min": 0,
+   "batch_cooking": false,
+   "servings_famille": 1,
+   "yield_athlete_meals": 1,
+   "weekly_max": 3,
+   "ingredients": [
+    {
+     "name": "fromage blanc 0 %",
+     "quantity": 400,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
+    },
+    {
+     "name": "flocons d'avoine",
+     "quantity": 35,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
+    },
+    {
+     "name": "pomme",
+     "quantity": 1,
+     "unit": "piece",
+     "store": "grand_frais",
+     "scope": "athlete"
+    },
+    {
+     "name": "amandes",
+     "quantity": 10,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
+    }
+   ],
+   "macros_athlete": {
+    "protein_g": 39,
+    "carbs_g": 53,
+    "fat_g": 9,
+    "leucine_g": 3.5
+   },
+   "steps_md": "1. Fromage blanc dans un bol ou une boîte.\n2. Pomme en dés, flocons d'avoine, amandes concassées.\n3. Prêt en 5 minutes, se transporte au bureau."
   },
   {
    "slug": "overnight-oats-cacao",

@@ -195,10 +195,16 @@ export function conjointMessage(card: ConjointCard, date: string, title = "🍽 
     ...card.allergyAlerts.map((a) => `\n<b>${esc(a)}</b>`),
     ...(card.partnerAtDinner ? [] : ["", "ℹ️ Agenda : tu n'es pas au dîner ce soir"]),
     ...(card.dinnerHasEggs && card.allergyAlerts.length === 0 ? ["🥚 <b>Plat contenant des œufs (prévu car tu es noté absent) : ne pas en manger.</b>"] : []),
+    ...(card.lateReturn
+      ? ["", `⏰ <b>Retour tardif de l'Athlète</b> : « ${esc(card.lateReturn.session)} » jusqu'à ${card.lateReturn.sessionEnd} → son dîner à <b>${card.lateReturn.dinnerTime}</b> (au lieu de ${card.lateReturn.plannedTime}). Garder son assiette au chaud.`]
+      : []),
     "",
     "<b>1. Socle commun famille</b>",
     esc(card.familyBase.dish ?? "Pas de plat planifié"),
     ...(card.familyBase.reheat ? [`Réchauffage : ${esc(card.familyBase.reheat)}`] : []),
+    ...(card.familyBase.cook
+      ? [`🍳 <b>À cuisiner ce soir</b> (≈ ${card.familyBase.cook.min} min) : ce plat n'est pas dans les boîtes du batch.`, ...card.familyBase.cook.steps.map((l) => esc(l))]
+      : []),
     "",
     "<b>2. Assiette Athlète (Lego)</b>",
     ...(card.athleteAway
