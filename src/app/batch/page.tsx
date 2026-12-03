@@ -12,6 +12,8 @@ import { currentRole } from "@/server/session";
 
 export const dynamic = "force-dynamic";
 
+const hm = (min: number) => `${Math.floor(min / 60)} h ${String(min % 60).padStart(2, "0")}`;
+
 export default async function BatchPage({ searchParams }: { searchParams: Promise<{ w?: string }> }) {
   if (!(await currentRole())) redirect("/login");
   const week = parseWeek((await searchParams).w, defaultMenuWeek(localNow().date), weekStart);
@@ -28,18 +30,36 @@ export default async function BatchPage({ searchParams }: { searchParams: Promis
         </Card>
       ) : (
         <>
-          <p className="text-sm text-zinc-500">
-            Durée totale ≈ {Math.floor(plan.totalMin / 60)} h {String(plan.totalMin % 60).padStart(2, "0")} · temps actif ≈ {plan.activeMin} min
-          </p>
+          <Card>
+            <div className="grid grid-cols-2 gap-2 text-center">
+              <div className="rounded-xl bg-zinc-100 p-2 dark:bg-zinc-800">
+                <p className="text-xs text-zinc-500">Du début à la fin</p>
+                <p className="text-lg font-semibold tabular-nums">≈ {hm(plan.totalMin)}</p>
+              </div>
+              <div className="rounded-xl bg-zinc-100 p-2 dark:bg-zinc-800">
+                <p className="text-xs text-zinc-500">Travail aux fourneaux (cumulé)</p>
+                <p className="text-lg font-semibold tabular-nums">≈ {hm(plan.activeMin)}</p>
+              </div>
+            </div>
+            {plan.activeMin > plan.totalMin && (
+              <p className="mt-2 text-xs text-zinc-500">
+                Le planning enchaîne les appareils en parallèle : il suppose de l&apos;aide (conjoint, ateliers enfants). Seule, compte plutôt ≈ {hm(plan.activeMin)}.
+              </p>
+            )}
+          </Card>
           {plan.dishes && plan.dishes.length > 0 && (
             <Card>
               <h2 className="font-semibold">Quantités à cuire</h2>
-              <p className="text-xs text-zinc-500">Ajustées aux présents de la semaine (mêmes quantités que la liste de courses).</p>
-              <ul className="mt-2 flex flex-col gap-3">
+              <p className="text-xs text-zinc-500">Ajustées aux présents de la semaine (mêmes quantités que la liste de courses). Touche un plat pour voir ses pesées.</p>
+              <ul className="mt-2 flex flex-col divide-y divide-zinc-100 dark:divide-zinc-800">
                 {plan.dishes.map((d) => (
                   <li key={d.slug}>
-                    <p className="font-medium">{d.title}</p>
-                    <ul className="text-sm tabular-nums">
+                    <details>
+                    <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 font-medium">
+                      <span>{d.title}</span>
+                      <span className="shrink-0 text-xs font-normal text-zinc-500">{d.ingredients.length} ingrédients</span>
+                    </summary>
+                    <ul className="pb-2 text-sm tabular-nums">
                       {d.ingredients.map((i) => (
                         <li key={`${i.name}-${i.scope}`}>
                           {i.quantity} {i.unit === "piece" ? "pièce(s)" : i.unit} · {i.name}
@@ -47,6 +67,7 @@ export default async function BatchPage({ searchParams }: { searchParams: Promis
                         </li>
                       ))}
                     </ul>
+                    </details>
                   </li>
                 ))}
               </ul>

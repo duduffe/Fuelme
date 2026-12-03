@@ -34,15 +34,15 @@ describe("base SQLite", () => {
 describe("chargement du seed", () => {
   it("charge seed_recipes.json si la table est vide, puis ne fait plus rien", () => {
     const h = fresh();
-    expect(loadSeedIfEmpty(h.db, "./seed_recipes.json")).toEqual({ status: "inserted", count: 5 });
+    expect(loadSeedIfEmpty(h.db, "./src/test-fixtures/seed-minimal.json")).toEqual({ status: "inserted", count: 5 });
     expect(countRecipes(h.db)).toBe(5);
-    expect(loadSeedIfEmpty(h.db, "./seed_recipes.json")).toMatchObject({ status: "skipped" });
+    expect(loadSeedIfEmpty(h.db, "./src/test-fixtures/seed-minimal.json")).toMatchObject({ status: "skipped" });
     expect(countRecipes(h.db)).toBe(5);
   });
 
   it("restitue fidèlement les recettes (JSON + booléens)", () => {
     const h = fresh();
-    loadSeedIfEmpty(h.db, "./seed_recipes.json");
+    loadSeedIfEmpty(h.db, "./src/test-fixtures/seed-minimal.json");
     const sos = listSosRecipes(h.db);
     expect(sos.map((r) => r.sos_kind).sort()).toEqual(["batch_express_35min", "placard_5min", "secours_bureau"]);
     const express = sos.find((r) => r.slug === "sos-batch-express-35min");

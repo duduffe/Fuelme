@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { eaForDay, eaTrend, estimatedFueling, fuelingKcal, intakeKcal, type EaDayInput, type LoggedIntake } from "./ea";
+import { eaForDay, eaTrend, estimatedFueling, fuelingKcal, intakeKcal, oilKcal, type EaDayInput, type LoggedIntake } from "./ea";
 import { wo } from "./fixtures.test-utils";
 import { addDays } from "./time";
 
@@ -110,5 +110,23 @@ describe("fueling intra-effort estimé dans l'EA (40 g/h)", () => {
     expect(intakeKcal(meal("tampon", { macros: null, effort: { protein_g: 15, carbs_g: 30 } }))).toEqual({ kcal: 180, estimated: false });
     expect(intakeKcal(meal("shaker", { macros: null, effort: { protein_g: 40, carbs_g: 0 } }))).toEqual({ kcal: 160, estimated: false });
     expect(intakeKcal(meal("shaker", { macros: null }))).toEqual({ kcal: 120, estimated: true });
+  });
+});
+
+describe("huile crue conseillée comptée dans l'apport", () => {
+  it("9 kcal/g sur un repas validé, ±20 % en Portion +/−, rien en Hors-plan ni sans consigne", () => {
+    expect(oilKcal(meal("dejeuner", { oilG: 15 }))).toBe(135);
+    expect(oilKcal(meal("dejeuner", { oilG: 15, status: "portion_plus" }))).toBe(162);
+    expect(oilKcal(meal("dejeuner", { oilG: 15, status: "hors_plan" }))).toBe(0);
+    expect(oilKcal(meal("dejeuner"))).toBe(0);
+  });
+
+  it("l'EA du jour inclut l'huile et l'expose à part", () => {
+    const logged = [meal("petit_dejeuner"), meal("dejeuner", { oilG: 15 }), meal("diner", { oilG: 15 })];
+    const sans = eaForDay({ date: "2026-07-06", logged: logged.map((l) => ({ ...l, oilG: 0 })), exercise: [] }, FFM);
+    const avec = eaForDay({ date: "2026-07-06", logged, exercise: [] }, FFM);
+    expect(avec.oilKcal).toBe(270);
+    expect(avec.intakeKcal - sans.intakeKcal).toBe(270);
+    expect(avec.ea! - sans.ea!).toBeCloseTo(270 / FFM, 0);
   });
 });

@@ -1,3 +1,4 @@
+import { formatRewards } from "@/domain/motivation";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { MEAL_SLOTS } from "@/domain/types";
@@ -23,6 +24,19 @@ export const dynamic = "force-dynamic";
 const DAYS = ["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"];
 const SLOT_LABEL = { petit_dejeuner: "Petit-déjeuner", dejeuner: "Déjeuner", collation: "Collation", diner: "Dîner" } as const;
 const input = "min-h-11 rounded-xl border border-zinc-300 bg-white px-3 tabular-nums dark:border-zinc-700 dark:bg-zinc-950";
+
+const SECTIONS = [
+  { id: "connexions", label: "🔌 Connexions" },
+  { id: "bureau", label: "Bureau" },
+  { id: "horaires", label: "Horaires" },
+  { id: "notifications", label: "Notifications" },
+  { id: "motivation", label: "Motivation" },
+  { id: "effort", label: "Effort" },
+  { id: "foyer", label: "Foyer" },
+  { id: "cycle", label: "Cycle" },
+  { id: "conjoint", label: "Conjoint" },
+  { id: "securite", label: "PIN" },
+] as const;
 
 export default async function SettingsPage({ searchParams }: { searchParams: Promise<{ error?: string; saved?: string; connexions?: string; bienvenue?: string; pins?: string }> }) {
   const role = await currentRole();
@@ -53,6 +67,12 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
         <Link href="/" className="flex min-h-11 min-w-11 items-center justify-center text-2xl" aria-label="Retour">‹</Link>
         <h1 className="text-2xl font-bold">Réglages</h1>
       </header>
+      {/* Accès direct aux rubriques : la page est longue, on y va en 1 tap. */}
+      <nav aria-label="Rubriques" className="sticky top-0 z-10 -mx-4 flex gap-2 overflow-x-auto bg-zinc-50/95 px-4 py-2 backdrop-blur dark:bg-zinc-950/95">
+        {SECTIONS.filter((x) => x.id !== "securite" || (!readOnly && getEnv().AUTH_MODE === "pin")).map((x) => (
+          <a key={x.id} href={`#${x.id}`} className="flex min-h-9 shrink-0 items-center rounded-full bg-white px-3 text-sm font-medium shadow-sm ring-1 ring-zinc-200 dark:bg-zinc-900 dark:ring-zinc-800">{x.label}</a>
+        ))}
+      </nav>
       {error && <p className="rounded-xl bg-red-50 p-3 text-sm text-rouge dark:bg-red-950">{error}</p>}
       {connexions !== undefined && (
         <p className="rounded-xl bg-green-50 p-3 text-sm text-green-800 dark:bg-green-950 dark:text-green-300">
@@ -74,7 +94,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
       {saved && <p className="rounded-xl bg-green-50 p-3 text-sm text-green-800 dark:bg-green-950 dark:text-green-300">Réglages enregistrés.</p>}
 
       <fieldset disabled={readOnly} className="contents">
-        <Card>
+        <Card id="general">
           <h2 className="font-semibold">Général</h2>
           <label className="mt-2 flex flex-col gap-1 text-sm">
             Fuseau horaire (règles, notifications, agendas)
@@ -83,7 +103,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
           <p className="mt-1 text-xs text-zinc-500">Nom IANA, ex. Europe/Paris. Vide = Europe/Paris.</p>
         </Card>
 
-        <Card>
+        <Card id="bureau">
           <h2 className="font-semibold">Jours de Bureau par défaut</h2>
           <p className="text-sm text-zinc-500">Modifiable jour par jour depuis le tableau de bord (prioritaire sur l'agenda).</p>
           <div className="mt-3 grid grid-cols-7 gap-1">
@@ -126,7 +146,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
         </Card>
 
         {(["office", "remote"] as const).map((kind) => (
-          <Card key={kind}>
+          <Card key={kind} id={kind === "office" ? "horaires" : undefined}>
             <h2 className="font-semibold">Horaires des prises — {kind === "office" ? "Bureau" : "Télétravail"}</h2>
             <div className="mt-3 grid grid-cols-2 gap-3">
               {MEAL_SLOTS.map((s) => (
@@ -139,7 +159,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
           </Card>
         ))}
 
-        <Card>
+        <Card id="notifications">
           <h2 className="font-semibold">Notifications Telegram</h2>
                     <div className="mt-3 grid grid-cols-3 gap-3">
             {(
@@ -169,7 +189,47 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
           </div>
         </Card>
 
-        <Card>
+        <Card id="motivation">
+          <h2 className="font-semibold">Motivation</h2>
+          <p className="text-sm text-zinc-500">Séries de réussites, plaisirs à gagner, rappels et mantras (tableau de bord et Telegram).</p>
+          <label className="mt-3 flex min-h-11 items-center justify-between gap-3 text-sm">
+            Mantras dans les messages et sur le tableau de bord
+            <input type="checkbox" name="mantras_enabled" defaultChecked={getSetting(db, "mantras_enabled")} className="h-6 w-6" />
+          </label>
+          <p className="mt-3 text-sm font-semibold">Rappels Telegram (minutes avant, 0 = aucun)</p>
+          {(
+            [
+              ["intake_reminder_min", "Quoi manger, avant une prise liée à une séance", 60, 5],
+              ["session_reminder_min", "Séance : je me prépare", 180, 5],
+              ["session_go_min", "Séance : c'est l'heure, en route", 30, 1],
+            ] as const
+          ).map(([key, label, max, step]) => (
+            <label key={key} className="mt-2 flex items-center justify-between gap-3 text-sm">
+              <span>{label}</span>
+              <input type="number" name={key} min={0} max={max} step={step} defaultValue={getSetting(db, key)} required className={`${input} w-24`} />
+            </label>
+          ))}
+          <label className="mt-4 flex flex-col gap-1 text-sm">
+            <span className="font-semibold">Mes plaisirs à gagner (une ligne par palier : « jours : plaisir »)</span>
+            <textarea name="streak_rewards" rows={5} defaultValue={formatRewards(getSetting(db, "streak_rewards"))}
+              placeholder="7 : Une soirée film" className={`${input} py-2`} />
+          </label>
+          <p className="mt-1 text-xs text-zinc-500">
+            Gagnés avec la série « Journées complètes » : les 4 prises validées, les séances prévues faites et le mouvement du jour.
+            Telegram t&apos;annonce le matin ce qui est en jeu et te félicite une fois le palier atteint.
+          </p>
+          <label className="mt-3 flex flex-col gap-1 text-sm">
+            Mes mantras (un par ligne)
+            <textarea name="custom_mantras" rows={4} defaultValue={getSetting(db, "custom_mantras").join("\n")}
+              placeholder="Mon travail me permet de m'entraîner pour un Ironman." className={`${input} py-2`} />
+          </label>
+          <p className="mt-1 text-xs text-zinc-500">
+            Tes mantras passent un jour sur deux le matin et avant les séances ; les autres jours, l&apos;appli pioche dans sa liste
+            (boulot, séance, poids de forme, nutrition, récupération, Ironman) selon la journée.
+          </p>
+        </Card>
+
+        <Card id="effort">
           <h2 className="font-semibold">Protocole autour de l'effort</h2>
           <label className="mt-2 flex min-h-11 items-center justify-between gap-3 text-sm">
             Shaker post-effort (g de protéines, 30–40)
@@ -181,7 +241,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
           </p>
         </Card>
 
-        <Card>
+        <Card id="foyer">
           <h2 className="font-semibold">Foyer (quantités des courses)</h2>
           <div className="mt-2 grid grid-cols-3 gap-3">
             <label className="flex flex-col gap-1 text-sm">
@@ -212,7 +272,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
           </p>
         </Card>
 
-        <Card>
+        <Card id="cycle">
           <h2 className="font-semibold">Cycle — phase lutéale</h2>
           <div className="mt-2 grid grid-cols-3 gap-1">
             {(
@@ -236,7 +296,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
           </p>
         </Card>
 
-        <Card>
+        <Card id="conjoint">
           <h2 className="font-semibold">Présence du conjoint (allergie œufs)</h2>
           <p className="text-sm text-zinc-500">
             Petit-déjeuner et collation : toujours seule. Déjeuner un jour de Bureau : seule. Dîner : ensemble, sauf absence dans son agenda.

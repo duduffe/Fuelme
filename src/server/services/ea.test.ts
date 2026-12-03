@@ -30,7 +30,7 @@ describe("tendance EA depuis SQLite", () => {
     const h = openDb(":memory:");
     runMigrations(h, "./drizzle");
     const db = h.db;
-    loadSeedIfEmpty(db, "./seed_recipes.json");
+    loadSeedIfEmpty(db, "./src/test-fixtures/seed-minimal.json");
     generateWeek(db, "2026-12-07", { date: "2026-12-04", time: "18:00" });
     const now = { date: "2026-12-08", time: "22:00" };
     for (const s of ["dejeuner", "collation", "diner"] as const) logMeal(db, "2026-12-08", s, "valide", now);

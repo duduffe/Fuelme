@@ -1,0 +1,797 @@
+{
+ "version": 1,
+ "recipes": [
+  {
+   "slug": "t-poulet-airfry",
+   "title": "Test poulet Air Fry",
+   "slots": [
+    "diner",
+    "dejeuner"
+   ],
+   "allowed_colors": [
+    "vert",
+    "jaune",
+    "rouge"
+   ],
+   "office_friendly": true,
+   "protein_main": "poulet",
+   "appliance": "air_fry",
+   "prep_active_min": 10,
+   "temps_cuisson_autonome_min": 20,
+   "servings_famille": 4,
+   "yield_athlete_meals": 2,
+   "ingredients": [
+    {
+     "name": "filets de poulet",
+     "quantity": 600,
+     "unit": "g",
+     "store": "ferme_collonges",
+     "scope": "famille"
+    },
+    {
+     "name": "courgettes",
+     "quantity": 500,
+     "unit": "g",
+     "store": "grand_frais",
+     "scope": "famille"
+    }
+   ],
+   "lego": {
+    "starch_options": [
+     "riz_basmati"
+    ],
+    "instructions": "Féculent pesé à part"
+   },
+   "macros_athlete": {
+    "protein_g": 38,
+    "carbs_g": 8,
+    "fat_g": 9
+   },
+   "storage": {
+    "mode": "frigo",
+    "keeps_days": 3,
+    "thaw_lead_h": 0
+   },
+   "reheat_steps": "2 min au micro-ondes",
+   "steps_md": "Cuire 20 min à l'Air Fry.",
+   "oven_temp_c": 200
+  },
+  {
+   "slug": "t-boeuf-wok",
+   "title": "Test bœuf sauté",
+   "slots": [
+    "diner",
+    "dejeuner"
+   ],
+   "allowed_colors": [
+    "vert",
+    "jaune",
+    "rouge"
+   ],
+   "office_friendly": true,
+   "protein_main": "boeuf",
+   "appliance": "air_fry",
+   "prep_active_min": 10,
+   "temps_cuisson_autonome_min": 20,
+   "servings_famille": 4,
+   "yield_athlete_meals": 2,
+   "ingredients": [
+    {
+     "name": "rumsteck",
+     "quantity": 600,
+     "unit": "g",
+     "store": "ferme_collonges",
+     "scope": "famille"
+    },
+    {
+     "name": "courgettes",
+     "quantity": 500,
+     "unit": "g",
+     "store": "grand_frais",
+     "scope": "famille"
+    }
+   ],
+   "lego": {
+    "starch_options": [
+     "riz_basmati"
+    ],
+    "instructions": "Féculent pesé à part"
+   },
+   "macros_athlete": {
+    "protein_g": 38,
+    "carbs_g": 8,
+    "fat_g": 9
+   },
+   "storage": {
+    "mode": "frigo",
+    "keeps_days": 3,
+    "thaw_lead_h": 0
+   },
+   "reheat_steps": "2 min au micro-ondes",
+   "steps_md": "Cuire 20 min à l'Air Fry.",
+   "oven_temp_c": 200
+  },
+  {
+   "slug": "t-dinde-papillote",
+   "title": "Test dinde en papillote",
+   "slots": [
+    "diner",
+    "dejeuner"
+   ],
+   "allowed_colors": [
+    "vert",
+    "jaune",
+    "rouge"
+   ],
+   "office_friendly": true,
+   "protein_main": "dinde",
+   "appliance": "air_fry",
+   "prep_active_min": 10,
+   "temps_cuisson_autonome_min": 20,
+   "servings_famille": 4,
+   "yield_athlete_meals": 2,
+   "ingredients": [
+    {
+     "name": "escalopes de dinde",
+     "quantity": 600,
+     "unit": "g",
+     "store": "ferme_collonges",
+     "scope": "famille"
+    },
+    {
+     "name": "courgettes",
+     "quantity": 500,
+     "unit": "g",
+     "store": "grand_frais",
+     "scope": "famille"
+    }
+   ],
+   "lego": {
+    "starch_options": [
+     "riz_basmati"
+    ],
+    "instructions": "Féculent pesé à part"
+   },
+   "macros_athlete": {
+    "protein_g": 38,
+    "carbs_g": 8,
+    "fat_g": 9
+   },
+   "storage": {
+    "mode": "frigo",
+    "keeps_days": 3,
+    "thaw_lead_h": 0
+   },
+   "reheat_steps": "2 min au micro-ondes",
+   "steps_md": "Cuire 20 min à l'Air Fry.",
+   "oven_temp_c": 200
+  },
+  {
+   "slug": "t-crevettes-wok",
+   "title": "Test crevettes sautées",
+   "slots": [
+    "diner",
+    "dejeuner"
+   ],
+   "allowed_colors": [
+    "vert",
+    "jaune",
+    "rouge"
+   ],
+   "office_friendly": true,
+   "protein_main": "crevettes",
+   "appliance": "air_fry",
+   "prep_active_min": 10,
+   "temps_cuisson_autonome_min": 20,
+   "servings_famille": 4,
+   "yield_athlete_meals": 2,
+   "ingredients": [
+    {
+     "name": "crevettes décortiquées",
+     "quantity": 600,
+     "unit": "g",
+     "store": "picard",
+     "scope": "famille"
+    },
+    {
+     "name": "courgettes",
+     "quantity": 500,
+     "unit": "g",
+     "store": "grand_frais",
+     "scope": "famille"
+    }
+   ],
+   "lego": {
+    "starch_options": [
+     "riz_basmati"
+    ],
+    "instructions": "Féculent pesé à part"
+   },
+   "macros_athlete": {
+    "protein_g": 38,
+    "carbs_g": 8,
+    "fat_g": 9
+   },
+   "storage": {
+    "mode": "frigo",
+    "keeps_days": 3,
+    "thaw_lead_h": 0
+   },
+   "reheat_steps": "2 min au micro-ondes",
+   "steps_md": "Cuire 20 min à l'Air Fry.",
+   "oven_temp_c": 200
+  },
+  {
+   "slug": "t-porc-echine",
+   "title": "Test échine de porc",
+   "slots": [
+    "diner",
+    "dejeuner"
+   ],
+   "allowed_colors": [
+    "vert",
+    "jaune",
+    "rouge"
+   ],
+   "office_friendly": true,
+   "protein_main": "porc",
+   "appliance": "air_fry",
+   "prep_active_min": 10,
+   "temps_cuisson_autonome_min": 20,
+   "servings_famille": 4,
+   "yield_athlete_meals": 2,
+   "ingredients": [
+    {
+     "name": "échine de porc",
+     "quantity": 600,
+     "unit": "g",
+     "store": "ferme_collonges",
+     "scope": "famille"
+    },
+    {
+     "name": "courgettes",
+     "quantity": 500,
+     "unit": "g",
+     "store": "grand_frais",
+     "scope": "famille"
+    }
+   ],
+   "lego": {
+    "starch_options": [
+     "riz_basmati"
+    ],
+    "instructions": "Féculent pesé à part"
+   },
+   "macros_athlete": {
+    "protein_g": 38,
+    "carbs_g": 8,
+    "fat_g": 9
+   },
+   "storage": {
+    "mode": "frigo",
+    "keeps_days": 3,
+    "thaw_lead_h": 0
+   },
+   "reheat_steps": "2 min au micro-ondes",
+   "steps_md": "Cuire 20 min à l'Air Fry.",
+   "oven_temp_c": 200
+  },
+  {
+   "slug": "t-jambon-gratin",
+   "title": "Test gratin de jambon",
+   "slots": [
+    "diner",
+    "dejeuner"
+   ],
+   "allowed_colors": [
+    "vert",
+    "jaune",
+    "rouge"
+   ],
+   "office_friendly": true,
+   "protein_main": "jambon",
+   "appliance": "air_fry",
+   "prep_active_min": 10,
+   "temps_cuisson_autonome_min": 20,
+   "servings_famille": 4,
+   "yield_athlete_meals": 2,
+   "ingredients": [
+    {
+     "name": "jambon blanc",
+     "quantity": 600,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille"
+    },
+    {
+     "name": "courgettes",
+     "quantity": 500,
+     "unit": "g",
+     "store": "grand_frais",
+     "scope": "famille"
+    }
+   ],
+   "lego": {
+    "starch_options": [
+     "riz_basmati"
+    ],
+    "instructions": "Féculent pesé à part"
+   },
+   "macros_athlete": {
+    "protein_g": 38,
+    "carbs_g": 8,
+    "fat_g": 9
+   },
+   "storage": {
+    "mode": "frigo",
+    "keeps_days": 3,
+    "thaw_lead_h": 0
+   },
+   "reheat_steps": "2 min au micro-ondes",
+   "steps_md": "Cuire 20 min à l'Air Fry.",
+   "oven_temp_c": 200
+  },
+  {
+   "slug": "t-pdj-1",
+   "title": "Test petit-déjeuner 1",
+   "slots": [
+    "petit_dejeuner"
+   ],
+   "allowed_colors": [
+    "vert",
+    "jaune",
+    "rouge"
+   ],
+   "office_friendly": true,
+   "protein_main": "skyr",
+   "appliance": "aucun",
+   "prep_active_min": 5,
+   "temps_cuisson_autonome_min": 0,
+   "batch_cooking": false,
+   "servings_famille": 1,
+   "yield_athlete_meals": 1,
+   "ingredients": [
+    {
+     "name": "skyr 0 %",
+     "quantity": 250,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
+    },
+    {
+     "name": "flocons d'avoine",
+     "quantity": 50,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
+    }
+   ],
+   "macros_athlete": {
+    "protein_g": 38,
+    "carbs_g": 40,
+    "fat_g": 6
+   },
+   "steps_md": "Assembler."
+  },
+  {
+   "slug": "t-pdj-2",
+   "title": "Test petit-déjeuner 2",
+   "slots": [
+    "petit_dejeuner"
+   ],
+   "allowed_colors": [
+    "vert",
+    "jaune",
+    "rouge"
+   ],
+   "office_friendly": true,
+   "protein_main": "skyr",
+   "appliance": "aucun",
+   "prep_active_min": 5,
+   "temps_cuisson_autonome_min": 0,
+   "batch_cooking": false,
+   "servings_famille": 1,
+   "yield_athlete_meals": 1,
+   "ingredients": [
+    {
+     "name": "skyr 0 %",
+     "quantity": 250,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
+    },
+    {
+     "name": "flocons d'avoine",
+     "quantity": 50,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
+    }
+   ],
+   "macros_athlete": {
+    "protein_g": 38,
+    "carbs_g": 40,
+    "fat_g": 6
+   },
+   "steps_md": "Assembler."
+  },
+  {
+   "slug": "t-pdj-3",
+   "title": "Test petit-déjeuner 3",
+   "slots": [
+    "petit_dejeuner"
+   ],
+   "allowed_colors": [
+    "vert",
+    "jaune",
+    "rouge"
+   ],
+   "office_friendly": true,
+   "protein_main": "skyr",
+   "appliance": "aucun",
+   "prep_active_min": 5,
+   "temps_cuisson_autonome_min": 0,
+   "batch_cooking": false,
+   "servings_famille": 1,
+   "yield_athlete_meals": 1,
+   "ingredients": [
+    {
+     "name": "skyr 0 %",
+     "quantity": 250,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
+    },
+    {
+     "name": "flocons d'avoine",
+     "quantity": 50,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
+    }
+   ],
+   "macros_athlete": {
+    "protein_g": 38,
+    "carbs_g": 40,
+    "fat_g": 6
+   },
+   "steps_md": "Assembler."
+  },
+  {
+   "slug": "t-pdj-4",
+   "title": "Test petit-déjeuner 4",
+   "slots": [
+    "petit_dejeuner"
+   ],
+   "allowed_colors": [
+    "vert",
+    "jaune",
+    "rouge"
+   ],
+   "office_friendly": true,
+   "protein_main": "skyr",
+   "appliance": "aucun",
+   "prep_active_min": 5,
+   "temps_cuisson_autonome_min": 0,
+   "batch_cooking": false,
+   "servings_famille": 1,
+   "yield_athlete_meals": 1,
+   "ingredients": [
+    {
+     "name": "skyr 0 %",
+     "quantity": 250,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
+    },
+    {
+     "name": "flocons d'avoine",
+     "quantity": 50,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
+    }
+   ],
+   "macros_athlete": {
+    "protein_g": 38,
+    "carbs_g": 40,
+    "fat_g": 6
+   },
+   "steps_md": "Assembler."
+  },
+  {
+   "slug": "t-pdj-5",
+   "title": "Test petit-déjeuner 5",
+   "slots": [
+    "petit_dejeuner"
+   ],
+   "allowed_colors": [
+    "vert",
+    "jaune",
+    "rouge"
+   ],
+   "office_friendly": true,
+   "protein_main": "skyr",
+   "appliance": "aucun",
+   "prep_active_min": 5,
+   "temps_cuisson_autonome_min": 0,
+   "batch_cooking": false,
+   "servings_famille": 1,
+   "yield_athlete_meals": 1,
+   "ingredients": [
+    {
+     "name": "skyr 0 %",
+     "quantity": 250,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
+    },
+    {
+     "name": "flocons d'avoine",
+     "quantity": 50,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
+    }
+   ],
+   "macros_athlete": {
+    "protein_g": 38,
+    "carbs_g": 40,
+    "fat_g": 6
+   },
+   "steps_md": "Assembler."
+  },
+  {
+   "slug": "t-pdj-6",
+   "title": "Test petit-déjeuner 6",
+   "slots": [
+    "petit_dejeuner"
+   ],
+   "allowed_colors": [
+    "vert",
+    "jaune",
+    "rouge"
+   ],
+   "office_friendly": true,
+   "protein_main": "skyr",
+   "appliance": "aucun",
+   "prep_active_min": 5,
+   "temps_cuisson_autonome_min": 0,
+   "batch_cooking": false,
+   "servings_famille": 1,
+   "yield_athlete_meals": 1,
+   "ingredients": [
+    {
+     "name": "skyr 0 %",
+     "quantity": 250,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
+    },
+    {
+     "name": "flocons d'avoine",
+     "quantity": 50,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
+    }
+   ],
+   "macros_athlete": {
+    "protein_g": 38,
+    "carbs_g": 40,
+    "fat_g": 6
+   },
+   "steps_md": "Assembler."
+  },
+  {
+   "slug": "t-pdj-7",
+   "title": "Test petit-déjeuner 7",
+   "slots": [
+    "petit_dejeuner"
+   ],
+   "allowed_colors": [
+    "vert",
+    "jaune",
+    "rouge"
+   ],
+   "office_friendly": true,
+   "protein_main": "skyr",
+   "appliance": "aucun",
+   "prep_active_min": 5,
+   "temps_cuisson_autonome_min": 0,
+   "batch_cooking": false,
+   "servings_famille": 1,
+   "yield_athlete_meals": 1,
+   "ingredients": [
+    {
+     "name": "skyr 0 %",
+     "quantity": 250,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
+    },
+    {
+     "name": "flocons d'avoine",
+     "quantity": 50,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
+    }
+   ],
+   "macros_athlete": {
+    "protein_g": 38,
+    "carbs_g": 40,
+    "fat_g": 6
+   },
+   "steps_md": "Assembler."
+  },
+  {
+   "slug": "t-collation-1",
+   "title": "Test collation 1",
+   "slots": [
+    "collation"
+   ],
+   "allowed_colors": [
+    "vert",
+    "jaune",
+    "rouge"
+   ],
+   "office_friendly": true,
+   "protein_main": "skyr",
+   "appliance": "aucun",
+   "prep_active_min": 5,
+   "temps_cuisson_autonome_min": 0,
+   "batch_cooking": false,
+   "servings_famille": 1,
+   "yield_athlete_meals": 1,
+   "ingredients": [
+    {
+     "name": "skyr 0 %",
+     "quantity": 250,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
+    },
+    {
+     "name": "flocons d'avoine",
+     "quantity": 50,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
+    }
+   ],
+   "macros_athlete": {
+    "protein_g": 30,
+    "carbs_g": 40,
+    "fat_g": 6
+   },
+   "steps_md": "Assembler."
+  },
+  {
+   "slug": "t-collation-2",
+   "title": "Test collation 2",
+   "slots": [
+    "collation"
+   ],
+   "allowed_colors": [
+    "vert",
+    "jaune",
+    "rouge"
+   ],
+   "office_friendly": true,
+   "protein_main": "skyr",
+   "appliance": "aucun",
+   "prep_active_min": 5,
+   "temps_cuisson_autonome_min": 0,
+   "batch_cooking": false,
+   "servings_famille": 1,
+   "yield_athlete_meals": 1,
+   "ingredients": [
+    {
+     "name": "skyr 0 %",
+     "quantity": 250,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
+    },
+    {
+     "name": "flocons d'avoine",
+     "quantity": 50,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
+    }
+   ],
+   "macros_athlete": {
+    "protein_g": 30,
+    "carbs_g": 40,
+    "fat_g": 6
+   },
+   "steps_md": "Assembler."
+  },
+  {
+   "slug": "t-collation-3",
+   "title": "Test collation 3",
+   "slots": [
+    "collation"
+   ],
+   "allowed_colors": [
+    "vert",
+    "jaune",
+    "rouge"
+   ],
+   "office_friendly": true,
+   "protein_main": "skyr",
+   "appliance": "aucun",
+   "prep_active_min": 5,
+   "temps_cuisson_autonome_min": 0,
+   "batch_cooking": false,
+   "servings_famille": 1,
+   "yield_athlete_meals": 1,
+   "ingredients": [
+    {
+     "name": "skyr 0 %",
+     "quantity": 250,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
+    },
+    {
+     "name": "flocons d'avoine",
+     "quantity": 50,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
+    }
+   ],
+   "macros_athlete": {
+    "protein_g": 30,
+    "carbs_g": 40,
+    "fat_g": 6
+   },
+   "steps_md": "Assembler."
+  },
+  {
+   "slug": "t-collation-4",
+   "title": "Test collation 4",
+   "slots": [
+    "collation"
+   ],
+   "allowed_colors": [
+    "vert",
+    "jaune",
+    "rouge"
+   ],
+   "office_friendly": true,
+   "protein_main": "skyr",
+   "appliance": "aucun",
+   "prep_active_min": 5,
+   "temps_cuisson_autonome_min": 0,
+   "batch_cooking": false,
+   "servings_famille": 1,
+   "yield_athlete_meals": 1,
+   "ingredients": [
+    {
+     "name": "skyr 0 %",
+     "quantity": 250,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
+    },
+    {
+     "name": "flocons d'avoine",
+     "quantity": 50,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
+    }
+   ],
+   "macros_athlete": {
+    "protein_g": 30,
+    "carbs_g": 40,
+    "fat_g": 6
+   },
+   "steps_md": "Assembler."
+  }
+ ]
+}

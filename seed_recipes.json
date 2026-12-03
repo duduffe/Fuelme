@@ -1,147 +1,2613 @@
 {
-  "version": 1,
-  "recipes": [
+ "version": 1,
+ "recipes": [
+  {
+   "slug": "filet-mignon-basse-temp-moutarde",
+   "title": "Filet mignon basse température, moutarde à l'ancienne",
+   "slots": [
+    "diner",
+    "dejeuner"
+   ],
+   "allowed_colors": [
+    "vert",
+    "jaune",
+    "rouge"
+   ],
+   "office_friendly": true,
+   "protein_main": "porc",
+   "appliance": "four_basse_temp",
+   "oven_temp_c": 80,
+   "prep_active_min": 10,
+   "temps_cuisson_autonome_min": 150,
+   "extra_tasks": [
     {
-      "slug": "filet-mignon-basse-temp-moutarde",
-      "title": "Filet mignon basse température, moutarde à l'ancienne",
-      "slots": ["diner", "dejeuner"],
-      "allowed_colors": ["vert", "jaune", "rouge"],
-      "office_friendly": true,
-      "protein_main": "porc",
-      "appliance": "four_basse_temp",
-      "oven_temp_c": 80,
-      "prep_active_min": 10,
-      "temps_cuisson_autonome_min": 150,
-      "extra_tasks": [
-        { "label": "Haricots verts vapeur (Varoma)", "appliance": "monsieur_cuisine", "prep_active_min": 5, "temps_cuisson_autonome_min": 20 }
-      ],
-      "kids_task": "Badigeonner la moutarde au pinceau sur la viande",
-      "servings_famille": 4,
-      "yield_athlete_meals": 2,
-      "ingredients": [
-        { "name": "filet mignon de porc", "quantity": 900, "unit": "g", "store": "ferme_collonges", "scope": "famille" },
-        { "name": "filet mignon de porc", "quantity": 120, "unit": "g", "store": "ferme_collonges", "scope": "athlete" },
-        { "name": "moutarde à l'ancienne", "quantity": 40, "unit": "g", "store": "gms", "scope": "famille" },
-        { "name": "haricots verts", "quantity": 600, "unit": "g", "store": "grand_frais", "scope": "famille" },
-        { "name": "salade", "quantity": 1, "unit": "piece", "store": "grand_frais", "scope": "famille" },
-        { "name": "huile d'olive", "quantity": 20, "unit": "ml", "store": "gms", "scope": "famille", "pantry": true }
-      ],
-      "lego": { "starch_options": ["patate_douce", "riz_basmati"], "instructions": "Féculent pesé à part selon la couleur du jour" },
-      "crudites": true,
-      "cooked_veg_swap": "Haricots verts vapeur (Varoma)",
-      "macros_athlete": { "protein_g": 38, "carbs_g": 8, "fat_g": 14, "leucine_g": 3.2 },
-      "storage": { "mode": "sous_vide", "keeps_days": 5, "thaw_lead_h": 0 },
-      "reheat_steps": "Tranches couvertes, 2 min au micro-ondes (ou 10 min au four 150 °C)",
-      "steps_md": "1. Saisir le filet 2 min par face à la poêle fonte.\n2. Badigeonner de moutarde.\n3. Four 80 °C pendant 2 h 30 (cœur 62 °C).\n4. Trancher, mettre sous vide."
-    },
-    {
-      "slug": "muffins-sales-jambon-brocoli",
-      "title": "Muffins salés jambon-brocoli",
-      "slots": ["collation"],
-      "allowed_colors": ["vert", "jaune", "rouge"],
-      "office_friendly": true,
-      "eaten_cold": true,
-      "protein_main": "jambon",
-      "egg_status": "athlete_seule",
-      "appliance": "four_180",
-      "oven_temp_c": 180,
-      "prep_active_min": 15,
-      "temps_cuisson_autonome_min": 35,
-      "kids_task": "Remplir les moules à muffins et parsemer de brocoli",
-      "servings_famille": 4,
-      "yield_athlete_meals": 4,
-      "ingredients": [
-        { "name": "œufs", "quantity": 6, "unit": "piece", "store": "gms", "scope": "famille" },
-        { "name": "jambon blanc supérieur dégraissé", "quantity": 240, "unit": "g", "store": "gms", "scope": "famille" },
-        { "name": "skyr 0 %", "quantity": 300, "unit": "g", "store": "gms", "scope": "famille" },
-        { "name": "brocoli", "quantity": 300, "unit": "g", "store": "grand_frais", "scope": "famille" },
-        { "name": "farine semi-complète", "quantity": 120, "unit": "g", "store": "gms", "scope": "famille", "pantry": true },
-        { "name": "levure chimique", "quantity": 1, "unit": "piece", "store": "gms", "scope": "famille", "pantry": true }
-      ],
-      "macros_athlete": { "protein_g": 30, "carbs_g": 18, "fat_g": 9, "leucine_g": 3 },
-      "storage": { "mode": "frigo", "keeps_days": 4, "thaw_lead_h": 0 },
-      "reheat_steps": "Se mangent froids",
-      "steps_md": "1. Mélanger œufs, skyr, farine, levure.\n2. Ajouter jambon et brocoli en dés.\n3. Four 180 °C, 35 min.\nContient des œufs : jamais pour le conjoint."
-    },
-    {
-      "slug": "sos-kit-placard-5min",
-      "title": "SOS Kit placard 5 min : semoule express & crevettes poêlées",
-      "slots": ["dejeuner", "diner"],
-      "allowed_colors": ["vert", "jaune", "rouge"],
-      "is_sos": true,
-      "sos_kind": "placard_5min",
-      "protein_main": "crevettes",
-      "appliance": "poele_fonte",
-      "prep_active_min": 5,
-      "temps_cuisson_autonome_min": 0,
-      "batch_cooking": false,
-      "servings_famille": 4,
-      "ingredients": [
-        { "name": "crevettes cuites décortiquées surgelées", "quantity": 600, "unit": "g", "store": "picard", "scope": "famille" },
-        { "name": "crevettes cuites décortiquées surgelées", "quantity": 150, "unit": "g", "store": "picard", "scope": "athlete" },
-        { "name": "semoule", "quantity": 300, "unit": "g", "store": "gms", "scope": "famille" },
-        { "name": "sauce soja", "quantity": 30, "unit": "ml", "store": "gms", "scope": "famille", "pantry": true },
-        { "name": "tomates cerises", "quantity": 250, "unit": "g", "store": "grand_frais", "scope": "famille" }
-      ],
-      "lego": { "starch_options": ["semoule"], "instructions": "Semoule à la bouilloire, 5 min à couvert" },
-      "macros_athlete": { "protein_g": 38, "carbs_g": 4, "fat_g": 6 },
-      "steps_md": "1. Semoule + eau bouillante, couvrir 5 min.\n2. Crevettes 3 min à la poêle fonte avec la sauce soja.\n3. Tomates cerises à côté."
-    },
-    {
-      "slug": "sos-batch-express-35min",
-      "title": "SOS Batch express 35 min : poulet Air Fry, brocoli vapeur & riz",
-      "slots": ["dejeuner", "diner"],
-      "allowed_colors": ["vert", "jaune", "rouge"],
-      "office_friendly": true,
-      "is_sos": true,
-      "sos_kind": "batch_express_35min",
-      "protein_main": "poulet",
-      "appliance": "air_fry",
-      "oven_temp_c": 200,
-      "prep_active_min": 10,
-      "temps_cuisson_autonome_min": 20,
-      "extra_tasks": [
-        { "label": "Riz basmati + brocoli au Varoma", "appliance": "monsieur_cuisine", "prep_active_min": 5, "temps_cuisson_autonome_min": 25 }
-      ],
-      "kids_task": "Détacher les fleurettes de brocoli",
-      "servings_famille": 4,
-      "yield_athlete_meals": 3,
-      "ingredients": [
-        { "name": "filets de poulet Bleu-Blanc-Cœur", "quantity": 800, "unit": "g", "store": "ferme_collonges", "scope": "famille" },
-        { "name": "filets de poulet Bleu-Blanc-Cœur", "quantity": 250, "unit": "g", "store": "ferme_collonges", "scope": "athlete" },
-        { "name": "brocoli", "quantity": 600, "unit": "g", "store": "grand_frais", "scope": "famille" },
-        { "name": "riz basmati", "quantity": 400, "unit": "g", "store": "gms", "scope": "famille" },
-        { "name": "sauce soja", "quantity": 30, "unit": "ml", "store": "gms", "scope": "famille", "pantry": true }
-      ],
-      "lego": { "starch_options": ["riz_basmati"], "instructions": "Riz cuit au panier du MCC, pesé à part" },
-      "macros_athlete": { "protein_g": 39, "carbs_g": 6, "fat_g": 7 },
-      "storage": { "mode": "frigo", "keeps_days": 3, "thaw_lead_h": 0 },
-      "reheat_steps": "2 min au micro-ondes, couvercle entrouvert",
-      "steps_md": "1. Poulet en lanières mariné soja, Air Fry 200 °C 20 min.\n2. En parallèle : riz au panier + brocoli au Varoma, 25 min.\n3. Répartir en boîtes."
-    },
-    {
-      "slug": "sos-secours-bureau",
-      "title": "SOS Secours bureau : jambon, Skyr aux herbes & wrap semi-complet",
-      "slots": ["dejeuner"],
-      "allowed_colors": ["vert", "jaune", "rouge"],
-      "office_friendly": true,
-      "eaten_cold": true,
-      "is_sos": true,
-      "sos_kind": "secours_bureau",
-      "protein_main": "jambon",
-      "appliance": "aucun",
-      "prep_active_min": 3,
-      "temps_cuisson_autonome_min": 0,
-      "batch_cooking": false,
-      "servings_famille": 1,
-      "ingredients": [
-        { "name": "jambon blanc supérieur dégraissé", "quantity": 160, "unit": "g", "store": "gms", "scope": "athlete" },
-        { "name": "skyr 0 %", "quantity": 150, "unit": "g", "store": "gms", "scope": "athlete" },
-        { "name": "wraps semi-complets", "quantity": 2, "unit": "piece", "store": "gms", "scope": "athlete" },
-        { "name": "tomates cerises", "quantity": 150, "unit": "g", "store": "grand_frais", "scope": "athlete" }
-      ],
-      "macros_athlete": { "protein_g": 40, "carbs_g": 45, "fat_g": 8 },
-      "steps_md": "Achat express à la GMS la plus proche du bureau : jambon + Skyr nature (herbes/ail) + wraps + tomates cerises."
+     "label": "Haricots verts vapeur (Varoma)",
+     "appliance": "monsieur_cuisine",
+     "prep_active_min": 5,
+     "temps_cuisson_autonome_min": 20
     }
-  ]
+   ],
+   "kids_task": "Badigeonner la moutarde au pinceau sur la viande",
+   "servings_famille": 4,
+   "yield_athlete_meals": 2,
+   "ingredients": [
+    {
+     "name": "filet mignon de porc",
+     "quantity": 900,
+     "unit": "g",
+     "store": "ferme_collonges",
+     "scope": "famille"
+    },
+    {
+     "name": "filet mignon de porc",
+     "quantity": 120,
+     "unit": "g",
+     "store": "ferme_collonges",
+     "scope": "athlete"
+    },
+    {
+     "name": "moutarde à l'ancienne",
+     "quantity": 40,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille"
+    },
+    {
+     "name": "haricots verts",
+     "quantity": 600,
+     "unit": "g",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "salade",
+     "quantity": 1,
+     "unit": "piece",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "huile d'olive",
+     "quantity": 20,
+     "unit": "ml",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    }
+   ],
+   "lego": {
+    "starch_options": [
+     "patate_douce",
+     "riz_basmati"
+    ],
+    "instructions": "Féculent pesé à part selon la couleur du jour"
+   },
+   "crudites": true,
+   "cooked_veg_swap": "Haricots verts vapeur (Varoma)",
+   "macros_athlete": {
+    "protein_g": 38,
+    "carbs_g": 8,
+    "fat_g": 14,
+    "leucine_g": 3.2
+   },
+   "storage": {
+    "mode": "sous_vide",
+    "keeps_days": 5,
+    "thaw_lead_h": 0
+   },
+   "reheat_steps": "Tranches couvertes, 2 min au micro-ondes (ou 10 min au four 150 °C)",
+   "steps_md": "1. Saisir le filet 2 min par face à la poêle fonte.\n2. Badigeonner de moutarde.\n3. Four 80 °C pendant 2 h 30 (cœur 62 °C).\n4. Trancher, mettre sous vide."
+  },
+  {
+   "slug": "muffins-sales-jambon-brocoli",
+   "title": "Muffins salés jambon-brocoli",
+   "slots": [
+    "collation"
+   ],
+   "allowed_colors": [
+    "vert",
+    "jaune",
+    "rouge"
+   ],
+   "office_friendly": true,
+   "eaten_cold": true,
+   "protein_main": "jambon",
+   "egg_status": "athlete_seule",
+   "appliance": "four_180",
+   "oven_temp_c": 180,
+   "prep_active_min": 15,
+   "temps_cuisson_autonome_min": 35,
+   "kids_task": "Remplir les moules à muffins et parsemer de brocoli",
+   "servings_famille": 4,
+   "yield_athlete_meals": 4,
+   "ingredients": [
+    {
+     "name": "œufs",
+     "quantity": 6,
+     "unit": "piece",
+     "store": "gms",
+     "scope": "famille"
+    },
+    {
+     "name": "jambon blanc supérieur dégraissé",
+     "quantity": 240,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille"
+    },
+    {
+     "name": "skyr 0 %",
+     "quantity": 300,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille"
+    },
+    {
+     "name": "brocoli",
+     "quantity": 300,
+     "unit": "g",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "farine semi-complète",
+     "quantity": 120,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    },
+    {
+     "name": "levure chimique",
+     "quantity": 1,
+     "unit": "piece",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    }
+   ],
+   "macros_athlete": {
+    "protein_g": 30,
+    "carbs_g": 18,
+    "fat_g": 9,
+    "leucine_g": 3
+   },
+   "storage": {
+    "mode": "frigo",
+    "keeps_days": 4,
+    "thaw_lead_h": 0
+   },
+   "reheat_steps": "Se mangent froids",
+   "steps_md": "1. Mélanger œufs, skyr, farine, levure.\n2. Ajouter jambon et brocoli en dés.\n3. Four 180 °C, 35 min.\nContient des œufs : jamais pour le conjoint."
+  },
+  {
+   "slug": "sos-kit-placard-5min",
+   "title": "SOS Kit placard 5 min : semoule express & crevettes poêlées",
+   "slots": [
+    "dejeuner",
+    "diner"
+   ],
+   "allowed_colors": [
+    "vert",
+    "jaune",
+    "rouge"
+   ],
+   "is_sos": true,
+   "sos_kind": "placard_5min",
+   "protein_main": "crevettes",
+   "appliance": "poele_fonte",
+   "prep_active_min": 5,
+   "temps_cuisson_autonome_min": 0,
+   "batch_cooking": false,
+   "servings_famille": 4,
+   "ingredients": [
+    {
+     "name": "crevettes cuites décortiquées surgelées",
+     "quantity": 600,
+     "unit": "g",
+     "store": "picard",
+     "scope": "famille"
+    },
+    {
+     "name": "crevettes cuites décortiquées surgelées",
+     "quantity": 150,
+     "unit": "g",
+     "store": "picard",
+     "scope": "athlete"
+    },
+    {
+     "name": "semoule",
+     "quantity": 300,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille"
+    },
+    {
+     "name": "sauce soja",
+     "quantity": 30,
+     "unit": "ml",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    },
+    {
+     "name": "tomates cerises",
+     "quantity": 250,
+     "unit": "g",
+     "store": "grand_frais",
+     "scope": "famille"
+    }
+   ],
+   "lego": {
+    "starch_options": [
+     "semoule"
+    ],
+    "instructions": "Semoule à la bouilloire, 5 min à couvert"
+   },
+   "macros_athlete": {
+    "protein_g": 38,
+    "carbs_g": 4,
+    "fat_g": 6
+   },
+   "steps_md": "1. Semoule + eau bouillante, couvrir 5 min.\n2. Crevettes 3 min à la poêle fonte avec la sauce soja.\n3. Tomates cerises à côté."
+  },
+  {
+   "slug": "sos-batch-express-35min",
+   "title": "SOS Batch express 35 min : poulet Air Fry, brocoli vapeur & riz",
+   "slots": [
+    "dejeuner",
+    "diner"
+   ],
+   "allowed_colors": [
+    "vert",
+    "jaune",
+    "rouge"
+   ],
+   "office_friendly": true,
+   "is_sos": true,
+   "sos_kind": "batch_express_35min",
+   "protein_main": "poulet",
+   "appliance": "air_fry",
+   "oven_temp_c": 200,
+   "prep_active_min": 10,
+   "temps_cuisson_autonome_min": 20,
+   "extra_tasks": [
+    {
+     "label": "Riz basmati + brocoli au Varoma",
+     "appliance": "monsieur_cuisine",
+     "prep_active_min": 5,
+     "temps_cuisson_autonome_min": 25
+    }
+   ],
+   "kids_task": "Détacher les fleurettes de brocoli",
+   "servings_famille": 4,
+   "yield_athlete_meals": 3,
+   "ingredients": [
+    {
+     "name": "filets de poulet Bleu-Blanc-Cœur",
+     "quantity": 800,
+     "unit": "g",
+     "store": "ferme_collonges",
+     "scope": "famille"
+    },
+    {
+     "name": "filets de poulet Bleu-Blanc-Cœur",
+     "quantity": 250,
+     "unit": "g",
+     "store": "ferme_collonges",
+     "scope": "athlete"
+    },
+    {
+     "name": "brocoli",
+     "quantity": 600,
+     "unit": "g",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "riz basmati",
+     "quantity": 400,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille"
+    },
+    {
+     "name": "sauce soja",
+     "quantity": 30,
+     "unit": "ml",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    }
+   ],
+   "lego": {
+    "starch_options": [
+     "riz_basmati"
+    ],
+    "instructions": "Riz cuit au panier du MCC, pesé à part"
+   },
+   "macros_athlete": {
+    "protein_g": 39,
+    "carbs_g": 6,
+    "fat_g": 7
+   },
+   "storage": {
+    "mode": "frigo",
+    "keeps_days": 3,
+    "thaw_lead_h": 0
+   },
+   "reheat_steps": "2 min au micro-ondes, couvercle entrouvert",
+   "steps_md": "1. Poulet en lanières mariné soja, Air Fry 200 °C 20 min.\n2. En parallèle : riz au panier + brocoli au Varoma, 25 min.\n3. Répartir en boîtes."
+  },
+  {
+   "slug": "sos-secours-bureau",
+   "title": "SOS Secours bureau : jambon, Skyr aux herbes & wrap semi-complet",
+   "slots": [
+    "dejeuner"
+   ],
+   "allowed_colors": [
+    "vert",
+    "jaune",
+    "rouge"
+   ],
+   "office_friendly": true,
+   "eaten_cold": true,
+   "is_sos": true,
+   "sos_kind": "secours_bureau",
+   "protein_main": "jambon",
+   "appliance": "aucun",
+   "prep_active_min": 3,
+   "temps_cuisson_autonome_min": 0,
+   "batch_cooking": false,
+   "servings_famille": 1,
+   "ingredients": [
+    {
+     "name": "jambon blanc supérieur dégraissé",
+     "quantity": 160,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
+    },
+    {
+     "name": "skyr 0 %",
+     "quantity": 150,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
+    },
+    {
+     "name": "wraps semi-complets",
+     "quantity": 2,
+     "unit": "piece",
+     "store": "gms",
+     "scope": "athlete"
+    },
+    {
+     "name": "tomates cerises",
+     "quantity": 150,
+     "unit": "g",
+     "store": "grand_frais",
+     "scope": "athlete"
+    }
+   ],
+   "macros_athlete": {
+    "protein_g": 40,
+    "carbs_g": 45,
+    "fat_g": 8
+   },
+   "steps_md": "Achat express à la GMS la plus proche du bureau : jambon + Skyr nature (herbes/ail) + wraps + tomates cerises."
+  },
+  {
+   "slug": "poulet-airfry-paprika-citron",
+   "title": "Poulet Air Fry paprika-citron, brocoli vapeur",
+   "slots": [
+    "diner",
+    "dejeuner"
+   ],
+   "allowed_colors": [
+    "vert",
+    "jaune",
+    "rouge"
+   ],
+   "office_friendly": true,
+   "eaten_cold": false,
+   "protein_main": "poulet",
+   "appliance": "air_fry",
+   "prep_active_min": 15,
+   "temps_cuisson_autonome_min": 18,
+   "batch_cooking": true,
+   "servings_famille": 4,
+   "yield_athlete_meals": 2,
+   "ingredients": [
+    {
+     "name": "filets de poulet",
+     "quantity": 620,
+     "unit": "g",
+     "store": "ferme_collonges",
+     "scope": "famille"
+    },
+    {
+     "name": "filets de poulet",
+     "quantity": 50,
+     "unit": "g",
+     "store": "ferme_collonges",
+     "scope": "athlete"
+    },
+    {
+     "name": "brocoli",
+     "quantity": 800,
+     "unit": "g",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "citron",
+     "quantity": 1,
+     "unit": "piece",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "paprika doux",
+     "quantity": 5,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    },
+    {
+     "name": "huile d'olive",
+     "quantity": 20,
+     "unit": "ml",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    }
+   ],
+   "lego": {
+    "starch_options": [
+     "riz_basmati",
+     "quinoa"
+    ],
+    "instructions": "Féculent pesé à part selon la couleur du jour"
+   },
+   "crudites": false,
+   "macros_athlete": {
+    "protein_g": 40,
+    "carbs_g": 8,
+    "fat_g": 8,
+    "leucine_g": 3.0
+   },
+   "steps_md": "1. Mariner le poulet 10 min : paprika, jus de citron, huile, sel.\n2. Air Fry 200 °C, 16 à 18 min en retournant à mi-cuisson.\n3. Brocoli au Varoma 15 min.\n4. Trancher, répartir, mettre en boîtes.",
+   "oven_temp_c": 200,
+   "kids_task": "Presser le citron et badigeonner la marinade",
+   "extra_tasks": [
+    {
+     "label": "Brocoli vapeur (Varoma)",
+     "appliance": "monsieur_cuisine",
+     "prep_active_min": 5,
+     "temps_cuisson_autonome_min": 20
+    }
+   ],
+   "storage": {
+    "mode": "frigo",
+    "keeps_days": 3,
+    "thaw_lead_h": 0
+   },
+   "reheat_steps": "2 min 30 au micro-ondes, couvert"
+  },
+  {
+   "slug": "boeuf-saute-wok-poivrons",
+   "title": "Bœuf sauté au wok, poivrons et oignons",
+   "slots": [
+    "diner",
+    "dejeuner"
+   ],
+   "allowed_colors": [
+    "vert",
+    "jaune",
+    "rouge"
+   ],
+   "office_friendly": true,
+   "eaten_cold": false,
+   "protein_main": "boeuf",
+   "appliance": "wok_inox",
+   "prep_active_min": 20,
+   "temps_cuisson_autonome_min": 0,
+   "batch_cooking": true,
+   "servings_famille": 4,
+   "yield_athlete_meals": 2,
+   "ingredients": [
+    {
+     "name": "rumsteck en lanières",
+     "quantity": 650,
+     "unit": "g",
+     "store": "ferme_collonges",
+     "scope": "famille"
+    },
+    {
+     "name": "rumsteck en lanières",
+     "quantity": 50,
+     "unit": "g",
+     "store": "ferme_collonges",
+     "scope": "athlete"
+    },
+    {
+     "name": "poivrons",
+     "quantity": 600,
+     "unit": "g",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "oignons",
+     "quantity": 200,
+     "unit": "g",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "sauce soja",
+     "quantity": 40,
+     "unit": "ml",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    },
+    {
+     "name": "huile d'olive",
+     "quantity": 20,
+     "unit": "ml",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    }
+   ],
+   "lego": {
+    "starch_options": [
+     "riz_basmati",
+     "pates_semi_completes"
+    ],
+    "instructions": "Féculent pesé à part selon la couleur du jour"
+   },
+   "crudites": false,
+   "macros_athlete": {
+    "protein_g": 39,
+    "carbs_g": 10,
+    "fat_g": 12,
+    "leucine_g": 3.0
+   },
+   "steps_md": "1. Émincer poivrons et oignons.\n2. Saisir le bœuf 2 min à feu vif dans le wok, réserver.\n3. Sauter les légumes 5 min, remettre le bœuf, sauce soja.\n4. Servir aussitôt ; boîtes pour le lendemain.",
+   "kids_task": "Équeuter les poivrons",
+   "storage": {
+    "mode": "frigo",
+    "keeps_days": 3,
+    "thaw_lead_h": 0
+   },
+   "reheat_steps": "2 min 30 au micro-ondes, couvert"
+  },
+  {
+   "slug": "emince-dinde-moutarde-champignons",
+   "title": "Émincé de dinde à la moutarde et aux champignons",
+   "slots": [
+    "diner",
+    "dejeuner"
+   ],
+   "allowed_colors": [
+    "vert",
+    "jaune",
+    "rouge"
+   ],
+   "office_friendly": true,
+   "eaten_cold": false,
+   "protein_main": "dinde",
+   "appliance": "poele_fonte",
+   "prep_active_min": 20,
+   "temps_cuisson_autonome_min": 5,
+   "batch_cooking": true,
+   "servings_famille": 4,
+   "yield_athlete_meals": 2,
+   "ingredients": [
+    {
+     "name": "escalopes de dinde",
+     "quantity": 520,
+     "unit": "g",
+     "store": "ferme_collonges",
+     "scope": "famille"
+    },
+    {
+     "name": "escalopes de dinde",
+     "quantity": 50,
+     "unit": "g",
+     "store": "ferme_collonges",
+     "scope": "athlete"
+    },
+    {
+     "name": "champignons de Paris",
+     "quantity": 500,
+     "unit": "g",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "haricots verts",
+     "quantity": 600,
+     "unit": "g",
+     "store": "picard",
+     "scope": "famille"
+    },
+    {
+     "name": "moutarde à l'ancienne",
+     "quantity": 40,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille"
+    },
+    {
+     "name": "crème légère 15 %",
+     "quantity": 150,
+     "unit": "ml",
+     "store": "gms",
+     "scope": "famille"
+    }
+   ],
+   "lego": {
+    "starch_options": [
+     "pates_semi_completes",
+     "riz_basmati"
+    ],
+    "instructions": "Féculent pesé à part selon la couleur du jour"
+   },
+   "crudites": false,
+   "macros_athlete": {
+    "protein_g": 39,
+    "carbs_g": 8,
+    "fat_g": 8,
+    "leucine_g": 3.0
+   },
+   "steps_md": "1. Dorer la dinde émincée à la poêle fonte, 6 min.\n2. Ajouter les champignons, 5 min.\n3. Moutarde + crème, laisser épaissir 3 min.\n4. Haricots verts au Varoma 20 min.",
+   "kids_task": "Essuyer et couper les champignons",
+   "extra_tasks": [
+    {
+     "label": "Haricots verts vapeur (Varoma)",
+     "appliance": "monsieur_cuisine",
+     "prep_active_min": 5,
+     "temps_cuisson_autonome_min": 20
+    }
+   ],
+   "storage": {
+    "mode": "frigo",
+    "keeps_days": 3,
+    "thaw_lead_h": 0
+   },
+   "reheat_steps": "2 min 30 au micro-ondes, couvert"
+  },
+  {
+   "slug": "crevettes-ail-persil-courgettes",
+   "title": "Crevettes sautées ail-persil, courgettes",
+   "slots": [
+    "diner",
+    "dejeuner"
+   ],
+   "allowed_colors": [
+    "vert",
+    "jaune",
+    "rouge"
+   ],
+   "office_friendly": true,
+   "eaten_cold": false,
+   "protein_main": "crevettes",
+   "appliance": "wok_inox",
+   "prep_active_min": 15,
+   "temps_cuisson_autonome_min": 0,
+   "batch_cooking": true,
+   "servings_famille": 4,
+   "yield_athlete_meals": 2,
+   "ingredients": [
+    {
+     "name": "crevettes crues décortiquées",
+     "quantity": 680,
+     "unit": "g",
+     "store": "picard",
+     "scope": "famille"
+    },
+    {
+     "name": "crevettes crues décortiquées",
+     "quantity": 50,
+     "unit": "g",
+     "store": "picard",
+     "scope": "athlete"
+    },
+    {
+     "name": "courgettes",
+     "quantity": 800,
+     "unit": "g",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "ail",
+     "quantity": 3,
+     "unit": "piece",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "persil",
+     "quantity": 1,
+     "unit": "piece",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "huile d'olive",
+     "quantity": 20,
+     "unit": "ml",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    }
+   ],
+   "lego": {
+    "starch_options": [
+     "riz_basmati",
+     "semoule"
+    ],
+    "instructions": "Féculent pesé à part selon la couleur du jour"
+   },
+   "crudites": false,
+   "macros_athlete": {
+    "protein_g": 39,
+    "carbs_g": 8,
+    "fat_g": 7,
+    "leucine_g": 3.0
+   },
+   "steps_md": "1. Décongeler les crevettes la veille au réfrigérateur.\n2. Sauter les courgettes en demi-lunes 6 min, réserver.\n3. Crevettes 3 min à feu vif avec l'ail, persil haché.\n4. Mélanger et servir.",
+   "kids_task": "Effeuiller le persil",
+   "storage": {
+    "mode": "frigo",
+    "keeps_days": 2,
+    "thaw_lead_h": 12
+   },
+   "reheat_steps": "1 min 30 au micro-ondes (ou froid en salade)"
+  },
+  {
+   "slug": "bolognaise-boeuf-5",
+   "title": "Bolognaise maison au bœuf 5 %",
+   "slots": [
+    "diner",
+    "dejeuner"
+   ],
+   "allowed_colors": [
+    "vert",
+    "jaune",
+    "rouge"
+   ],
+   "office_friendly": true,
+   "eaten_cold": false,
+   "protein_main": "boeuf",
+   "appliance": "monsieur_cuisine",
+   "prep_active_min": 15,
+   "temps_cuisson_autonome_min": 25,
+   "batch_cooking": true,
+   "servings_famille": 4,
+   "yield_athlete_meals": 2,
+   "ingredients": [
+    {
+     "name": "steak haché 5 %",
+     "quantity": 650,
+     "unit": "g",
+     "store": "ferme_collonges",
+     "scope": "famille"
+    },
+    {
+     "name": "steak haché 5 %",
+     "quantity": 50,
+     "unit": "g",
+     "store": "ferme_collonges",
+     "scope": "athlete"
+    },
+    {
+     "name": "coulis de tomate",
+     "quantity": 700,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille"
+    },
+    {
+     "name": "carottes",
+     "quantity": 300,
+     "unit": "g",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "oignons",
+     "quantity": 150,
+     "unit": "g",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "parmesan râpé",
+     "quantity": 40,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille"
+    }
+   ],
+   "lego": {
+    "starch_options": [
+     "pates_semi_completes"
+    ],
+    "instructions": "Pâtes pesées cuites à part selon la couleur du jour"
+   },
+   "crudites": false,
+   "macros_athlete": {
+    "protein_g": 39,
+    "carbs_g": 15,
+    "fat_g": 11,
+    "leucine_g": 3.0
+   },
+   "steps_md": "1. Mixer carottes et oignons au Monsieur Cuisine, faire revenir 5 min.\n2. Ajouter la viande, 5 min.\n3. Coulis, 20 min à 100 °C, vitesse 1.\n4. Répartir, parmesan au moment de servir.",
+   "kids_task": "Éplucher les carottes",
+   "storage": {
+    "mode": "congelateur",
+    "keeps_days": 60,
+    "thaw_lead_h": 12
+   },
+   "reheat_steps": "2 min 30 au micro-ondes, couvert"
+  },
+  {
+   "slug": "chili-doux-boeuf-haricots",
+   "title": "Chili doux au bœuf et haricots rouges",
+   "slots": [
+    "diner",
+    "dejeuner"
+   ],
+   "allowed_colors": [
+    "vert",
+    "jaune",
+    "rouge"
+   ],
+   "office_friendly": true,
+   "eaten_cold": false,
+   "protein_main": "boeuf",
+   "appliance": "cocotte_doufeu",
+   "prep_active_min": 20,
+   "temps_cuisson_autonome_min": 120,
+   "batch_cooking": true,
+   "servings_famille": 4,
+   "yield_athlete_meals": 2,
+   "ingredients": [
+    {
+     "name": "bœuf à braiser maigre",
+     "quantity": 500,
+     "unit": "g",
+     "store": "ferme_collonges",
+     "scope": "famille"
+    },
+    {
+     "name": "bœuf à braiser maigre",
+     "quantity": 50,
+     "unit": "g",
+     "store": "ferme_collonges",
+     "scope": "athlete"
+    },
+    {
+     "name": "haricots rouges cuits",
+     "quantity": 500,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille"
+    },
+    {
+     "name": "tomates concassées",
+     "quantity": 800,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille"
+    },
+    {
+     "name": "poivrons",
+     "quantity": 300,
+     "unit": "g",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "oignons",
+     "quantity": 150,
+     "unit": "g",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "cumin",
+     "quantity": 5,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    }
+   ],
+   "lego": {
+    "starch_options": [
+     "riz_basmati"
+    ],
+    "instructions": "Féculent pesé à part selon la couleur du jour"
+   },
+   "crudites": false,
+   "macros_athlete": {
+    "protein_g": 39,
+    "carbs_g": 23,
+    "fat_g": 6,
+    "leucine_g": 3.0
+   },
+   "steps_md": "1. Saisir le bœuf en cubes dans la Doufeu.\n2. Ajouter oignons, poivrons, tomates, cumin.\n3. Couvercle rempli de glaçons, 2 h à feu doux.\n4. Haricots rouges 15 min avant la fin.",
+   "kids_task": "Rincer les haricots rouges",
+   "storage": {
+    "mode": "congelateur",
+    "keeps_days": 60,
+    "thaw_lead_h": 12
+   },
+   "reheat_steps": "2 min 30 au micro-ondes, couvert"
+  },
+  {
+   "slug": "poulet-basquaise-doufeu",
+   "title": "Poulet basquaise à la Doufeu",
+   "slots": [
+    "diner",
+    "dejeuner"
+   ],
+   "allowed_colors": [
+    "vert",
+    "jaune",
+    "rouge"
+   ],
+   "office_friendly": true,
+   "eaten_cold": false,
+   "protein_main": "poulet",
+   "appliance": "cocotte_doufeu",
+   "prep_active_min": 20,
+   "temps_cuisson_autonome_min": 75,
+   "batch_cooking": true,
+   "servings_famille": 4,
+   "yield_athlete_meals": 2,
+   "ingredients": [
+    {
+     "name": "hauts de cuisse de poulet sans peau",
+     "quantity": 600,
+     "unit": "g",
+     "store": "ferme_collonges",
+     "scope": "famille"
+    },
+    {
+     "name": "filets de poulet",
+     "quantity": 50,
+     "unit": "g",
+     "store": "ferme_collonges",
+     "scope": "athlete"
+    },
+    {
+     "name": "poivrons",
+     "quantity": 600,
+     "unit": "g",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "tomates concassées",
+     "quantity": 600,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille"
+    },
+    {
+     "name": "oignons",
+     "quantity": 200,
+     "unit": "g",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "huile d'olive",
+     "quantity": 15,
+     "unit": "ml",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    }
+   ],
+   "lego": {
+    "starch_options": [
+     "riz_basmati",
+     "pomme_de_terre"
+    ],
+    "instructions": "Féculent pesé à part selon la couleur du jour"
+   },
+   "crudites": false,
+   "macros_athlete": {
+    "protein_g": 39,
+    "carbs_g": 13,
+    "fat_g": 9,
+    "leucine_g": 3.0
+   },
+   "steps_md": "1. Dorer le poulet dans la Doufeu.\n2. Ajouter oignons et poivrons émincés, puis les tomates.\n3. Couvercle rempli de glaçons, 1 h 15 à feu doux.\n4. Désosser si besoin avant de mettre en boîtes.",
+   "kids_task": "Couper les poivrons en lanières (couteau à bout rond)",
+   "storage": {
+    "mode": "congelateur",
+    "keeps_days": 60,
+    "thaw_lead_h": 12
+   },
+   "reheat_steps": "2 min 30 au micro-ondes, couvert"
+  },
+  {
+   "slug": "boulettes-dinde-sauce-tomate",
+   "title": "Boulettes de dinde au four, sauce tomate",
+   "slots": [
+    "diner",
+    "dejeuner"
+   ],
+   "allowed_colors": [
+    "vert",
+    "jaune",
+    "rouge"
+   ],
+   "office_friendly": true,
+   "eaten_cold": false,
+   "protein_main": "dinde",
+   "appliance": "four_180",
+   "prep_active_min": 20,
+   "temps_cuisson_autonome_min": 18,
+   "batch_cooking": true,
+   "servings_famille": 4,
+   "yield_athlete_meals": 2,
+   "ingredients": [
+    {
+     "name": "dinde hachée",
+     "quantity": 550,
+     "unit": "g",
+     "store": "ferme_collonges",
+     "scope": "famille"
+    },
+    {
+     "name": "dinde hachée",
+     "quantity": 50,
+     "unit": "g",
+     "store": "ferme_collonges",
+     "scope": "athlete"
+    },
+    {
+     "name": "flocons d'avoine",
+     "quantity": 60,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    },
+    {
+     "name": "coulis de tomate",
+     "quantity": 500,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille"
+    },
+    {
+     "name": "courgettes",
+     "quantity": 600,
+     "unit": "g",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "herbes de Provence",
+     "quantity": 5,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    }
+   ],
+   "lego": {
+    "starch_options": [
+     "pates_semi_completes",
+     "semoule"
+    ],
+    "instructions": "Féculent pesé à part selon la couleur du jour"
+   },
+   "crudites": false,
+   "macros_athlete": {
+    "protein_g": 39,
+    "carbs_g": 20,
+    "fat_g": 4,
+    "leucine_g": 3.0
+   },
+   "steps_md": "1. Mélanger dinde hachée, flocons d'avoine mixés, herbes, sel.\n2. Former 20 boulettes, four 180 °C 18 min.\n3. Courgettes rôties sur la seconde plaque (Dual Cook).\n4. Napper de coulis chaud.",
+   "oven_temp_c": 180,
+   "kids_task": "Rouler les boulettes",
+   "storage": {
+    "mode": "congelateur",
+    "keeps_days": 60,
+    "thaw_lead_h": 12
+   },
+   "reheat_steps": "2 min 30 au micro-ondes, couvert"
+  },
+  {
+   "slug": "papillote-poulet-citron-courgettes",
+   "title": "Papillote de poulet citron-courgettes",
+   "slots": [
+    "diner",
+    "dejeuner"
+   ],
+   "allowed_colors": [
+    "vert",
+    "jaune",
+    "rouge"
+   ],
+   "office_friendly": true,
+   "eaten_cold": false,
+   "protein_main": "poulet",
+   "appliance": "papillote",
+   "prep_active_min": 15,
+   "temps_cuisson_autonome_min": 25,
+   "batch_cooking": true,
+   "servings_famille": 4,
+   "yield_athlete_meals": 2,
+   "ingredients": [
+    {
+     "name": "filets de poulet",
+     "quantity": 600,
+     "unit": "g",
+     "store": "ferme_collonges",
+     "scope": "famille"
+    },
+    {
+     "name": "filets de poulet",
+     "quantity": 50,
+     "unit": "g",
+     "store": "ferme_collonges",
+     "scope": "athlete"
+    },
+    {
+     "name": "courgettes",
+     "quantity": 700,
+     "unit": "g",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "citron",
+     "quantity": 2,
+     "unit": "piece",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "tomates cerises",
+     "quantity": 300,
+     "unit": "g",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "thym",
+     "quantity": 1,
+     "unit": "piece",
+     "store": "grand_frais",
+     "scope": "famille",
+     "pantry": true
+    }
+   ],
+   "lego": {
+    "starch_options": [
+     "riz_basmati",
+     "pomme_de_terre"
+    ],
+    "instructions": "Féculent pesé à part selon la couleur du jour"
+   },
+   "crudites": false,
+   "macros_athlete": {
+    "protein_g": 38,
+    "carbs_g": 9,
+    "fat_g": 3,
+    "leucine_g": 3.0
+   },
+   "steps_md": "1. Une papillote par personne : poulet, rondelles de courgette, tomates cerises, citron, thym.\n2. Fermer hermétiquement.\n3. Four 180 °C, 25 min.\n4. Très pauvre en graisses : idéal avant une grosse séance.",
+   "kids_task": "Garnir sa propre papillote",
+   "extra_tasks": [
+    {
+     "label": "Cuisson des papillotes au four",
+     "appliance": "four_180",
+     "oven_temp_c": 180,
+     "prep_active_min": 0,
+     "temps_cuisson_autonome_min": 25
+    }
+   ],
+   "storage": {
+    "mode": "frigo",
+    "keeps_days": 3,
+    "thaw_lead_h": 0
+   },
+   "reheat_steps": "2 min 30 au micro-ondes, couvert"
+  },
+  {
+   "slug": "moules-marinieres-legeres",
+   "title": "Moules marinières légères",
+   "slots": [
+    "diner"
+   ],
+   "allowed_colors": [
+    "vert",
+    "jaune",
+    "rouge"
+   ],
+   "office_friendly": false,
+   "eaten_cold": false,
+   "protein_main": "moules",
+   "appliance": "monsieur_cuisine",
+   "prep_active_min": 20,
+   "temps_cuisson_autonome_min": 12,
+   "batch_cooking": false,
+   "servings_famille": 4,
+   "yield_athlete_meals": 1,
+   "ingredients": [
+    {
+     "name": "moules de bouchot",
+     "quantity": 3000,
+     "unit": "g",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "moules décortiquées cuites",
+     "quantity": 30,
+     "unit": "g",
+     "store": "picard",
+     "scope": "athlete"
+    },
+    {
+     "name": "échalotes",
+     "quantity": 4,
+     "unit": "piece",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "vin blanc sec",
+     "quantity": 150,
+     "unit": "ml",
+     "store": "gms",
+     "scope": "famille"
+    },
+    {
+     "name": "persil",
+     "quantity": 1,
+     "unit": "piece",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "salade verte",
+     "quantity": 1,
+     "unit": "piece",
+     "store": "grand_frais",
+     "scope": "famille"
+    }
+   ],
+   "lego": {
+    "starch_options": [
+     "pomme_de_terre"
+    ],
+    "instructions": "Pommes de terre vapeur pesées à part (frites maison Air Fry pour les enfants)"
+   },
+   "crudites": true,
+   "macros_athlete": {
+    "protein_g": 38,
+    "carbs_g": 13,
+    "fat_g": 7,
+    "leucine_g": 3.0
+   },
+   "steps_md": "1. Gratter et rincer les moules.\n2. Échalotes + vin blanc au Monsieur Cuisine, puis moules au Varoma 12 min.\n3. Persil haché, servir aussitôt.\n4. Ne se garde pas : dîner du jour uniquement.",
+   "cooked_veg_swap": "Courgettes vapeur (Varoma)",
+   "kids_task": "Trier les moules ouvertes"
+  },
+  {
+   "slug": "gratin-jambon-brocoli-skyr",
+   "title": "Gratin de jambon et brocoli, sauce skyr-emmental",
+   "slots": [
+    "diner",
+    "dejeuner"
+   ],
+   "allowed_colors": [
+    "vert",
+    "jaune",
+    "rouge"
+   ],
+   "office_friendly": true,
+   "eaten_cold": false,
+   "protein_main": "jambon",
+   "appliance": "four_180",
+   "prep_active_min": 15,
+   "temps_cuisson_autonome_min": 20,
+   "batch_cooking": true,
+   "servings_famille": 4,
+   "yield_athlete_meals": 2,
+   "ingredients": [
+    {
+     "name": "jambon blanc supérieur dégraissé",
+     "quantity": 400,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille"
+    },
+    {
+     "name": "jambon blanc supérieur dégraissé",
+     "quantity": 50,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
+    },
+    {
+     "name": "brocoli",
+     "quantity": 900,
+     "unit": "g",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "skyr 0 %",
+     "quantity": 400,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille"
+    },
+    {
+     "name": "emmental râpé",
+     "quantity": 100,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille"
+    },
+    {
+     "name": "moutarde",
+     "quantity": 15,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    }
+   ],
+   "lego": {
+    "starch_options": [
+     "pomme_de_terre",
+     "pates_semi_completes"
+    ],
+    "instructions": "Féculent pesé à part selon la couleur du jour"
+   },
+   "crudites": false,
+   "macros_athlete": {
+    "protein_g": 39,
+    "carbs_g": 12,
+    "fat_g": 9,
+    "leucine_g": 3.1
+   },
+   "steps_md": "1. Brocoli vapeur 10 min.\n2. Rouler le jambon autour des fleurettes, ranger dans le plat.\n3. Napper de skyr détendu à la moutarde, emmental.\n4. Four 180 °C, 20 min.",
+   "oven_temp_c": 180,
+   "kids_task": "Rouler le jambon autour du brocoli",
+   "storage": {
+    "mode": "frigo",
+    "keeps_days": 3,
+    "thaw_lead_h": 0
+   },
+   "reheat_steps": "2 min 30 au micro-ondes, couvert"
+  },
+  {
+   "slug": "saute-porc-gingembre-carottes",
+   "title": "Sauté de porc au gingembre et carottes",
+   "slots": [
+    "diner",
+    "dejeuner"
+   ],
+   "allowed_colors": [
+    "vert",
+    "jaune",
+    "rouge"
+   ],
+   "office_friendly": true,
+   "eaten_cold": false,
+   "protein_main": "porc",
+   "appliance": "wok_inox",
+   "prep_active_min": 20,
+   "temps_cuisson_autonome_min": 0,
+   "batch_cooking": true,
+   "servings_famille": 4,
+   "yield_athlete_meals": 2,
+   "ingredients": [
+    {
+     "name": "filet mignon de porc",
+     "quantity": 700,
+     "unit": "g",
+     "store": "ferme_collonges",
+     "scope": "famille"
+    },
+    {
+     "name": "filet mignon de porc",
+     "quantity": 50,
+     "unit": "g",
+     "store": "ferme_collonges",
+     "scope": "athlete"
+    },
+    {
+     "name": "carottes",
+     "quantity": 600,
+     "unit": "g",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "pois gourmands",
+     "quantity": 300,
+     "unit": "g",
+     "store": "picard",
+     "scope": "famille"
+    },
+    {
+     "name": "gingembre frais",
+     "quantity": 20,
+     "unit": "g",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "sauce soja",
+     "quantity": 40,
+     "unit": "ml",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    },
+    {
+     "name": "huile d'olive",
+     "quantity": 15,
+     "unit": "ml",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    }
+   ],
+   "lego": {
+    "starch_options": [
+     "riz_basmati",
+     "quinoa"
+    ],
+    "instructions": "Féculent pesé à part selon la couleur du jour"
+   },
+   "crudites": false,
+   "macros_athlete": {
+    "protein_g": 39,
+    "carbs_g": 12,
+    "fat_g": 10,
+    "leucine_g": 3.0
+   },
+   "steps_md": "1. Émincer le porc, tailler les carottes en bâtonnets.\n2. Saisir le porc 3 min, réserver.\n3. Carottes et pois gourmands 6 min, gingembre râpé.\n4. Remettre le porc, sauce soja.",
+   "kids_task": "Écosser les pois gourmands",
+   "storage": {
+    "mode": "frigo",
+    "keeps_days": 3,
+    "thaw_lead_h": 0
+   },
+   "reheat_steps": "2 min 30 au micro-ondes, couvert"
+  },
+  {
+   "slug": "burger-bowl-boeuf",
+   "title": "Burger bowl : steak haché 5 %, crudités et cornichons",
+   "slots": [
+    "diner",
+    "dejeuner"
+   ],
+   "allowed_colors": [
+    "vert",
+    "jaune",
+    "rouge"
+   ],
+   "office_friendly": true,
+   "eaten_cold": false,
+   "protein_main": "boeuf",
+   "appliance": "poele_fonte",
+   "prep_active_min": 15,
+   "temps_cuisson_autonome_min": 0,
+   "batch_cooking": true,
+   "servings_famille": 4,
+   "yield_athlete_meals": 2,
+   "ingredients": [
+    {
+     "name": "steak haché 5 %",
+     "quantity": 680,
+     "unit": "g",
+     "store": "ferme_collonges",
+     "scope": "famille"
+    },
+    {
+     "name": "steak haché 5 %",
+     "quantity": 50,
+     "unit": "g",
+     "store": "ferme_collonges",
+     "scope": "athlete"
+    },
+    {
+     "name": "tomates",
+     "quantity": 500,
+     "unit": "g",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "salade verte",
+     "quantity": 1,
+     "unit": "piece",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "cornichons",
+     "quantity": 100,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    },
+    {
+     "name": "oignons rouges",
+     "quantity": 100,
+     "unit": "g",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "emmental râpé",
+     "quantity": 60,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille"
+    }
+   ],
+   "lego": {
+    "starch_options": [
+     "pomme_de_terre",
+     "patate_douce"
+    ],
+    "instructions": "Pommes de terre ou patate douce rôties pesées à part"
+   },
+   "crudites": true,
+   "macros_athlete": {
+    "protein_g": 39,
+    "carbs_g": 6,
+    "fat_g": 12,
+    "leucine_g": 3.0
+   },
+   "steps_md": "1. Cuire les steaks à la poêle fonte, 3 min par face.\n2. Dresser les bols : salade, tomates, oignon rouge, cornichons.\n3. Émietter le steak chaud, emmental.\n4. Sauce : skyr + moutarde (facultatif).",
+   "cooked_veg_swap": "Courgettes poêlées à la place des crudités",
+   "kids_task": "Dresser son bol",
+   "storage": {
+    "mode": "frigo",
+    "keeps_days": 3,
+    "thaw_lead_h": 0
+   },
+   "reheat_steps": "2 min 30 au micro-ondes, couvert"
+  },
+  {
+   "slug": "bowl-dinde-lentilles-legumes-rotis",
+   "title": "Bowl de dinde, lentilles et légumes rôtis",
+   "slots": [
+    "diner",
+    "dejeuner"
+   ],
+   "allowed_colors": [
+    "vert",
+    "jaune",
+    "rouge"
+   ],
+   "office_friendly": true,
+   "eaten_cold": true,
+   "protein_main": "dinde",
+   "appliance": "four_180",
+   "prep_active_min": 15,
+   "temps_cuisson_autonome_min": 30,
+   "batch_cooking": true,
+   "servings_famille": 4,
+   "yield_athlete_meals": 2,
+   "ingredients": [
+    {
+     "name": "escalopes de dinde",
+     "quantity": 620,
+     "unit": "g",
+     "store": "ferme_collonges",
+     "scope": "famille"
+    },
+    {
+     "name": "escalopes de dinde",
+     "quantity": 50,
+     "unit": "g",
+     "store": "ferme_collonges",
+     "scope": "athlete"
+    },
+    {
+     "name": "carottes",
+     "quantity": 400,
+     "unit": "g",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "courgettes",
+     "quantity": 400,
+     "unit": "g",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "oignons rouges",
+     "quantity": 150,
+     "unit": "g",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "huile d'olive",
+     "quantity": 20,
+     "unit": "ml",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    }
+   ],
+   "lego": {
+    "starch_options": [
+     "lentilles",
+     "quinoa"
+    ],
+    "instructions": "Lentilles ou quinoa pesés cuits à part"
+   },
+   "crudites": false,
+   "macros_athlete": {
+    "protein_g": 40,
+    "carbs_g": 12,
+    "fat_g": 8,
+    "leucine_g": 3.1
+   },
+   "steps_md": "1. Légumes en dés, huile, sel : four 180 °C 30 min.\n2. Dinde en aiguillettes sur la seconde plaque, 15 min.\n3. Assembler en bols avec les lentilles.\n4. Se mange chaud ou froid.",
+   "oven_temp_c": 180,
+   "kids_task": "Mélanger les légumes avec l'huile",
+   "storage": {
+    "mode": "frigo",
+    "keeps_days": 3,
+    "thaw_lead_h": 0
+   }
+  },
+  {
+   "slug": "hachis-parmentier-patate-douce",
+   "title": "Hachis parmentier léger à la patate douce",
+   "slots": [
+    "diner",
+    "dejeuner"
+   ],
+   "allowed_colors": [
+    "vert",
+    "jaune",
+    "rouge"
+   ],
+   "office_friendly": true,
+   "eaten_cold": false,
+   "protein_main": "boeuf",
+   "appliance": "four_180",
+   "prep_active_min": 25,
+   "temps_cuisson_autonome_min": 20,
+   "batch_cooking": true,
+   "servings_famille": 4,
+   "yield_athlete_meals": 2,
+   "ingredients": [
+    {
+     "name": "steak haché 5 %",
+     "quantity": 620,
+     "unit": "g",
+     "store": "ferme_collonges",
+     "scope": "famille"
+    },
+    {
+     "name": "steak haché 5 %",
+     "quantity": 40,
+     "unit": "g",
+     "store": "ferme_collonges",
+     "scope": "athlete"
+    },
+    {
+     "name": "patate douce",
+     "quantity": 1200,
+     "unit": "g",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "oignons",
+     "quantity": 150,
+     "unit": "g",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "lait demi-écrémé",
+     "quantity": 100,
+     "unit": "ml",
+     "store": "gms",
+     "scope": "famille"
+    },
+    {
+     "name": "emmental râpé",
+     "quantity": 60,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille"
+    }
+   ],
+   "lego": {
+    "starch_options": [],
+    "instructions": "1/5 du plat (purée incluse) ; Jour Rouge : ajouter 1 tranche de pain complet"
+   },
+   "crudites": false,
+   "macros_athlete": {
+    "protein_g": 39,
+    "carbs_g": 46,
+    "fat_g": 11,
+    "leucine_g": 3.0
+   },
+   "steps_md": "1. Patate douce vapeur 20 min, écraser avec le lait.\n2. Faire revenir oignons et viande.\n3. Monter : viande, purée, emmental.\n4. Four 180 °C, 20 min. Portion Athlète : environ 1/5 du plat + supplément.",
+   "oven_temp_c": 180,
+   "starch_included": true,
+   "kids_task": "Écraser la purée",
+   "storage": {
+    "mode": "congelateur",
+    "keeps_days": 60,
+    "thaw_lead_h": 12
+   },
+   "reheat_steps": "2 min 30 au micro-ondes, couvert"
+  },
+  {
+   "slug": "pizza-familiale-skyr-jambon",
+   "title": "Pizza familiale pâte au skyr, jambon-champignons",
+   "slots": [
+    "diner"
+   ],
+   "allowed_colors": [
+    "vert",
+    "jaune",
+    "rouge"
+   ],
+   "office_friendly": false,
+   "eaten_cold": false,
+   "protein_main": "jambon",
+   "appliance": "four_180",
+   "prep_active_min": 20,
+   "temps_cuisson_autonome_min": 12,
+   "batch_cooking": false,
+   "servings_famille": 4,
+   "yield_athlete_meals": 1,
+   "ingredients": [
+    {
+     "name": "jambon blanc supérieur dégraissé",
+     "quantity": 300,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille"
+    },
+    {
+     "name": "jambon blanc supérieur dégraissé",
+     "quantity": 20,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
+    },
+    {
+     "name": "farine T65",
+     "quantity": 400,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    },
+    {
+     "name": "skyr 0 %",
+     "quantity": 400,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille"
+    },
+    {
+     "name": "levure chimique",
+     "quantity": 1,
+     "unit": "piece",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    },
+    {
+     "name": "coulis de tomate",
+     "quantity": 250,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille"
+    },
+    {
+     "name": "champignons de Paris",
+     "quantity": 250,
+     "unit": "g",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "mozzarella",
+     "quantity": 250,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille"
+    }
+   ],
+   "lego": {
+    "starch_options": [],
+    "instructions": "2 grandes parts + salade verte ; Jour Rouge : 3 parts"
+   },
+   "crudites": false,
+   "macros_athlete": {
+    "protein_g": 39,
+    "carbs_g": 66,
+    "fat_g": 12,
+    "leucine_g": 3.1
+   },
+   "steps_md": "1. Pétrir farine, skyr, levure, sel (KitchenAid, 3 min) : pâte sans repos.\n2. Étaler 2 pizzas, coulis, jambon, champignons, mozzarella.\n3. Four 220 °C, 12 min (deux niveaux Dual Cook).\n4. Part Athlète : 1/5 des pizzas + jambon supplémentaire.",
+   "oven_temp_c": 220,
+   "starch_included": true,
+   "kids_task": "Étaler la pâte et garnir sa pizza"
+  },
+  {
+   "slug": "wraps-poulet-crudites",
+   "title": "Wraps de poulet, crudités et sauce skyr",
+   "slots": [
+    "dejeuner",
+    "diner"
+   ],
+   "allowed_colors": [
+    "vert",
+    "jaune",
+    "rouge"
+   ],
+   "office_friendly": true,
+   "eaten_cold": true,
+   "protein_main": "poulet",
+   "appliance": "air_fry",
+   "prep_active_min": 15,
+   "temps_cuisson_autonome_min": 12,
+   "batch_cooking": true,
+   "servings_famille": 4,
+   "yield_athlete_meals": 2,
+   "ingredients": [
+    {
+     "name": "filets de poulet",
+     "quantity": 380,
+     "unit": "g",
+     "store": "ferme_collonges",
+     "scope": "famille"
+    },
+    {
+     "name": "filets de poulet",
+     "quantity": 40,
+     "unit": "g",
+     "store": "ferme_collonges",
+     "scope": "athlete"
+    },
+    {
+     "name": "wraps au blé complet",
+     "quantity": 8,
+     "unit": "piece",
+     "store": "gms",
+     "scope": "famille"
+    },
+    {
+     "name": "carottes râpées",
+     "quantity": 300,
+     "unit": "g",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "salade verte",
+     "quantity": 1,
+     "unit": "piece",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "skyr 0 %",
+     "quantity": 200,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille"
+    },
+    {
+     "name": "maïs doux",
+     "quantity": 150,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille"
+    }
+   ],
+   "lego": {
+    "starch_options": [],
+    "instructions": "2 wraps garnis ; Jour Rouge : 3 wraps"
+   },
+   "crudites": true,
+   "macros_athlete": {
+    "protein_g": 39,
+    "carbs_g": 69,
+    "fat_g": 9,
+    "leucine_g": 3.0
+   },
+   "steps_md": "1. Poulet en aiguillettes, Air Fry 200 °C 12 min.\n2. Sauce : skyr, citron, herbes.\n3. Garnir 2 wraps par adulte : crudités, poulet, sauce.\n4. Rouler serré dans du papier : parfait en boîte bureau.",
+   "oven_temp_c": 200,
+   "starch_included": true,
+   "cooked_veg_swap": "Courgettes grillées à la place des crudités",
+   "kids_task": "Garnir et rouler les wraps",
+   "storage": {
+    "mode": "frigo",
+    "keeps_days": 2,
+    "thaw_lead_h": 0
+   }
+  },
+  {
+   "slug": "skyr-bowl-avoine-fruits-rouges",
+   "title": "Skyr bowl avoine et fruits rouges",
+   "slots": [
+    "petit_dejeuner"
+   ],
+   "allowed_colors": [
+    "vert",
+    "jaune"
+   ],
+   "office_friendly": true,
+   "eaten_cold": true,
+   "protein_main": "skyr",
+   "appliance": "aucun",
+   "prep_active_min": 5,
+   "temps_cuisson_autonome_min": 0,
+   "batch_cooking": false,
+   "servings_famille": 1,
+   "yield_athlete_meals": 1,
+   "weekly_max": 3,
+   "ingredients": [
+    {
+     "name": "skyr 0 %",
+     "quantity": 305,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
+    },
+    {
+     "name": "flocons d'avoine",
+     "quantity": 40,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
+    },
+    {
+     "name": "fruits rouges surgelés",
+     "quantity": 100,
+     "unit": "g",
+     "store": "picard",
+     "scope": "athlete"
+    },
+    {
+     "name": "amandes",
+     "quantity": 10,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
+    }
+   ],
+   "macros_athlete": {
+    "protein_g": 39,
+    "carbs_g": 44,
+    "fat_g": 9,
+    "leucine_g": 3.5
+   },
+   "steps_md": "1. Skyr dans une boîte.\n2. Flocons d'avoine, fruits rouges, amandes.\n3. Se prépare la veille pour le bureau."
+  },
+  {
+   "slug": "overnight-oats-cacao",
+   "title": "Overnight oats cacao et whey",
+   "slots": [
+    "petit_dejeuner"
+   ],
+   "allowed_colors": [
+    "vert",
+    "jaune"
+   ],
+   "office_friendly": true,
+   "eaten_cold": true,
+   "protein_main": "skyr",
+   "appliance": "aucun",
+   "prep_active_min": 5,
+   "temps_cuisson_autonome_min": 0,
+   "batch_cooking": false,
+   "servings_famille": 1,
+   "yield_athlete_meals": 1,
+   "weekly_max": 3,
+   "ingredients": [
+    {
+     "name": "skyr 0 %",
+     "quantity": 205,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
+    },
+    {
+     "name": "flocons d'avoine",
+     "quantity": 45,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
+    },
+    {
+     "name": "lait demi-écrémé",
+     "quantity": 100,
+     "unit": "ml",
+     "store": "gms",
+     "scope": "athlete"
+    },
+    {
+     "name": "whey vanille",
+     "quantity": 10,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
+    },
+    {
+     "name": "cacao non sucré",
+     "quantity": 5,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete",
+     "pantry": true
+    }
+   ],
+   "macros_athlete": {
+    "protein_g": 39,
+    "carbs_g": 40,
+    "fat_g": 6,
+    "leucine_g": 3.6
+   },
+   "steps_md": "1. La veille : mélanger tous les ingrédients dans un bocal.\n2. Une nuit au réfrigérateur.\n3. À emporter tel quel."
+  },
+  {
+   "slug": "pancakes-proteines-avoine-skyr",
+   "title": "Pancakes protéinés avoine-skyr",
+   "slots": [
+    "petit_dejeuner"
+   ],
+   "allowed_colors": [
+    "vert",
+    "jaune"
+   ],
+   "office_friendly": true,
+   "eaten_cold": false,
+   "protein_main": "skyr",
+   "appliance": "poele_fonte",
+   "prep_active_min": 25,
+   "temps_cuisson_autonome_min": 0,
+   "batch_cooking": true,
+   "servings_famille": 1,
+   "yield_athlete_meals": 4,
+   "weekly_max": 4,
+   "ingredients": [
+    {
+     "name": "flocons d'avoine",
+     "quantity": 180,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
+    },
+    {
+     "name": "skyr 0 %",
+     "quantity": 600,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
+    },
+    {
+     "name": "œufs",
+     "quantity": 4,
+     "unit": "piece",
+     "store": "gms",
+     "scope": "athlete"
+    },
+    {
+     "name": "whey vanille",
+     "quantity": 60,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
+    },
+    {
+     "name": "levure chimique",
+     "quantity": 1,
+     "unit": "piece",
+     "store": "gms",
+     "scope": "athlete",
+     "pantry": true
+    }
+   ],
+   "macros_athlete": {
+    "protein_g": 39,
+    "carbs_g": 39,
+    "fat_g": 9,
+    "leucine_g": 3.4
+   },
+   "steps_md": "1. Mixer avoine, 300 g de skyr, œufs, whey, levure (pâte à pancakes).\n2. Cuire 12 pancakes à la poêle fonte, 2 min par face.\n3. Par portion : 3 pancakes + 75 g de skyr + fruits rouges.\n4. Se congèlent par 3 ; 1 min au grille-pain.",
+   "storage": {
+    "mode": "congelateur",
+    "keeps_days": 30,
+    "thaw_lead_h": 0
+   }
+  },
+  {
+   "slug": "tartines-jambon-fromage-blanc-pomme",
+   "title": "Tartines complètes jambon, fromage blanc et pomme",
+   "slots": [
+    "petit_dejeuner"
+   ],
+   "allowed_colors": [
+    "jaune",
+    "rouge"
+   ],
+   "office_friendly": true,
+   "eaten_cold": true,
+   "protein_main": "jambon",
+   "appliance": "aucun",
+   "prep_active_min": 5,
+   "temps_cuisson_autonome_min": 0,
+   "batch_cooking": false,
+   "servings_famille": 1,
+   "yield_athlete_meals": 1,
+   "weekly_max": 3,
+   "ingredients": [
+    {
+     "name": "jambon blanc supérieur dégraissé",
+     "quantity": 95,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
+    },
+    {
+     "name": "pain complet",
+     "quantity": 80,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
+    },
+    {
+     "name": "fromage blanc 0 %",
+     "quantity": 150,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
+    },
+    {
+     "name": "pomme",
+     "quantity": 1,
+     "unit": "piece",
+     "store": "grand_frais",
+     "scope": "athlete"
+    }
+   ],
+   "macros_athlete": {
+    "protein_g": 39,
+    "carbs_g": 61,
+    "fat_g": 5,
+    "leucine_g": 3.2
+   },
+   "steps_md": "1. Tartiner le pain de fromage blanc, poser le jambon.\n2. Pomme en quartiers.\n3. Version bureau : pain et garniture séparés."
+  },
+  {
+   "slug": "porridge-proteine-banane",
+   "title": "Porridge protéiné à la banane",
+   "slots": [
+    "petit_dejeuner"
+   ],
+   "allowed_colors": [
+    "jaune",
+    "rouge"
+   ],
+   "office_friendly": true,
+   "eaten_cold": false,
+   "protein_main": "whey",
+   "appliance": "aucun",
+   "prep_active_min": 5,
+   "temps_cuisson_autonome_min": 0,
+   "batch_cooking": false,
+   "servings_famille": 1,
+   "yield_athlete_meals": 1,
+   "weekly_max": 3,
+   "ingredients": [
+    {
+     "name": "whey vanille",
+     "quantity": 25,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
+    },
+    {
+     "name": "flocons d'avoine",
+     "quantity": 70,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
+    },
+    {
+     "name": "lait demi-écrémé",
+     "quantity": 220,
+     "unit": "ml",
+     "store": "gms",
+     "scope": "athlete"
+    },
+    {
+     "name": "banane",
+     "quantity": 1,
+     "unit": "piece",
+     "store": "grand_frais",
+     "scope": "athlete"
+    },
+    {
+     "name": "miel",
+     "quantity": 10,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete",
+     "pantry": true
+    }
+   ],
+   "macros_athlete": {
+    "protein_g": 39,
+    "carbs_g": 85,
+    "fat_g": 9,
+    "leucine_g": 3.6
+   },
+   "steps_md": "1. Avoine + lait, 2 min 30 au micro-ondes.\n2. Hors du feu, incorporer la whey (jamais avant : elle coagule).\n3. Banane en rondelles, miel."
+  },
+  {
+   "slug": "smoothie-bowl-banane-granola",
+   "title": "Smoothie bowl banane-fruits rouges et granola",
+   "slots": [
+    "petit_dejeuner"
+   ],
+   "allowed_colors": [
+    "jaune",
+    "rouge"
+   ],
+   "office_friendly": true,
+   "eaten_cold": true,
+   "protein_main": "skyr",
+   "appliance": "blender",
+   "prep_active_min": 5,
+   "temps_cuisson_autonome_min": 0,
+   "batch_cooking": false,
+   "servings_famille": 1,
+   "yield_athlete_meals": 1,
+   "weekly_max": 3,
+   "ingredients": [
+    {
+     "name": "skyr 0 %",
+     "quantity": 200,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
+    },
+    {
+     "name": "whey vanille",
+     "quantity": 15,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
+    },
+    {
+     "name": "banane",
+     "quantity": 1,
+     "unit": "piece",
+     "store": "grand_frais",
+     "scope": "athlete"
+    },
+    {
+     "name": "fruits rouges surgelés",
+     "quantity": 100,
+     "unit": "g",
+     "store": "picard",
+     "scope": "athlete"
+    },
+    {
+     "name": "muesli sans sucres ajoutés",
+     "quantity": 40,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
+    }
+   ],
+   "macros_athlete": {
+    "protein_g": 39,
+    "carbs_g": 69,
+    "fat_g": 4,
+    "leucine_g": 3.7
+   },
+   "steps_md": "1. Mixer skyr, whey, banane et fruits rouges au blender.\n2. Verser dans un bol, muesli par-dessus.\n3. Jour de Bureau : muesli dans un pot à part."
+  },
+  {
+   "slug": "skyr-compote-amandes",
+   "title": "Skyr, compote sans sucre et amandes",
+   "slots": [
+    "collation"
+   ],
+   "allowed_colors": [
+    "vert",
+    "jaune"
+   ],
+   "office_friendly": true,
+   "eaten_cold": true,
+   "protein_main": "skyr",
+   "appliance": "aucun",
+   "prep_active_min": 5,
+   "temps_cuisson_autonome_min": 0,
+   "batch_cooking": false,
+   "servings_famille": 1,
+   "yield_athlete_meals": 1,
+   "weekly_max": 3,
+   "ingredients": [
+    {
+     "name": "skyr 0 %",
+     "quantity": 285,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
+    },
+    {
+     "name": "compote sans sucres ajoutés",
+     "quantity": 100,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
+    },
+    {
+     "name": "amandes",
+     "quantity": 15,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
+    }
+   ],
+   "macros_athlete": {
+    "protein_g": 32,
+    "carbs_g": 25,
+    "fat_g": 9,
+    "leucine_g": 3.0
+   },
+   "steps_md": "1. Skyr et compote dans une boîte.\n2. Amandes à part pour le croquant."
+  },
+  {
+   "slug": "galettes-riz-cottage-jambon",
+   "title": "Galettes de riz, cottage cheese et jambon",
+   "slots": [
+    "collation"
+   ],
+   "allowed_colors": [
+    "vert",
+    "jaune"
+   ],
+   "office_friendly": true,
+   "eaten_cold": true,
+   "protein_main": "jambon",
+   "appliance": "aucun",
+   "prep_active_min": 5,
+   "temps_cuisson_autonome_min": 0,
+   "batch_cooking": false,
+   "servings_famille": 1,
+   "yield_athlete_meals": 1,
+   "weekly_max": 3,
+   "ingredients": [
+    {
+     "name": "cottage cheese",
+     "quantity": 165,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
+    },
+    {
+     "name": "galettes de riz",
+     "quantity": 3,
+     "unit": "piece",
+     "store": "gms",
+     "scope": "athlete"
+    },
+    {
+     "name": "jambon blanc supérieur dégraissé",
+     "quantity": 50,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
+    }
+   ],
+   "macros_athlete": {
+    "protein_g": 32,
+    "carbs_g": 27,
+    "fat_g": 9,
+    "leucine_g": 2.8
+   },
+   "steps_md": "1. Tartiner les galettes de cottage cheese.\n2. Ajouter le jambon.\n3. Au bureau : assembler au dernier moment."
+  },
+  {
+   "slug": "wrap-dinde-fromage-frais",
+   "title": "Mini-wrap dinde et fromage frais",
+   "slots": [
+    "collation"
+   ],
+   "allowed_colors": [
+    "vert",
+    "jaune",
+    "rouge"
+   ],
+   "office_friendly": true,
+   "eaten_cold": true,
+   "protein_main": "dinde",
+   "appliance": "aucun",
+   "prep_active_min": 5,
+   "temps_cuisson_autonome_min": 0,
+   "batch_cooking": false,
+   "servings_famille": 1,
+   "yield_athlete_meals": 1,
+   "weekly_max": 3,
+   "ingredients": [
+    {
+     "name": "blanc de dinde en tranches",
+     "quantity": 115,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
+    },
+    {
+     "name": "wraps au blé complet",
+     "quantity": 1,
+     "unit": "piece",
+     "store": "gms",
+     "scope": "athlete"
+    },
+    {
+     "name": "fromage frais allégé",
+     "quantity": 30,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
+    },
+    {
+     "name": "concombre",
+     "quantity": 40,
+     "unit": "g",
+     "store": "grand_frais",
+     "scope": "athlete"
+    }
+   ],
+   "macros_athlete": {
+    "protein_g": 32,
+    "carbs_g": 31,
+    "fat_g": 8,
+    "leucine_g": 2.5
+   },
+   "steps_md": "1. Tartiner le wrap de fromage frais.\n2. Dinde, bâtonnets de concombre, rouler serré.\n3. Tient 24 h au frais."
+  },
+  {
+   "slug": "fromage-blanc-banane-granola",
+   "title": "Fromage blanc, banane et granola",
+   "slots": [
+    "collation"
+   ],
+   "allowed_colors": [
+    "jaune",
+    "rouge"
+   ],
+   "office_friendly": true,
+   "eaten_cold": true,
+   "protein_main": "skyr",
+   "appliance": "aucun",
+   "prep_active_min": 5,
+   "temps_cuisson_autonome_min": 0,
+   "batch_cooking": false,
+   "servings_famille": 1,
+   "yield_athlete_meals": 1,
+   "weekly_max": 3,
+   "ingredients": [
+    {
+     "name": "fromage blanc 0 %",
+     "quantity": 350,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
+    },
+    {
+     "name": "banane",
+     "quantity": 1,
+     "unit": "piece",
+     "store": "grand_frais",
+     "scope": "athlete"
+    },
+    {
+     "name": "muesli sans sucres ajoutés",
+     "quantity": 30,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
+    }
+   ],
+   "macros_athlete": {
+    "protein_g": 32,
+    "carbs_g": 56,
+    "fat_g": 3,
+    "leucine_g": 3.0
+   },
+   "steps_md": "1. Fromage blanc dans une boîte.\n2. Banane en rondelles, muesli à part.\n3. Goûter des jours de grosse séance."
+  },
+  {
+   "slug": "shake-recup-lait-banane",
+   "title": "Shake lait, whey et banane",
+   "slots": [
+    "collation"
+   ],
+   "allowed_colors": [
+    "jaune",
+    "rouge"
+   ],
+   "office_friendly": true,
+   "eaten_cold": true,
+   "protein_main": "whey",
+   "appliance": "blender",
+   "prep_active_min": 5,
+   "temps_cuisson_autonome_min": 0,
+   "batch_cooking": false,
+   "servings_famille": 1,
+   "yield_athlete_meals": 1,
+   "weekly_max": 3,
+   "ingredients": [
+    {
+     "name": "whey vanille",
+     "quantity": 25,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
+    },
+    {
+     "name": "lait demi-écrémé",
+     "quantity": 300,
+     "unit": "ml",
+     "store": "gms",
+     "scope": "athlete"
+    },
+    {
+     "name": "banane",
+     "quantity": 1,
+     "unit": "piece",
+     "store": "grand_frais",
+     "scope": "athlete"
+    }
+   ],
+   "macros_athlete": {
+    "protein_g": 32,
+    "carbs_g": 37,
+    "fat_g": 5,
+    "leucine_g": 3.2
+   },
+   "steps_md": "1. Mixer lait, whey et banane au blender.\n2. Boire frais ; au bureau, shaker avec la banane à croquer à côté."
+  }
+ ]
 }

@@ -1,5 +1,6 @@
 "use server";
 
+import { parseCustomMantras, parseRewards } from "@/domain/motivation";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { MEAL_SLOTS } from "@/domain/types";
@@ -59,6 +60,12 @@ export async function saveSettingsAction(fd: FormData) {
         childrenLunchWeekdays: fd.getAll("children_lunch").map(Number).sort(),
       });
       setSetting(db, "shaker_protein_g", Number(fd.get("shaker_protein_g") ?? 40));
+      setSetting(db, "mantras_enabled", fd.get("mantras_enabled") === "on");
+      setSetting(db, "session_reminder_min", Number(fd.get("session_reminder_min") ?? 60));
+      setSetting(db, "session_go_min", Number(fd.get("session_go_min") ?? 5));
+      setSetting(db, "intake_reminder_min", Number(fd.get("intake_reminder_min") ?? 15));
+      setSetting(db, "streak_rewards", parseRewards(String(fd.get("streak_rewards") ?? "")));
+      setSetting(db, "custom_mantras", parseCustomMantras(String(fd.get("custom_mantras") ?? "")));
       const today = localNow().date;
       const luteal = String(fd.get("luteal_mode") ?? "auto") as "auto" | "on" | "off";
       const wasOn = lutealFor(db, today).mode === "on";

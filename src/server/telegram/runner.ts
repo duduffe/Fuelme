@@ -2,14 +2,20 @@ import { and, eq } from "drizzle-orm";
 import { officeDayInfo } from "../plan";
 import { allergyConflicts } from "../services/menu";
 import { esc } from "./format";
-import { dinnerSignature } from "@/domain/dayPlan";
+import { dinnerSignature, type DayPlan } from "@/domain/dayPlan";
+import { congratulation, congratulationsDue, intakeReminders, intakeRemindersToSend, remindersToSend, sessionReminders } from "@/domain/motivation";
+import { loadMotivation, motivationLines, STREAK_SENT_PREFIX, streakAlreadySent } from "../services/motivation";
+import { mealLogsFor } from "../services/day";
 import { dueNotifications, toSend, type NotificationType } from "@/domain/notifications";
 import { toMinutes, type LocalNow } from "@/domain/time";
 import type { Db } from "../db/client";
 import { notificationsSent } from "../db/schema";
 import { getSetting } from "../db/settings";
 import { loadContext } from "./context";
-import { conjointMessage, eveningBrief, morningBrief, movementReminder, weeklySummaryMessage, zappable } from "./messages";
+import {
+  congratulationMessage, conjointMessage, eveningBrief, intakeReminderMessage, morningBrief, movementReminder, sessionReminderMessage,
+  weeklySummaryMessage, zappable,
+} from "./messages";
 import { loadWeeklySummary } from "../services/weekly";
 import { notify, type Notifier } from "./notifier";
 
@@ -49,7 +55,9 @@ async function runOnce(db: Db, notifier: Notifier | null, now: LocalNow): Promis
   for (const n of toSend(due, now.date, now, sentToday(db, now.date))) {
     const msg =
       n.type === "athlete_morning"
-        ? morningBrief(ctx.plan, ctx.recipes, zappable(ctx.plan, ctx.tomorrowPlan).length > 0, { oil: ctx.oil, allergy: ctx.card.allergyAlerts })
+        ? morningBrief(ctx.plan, ctx.recipes, zappable(ctx.plan, ctx.tomorrowPlan).length > 0, {
+            oil: ctx.oil, allergy: ctx.card.allergyAlerts, motivation: motivationLines(db, ctx.plan, now, "matin"),
+          })
         : n.type === "athlete_movement"
           ? movementReminder(ctx.plan, n.expires ? toMinutes(n.expires) - toMinutes(n.due) : 30)
           : n.type === "conjoint_evening"
@@ -57,9 +65,9 @@ async function runOnce(db: Db, notifier: Notifier | null, now: LocalNow): Promis
             : n.type === "weekly_summary"
               ? (() => {
                   const w = loadWeeklySummary(db, now);
-                  return weeklySummaryMessage(w.summary, w.nextWeekMenuReady);
+                  return weeklySummaryMessage(w.summary, w.nextWeekMenuReady, motivationLines(db, ctx.plan, now, "matin"));
                 })()
-              : eveningBrief(ctx.plan, ctx.tomorrowPlan, ctx.card, ctx.tomorrowRecipes);
+              : eveningBrief(ctx.plan, ctx.tomorrowPlan, ctx.card, ctx.tomorrowRecipes, motivationLines(db, ctx.plan, now, "soir"));
     if (!(await notify(notifier, n.role, msg))) continue;
     const payloadHash = n.type === "conjoint_evening" ? dinnerSignature(ctx.plan) : (n.key ?? null);
     const sentAt = new Date().toISOString();
@@ -72,7 +80,67 @@ async function runOnce(db: Db, notifier: Notifier | null, now: LocalNow): Promis
     if (n.type === "conjoint_evening" && ctx.allergy.length > 0) remember(db, now.date, "allergy_alert", allergyKey(ctx.allergy));
   }
   await alertAllergyIfNeeded(db, notifier, now);
+  await remindIntakes(db, notifier, now, ctx.plan, ctx.recipes);
+  await remindSessions(db, notifier, now, ctx.plan);
+  await congratulate(db, notifier, now, ctx.plan);
   return sent;
+}
+
+const SESSION_PREFIX = "session:";
+const INTAKE_PREFIX = "intake:";
+
+const sentWith = (db: Db, date: string, prefix: string) =>
+  new Set(
+    db.select().from(notificationsSent).where(eq(notificationsSent.date, date)).all()
+      .filter((r) => r.type.startsWith(prefix)).map((r) => r.type.slice(prefix.length)),
+  );
+
+/**
+ * Rappels d'une séance encore à faire : « préparation » (1 h avant par défaut) puis « départ »
+ * (5 min avant), une fois chacun, jamais après le début. Délais réglables, 0 = désactivé.
+ */
+export async function remindSessions(db: Db, notifier: Notifier | null, now: LocalNow, plan: DayPlan): Promise<string[]> {
+  if (!notifier) return [];
+  const reminders = sessionReminders(plan, { prepMin: getSetting(db, "session_reminder_min"), goMin: getSetting(db, "session_go_min") });
+  const sent: string[] = [];
+  for (const r of remindersToSend(reminders, plan.date, now, sentWith(db, now.date, SESSION_PREFIX))) {
+    if (!(await notify(notifier, "athlete", sessionReminderMessage(r, plan, now, motivationLines(db, plan, now, "seance"))))) continue;
+    remember(db, now.date, `${SESSION_PREFIX}${r.id}`, r.start);
+    sent.push(r.id);
+  }
+  return sent;
+}
+
+/** Rappel « quoi manger » 15 min (réglable) avant chaque prise liée à une séance, tant qu'elle n'est pas validée. */
+export async function remindIntakes(db: Db, notifier: Notifier | null, now: LocalNow, plan: DayPlan, recipes: Parameters<typeof intakeReminderMessage>[1]): Promise<string[]> {
+  if (!notifier) return [];
+  const reminders = intakeReminders(plan, getSetting(db, "intake_reminder_min"));
+  if (reminders.length === 0) return [];
+  const logged = new Set(mealLogsFor(db, now.date).keys());
+  const sent: string[] = [];
+  for (const r of intakeRemindersToSend(reminders, plan.date, now, sentWith(db, now.date, INTAKE_PREFIX), logged)) {
+    if (!(await notify(notifier, "athlete", intakeReminderMessage(r, recipes, now)))) continue;
+    remember(db, now.date, `${INTAKE_PREFIX}${r.key}`, r.intake.time);
+    sent.push(r.key);
+  }
+  return sent;
+}
+
+/**
+ * Félicitations : envoyées une fois la série **complétée** (le palier vient d'être atteint par la
+ * réussite du jour), jamais à l'avance. Pour les journées complètes, le plaisir gagné est noté
+ * (il s'affiche ensuite sur le tableau de bord).
+ */
+export async function congratulate(db: Db, notifier: Notifier | null, now: LocalNow, plan: DayPlan): Promise<string[]> {
+  if (!notifier) return [];
+  const m = loadMotivation(db, now, plan);
+  const due = congratulationsDue(m.streaks)
+    .map((s) => ({ s, c: congratulation(s, m.rewards), type: `${STREAK_SENT_PREFIX}${s.id}:${s.milestone}` }))
+    .filter((x): x is typeof x & { c: NonNullable<typeof x.c> } => x.c !== null && !streakAlreadySent(db, now.date, x.type));
+  if (due.length === 0) return [];
+  if (!(await notify(notifier, "athlete", congratulationMessage(due.map((x) => x.c))))) return [];
+  for (const x of due) remember(db, now.date, x.type, x.c.reward ?? "");
+  return due.map((x) => x.type);
 }
 
 const allergyKey = (conflicts: readonly { slot: string; recipe: { id: number } }[]) =>

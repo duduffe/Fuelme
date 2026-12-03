@@ -176,6 +176,8 @@ export const recipes = sqliteTable("recipes", {
   kidsTask: text("kids_task"),
   servingsFamille: integer("servings_famille").notNull(),
   yieldAthleteMeals: integer("yield_athlete_meals").notNull(),
+  /** Petit-déjeuner / collation : maximum par semaine (`null` = défaut). */
+  weeklyMax: integer("weekly_max"),
   ingredients: text("ingredients_json", { mode: "json" }).$type<Recipe["ingredients"]>().notNull(),
   lego: text("lego_json", { mode: "json" }).$type<Recipe["lego"]>().notNull(),
   /** Plat complet hors-Lego (féculent inclus). */

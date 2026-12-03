@@ -26,7 +26,7 @@ const messages = (input: unknown) => {
 
 describe("seed_recipes.json", () => {
   it("le fichier livré est valide (2 plats + 3 fiches SOS)", () => {
-    const recipes = RecipeFileSchema.parse(JSON.parse(readFileSync("seed_recipes.json", "utf8")));
+    const recipes = RecipeFileSchema.parse(JSON.parse(readFileSync("src/test-fixtures/seed-minimal.json", "utf8")));
     expect(recipes).toHaveLength(5);
     expect(recipes.filter((r) => r.is_sos).map((r) => r.sos_kind).sort()).toEqual([
       "batch_express_35min",

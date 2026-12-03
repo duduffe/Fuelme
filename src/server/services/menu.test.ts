@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
+import { addTestCatalog } from "../test-catalog.test-utils";
 import { openDb, runMigrations } from "../db/client";
 import { loadSeedIfEmpty } from "../db/seed";
+import { weeklyMenus } from "../db/schema";
 import { setOfficeDay } from "./day";
 import { chooseMeal, defaultMenuWeek, generateWeek, mealCandidates, getWeek, liveWeek, menuDays, menuHistory, recipesForDate, staleSlots, swapMeal, toggleShoppingItem } from "./menu";
 import { deleteRecipe, listRecipes, saveRecipe } from "./recipes";
@@ -10,7 +12,8 @@ const NOW = { date: "2026-12-04", time: "18:00" };
 const fresh = () => {
   const h = openDb(":memory:");
   runMigrations(h, "./drizzle");
-  loadSeedIfEmpty(h.db, "./seed_recipes.json");
+  loadSeedIfEmpty(h.db, "./src/test-fixtures/seed-minimal.json");
+  addTestCatalog(h.db);
   return h.db;
 };
 
@@ -23,18 +26,33 @@ describe("semaine cible", () => {
 });
 
 describe("menu de la semaine (SQLite)", () => {
-  it("génère, stocke courses + batch, et remplit selon le seed minimal", () => {
+  it("génère, stocke courses + batch ; chaque plat au plus une préparation par semaine", () => {
     const db = fresh();
     const week = generateWeek(db, WEEK, NOW);
     expect(Object.keys(week.menu)).toHaveLength(7);
-    const fm = listRecipes(db).find((r) => r.slug === "filet-mignon-basse-temp-moutarde")!;
-    // Seul plat déjeuner/dîner non SOS du seed : présent partout, avec anti-répétition relâchée.
-    expect(Object.values(week.menu).every((d) => d.diner.recipeId === fm.id)).toBe(true);
-    expect(week.menu["2026-12-08"]!.diner.relaxed).toContain("anti_repetition_14j");
-    // Aucun petit-déjeuner dans le seed : créneau vide.
-    expect(Object.values(week.menu).every((d) => d.petit_dejeuner.recipeId === null)).toBe(true);
+    const uses = new Map<number, number>();
+    for (const d of Object.values(week.menu)) for (const p of Object.values(d)) if (p.recipeId !== null) uses.set(p.recipeId, (uses.get(p.recipeId) ?? 0) + 1);
+    const byId = new Map(listRecipes(db).map((r) => [r.id, r]));
+    for (const [id, n] of uses) expect(n, byId.get(id)!.slug).toBeLessThanOrEqual(Math.max(1, byId.get(id)!.yield_athlete_meals));
+    for (const d of Object.values(week.menu)) expect(d.dejeuner.recipeId !== null && d.dejeuner.recipeId === d.diner.recipeId).toBe(false);
     expect(getWeek(db, WEEK)?.shopping.groups.map((g) => g.store)).toContain("ferme_collonges");
+    // Filet mignon : au plus 2 repas → au plus ~1,6 kg (2 repas en famille complète), jamais 8 kg.
+    const filet = week.shopping.groups.flatMap((g) => g.items).find((i) => i.name.startsWith("filet mignon"));
+    expect(filet?.quantity ?? 0).toBeLessThanOrEqual(1700);
     expect(week.batch.phases[0]!.tasks[0]?.label).toMatch(/^Filet mignon/);
+  });
+
+  it("seed minimal seul : la semaine n'est pas remplie de force (créneaux vides comptés)", async () => {
+    const h = openDb(":memory:");
+    runMigrations(h, "./drizzle");
+    loadSeedIfEmpty(h.db, "./src/test-fixtures/seed-minimal.json");
+    const week = generateWeek(h.db, WEEK, NOW);
+    const fm = listRecipes(h.db).find((r) => r.slug === "filet-mignon-basse-temp-moutarde")!;
+    expect(Object.values(week.menu).flatMap((d) => [d.dejeuner, d.diner]).filter((p) => p.recipeId === fm.id)).toHaveLength(2);
+    const { emptySlots } = await import("@/domain/menu");
+    expect(emptySlots(week.menu, menuDays(h.db, WEEK, NOW))).toMatchObject({ petit_dejeuner: 7, collation: 3 });
+    const filet = week.shopping.groups.flatMap((g) => g.items).find((i) => i.name.startsWith("filet mignon"))!;
+    expect(filet.quantity).toBeLessThanOrEqual(1300);
   });
 
   it("« Changer » cycle entre les recettes compatibles et conserve les cases cochées", () => {
@@ -46,6 +64,15 @@ describe("menu de la semaine (SQLite)", () => {
       lego: { starch_options: ["riz_basmati"], instructions: "" }, macros_athlete: { protein_g: 38, carbs_g: 5, fat_g: 10 },
       storage: { mode: "frigo", keeps_days: 3, thaw_lead_h: 0 },
     });
+    // Deux plats de plus que nécessaire : « Changer » a de quoi tourner sans répéter un plat de la semaine.
+    for (const slug of ["poulet-citron", "dinde-paprika"])
+      expect(saveRecipe(db, {
+        slug, title: slug, slots: ["diner"], allowed_colors: ["vert", "jaune", "rouge"], protein_main: slug.startsWith("poulet") ? "poulet" : "dinde",
+        appliance: "wok_inox", prep_active_min: 15, temps_cuisson_autonome_min: 0,
+        ingredients: [{ name: "volaille", quantity: 600, unit: "g", store: "ferme_collonges", scope: "famille" }],
+        lego: { starch_options: ["riz_basmati"], instructions: "" }, macros_athlete: { protein_g: 38, carbs_g: 5, fat_g: 10 },
+        storage: { mode: "frigo", keeps_days: 3, thaw_lead_h: 0 },
+      }), slug).toMatchObject({ ok: true });
     const week = generateWeek(db, WEEK, NOW);
     const key = week.shopping.groups[0]!.items[0]!.key;
     toggleShoppingItem(db, WEEK, key);
@@ -53,7 +80,8 @@ describe("menu de la semaine (SQLite)", () => {
     const after = swapMeal(db, WEEK, "2026-12-09", "diner", NOW)!;
     expect(after.menu["2026-12-09"]!.diner.recipeId).not.toBe(before);
     expect(Object.values(after.menu["2026-12-10"]!).map((p) => p.recipeId)).toEqual(Object.values(week.menu["2026-12-10"]!).map((p) => p.recipeId));
-    const again = swapMeal(db, WEEK, "2026-12-09", "diner", NOW)!;
+    let again = after;
+    for (let i = 0; i < 6 && again.menu["2026-12-09"]!.diner.recipeId !== before; i++) again = swapMeal(db, WEEK, "2026-12-09", "diner", NOW)!;
     expect(again.menu["2026-12-09"]!.diner.recipeId).toBe(before);
     expect(getWeek(db, WEEK)?.shopping.checked).toEqual(
       getWeek(db, WEEK)!.shopping.groups.flatMap((g) => g.items).some((i) => i.key === key) ? [key] : [],
@@ -91,15 +119,19 @@ describe("menu de la semaine (SQLite)", () => {
   it("recettes du jour pour le tableau de bord", () => {
     const db = fresh();
     generateWeek(db, WEEK, NOW);
-    expect(recipesForDate(db, "2026-12-08").diner?.slug).toBe("filet-mignon-basse-temp-moutarde");
-    expect(recipesForDate(db, "2026-12-08").collation?.slug).toBe("muffins-sales-jambon-brocoli");
+    const w = getWeek(db, WEEK)!.menu["2026-12-08"]!;
+    const byId = new Map(listRecipes(db).map((r) => [r.id, r.slug]));
+    expect(recipesForDate(db, "2026-12-08").diner?.slug).toBe(byId.get(w.diner.recipeId!));
+    expect(recipesForDate(db, "2026-12-08").collation?.slug).toBe(byId.get(w.collation.recipeId!));
+    expect(recipesForDate(db, "2026-12-08").diner).toBeDefined();
     expect(recipesForDate(db, "2026-12-20")).toEqual({});
   });
 
   it("courses et batch recalculés à la volée quand une journée change de couleur", async () => {
     const db = fresh();
     generateWeek(db, WEEK, NOW);
-    const riz = (w: ReturnType<typeof liveWeek>) => w!.shopping.groups.flatMap((g) => g.items).find((i) => i.name.includes("Lego"))!.quantity;
+    // Tous les féculents Lego (plusieurs féculents possibles selon les plats de la semaine).
+    const riz = (w: ReturnType<typeof liveWeek>) => w!.shopping.groups.flatMap((g) => g.items).filter((i) => i.name.includes("Lego")).reduce((t, i) => t + i.quantity, 0);
     const before = riz(liveWeek(db, WEEK, NOW));
     const { workouts } = await import("../db/schema");
     db.insert(workouts).values({ eventId: "big", date: "2026-12-09", startTime: "09:00", title: "Sortie longue", discipline: "ride", durationMin: 180, tssPlanned: 160 }).run();
@@ -110,8 +142,9 @@ describe("menu de la semaine (SQLite)", () => {
     const db = fresh();
     generateWeek(db, WEEK, NOW);
     const fm = listRecipes(db).find((r) => r.slug === "filet-mignon-basse-temp-moutarde")!;
+    expect(Object.values(getWeek(db, WEEK)!.menu).some((d) => d.diner.recipeId === fm.id || d.dejeuner.recipeId === fm.id)).toBe(true);
     deleteRecipe(db, fm.id);
-    expect(Object.values(getWeek(db, WEEK)!.menu).every((d) => d.diner.recipeId === null)).toBe(true);
+    expect(Object.values(getWeek(db, WEEK)!.menu).some((d) => Object.values(d).some((p) => p.recipeId === fm.id))).toBe(false);
   });
 
   it("régénérer la semaine en cours garde les jours déjà passés", () => {
@@ -136,7 +169,14 @@ describe("menu de la semaine (SQLite)", () => {
     const muffins = listRecipes(db).find((r) => r.slug === "muffins-sales-jambon-brocoli")!; // collation, « Sans conjoint »
     const fm = listRecipes(db).find((r) => r.slug === "filet-mignon-basse-temp-moutarde")!;
     expect(chooseMeal(db, WEEK, "2026-12-08", "diner", muffins.id, NOW)).toBe("incompatible");
-    expect(mealCandidates(db, WEEK, "2026-12-08", "diner", NOW)!.candidates.map((c) => c.recipe.id)).toContain(fm.id);
+    expect(mealCandidates(db, WEEK, "2026-12-08", "diner", NOW)!.candidates.length).toBeGreaterThan(0);
+    // Le filet mignon déjà servi 2 fois cette semaine : plafond atteint, il est refusé.
+    const fmUses = Object.values(getWeek(db, WEEK)!.menu).flatMap((d) => [d.dejeuner, d.diner]).filter((p) => p.recipeId === fm.id).length;
+    if (fmUses >= 2) expect(chooseMeal(db, WEEK, "2026-12-12", "dejeuner", fm.id, NOW)).toBe("incompatible");
+    // On libère une place en retirant ses usages, puis on le choisit à la main.
+    const w0 = getWeek(db, WEEK)!;
+    for (const d of Object.values(w0.menu)) for (const k of ["dejeuner", "diner"] as const) if (d[k].recipeId === fm.id) d[k] = { recipeId: null, relaxed: [] };
+    db.update(weeklyMenus).set({ meals: w0.menu }).run();
     const res = chooseMeal(db, WEEK, "2026-12-12", "dejeuner", fm.id, NOW);
     expect(res).not.toBe("incompatible");
     expect(getWeek(db, WEEK)!.menu["2026-12-12"]!.dejeuner).toMatchObject({ recipeId: fm.id, manual: true });

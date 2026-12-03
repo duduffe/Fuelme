@@ -1,7 +1,25 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { readFileSync } from "node:fs";
 import { ImportForm } from "@/components/ImportForm";
+import { StarterCatalog } from "@/components/StarterCatalog";
+import { getEnv } from "@/server/env";
+import { getDb } from "@/server/runtime";
+import { listRecipes } from "@/server/services/recipes";
 import { currentRole } from "@/server/session";
+
+/** Recettes du catalogue de départ absentes de la base (par identifiant). */
+function starterMissing(): number {
+  try {
+    const seed = JSON.parse(readFileSync(getEnv().SEED_PATH, "utf8")) as { recipes?: { slug?: string }[] };
+    const have = new Set(listRecipes(getDb()).map((r) => r.slug));
+    return (seed.recipes ?? []).filter((r) => r.slug && !have.has(r.slug)).length;
+  } catch {
+    return 0;
+  }
+}
+
+export const dynamic = "force-dynamic";
 
 export default async function ImportPage() {
   if ((await currentRole()) !== "athlete") redirect("/recettes");
@@ -12,9 +30,11 @@ export default async function ImportPage() {
         <h1 className="text-2xl font-bold">Import JSON</h1>
       </header>
       <p className="text-sm text-zinc-500">
-        Même format que <code>seed_recipes.json</code>. Tout le lot est validé (allergie, exclusions, cohérence) avant d'écrire quoi que ce soit.{" "}
-        <a href="/api/recettes/export" className="text-sky-600 underline">Exporter le catalogue</a>
+        Charge ton fichier de recettes : chaque recette est vérifiée (allergie œufs, aliments exclus, protéines, boîte bureau…) et tu vois
+        un aperçu avant que quoi que ce soit soit enregistré. Format : celui de <code>seed_recipes.json</code>.{" "}
+        <a href="/api/recettes/export" className="text-sky-600 underline">Exporter mon catalogue actuel</a> (modèle à compléter).
       </p>
+      <StarterCatalog missing={starterMissing()} />
       <ImportForm />
     </div>
   );

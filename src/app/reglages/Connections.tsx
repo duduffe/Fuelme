@@ -51,7 +51,7 @@ const SOURCE: Record<ConnectionStatus["source"], string> = {
 export function Connections({ status, unknownChat }: { status: ConnectionStatus[]; unknownChat: { id: string; name: string; time: string } | null }) {
   const byKey = new Map(status.map((s) => [s.key, s]));
   return (
-    <form action={saveConnectionsAction} id="connexions" className="flex scroll-mt-4 flex-col gap-4" autoComplete="off">
+    <form action={saveConnectionsAction} id="connexions" className="flex scroll-mt-16 flex-col gap-4" autoComplete="off">
       <Card>
         <h2 className="font-semibold">Connexions</h2>
         <p className="text-sm text-zinc-500">

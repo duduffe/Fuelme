@@ -1,0 +1,417 @@
+import { EFFORT_PROTEIN_KINDS, intakeLogKeys, type DayPlan, type Intake } from "./dayPlan";
+import { fromMinutes, toMinutes, type HHMM, type IsoDate, type LocalNow } from "./time";
+
+/**
+ * Motivation : mantras, séries de réussites et rappels de séance. Tout est déterministe :
+ * les mantras viennent d'une liste écrite à la main (et de ceux de l'Athlète), choisis par la date.
+ */
+
+export type MantraTheme = "travail" | "seance" | "poids" | "nutrition" | "recuperation" | "ironman";
+export type MantraMoment = "matin" | "seance" | "soir";
+
+export interface Mantra {
+  theme: MantraTheme | "perso";
+  text: string;
+}
+
+/**
+ * Mantras fournis. Ceux du thème « poids » parlent de régularité et d'entraînement bien nourri,
+ * jamais de restriction : sous-manger dégrade la disponibilité énergétique (priorité n° 1).
+ */
+export const MANTRAS: readonly Mantra[] = [
+  { theme: "travail", text: "Mon travail me permet de m'entraîner pour un Ironman." },
+  { theme: "travail", text: "Ce boulot finance mon vélo, ma piscine et mon dossard." },
+  { theme: "travail", text: "Le travail paie les factures, l'entraînement paie mes rêves." },
+  { theme: "travail", text: "Je profite de l'avantage : un salaire, des horaires, et un Ironman au bout." },
+  { theme: "travail", text: "Chaque réunion pénible me rapproche de ma séance du jour." },
+  { theme: "travail", text: "Je laisse le boulot au bureau et je garde mon énergie pour moi." },
+  { theme: "travail", text: "Le bureau me soûle ? Tant mieux : la séance de ce soir sera ma soupape." },
+  { theme: "travail", text: "Je ne travaille pas pour ce poste, je travaille pour ma ligne d'arrivée." },
+  { theme: "travail", text: "Avec le vélotaf, même mon trajet travaille pour mon Ironman." },
+  { theme: "travail", text: "Huit heures pour eux, une heure pour moi : c'est celle-là qui compte." },
+
+  { theme: "seance", text: "Je n'ai jamais regretté une séance faite." },
+  { theme: "seance", text: "Dix minutes : je commence, et je décide après." },
+  { theme: "seance", text: "La motivation vient en mouvement, pas avant." },
+  { theme: "seance", text: "Je n'ai pas besoin d'avoir envie, j'ai besoin d'y aller." },
+  { theme: "seance", text: "Une séance moyenne faite vaut mieux qu'une séance parfaite zappée." },
+  { theme: "seance", text: "Fatiguée du bureau n'est pas fatiguée du corps : mes jambes, elles, sont fraîches." },
+  { theme: "seance", text: "Je suis une athlète qui s'entraîne, même les jours sans." },
+  { theme: "seance", text: "La séance d'aujourd'hui me portera au 30e kilomètre du marathon." },
+  { theme: "seance", text: "Le plus dur, c'est d'enfiler les chaussures. Après, ça roule." },
+  { theme: "seance", text: "Ma journée de boulot se termine, ma journée à moi commence." },
+
+  { theme: "poids", text: "Chaque séance tenue me rapproche de mon poids de forme." },
+  { theme: "poids", text: "Mon corps change avec les séances que je fais, pas avec les repas que je saute." },
+  { theme: "poids", text: "La régularité affine, la privation freine." },
+  { theme: "poids", text: "Je ne perds pas du poids, je construis une athlète." },
+  { theme: "poids", text: "Bien nourrie, je brûle mieux : je prends mes 40 g, puis je fonce." },
+  { theme: "poids", text: "Je m'entraîne pour le corps que je veux emmener sur la ligne de départ." },
+  { theme: "poids", text: "Le muscle que je garde aujourd'hui est mon meilleur allié pour m'affiner." },
+  { theme: "poids", text: "Une séance de plus cette semaine pèse plus lourd que la balance de ce matin." },
+
+  { theme: "nutrition", text: "Je mange pour m'entraîner, pas l'inverse." },
+  { theme: "nutrition", text: "40 g de protéines, 4 fois par jour : je construis du muscle, pas des excuses." },
+  { theme: "nutrition", text: "Bien nourrie, je progresse ; sous-alimentée, je stagne." },
+  { theme: "nutrition", text: "Mon assiette est ma première séance de récupération." },
+  { theme: "nutrition", text: "Les glucides autour de la séance sont du carburant, pas une faute." },
+  { theme: "nutrition", text: "Je valide mes prises comme je valide mes séances." },
+  { theme: "nutrition", text: "Manger assez aujourd'hui, c'est m'entraîner mieux demain." },
+  { theme: "nutrition", text: "Chaque prise à 40 g est un message à mes muscles : on garde tout." },
+
+  { theme: "recuperation", text: "Le repos fait partie du plan : c'est là que je deviens plus forte." },
+  { theme: "recuperation", text: "Dormir, c'est s'entraîner sans transpirer." },
+  { theme: "recuperation", text: "Un jour vert bien tenu prépare un jour rouge réussi." },
+  { theme: "recuperation", text: "Je récupère aussi sérieusement que je m'entraîne." },
+
+  { theme: "ironman", text: "Un Ironman se construit un jour ordinaire après l'autre." },
+  { theme: "ironman", text: "3,8 km, 180 km, 42 km : chaque petite séance en fait partie." },
+  { theme: "ironman", text: "La ligne d'arrivée se gagne les soirs de semaine, pas le jour de la course." },
+  { theme: "ironman", text: "Je suis en train de devenir une Ironman." },
+  { theme: "ironman", text: "Personne ne fera ces kilomètres à ma place, et c'est très bien comme ça." },
+];
+
+export interface MantraContext {
+  isOfficeDay: boolean;
+  /** Au moins une séance (cardio ou musculation) prévue ce jour. */
+  hasSession: boolean;
+}
+
+/** Thèmes adaptés au moment, dans l'ordre de rotation. */
+export function mantraThemes(moment: MantraMoment, ctx: MantraContext): MantraTheme[] {
+  if (moment === "seance") return ctx.isOfficeDay ? ["seance", "poids", "travail"] : ["seance", "poids", "ironman"];
+  if (moment === "soir") return ctx.hasSession ? ["nutrition", "recuperation"] : ["recuperation", "nutrition"];
+  if (ctx.isOfficeDay) return ["travail", "ironman", "travail", "nutrition"];
+  return ctx.hasSession ? ["ironman", "nutrition", "seance"] : ["recuperation", "ironman", "nutrition"];
+}
+
+const dayNumber = (date: IsoDate) => Math.floor(Date.parse(`${date}T00:00:00Z`) / 86_400_000);
+
+/** Nettoie les mantras personnels : une ligne = un mantra, sans doublon, 200 caractères et 40 mantras au plus. */
+export function parseCustomMantras(raw: string): string[] {
+  const seen = new Set<string>();
+  return raw
+    .split(/\r?\n/)
+    .map((l) => l.replace(/\s+/g, " ").trim().slice(0, 200))
+    .filter((l) => l.length >= 3 && !seen.has(l.toLowerCase()) && !!seen.add(l.toLowerCase()))
+    .slice(0, 40);
+}
+
+/**
+ * Mantra du moment : même date + même moment → même mantra (rejouable, testable).
+ * Les mantras personnels de l'Athlète passent un jour sur deux le matin et avant les séances.
+ */
+export function pickMantra(date: IsoDate, moment: MantraMoment, ctx: MantraContext, custom: readonly string[] = []): Mantra {
+  const n = dayNumber(date);
+  if (custom.length > 0 && moment !== "soir" && n % 2 === 0) return { theme: "perso", text: custom[Math.floor(n / 2) % custom.length]! };
+  const themes = mantraThemes(moment, ctx);
+  const theme = themes[n % themes.length]!;
+  const pool = MANTRAS.filter((m) => m.theme === theme);
+  return pool[Math.floor(n / themes.length) % pool.length]!;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Séries de réussites et plaisirs à gagner
+// ---------------------------------------------------------------------------------------------
+
+/** Une journée vue par les séries (jours passés + aujourd'hui en dernier). */
+export interface StreakDay {
+  date: IsoDate;
+  /** Prises principales validées en suivant le plan (0 à 4 ; « Hors-plan » ne compte pas). */
+  mealsOnPlan: number;
+  /** Séances cardio / musculation prévues ou réalisées ce jour (hors vélotaf et mouvement). */
+  sessionsPlanned: number;
+  sessionsDone: number;
+  /** Mouvement du jour fait (ou couvert par une séance). */
+  movementDone: boolean;
+}
+
+export type StreakId = "journee" | "prises" | "seances" | "mouvement";
+
+export interface Streak {
+  id: StreakId;
+  label: string;
+  /** Série en cours (jours pour la journée, les prises et le mouvement ; séances pour les séances). */
+  current: number;
+  unit: "jour" | "séance";
+  /** Meilleure série sur la période fournie. */
+  best: number;
+  /** La réussite du jour est déjà acquise. */
+  todayDone: boolean;
+  /** Palier complété aujourd'hui (la réussite du jour vient de le faire franchir), sinon `null`. */
+  milestone: number | null;
+  /** La série n'a jamais été interrompue sur la période fournie (elle a peut-être commencé avant). */
+  openEnded: boolean;
+}
+
+export const STREAK_MEALS_PER_DAY = 4;
+/** Paliers félicités des séries sans plaisir attaché (prises, séances, mouvement). */
+export const STREAK_MILESTONES: readonly number[] = [3, 5, 7, 10, 14, 21, 30, 50, 75, 100];
+
+/** Plaisir gagné quand la série « Journées complètes » atteint `at` jours. */
+export interface Reward {
+  at: number;
+  reward: string;
+}
+
+/**
+ * Plaisirs proposés par défaut (modifiables dans Réglages). Volontairement **non alimentaires** :
+ * on ne récompense pas une bonne alimentation par de la nourriture.
+ */
+export const DEFAULT_REWARDS: readonly Reward[] = [
+  { at: 3, reward: "Un bain chaud ou 30 min de lecture, téléphone éteint" },
+  { at: 7, reward: "Une soirée film ou série, sans rien d'autre à faire" },
+  { at: 14, reward: "Un massage, ou une heure de soin rien que pour moi" },
+  { at: 21, reward: "Un accessoire de sport qui me fait envie" },
+  { at: 30, reward: "Une nouvelle tenue d'entraînement, ou une journée plaisir" },
+];
+
+/** Saisie des plaisirs : une ligne « 7 : massage » par palier (1 à 365 jours, 12 paliers au plus). */
+export function parseRewards(raw: string): Reward[] {
+  const byAt = new Map<number, string>();
+  for (const line of raw.split(/\r?\n/)) {
+    const m = /^\s*(\d{1,3})\s*(?:j(?:ours?)?)?\s*[:=\-–—]\s*(.+)$/i.exec(line);
+    if (!m) continue;
+    const at = Number(m[1]);
+    const reward = m[2]!.replace(/\s+/g, " ").trim().slice(0, 120);
+    if (at >= 1 && at <= 365 && reward.length >= 2) byAt.set(at, reward);
+  }
+  return [...byAt].map(([at, reward]) => ({ at, reward })).sort((a, b) => a.at - b.at).slice(0, 12);
+}
+export const formatRewards = (rewards: readonly Reward[]) => rewards.map((r) => `${r.at} : ${r.reward}`).join("\n");
+
+/** Plaisir gagné à `n` jours : palier exact, puis tous les multiples du dernier palier (30 → 60, 90…). */
+export function rewardAt(rewards: readonly Reward[], n: number): Reward | null {
+  const exact = rewards.find((r) => r.at === n);
+  if (exact) return exact;
+  const last = rewards.at(-1);
+  return last && n > last.at && n % last.at === 0 ? { at: n, reward: last.reward } : null;
+}
+
+/** Prochain plaisir strictement après `current` jours. */
+export function nextReward(rewards: readonly Reward[], current: number): Reward | null {
+  const next = rewards.find((r) => r.at > current);
+  if (next) return next;
+  const last = rewards.at(-1);
+  return last ? { at: (Math.floor(current / last.at) + 1) * last.at, reward: last.reward } : null;
+}
+
+type Outcome = { gain: number; state: "ok" | "raté" | "neutre" };
+
+const sessionsOk = (d: StreakDay) => d.sessionsDone >= d.sessionsPlanned;
+/** Journée complète : 4 prises suivies + toutes les séances prévues faites + mouvement du jour. */
+export const dayComplete = (d: StreakDay) => d.mealsOnPlan >= STREAK_MEALS_PER_DAY && sessionsOk(d) && d.movementDone;
+
+/**
+ * Séries de réussites. Un jour passé raté remet la série à zéro ; aujourd'hui ne casse jamais la
+ * série tant que la journée n'est pas finie (il l'allonge seulement une fois la réussite acquise).
+ * - Journées complètes : les 4 prises suivies, toutes les séances prévues faites et le mouvement.
+ *   C'est la série qui fait gagner les plaisirs (`rewardPaliers`).
+ * - Prises : les 4 prises principales validées en suivant le plan.
+ * - Séances : toutes les séances prévues du jour réalisées (aucune zappée ni manquée) ; un jour
+ *   sans séance est neutre (il ne casse rien et ne compte pas). Compté en séances.
+ * - Mouvement : mouvement du jour fait ou couvert.
+ * Un palier n'est signalé que le jour où la réussite du jour le fait franchir : on félicite une
+ * série **complétée**, jamais à l'avance.
+ */
+export function computeStreaks(days: readonly StreakDay[], today: IsoDate, rewards: readonly Reward[] = DEFAULT_REWARDS): Streak[] {
+  const defs: { id: StreakId; label: string; unit: Streak["unit"]; outcome: (d: StreakDay) => Outcome }[] = [
+    { id: "journee", label: "Journées complètes", unit: "jour", outcome: (d) => ({ gain: 1, state: dayComplete(d) ? "ok" : "raté" }) },
+    { id: "prises", label: "4 prises à 40 g", unit: "jour", outcome: (d) => ({ gain: 1, state: d.mealsOnPlan >= STREAK_MEALS_PER_DAY ? "ok" : "raté" }) },
+    {
+      id: "seances", label: "Séances faites", unit: "séance",
+      outcome: (d) => (d.sessionsPlanned === 0 ? { gain: 0, state: "neutre" } : { gain: d.sessionsDone, state: sessionsOk(d) ? "ok" : "raté" }),
+    },
+    { id: "mouvement", label: "Mouvement du jour", unit: "jour", outcome: (d) => ({ gain: 1, state: d.movementDone ? "ok" : "raté" }) },
+  ];
+  const sorted = [...days].filter((d) => d.date <= today).sort((a, b) => a.date.localeCompare(b.date));
+  return defs.map(({ id, label, unit, outcome }) => {
+    let run = 0;
+    let best = 0;
+    let todayDone = false;
+    let gainedToday = 0;
+    let broken = false;
+    for (const d of sorted) {
+      const o = outcome(d);
+      if (d.date === today) {
+        // Journée en cours : on ajoute ce qui est acquis, on ne casse rien.
+        todayDone = o.state === "ok";
+        gainedToday = o.state === "ok" ? o.gain : unit === "séance" ? d.sessionsDone : 0;
+        run += gainedToday;
+      } else if (o.state === "ok") run += o.gain;
+      else if (o.state === "raté") {
+        run = 0;
+        broken = true;
+      }
+      best = Math.max(best, run);
+    }
+    const before = run - gainedToday;
+    let milestone: number | null = null;
+    if (gainedToday > 0) {
+      if (id === "journee") {
+        for (let n = before + 1; n <= run; n++) if (rewardAt(rewards, n)) milestone = n;
+      } else milestone = STREAK_MILESTONES.filter((m) => run >= m && before < m).at(-1) ?? null;
+    }
+    return { id, label, current: run, unit, best, todayDone, milestone, openEnded: !broken };
+  });
+}
+
+/** « 5 jours », « 1 séance »… */
+export const streakCount = (s: Pick<Streak, "current" | "unit">) => `${s.current} ${s.unit}${s.current > 1 ? "s" : ""}`;
+
+/** Ligne de résumé des séries en cours (≥ 2), pour les messages. `null` si aucune. */
+export function streakLine(streaks: readonly Streak[]): string | null {
+  const on = streaks.filter((s) => s.current >= 2);
+  return on.length ? on.map((s) => `${s.label} : ${streakCount(s)}`).join(" · ") : null;
+}
+
+/** Ce qui est en jeu aujourd'hui sur la série « Journées complètes ». */
+export interface Stake {
+  /** Longueur de la série si la journée est réussie (ou déjà atteinte si elle l'est). */
+  reach: number;
+  todayDone: boolean;
+  /** Plaisir gagné aujourd'hui si la journée est complète (ou déjà gagné si `todayDone`). */
+  today: Reward | null;
+  /** Prochain plaisir après aujourd'hui, et nombre de journées complètes qu'il reste (aujourd'hui compris s'il n'est pas fait). */
+  next: (Reward & { inDays: number }) | null;
+}
+
+export function stakeFor(journee: Pick<Streak, "current" | "todayDone">, rewards: readonly Reward[]): Stake {
+  const reach = journee.todayDone ? journee.current : journee.current + 1;
+  const next = nextReward(rewards, reach);
+  return {
+    reach,
+    todayDone: journee.todayDone,
+    today: rewardAt(rewards, reach),
+    next: next ? { ...next, inDays: next.at - journee.current } : null,
+  };
+}
+
+/** Ce qu'il reste à faire aujourd'hui pour une journée complète (texte court), `[]` si tout est fait. */
+export function remainingToday(d: StreakDay): string[] {
+  const out: string[] = [];
+  const meals = STREAK_MEALS_PER_DAY - d.mealsOnPlan;
+  if (meals > 0) out.push(`${meals} prise${meals > 1 ? "s" : ""} à valider`);
+  const sessions = d.sessionsPlanned - d.sessionsDone;
+  if (sessions > 0) out.push(`${sessions} séance${sessions > 1 ? "s" : ""}`);
+  if (!d.movementDone) out.push("le mouvement du jour");
+  return out;
+}
+
+/**
+ * Annonce de l'enjeu du jour (messages du matin et rappels) : « si je fais bien ma journée, je
+ * complète la série et je gagne X ». Rien si la journée est déjà complète.
+ */
+export function stakeLines(stake: Stake, remaining: readonly string[]): string[] {
+  if (stake.todayDone) return [];
+  const todo = remaining.length ? ` (${remaining.join(", ")})` : "";
+  if (stake.today)
+    return [`🎯 Journée complète aujourd'hui${todo} = série de ${stake.reach} jours complétée → 🎁 ${stake.today.reward}`];
+  const lines = [`🎯 Journée complète aujourd'hui${todo} = ${stake.reach} jour${stake.reach > 1 ? "s" : ""} d'affilée`];
+  if (stake.next) lines.push(`🎁 Encore ${stake.next.inDays} journées complètes pour gagner : ${stake.next.reward}`);
+  return lines;
+}
+
+/** Félicitations pour une série **complétée** aujourd'hui (jamais avant) ; plaisir gagné pour les journées complètes. */
+export function congratulation(s: Streak, rewards: readonly Reward[]): { title: string; reward: string | null; next: Reward | null } | null {
+  if (s.milestone === null) return null;
+  const title = `${s.label} : ${s.milestone} ${s.unit}s d'affilée !`;
+  if (s.id !== "journee") return { title, reward: null, next: null };
+  return { title, reward: rewardAt(rewards, s.milestone)?.reward ?? null, next: nextReward(rewards, s.current) };
+}
+
+/**
+ * Séries à féliciter maintenant. Les prises et le mouvement ne sont pas félicités à part quand leur
+ * palier est celui que la journée complète est en train de viser (même longueur) : c'est la série
+ * « Journées complètes » qui portera les félicitations, une fois la journée finie — un seul message.
+ */
+export function congratulationsDue(streaks: readonly Streak[]): Streak[] {
+  const j = streaks.find((s) => s.id === "journee");
+  const reach = j ? (j.todayDone ? j.current : j.current + 1) : 0;
+  return streaks.filter((s) => s.milestone !== null && (s.id === "journee" || s.id === "seances" || s.milestone !== reach));
+}
+
+// ---------------------------------------------------------------------------------------------
+// Rappels : séances (préparation puis départ) et prises liées à une séance
+// ---------------------------------------------------------------------------------------------
+
+export type ReminderStage = "prep" | "go";
+
+export interface SessionReminder {
+  /** Identifiant d'envoi : séance + étape (un rappel « préparation » et un rappel « départ » par séance). */
+  id: string;
+  workoutId: string;
+  stage: ReminderStage;
+  title: string;
+  start: HHMM;
+  /** Heure d'envoi : début − délai, jamais avant 00:00. */
+  due: HHMM;
+  durationMin: number;
+  /** Heure réelle connue (sinon créneau Matin / Midi / Soir estimé). */
+  timed: boolean;
+}
+
+/**
+ * Rappels des séances encore à faire (cardio et musculation ; ni vélotaf, ni mouvement, ni séance
+ * zappée ou réalisée) : « préparation » (`prepMin` avant, 1 h par défaut) puis « départ »
+ * (`goMin` avant, 5 min par défaut). 0 désactive l'étape.
+ */
+export function sessionReminders(plan: Pick<DayPlan, "sessions">, leads: { prepMin: number; goMin: number }): SessionReminder[] {
+  const stages = ([["prep", leads.prepMin], ["go", leads.goMin]] as const).filter(([, min]) => min > 0);
+  return plan.sessions
+    .filter((e) => (e.category === "cardio" || e.category === "strength") && e.workout.status === "planned")
+    .flatMap((e) =>
+      stages.map(([stage, min]) => ({
+        id: `${e.workout.id}:${stage}`,
+        workoutId: String(e.workout.id),
+        stage,
+        title: e.workout.title,
+        start: e.start,
+        due: fromMinutes(Math.max(0, toMinutes(e.start) - min)),
+        durationMin: e.workout.durationMin,
+        timed: e.workout.startTime !== null,
+      })),
+    );
+}
+
+/**
+ * Rappels à envoyer maintenant : échus, séance pas encore commencée, pas déjà envoyés. Si le rappel
+ * « départ » est déjà dû (serveur redémarré tard), le rappel « préparation » de la même séance n'a plus de sens.
+ */
+export function remindersToSend(reminders: readonly SessionReminder[], date: IsoDate, now: LocalNow, sent: ReadonlySet<string>): SessionReminder[] {
+  if (now.date !== date) return [];
+  const t = toMinutes(now.time);
+  const due = reminders.filter((r) => t >= toMinutes(r.due) && t < toMinutes(r.start));
+  const going = new Set(due.filter((r) => r.stage === "go").map((r) => r.workoutId));
+  return due.filter((r) => !sent.has(r.id) && !(r.stage === "prep" && going.has(r.workoutId)));
+}
+
+/** Prise liée à une séance : prise d'effort, repas post-effort ou allégé, ou repas déplacé à cause d'une séance. */
+export function isSessionIntake(i: Pick<Intake, "kind" | "postEffort" | "lowFat" | "notes">): boolean {
+  return EFFORT_PROTEIN_KINDS.includes(i.kind) || i.kind === "pont" || i.postEffort || i.lowFat || i.notes.some((n) => n.includes("«"));
+}
+
+export interface IntakeReminder {
+  /** Clé de journal de la prise (voir `intakeLogKeys`). */
+  key: string;
+  intake: Intake;
+  due: HHMM;
+}
+
+/** Rappel « quoi manger » `leadMin` avant chaque prise liée à une séance (0 = désactivé). */
+export function intakeReminders(plan: Pick<DayPlan, "intakes">, leadMin: number): IntakeReminder[] {
+  if (leadMin <= 0) return [];
+  const keys = intakeLogKeys(plan.intakes);
+  return plan.intakes
+    .map((intake, k) => ({ key: keys[k]!, intake, due: fromMinutes(Math.max(0, toMinutes(intake.time) - leadMin)) }))
+    .filter((r) => isSessionIntake(r.intake));
+}
+
+/** Rappels de prise à envoyer maintenant : échus, heure de la prise pas dépassée, prise pas déjà validée ni déjà rappelée. */
+export function intakeRemindersToSend(
+  reminders: readonly IntakeReminder[], date: IsoDate, now: LocalNow, sent: ReadonlySet<string>, logged: ReadonlySet<string>,
+): IntakeReminder[] {
+  if (now.date !== date) return [];
+  const t = toMinutes(now.time);
+  return reminders.filter((r) => !sent.has(r.key) && !logged.has(r.key) && t >= toMinutes(r.due) && t <= toMinutes(r.intake.time));
+}

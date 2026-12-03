@@ -5,7 +5,7 @@ export const EMPTY_RECIPE: Record<string, unknown> = {
   prep_active_min: 10, temps_cuisson_autonome_min: 0, extra_tasks: [], batch_cooking: true, kids_task: null,
   servings_famille: 4, yield_athlete_meals: 1,
   ingredients: [{ name: "", quantity: 100, unit: "g", store: "ferme_collonges", scope: "famille", pantry: false }],
-  starch_included: false, lego: { starch_options: ["riz_basmati"], instructions: "" }, crudites: false, cooked_veg_swap: null,
+  starch_included: false, weekly_max: null, lego: { starch_options: ["riz_basmati"], instructions: "" }, crudites: false, cooked_veg_swap: null,
   macros_athlete: { protein_g: 38, carbs_g: 0, fat_g: 10 }, storage: { mode: "frigo", keeps_days: 3, thaw_lead_h: 0 },
   reheat_steps: null, steps_md: "",
 };

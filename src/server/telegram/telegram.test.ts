@@ -18,7 +18,7 @@ const at = (time: string, date = TODAY) => ({ date, time });
 function setup() {
   const h = openDb(":memory:");
   runMigrations(h, "./drizzle");
-  loadSeedIfEmpty(h.db, "./seed_recipes.json");
+  loadSeedIfEmpty(h.db, "./src/test-fixtures/seed-minimal.json");
   generateWeek(h.db, "2026-12-07", at("18:00", "2026-12-04"));
   const outbox: { chatId: string; msg: OutgoingMessage }[] = [];
   const notifier: Notifier = {

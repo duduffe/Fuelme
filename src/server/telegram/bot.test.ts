@@ -12,7 +12,7 @@ const CONJOINT = 222;
 function setup(now = { date: TODAY, time: "07:00" }) {
   const h = openDb(":memory:");
   runMigrations(h, "./drizzle");
-  loadSeedIfEmpty(h.db, "./seed_recipes.json");
+  loadSeedIfEmpty(h.db, "./src/test-fixtures/seed-minimal.json");
   const calls: { method: string; payload: Record<string, unknown> }[] = [];
   const bot = createBot("123:TEST", { getDb: () => h.db, now: () => now, chatIds: { athlete: String(ATHLETE), conjoint: String(CONJOINT) }, notifier: () => null }, {
     id: 1, is_bot: true, first_name: "Fuelme", username: "fuelme_bot", can_join_groups: false, can_read_all_group_messages: false, supports_inline_queries: false,

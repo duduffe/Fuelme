@@ -7,10 +7,10 @@ import { deleteRecipe, duplicateRecipe, exportRecipes, getRecipe, importRecipes,
 const fresh = () => {
   const h = openDb(":memory:");
   runMigrations(h, "./drizzle");
-  loadSeedIfEmpty(h.db, "./seed_recipes.json");
+  loadSeedIfEmpty(h.db, "./src/test-fixtures/seed-minimal.json");
   return h.db;
 };
-const seedJson = JSON.parse(readFileSync("seed_recipes.json", "utf8")) as { recipes: Record<string, unknown>[] };
+const seedJson = JSON.parse(readFileSync("src/test-fixtures/seed-minimal.json", "utf8")) as { recipes: Record<string, unknown>[] };
 const base: Record<string, unknown> = { ...seedJson.recipes[0]!, slug: "nouveau-plat", title: "Nouveau plat" };
 
 describe("CRUD recettes", () => {
@@ -74,5 +74,21 @@ describe("import JSON", () => {
     runMigrations(db2, "./drizzle");
     expect(importRecipes(db2.db, JSON.parse(JSON.stringify(dump)), false)).toMatchObject({ ok: true, created: expect.arrayContaining(["sos-secours-bureau"]) });
     expect(exportRecipes(db2.db)).toEqual(dump);
+  });
+});
+
+describe("import depuis l'aperçu", () => {
+  it("tout ou rien par défaut ; « recettes valides seulement » sur demande ; menus rafraîchis côté action", async () => {
+    const { previewImport, importFromPreview, listRecipes } = await import("./recipes");
+    const db = fresh();
+    const base = listRecipes(db)[0]!;
+    const { id: _, ...r } = base;
+    const raw = [{ ...r, slug: "nouveau-plat", title: "Nouveau plat" }, { ...r, slug: "plat-invalide", title: "Plat invalide", slots: [] }];
+    const p = previewImport(db, raw, false);
+    expect(p.counts).toMatchObject({ nouvelle: 1, erreur: 1 });
+    expect(importFromPreview(db, p, false, false)).toMatchObject({ ok: false });
+    expect(listRecipes(db).some((x) => x.slug === "nouveau-plat")).toBe(false);
+    expect(importFromPreview(db, p, false, true)).toMatchObject({ ok: true, created: ["nouveau-plat"] });
+    expect(listRecipes(db).some((x) => x.slug === "nouveau-plat")).toBe(true);
   });
 });

@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { addTestCatalog } from "./test-catalog.test-utils";
 import { openDb, runMigrations } from "./db/client";
 import { loadSeedIfEmpty } from "./db/seed";
 import { getSetting } from "./db/settings";
@@ -17,7 +18,8 @@ const NOW = { date: "2026-12-04", time: "18:00" };
 const fresh = () => {
   const h = openDb(":memory:");
   runMigrations(h, "./drizzle");
-  loadSeedIfEmpty(h.db, "./seed_recipes.json");
+  loadSeedIfEmpty(h.db, "./src/test-fixtures/seed-minimal.json");
+  addTestCatalog(h.db);
   return h.db;
 };
 const icsFeed = (...events: string[]) =>

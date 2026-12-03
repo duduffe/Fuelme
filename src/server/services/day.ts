@@ -1,5 +1,5 @@
 import { and, eq } from "drizzle-orm";
-import type { Intake } from "@/domain/dayPlan";
+import { intakeLogKeys } from "@/domain/dayPlan";
 import { addDays, type IsoDate, type LocalNow } from "@/domain/time";
 import type { MealSlot, MovementSlot, MovementStatus, SessionTiming } from "@/domain/types";
 import type { Db } from "../db/client";
@@ -8,7 +8,8 @@ import type { CommuteMode } from "@/domain/constants";
 import { dayOverrides, mealLogs, workoutOverrides, workouts } from "../db/schema";
 import { listWorkoutsBetween } from "../db/workouts";
 import { loadDayPlan } from "../plan";
-import { athleteRecipesForDate } from "./menu";
+import { oilShareG } from "@/domain/fatBudget";
+import { athleteRecipesForDate, oilAdviceFor } from "./menu";
 
 export type Result = { ok: true } | { ok: false; error: string };
 const fail = (error: string): Result => ({ ok: false, error });
@@ -75,8 +76,10 @@ export const MEAL_LOG_STATUSES = ["valide", "portion_plus", "portion_moins", "ho
 export type MealLogStatus = (typeof MEAL_LOG_STATUSES)[number];
 
 /** Validation 1-tap : fige la cible affichée au moment du tap (snapshot). */
-export function logMeal(db: Db, date: IsoDate, slot: Intake["kind"], status: MealLogStatus, now: LocalNow): Result {
-  const intake = loadDayPlan(db, date, now).intakes.find((i) => i.kind === slot);
+export function logMeal(db: Db, date: IsoDate, slot: string, status: MealLogStatus, now: LocalNow): Result {
+  const plan = loadDayPlan(db, date, now);
+  // `slot` = clé de journal (« shaker », « shaker#2 »…) : une ligne par prise, même type répété.
+  const intake = plan.intakes[intakeLogKeys(plan.intakes).indexOf(slot)];
   if (!intake) return fail("Prise introuvable pour ce jour");
   const recipe = athleteRecipesForDate(db, date)[intake.kind as MealSlot];
   const recipeId = recipe?.id ?? null;
@@ -86,6 +89,8 @@ export function logMeal(db: Db, date: IsoDate, slot: Intake["kind"], status: Mea
     // Plat complet : pas de féculent Lego (glucides dans les macros de la recette).
     starch: recipe?.starch_included ? null : intake.starch, lowFat: intake.lowFat,
     recipeTitle: recipe?.title ?? null, macros: recipe?.macros_athlete ?? null, starchType: recipe?.lego.starch_options[0] ?? null,
+    // Huile crue conseillée ce repas-là : comptée dans l'apport (EA) puisque l'appli la demande.
+    oilG: oilShareG(oilAdviceFor(db, date, plan), intake.kind),
   };
   db.insert(mealLogs)
     .values({ date, slot, status, snapshot, recipeId })

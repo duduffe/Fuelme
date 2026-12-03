@@ -3,9 +3,10 @@ import { redirect } from "next/navigation";
 import { BottomNav } from "@/components/BottomNav";
 import { SLOT_LABEL } from "@/components/labels";
 import { TapButton } from "@/components/TapButton";
-import { Badge, Card, COLOR_DOT, formatDay } from "@/components/ui";
+import { Badge, Card, COLOR_DOT, COLOR_LABEL, formatDay } from "@/components/ui";
 import { parseWeek, WeekNav } from "@/components/WeekNav";
 import { isoWeekday, weekStart } from "@/domain/time";
+import { catalogSize, emptySlots, overRepeatedSlots } from "@/domain/menu";
 import { MEAL_SLOTS } from "@/domain/types";
 import { localNow } from "@/server/guard";
 import { getDb } from "@/server/runtime";
@@ -37,6 +38,7 @@ export default async function MenuPage({ searchParams }: { searchParams: Promise
   const recipes = listRecipes(db);
   const byId = new Map(recipes.map((r) => [r.id, r]));
   const stale = stored ? staleSlots(stored.menu, days, recipes) : new Set<string>();
+  const repeated = stored ? overRepeatedSlots(stored.menu, recipes) : new Set<string>();
   const presences = Object.fromEntries(days.map((d) => [d.date, loadPresence(db, d.date)]));
   const canEdit = role === "athlete";
   const flash = await readFlash();
@@ -65,9 +67,43 @@ export default async function MenuPage({ searchParams }: { searchParams: Promise
         week={week}
         canEdit={canEdit}
       />
+      {stored && (() => {
+        const empty = emptySlots(stored.menu, days);
+        const total = MEAL_SLOTS.reduce((n, s) => n + empty[s], 0);
+        if (total === 0) return null;
+        const size = catalogSize(recipes);
+        return (
+          <Card className="border-2 border-amber-400">
+            <h2 className="font-semibold">{total} repas sans recette cette semaine</h2>
+            <p className="mt-1 text-sm">
+              Un même plat n&apos;est cuisiné qu&apos;une fois par semaine (dîner + boîte du lendemain selon son rendement), jamais deux fois le même jour,
+              et doit respecter la couleur du jour, la boîte bureau et l&apos;allergie du conjoint. Ajoute des recettes, surtout là où il en manque :
+            </p>
+            <ul className="mt-2 grid grid-cols-2 gap-1 text-sm">
+              {MEAL_SLOTS.map((s) => (
+                <li key={s} className={empty[s] > 0 ? "font-medium" : "text-zinc-500"}>
+                  {SLOT_LABEL[s]} : {size[s]} recette{size[s] > 1 ? "s" : ""}{empty[s] > 0 ? ` · ${empty[s]} vide${empty[s] > 1 ? "s" : ""}` : ""}
+                </li>
+              ))}
+            </ul>
+            {canEdit && (
+              <div className="mt-3 grid grid-cols-2 gap-2">
+                <Link href="/recettes/import" className="flex min-h-11 items-center justify-center rounded-xl bg-zinc-900 text-sm font-medium text-white dark:bg-zinc-100 dark:text-zinc-900">Importer (JSON)</Link>
+                <Link href="/recettes/nouvelle" className="flex min-h-11 items-center justify-center rounded-xl border border-zinc-300 text-sm font-medium dark:border-zinc-700">Ajouter une recette</Link>
+              </div>
+            )}
+          </Card>
+        );
+      })()}
       {stale.size > 0 && (
         <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-200">
-          ⚠ {stale.size} plat(s) ne correspondent plus à la couleur ou au mode Bureau du jour (séances modifiées depuis la génération) : utilise « Changer » ou régénère.
+          ⚠ {stale.size} plat(s) ne correspondent plus au jour (couleur, Bureau, présence du conjoint) : utilise « Changer » ou régénère.
+        </p>
+      )}
+      {repeated.size > 0 && (
+        <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-200">
+          ⚠ {repeated.size} repas reprennent un plat déjà cuisiné cette semaine (menu créé avant la règle « une préparation par plat ») :
+          appuie sur « Régénérer tout le menu » pour corriger le menu et la liste de courses.
         </p>
       )}
       {days.map((day) => (
@@ -75,9 +111,12 @@ export default async function MenuPage({ searchParams }: { searchParams: Promise
           <div className="mb-2 flex items-center justify-between">
             <h2 className="font-semibold">{formatDay(day.date, isoWeekday(day.date))}</h2>
             <div className="flex items-center gap-2 text-sm">
-              <span className={`h-3 w-3 rounded-full ${COLOR_DOT[day.colors.dejeuner]}`} aria-label={`midi ${day.colors.dejeuner}`} />
-              {day.colors.diner !== day.colors.dejeuner && <span className="text-xs">→ dîner <span className={`inline-block h-3 w-3 rounded-full align-middle ${COLOR_DOT[day.colors.diner]}`} /></span>}
-              <span>{day.travel ? "🧳" : day.isOffice ? "🏢" : "🏠"}</span>
+              <span className="flex items-center gap-1 rounded-full bg-zinc-100 px-2 py-0.5 text-xs font-medium dark:bg-zinc-800">
+                <span className={`h-2.5 w-2.5 rounded-full ${COLOR_DOT[day.colors.dejeuner]}`} aria-hidden />
+                {COLOR_LABEL[day.colors.dejeuner].replace("Jour ", "")}
+              </span>
+              {day.colors.diner !== day.colors.dejeuner && <span className="text-xs">→ dîner <span className={`inline-block h-2.5 w-2.5 rounded-full align-middle ${COLOR_DOT[day.colors.diner]}`} aria-hidden /> {COLOR_LABEL[day.colors.diner].replace("Jour ", "")}</span>}
+              <span title={day.travel ? "Déplacement" : day.isOffice ? "Bureau" : "Maison"}>{day.travel ? "🧳" : day.isOffice ? "🏢" : "🏠"}</span>
             </div>
           </div>
           <ul className="flex flex-col divide-y divide-zinc-100 dark:divide-zinc-800">
@@ -86,16 +125,15 @@ export default async function MenuPage({ searchParams }: { searchParams: Promise
               const recipe = pick?.recipeId != null ? byId.get(pick.recipeId) : undefined;
               return (
                 <li key={slot} className="flex items-center justify-between gap-2 py-2">
-                  <div className="min-w-0">
+                  <div className="min-w-0 flex-1">
                     <p className="text-xs text-zinc-500">{SLOT_LABEL[slot]}</p>
                     {canEdit && stored ? (
                       // Athlète : toucher le nom du plat ouvre « Choisir un plat précis » (candidats compatibles).
-                      <Link href={`/menu/choisir?w=${week}&d=${day.date}&slot=${slot}`} className="block truncate font-medium">
-                        {recipe ? recipe.title : <span className="text-sm font-normal text-zinc-400">Aucune recette — choisir…</span>}
-                        <span className="ml-1 text-zinc-400" aria-hidden>›</span>
+                      <Link href={`/menu/choisir?w=${week}&d=${day.date}&slot=${slot}`} className="block font-medium leading-snug">
+                        {recipe ? <span className="line-clamp-2">{recipe.title}<span className="ml-1 text-zinc-400" aria-hidden>›</span></span> : <span className="text-sm font-normal text-zinc-400">Aucune recette — choisir… ›</span>}
                       </Link>
                     ) : recipe ? (
-                      <Link href={`/recettes/${recipe.id}`} className="block truncate font-medium">{recipe.title}</Link>
+                      <Link href={`/recettes/${recipe.id}`} className="line-clamp-2 font-medium leading-snug">{recipe.title}</Link>
                     ) : (
                       <p className="text-sm text-zinc-400">{stored ? "Aucune recette (compatible ou supprimée)" : "—"}</p>
                     )}
@@ -103,6 +141,7 @@ export default async function MenuPage({ searchParams }: { searchParams: Promise
                       <div className="mt-1"><PartnerToggle date={day.date} slot={slot} presence={presences[day.date]![slot]} canEdit={canEdit} compact /></div>
                     )}
                     <div className="flex flex-wrap gap-1">
+                      {repeated.has(`${day.date}#${slot}`) && !stale.has(`${day.date}#${slot}`) && <Badge tone="warn">⚠ Trop répété</Badge>}
                       {stale.has(`${day.date}#${slot}`) && (
                         <Badge tone="warn">
                           {recipe?.egg_status === "athlete_seule" && presences[day.date]![slot].present

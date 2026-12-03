@@ -42,6 +42,22 @@ export type IntakeKind = "tampon" | "tampon_seance" | MealSlot | "shaker" | "pon
 /** Prises d'effort (protéines d'effort, en plus de la cible des plats). */
 export const EFFORT_PROTEIN_KINDS: readonly IntakeKind[] = ["tampon", "tampon_seance", "shaker"];
 
+/**
+ * Clé de journal de chaque prise du jour : son type, suffixé du rang à partir de la 2ᵉ prise du même
+ * type (ex. deux shakers post-effort le même jour → « shaker » puis « shaker#2 »). Sans cela, valider
+ * l'un validait l'autre et l'apport n'en comptait qu'un.
+ */
+export function intakeLogKeys(intakes: readonly { kind: IntakeKind }[]): string[] {
+  const seen = new Map<IntakeKind, number>();
+  return intakes.map((i) => {
+    const n = (seen.get(i.kind) ?? 0) + 1;
+    seen.set(i.kind, n);
+    return n === 1 ? i.kind : `${i.kind}#${n}`;
+  });
+}
+/** Type de prise d'une clé de journal (« shaker#2 » → « shaker »). */
+export const logKeyKind = (key: string): IntakeKind => key.split("#")[0] as IntakeKind;
+
 export interface Intake {
   kind: IntakeKind;
   time: HHMM;

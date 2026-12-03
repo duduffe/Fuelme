@@ -17,6 +17,14 @@ export interface LoggedIntake {
   starchCookedG: number;
   /** Tampon / shaker : protéines et glucides figés à la validation. */
   effort?: { protein_g: number; carbs_g: number } | null;
+  /** Huile crue conseillée ce repas-là (g de lipides), figée à la validation. */
+  oilG?: number;
+}
+
+/** kcal de l'huile crue conseillée d'une prise validée (rien sur un « Hors-plan » : forfait). */
+export function oilKcal(i: LoggedIntake): number {
+  if (i.status === "hors_plan" || !i.oilG) return 0;
+  return Math.round(9 * i.oilG * EA_RULES.portionFactor[i.status]);
 }
 
 /** Apport estimé d'une prise validée (kcal). « Hors-plan » ou sans recette → estimation forfaitaire. */
@@ -76,6 +84,8 @@ export interface EaDay {
   intakeKcal: number;
   /** Dont fueling intra-effort estimé. */
   fuelingKcal: number;
+  /** Dont huile crue conseillée des déjeuners / dîners validés. */
+  oilKcal: number;
   exerciseKcal: number;
   /** kcal / kg masse maigre ; `null` si la journée est incomplète (moins de 3 prises validées). */
   ea: number | null;
@@ -95,11 +105,12 @@ const MAIN: readonly MealSlot[] = ["petit_dejeuner", "dejeuner", "collation", "d
 
 export function eaForDay(d: EaDayInput, ffmKg: number): EaDay {
   const fueling = fuelingKcal(d.fueling ?? [], d.logged);
-  const intake = d.logged.reduce((s, i) => s + intakeKcal(i).kcal, 0) + fueling;
+  const oil = d.logged.reduce((s, i) => s + oilKcal(i), 0);
+  const intake = d.logged.reduce((s, i) => s + intakeKcal(i).kcal, 0) + fueling + oil;
   const exercise = Math.round(d.exercise.reduce((s, e) => s + (e.kcal ?? e.durationMin * EA_RULES.kcalPerMinFallback), 0));
   const mains = new Set(d.logged.map((l) => l.kind).filter((k) => MAIN.includes(k as MealSlot)));
   const complete = mains.size >= EA_RULES.minLoggedMeals;
-  return { date: d.date, intakeKcal: intake, fuelingKcal: fueling, exerciseKcal: exercise, ea: complete ? Math.round(((intake - exercise) / ffmKg) * 10) / 10 : null };
+  return { date: d.date, intakeKcal: intake, fuelingKcal: fueling, oilKcal: oil, exerciseKcal: exercise, ea: complete ? Math.round(((intake - exercise) / ffmKg) * 10) / 10 : null };
 }
 
 const avg = (xs: number[]) => (xs.length ? Math.round((xs.reduce((s, x) => s + x, 0) / xs.length) * 10) / 10 : null);
@@ -120,7 +131,7 @@ export function eaTrend(inputs: readonly EaDayInput[], endDate: IsoDate, ffmKg: 
   const range = (from: number) =>
     Array.from({ length: EA_RULES.windowDays }, (_, i) => addDays(endDate, from - i))
       .reverse()
-      .map((date) => byDate.get(date) ?? { date, intakeKcal: 0, fuelingKcal: 0, exerciseKcal: 0, ea: null });
+      .map((date) => byDate.get(date) ?? { date, intakeKcal: 0, fuelingKcal: 0, oilKcal: 0, exerciseKcal: 0, ea: null });
   const days = range(0);
   const prev = range(-EA_RULES.windowDays);
   const complete = days.map((d) => d.ea).filter((x): x is number => x !== null);
