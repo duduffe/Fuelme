@@ -33,7 +33,12 @@ describe("menu de la semaine (SQLite)", () => {
     const uses = new Map<number, number>();
     for (const d of Object.values(week.menu)) for (const p of Object.values(d)) if (p.recipeId !== null) uses.set(p.recipeId, (uses.get(p.recipeId) ?? 0) + 1);
     const byId = new Map(listRecipes(db).map((r) => [r.id, r]));
-    for (const [id, n] of uses) expect(n, byId.get(id)!.slug).toBeLessThanOrEqual(Math.max(1, byId.get(id)!.yield_athlete_meals));
+    // Plats (déjeuner / dîner) : jamais plus de repas que le rendement d'une préparation ; petites prises : maximum hebdomadaire.
+    for (const [id, n] of uses) {
+      const r = byId.get(id)!;
+      const main = r.slots.includes("dejeuner") || r.slots.includes("diner");
+      expect(n, r.slug).toBeLessThanOrEqual(main ? Math.max(1, r.yield_athlete_meals) : (r.weekly_max ?? Math.max(3, r.yield_athlete_meals)));
+    }
     for (const d of Object.values(week.menu)) expect(d.dejeuner.recipeId !== null && d.dejeuner.recipeId === d.diner.recipeId).toBe(false);
     expect(getWeek(db, WEEK)?.shopping.groups.map((g) => g.store)).toContain("ferme_collonges");
     // Filet mignon : au plus 2 repas → au plus ~1,6 kg (2 repas en famille complète), jamais 8 kg.
@@ -172,15 +177,17 @@ describe("menu de la semaine (SQLite)", () => {
     expect(mealCandidates(db, WEEK, "2026-12-08", "diner", NOW)!.candidates.length).toBeGreaterThan(0);
     // Le filet mignon déjà servi 2 fois cette semaine : plafond atteint, il est refusé.
     const fmUses = Object.values(getWeek(db, WEEK)!.menu).flatMap((d) => [d.dejeuner, d.diner]).filter((p) => p.recipeId === fm.id).length;
-    if (fmUses >= 2) expect(chooseMeal(db, WEEK, "2026-12-12", "dejeuner", fm.id, NOW)).toBe("incompatible");
+    if (fmUses >= 2) expect(chooseMeal(db, WEEK, "2026-12-11", "dejeuner", fm.id, NOW)).toBe("incompatible");
+    // Fraîcheur : sous vide 5 jours après le batch du dimanche → plus servi le samedi (J+6).
+    expect(chooseMeal(db, WEEK, "2026-12-12", "dejeuner", fm.id, NOW)).toBe("incompatible");
     // On libère une place en retirant ses usages, puis on le choisit à la main.
     const w0 = getWeek(db, WEEK)!;
     for (const d of Object.values(w0.menu)) for (const k of ["dejeuner", "diner"] as const) if (d[k].recipeId === fm.id) d[k] = { recipeId: null, relaxed: [] };
     db.update(weeklyMenus).set({ meals: w0.menu }).run();
-    const res = chooseMeal(db, WEEK, "2026-12-12", "dejeuner", fm.id, NOW);
+    const res = chooseMeal(db, WEEK, "2026-12-11", "dejeuner", fm.id, NOW);
     expect(res).not.toBe("incompatible");
-    expect(getWeek(db, WEEK)!.menu["2026-12-12"]!.dejeuner).toMatchObject({ recipeId: fm.id, manual: true });
-    expect(generateWeek(db, WEEK, NOW).menu["2026-12-12"]!.dejeuner).toMatchObject({ recipeId: fm.id, manual: true });
+    expect(getWeek(db, WEEK)!.menu["2026-12-11"]!.dejeuner).toMatchObject({ recipeId: fm.id, manual: true });
+    expect(generateWeek(db, WEEK, NOW).menu["2026-12-11"]!.dejeuner).toMatchObject({ recipeId: fm.id, manual: true });
     // Quiche « Sans conjoint » au déjeuner d'un mardi au Bureau (conjoint absent) → gardée ;
     // mardi repassé en Télétravail (déjeuner partagé) → abandonnée à la régénération.
     const quiche = saveRecipe(db, {

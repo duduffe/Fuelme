@@ -56,6 +56,8 @@ export const SETTINGS_SCHEMA = {
   /** Bilan de la semaine sur Telegram (1 = lundi … 7 = dimanche), avant le batch. */
   weekly_summary_day: z.number().int().min(1).max(7).default(7),
   weekly_summary_time: hhmm.default("14:30"),
+  /** Batch-cooking : travail maximal de l'Athlète (min) ; le menu choisit ses plats pour tenir dedans. */
+  batch_work_max_min: z.number().int().min(45).max(300).default(120),
   intervals_sync_status: SyncStatusSchema.default(null),
   /** Déjeuner ensemble par défaut quand l'Athlète est en télétravail (semaine / week-end). */
   // Ensemble par défaut (fail-safe : un conjoint en postes est souvent à la maison le midi).

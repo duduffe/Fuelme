@@ -6,6 +6,7 @@ import { Badge, Card } from "@/components/ui";
 import { parseWeek, WeekNav } from "@/components/WeekNav";
 import { weekStart } from "@/domain/time";
 import { localNow } from "@/server/guard";
+import { getSetting } from "@/server/db/settings";
 import { getDb } from "@/server/runtime";
 import { defaultMenuWeek, liveWeek } from "@/server/services/menu";
 import { currentRole } from "@/server/session";
@@ -18,6 +19,7 @@ export default async function BatchPage({ searchParams }: { searchParams: Promis
   if (!(await currentRole())) redirect("/login");
   const week = parseWeek((await searchParams).w, defaultMenuWeek(localNow().date), weekStart);
   const plan = liveWeek(getDb(), week, localNow())?.batch;
+  const goal = getSetting(getDb(), "batch_work_max_min");
 
   return (
     <div className="flex flex-col gap-4 pb-24">
@@ -30,29 +32,48 @@ export default async function BatchPage({ searchParams }: { searchParams: Promis
         </Card>
       ) : (
         <>
-          <Card>
-            <div className="grid grid-cols-2 gap-2 text-center">
-              <div className="rounded-xl bg-zinc-100 p-2 dark:bg-zinc-800">
-                <p className="text-xs text-zinc-500">Du début à la fin</p>
-                <p className="text-lg font-semibold tabular-nums">≈ {hm(plan.totalMin)}</p>
-              </div>
-              <div className="rounded-xl bg-zinc-100 p-2 dark:bg-zinc-800">
-                <p className="text-xs text-zinc-500">Travail aux fourneaux (cumulé)</p>
-                <p className="text-lg font-semibold tabular-nums">≈ {hm(plan.activeMin)}</p>
-              </div>
-            </div>
-            {plan.activeMin > plan.totalMin && (
-              <p className="mt-2 text-xs text-zinc-500">
-                Le planning enchaîne les appareils en parallèle : il suppose de l&apos;aide (conjoint, ateliers enfants). Seule, compte plutôt ≈ {hm(plan.activeMin)}.
-              </p>
-            )}
-          </Card>
+          {(() => {
+            const launched = plan.launchedMin ?? plan.activeMin;
+            const over = Math.max(plan.activeMin, launched) - goal;
+            const late = plan.lateMin ?? 0;
+            return (
+              <Card className={over > 0 ? "border-2 border-amber-400" : ""}>
+                <div className="grid grid-cols-3 gap-2 text-center">
+                  <div className="rounded-xl bg-zinc-100 p-2 dark:bg-zinc-800">
+                    <p className="text-xs text-zinc-500">Ton travail</p>
+                    <p className="text-lg font-semibold tabular-nums">{hm(plan.activeMin)}</p>
+                    <p className="text-[11px] text-zinc-500">objectif {hm(goal)}</p>
+                  </div>
+                  <div className="rounded-xl bg-zinc-100 p-2 dark:bg-zinc-800">
+                    <p className="text-xs text-zinc-500">Tout est lancé</p>
+                    <p className="text-lg font-semibold tabular-nums">{formatT(launched)}</p>
+                    <p className="text-[11px] text-zinc-500">tu peux souffler</p>
+                  </div>
+                  <div className="rounded-xl bg-zinc-100 p-2 dark:bg-zinc-800">
+                    <p className="text-xs text-zinc-500">Fin des cuissons</p>
+                    <p className="text-lg font-semibold tabular-nums">{formatT(plan.totalMin)}</p>
+                    <p className="text-[11px] text-zinc-500">elles finissent seules</p>
+                  </div>
+                </div>
+                <p className="mt-2 text-sm">
+                  {over > 0
+                    ? `⚠ ${over} min de plus que ton objectif. Dans le Menu, remplace un plat du batch par une cuisson du jour (« Changer »), ou relève l'objectif dans Réglages.`
+                    : `✓ Dans ton objectif de ${hm(goal)}. Une seule personne aux fourneaux : les étapes s'enchaînent, aucune ne se chevauche.`}
+                </p>
+                {late > 0 && (
+                  <p className="mt-1 text-xs text-zinc-500">
+                    Après {formatT(launched)}, il reste {late} min de mise en boîte, à faire quand les cuissons longues se terminent (compris dans ton travail).
+                  </p>
+                )}
+              </Card>
+            );
+          })()}
           {plan.dishes && plan.dishes.length > 0 && (
             <Card>
-              <h2 className="font-semibold">Quantités à cuire</h2>
+              <h2 className="font-semibold">Quantités à cuire pendant le batch</h2>
               <p className="text-xs text-zinc-500">Ajustées aux présents de la semaine (mêmes quantités que la liste de courses). Touche un plat pour voir ses pesées.</p>
               <ul className="mt-2 flex flex-col divide-y divide-zinc-100 dark:divide-zinc-800">
-                {plan.dishes.map((d) => (
+                {plan.dishes.filter((d) => d.batch !== false).map((d) => (
                   <li key={d.slug}>
                     <details>
                     <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 font-medium">
@@ -73,9 +94,23 @@ export default async function BatchPage({ searchParams }: { searchParams: Promis
               </ul>
             </Card>
           )}
+          {plan.dishes && plan.dishes.some((d) => d.batch === false && (d.cookMin ?? 0) > 5) && (
+            <Card>
+              <h2 className="font-semibold">Hors batch : cuissons du jour</h2>
+              <p className="text-xs text-zinc-500">Cuisinées le jour même (week-end, ou quand le batch est plein). Rien à préparer dimanche.</p>
+              <ul className="mt-2 flex flex-col gap-1 text-sm">
+                {plan.dishes.filter((d) => d.batch === false && (d.cookMin ?? 0) > 5).map((d) => (
+                  <li key={d.slug} className="flex justify-between gap-2">
+                    <span>{d.title}</span>
+                    <span className="shrink-0 tabular-nums text-zinc-500">≈ {d.cookMin} min</span>
+                  </li>
+                ))}
+              </ul>
+            </Card>
+          )}
           {plan.phases.map((ph) => (
             <Card key={ph.phase}>
-              <h2 className="font-semibold">Phase {ph.phase} — {formatT(ph.offsetMin)} · {ph.title}</h2>
+              <h2 className="font-semibold">Phase {ph.phase}{ph.tasks.length > 0 ? ` — ${formatT(ph.offsetMin)}` : ""} · {ph.title}</h2>
               <p className="text-xs text-zinc-500">{ph.detail}</p>
               {ph.tasks.length === 0 ? (
                 <p className="mt-2 text-sm text-zinc-400">Rien cette semaine.</p>

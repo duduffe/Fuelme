@@ -2,7 +2,7 @@ import { and, eq } from "drizzle-orm";
 import { officeDayInfo } from "../plan";
 import { allergyConflicts } from "../services/menu";
 import { esc } from "./format";
-import { dinnerSignature, type DayPlan } from "@/domain/dayPlan";
+import { conjointSignature, type DayPlan } from "@/domain/dayPlan";
 import { congratulation, congratulationsDue, intakeReminders, intakeRemindersToSend, remindersToSend, sessionReminders } from "@/domain/motivation";
 import { loadMotivation, motivationLines, STREAK_SENT_PREFIX, streakAlreadySent } from "../services/motivation";
 import { mealLogsFor } from "../services/day";
@@ -69,7 +69,7 @@ async function runOnce(db: Db, notifier: Notifier | null, now: LocalNow): Promis
                 })()
               : eveningBrief(ctx.plan, ctx.tomorrowPlan, ctx.card, ctx.tomorrowRecipes, motivationLines(db, ctx.plan, now, "soir"));
     if (!(await notify(notifier, n.role, msg))) continue;
-    const payloadHash = n.type === "conjoint_evening" ? dinnerSignature(ctx.plan) : (n.key ?? null);
+    const payloadHash = n.type === "conjoint_evening" ? conjointSignature(ctx.plan) : (n.key ?? null);
     const sentAt = new Date().toISOString();
     db.insert(notificationsSent)
       .values({ date: now.date, type: n.type, payloadHash, sentAt })

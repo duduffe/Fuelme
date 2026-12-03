@@ -51,9 +51,21 @@ function ConjointCardView({ card }: { card: ConjointCard }) {
             🥚 Plat contenant des œufs (prévu car tu es noté absent) : ne pas en manger.
           </p>
         )}
+        {card.lateReturn && (
+          <p className="mb-3 rounded-xl bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-200">
+            ⏰ <strong>Retour tardif de l&apos;Athlète</strong> : « {card.lateReturn.session} » jusqu&apos;à {card.lateReturn.sessionEnd} → son dîner à{" "}
+            <strong>{card.lateReturn.dinnerTime}</strong> (au lieu de {card.lateReturn.plannedTime}). Garder son assiette au chaud.
+          </p>
+        )}
         <h2 className="text-sm font-semibold uppercase tracking-wide text-zinc-500">1 · Socle commun famille</h2>
         <p className="mt-1 text-lg font-semibold">{card.familyBase.dish ?? "Pas de plat planifié (menu de la semaine)"}</p>
         {card.familyBase.reheat && <p className="mt-1 text-sm">Réchauffage : {card.familyBase.reheat}</p>}
+        {card.familyBase.cook && (
+          <div className="mt-2 text-sm">
+            <p className="font-medium">🍳 À cuisiner ce soir (≈ {card.familyBase.cook.min} min) : ce plat n&apos;est pas dans les boîtes du batch.</p>
+            <ul className="mt-1 text-zinc-600 dark:text-zinc-300">{card.familyBase.cook.steps.map((l) => <li key={l}>{l}</li>)}</ul>
+          </div>
+        )}
       </Card>
       <Card>
         <h2 className="text-sm font-semibold uppercase tracking-wide text-zinc-500">2 · Assiette Athlète (Lego)</h2>
@@ -245,12 +257,14 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
           )}
         </div>
         <p className="text-3xl font-bold">{COLOR_LABEL[c.color]}</p>
-        <p className="mt-1 text-sm">
-          TSS cardio {Math.round(c.cardioTss)}
-          {c.anyTssEstimated && <span className="ml-2 rounded-full bg-black/15 px-2 py-0.5 text-xs">TSS estimé</span>}
-        </p>
+        {view === "athlete" && (
+          <p className="mt-1 text-sm">
+            TSS cardio {Math.round(c.cardioTss)}
+            {c.anyTssEstimated && <span className="ml-2 rounded-full bg-black/15 px-2 py-0.5 text-xs">TSS estimé</span>}
+          </p>
+        )}
         {plan.j1.active && <p className="mt-2 text-sm font-medium">Dîner anticipé J-1 : {COLOR_LABEL[plan.dinnerColor]}</p>}
-        {(plan.recovery.maintenance || plan.luteal.active) && (
+        {view === "athlete" && (plan.recovery.maintenance || plan.luteal.active) && (
           <div className="mt-2 flex flex-wrap gap-2 text-xs">
             {plan.recovery.maintenance && (
               <span className="rounded-full bg-black/15 px-2 py-0.5" title={plan.recovery.degraded.join(", ")}>
@@ -260,7 +274,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
             {plan.luteal.active && <span className="rounded-full bg-black/15 px-2 py-0.5">Phase lutéale</span>}
           </div>
         )}
-        {plan.luteal.notes.map((n) => <p key={n} className="mt-1 text-sm">{n}</p>)}
+        {view === "athlete" && plan.luteal.notes.map((n) => <p key={n} className="mt-1 text-sm">{n}</p>)}
         {plan.isTravelDay && (
           <div className="mt-3 rounded-2xl bg-black/10 p-3 text-sm">
             <p className="font-semibold">🧳 {TRAVEL.title}</p>
@@ -268,7 +282,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
             <p className="mt-1">{TRAVEL.anchors}</p>
           </div>
         )}
-        {plan.intraFueling.map((f) => (
+        {view === "athlete" && plan.intraFueling.map((f) => (
           <p key={f.workoutId} className="mt-2 text-sm">
             Fueling « {f.title} » : {f.carbsPerHour.join("–")} g/h glucides ({f.totalCarbsG.join("–")} g) + {f.sodiumMgPerL.join("–")} mg/L sodium
           </p>

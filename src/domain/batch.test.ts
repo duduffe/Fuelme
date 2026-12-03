@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { scheduleBatch } from "./batch";
+import { BATCH_WORK_MAX_MIN, batchFits, batchLoad, scheduleBatch } from "./batch";
 import { RecipeSchema, type RecipeInput } from "./recipe.schema";
 import type { Preparation, Starch } from "./shopping";
 
@@ -28,12 +28,32 @@ describe("ordonnanceur de batch-cooking en 4 phases", () => {
     extra_tasks: [{ label: "Brocoli Varoma", appliance: "monsieur_cuisine", prep_active_min: 2, temps_cuisson_autonome_min: 15 }] });
   const plan = scheduleBatch({ preparations: [wok, airfry, mcc, doufeu, basseTemp], starchCookedG: new Map<Starch, number>([["riz_basmati", 500], ["pomme_de_terre", 400]]) });
 
-  it("4 phases chronologiques : T+0, T+20, T+50, T+75", () => {
-    expect(plan.phases.map((p) => [p.phase, p.offsetMin])).toEqual([[1, 0], [2, 20], [3, 50], [4, 75]]);
+  it("4 phases dans l'ordre : cuissons longues d'abord, puis simultanées, saisies, mises en boîte", () => {
+    expect(plan.phases.map((p) => p.phase)).toEqual([1, 2, 3, 4]);
+    const offsets = plan.phases.map((p) => p.offsetMin);
+    expect(offsets).toEqual([...offsets].sort((a, b) => a - b));
     expect(task(plan, "Bœuf Doufeu")).toMatchObject({ phase: 1, start: 0 });
-    expect(task(plan, "Filet mignon")).toMatchObject({ phase: 1, start: 0 });
-    expect(task(plan, "Poulet Air Fry")).toMatchObject({ phase: 2, start: 20 });
-    expect(task(plan, "Crevettes wok")).toMatchObject({ phase: 3, start: 50 });
+    // Une seule cuisinière : le filet mignon est lancé quand le Doufeu est en route (15 min de travail).
+    expect(task(plan, "Filet mignon")).toMatchObject({ phase: 1, start: 15 });
+    expect(task(plan, "Poulet Air Fry").phase).toBe(2);
+    expect(task(plan, "Crevettes wok").phase).toBe(3);
+    expect(task(plan, "Poulet Air Fry").start).toBeGreaterThanOrEqual(25);
+  });
+
+  it("une seule cuisinière : les temps actifs ne se chevauchent jamais", () => {
+    const active = all(plan).filter((t) => t.activeMin > 0).sort((a, b) => a.start - b.start);
+    for (let i = 1; i < active.length; i++) expect(active[i]!.start, active[i]!.label).toBeGreaterThanOrEqual(active[i - 1]!.start + active[i - 1]!.activeMin);
+    expect(plan.activeMin).toBe(active.reduce((s, t) => s + t.activeMin, 0));
+  });
+
+  it("travail cumulé, moment où tout est lancé, mises en boîte tardives", () => {
+    // 15 + 10 + 10 + 10 + 8 + 2 (cuissons) + 5 + 5 (féculents) + 5 × 5 (boîtes) + 10 (pesée féculents)
+    expect(plan.activeMin).toBe(100);
+    expect(plan.launchedMin).toBeLessThanOrEqual(plan.activeMin);
+    expect(plan.launchedMin).toBe(Math.max(...all(plan).filter((t) => t.kind !== "assemblage").map((t) => t.start + t.activeMin)));
+    // Les cuissons longues finissent seules : leurs mises en boîte arrivent après, la durée totale dépasse le travail.
+    expect(plan.totalMin).toBe(200);
+    expect(plan.lateMin).toBeGreaterThanOrEqual(10);
   });
 
   it("phase 1 triée par cuisson autonome décroissante", () => {
@@ -47,16 +67,16 @@ describe("ordonnanceur de batch-cooking en 4 phases", () => {
   it("un seul Monsieur Cuisine : bol en série (féculent riz, dinde, brocoli), Varoma pour les pommes de terre", () => {
     const bowl = all(plan).filter((t) => t.resource === "mcc_bol").sort((a, b) => a.start - b.start);
     for (let i = 1; i < bowl.length; i++) expect(bowl[i]!.start).toBeGreaterThanOrEqual(bowl[i - 1]!.end);
-    expect(task(plan, "Pommes de terre")).toMatchObject({ resource: "mcc_varoma", phase: 2, start: 20, kind: "feculent" });
+    expect(task(plan, "Pommes de terre")).toMatchObject({ resource: "mcc_varoma", phase: 2, kind: "feculent" });
     expect(task(plan, "Riz basmati").label).toBe("Riz basmati — 500 g cuits pour la semaine");
   });
 
-  it("assemblage décalé après les cuissons longues (Doufeu 3 h)", () => {
+  it("mise en boîte après la fin des cuissons du plat (Doufeu 3 h)", () => {
     const a = task(plan, "Assembler, peser et mettre sous vide — Bœuf Doufeu");
     expect(a.start).toBeGreaterThanOrEqual(task(plan, "Bœuf Doufeu").end);
     expect(a.phase).toBe(4);
     const w = task(plan, "Assembler, peser et mettre sous vide — Crevettes wok");
-    expect(w.start).toBeGreaterThanOrEqual(75);
+    expect(w.start).toBeGreaterThanOrEqual(task(plan, "Crevettes wok").end);
   });
 
   it("un seul FoodSaver : mises sous vide en série", () => {
@@ -72,13 +92,28 @@ describe("ordonnanceur de batch-cooking en 4 phases", () => {
   it("3 plats au four en même temps → le troisième attend une cavité", () => {
     const ovens = [1, 2, 3].map((i) => prep({ title: `Four ${i}`, appliance: "four_180", oven_temp_c: 180, temps_cuisson_autonome_min: 40 }));
     const p = scheduleBatch({ preparations: ovens, starchCookedG: noStarch });
-    expect(p.phases[1]!.tasks.map((t) => t.start)).toEqual([20, 20, 70]);
+    // Deux cavités : lancés à T+0 et T+10 (10 min de travail chacun), le troisième quand la première se libère.
+    expect(p.phases[1]!.tasks.map((t) => t.start)).toEqual([0, 10, 50]);
   });
 
   it("recettes préparées le jour même exclues ; multiplicateur affiché", () => {
     const p = scheduleBatch({ preparations: [prep({ title: "Jour même", batch_cooking: false }), prep({ title: "Double" }, 2)], starchCookedG: noStarch });
     expect(all(p).some((t) => t.label.includes("Jour même"))).toBe(false);
     expect(all(p).some((t) => t.label === "Double (×2)")).toBe(true);
+  });
+
+  it("charge d'un batch (générateur de menu) = celle du plan affiché ; objectif de 2 h", () => {
+    const dishes = [doufeu, basseTemp, airfry, mcc].map((p) => p.recipe);
+    const load = batchLoad(dishes, ["riz_basmati", "pomme_de_terre", "riz_basmati"]);
+    const shown = scheduleBatch({ preparations: [doufeu, basseTemp, airfry, mcc], starchCookedG: new Map<Starch, number>([["riz_basmati", 500], ["pomme_de_terre", 400]]) });
+    expect(load).toEqual({ activeMin: shown.activeMin, launchedMin: shown.launchedMin, totalMin: shown.totalMin });
+    expect(batchFits(load, BATCH_WORK_MAX_MIN)).toBe(true);
+    expect(batchFits(load, load.activeMin - 1)).toBe(false);
+    // Deux plats sur l'unique Doufeu : le second ne peut être lancé qu'après 3 h → hors objectif, même si le travail cumulé tient.
+    const second = prep({ title: "Chili Doufeu", appliance: "cocotte_doufeu", prep_active_min: 15, temps_cuisson_autonome_min: 120 });
+    const two = batchLoad([doufeu.recipe, second.recipe], []);
+    expect(two.activeMin).toBeLessThan(BATCH_WORK_MAX_MIN);
+    expect(batchFits(two, BATCH_WORK_MAX_MIN)).toBe(false);
   });
 
   it("déterministe", () => {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { buildConjointCard } from "./conjoint";
-import { computeDayPlan } from "./dayPlan";
+import { computeDayPlan, conjointSignature, dinnerSignature } from "./dayPlan";
 import { planInput, wo } from "./fixtures.test-utils";
 
 const dinner = {
@@ -13,7 +13,8 @@ describe("carte Conjoint (3 blocs)", () => {
   it("jour normal : plat, réchauffage, assiette Lego avec crudités", () => {
     const card = buildConjointCard({ plan: computeDayPlan(planInput()), dinner, tomorrow: {} });
     expect(card).toEqual({
-      familyBase: { dish: "Filet mignon basse température", reheat: "2 min au micro-ondes" },
+      familyBase: { dish: "Filet mignon basse température", reheat: "2 min au micro-ondes", cook: null },
+      lateReturn: null,
       athletePlate: {
         proteinG: 40, starchG: 90, starchLabel: "Patate douce (rôtie)", vegetables: "Crudités comme prévu", lowFat: false,
         completeDish: null, bread: "ou 50 g féculents + 25 g pain (ou 50 g pain seul)",
@@ -55,5 +56,26 @@ describe("plat complet hors-Lego sur la carte Conjoint", () => {
     const pizza = { ...dinner, title: "Pizza familiale au Skyr", starch_included: true, lego: { starch_options: [], instructions: "2 parts + salade" } };
     const card = buildConjointCard({ plan: computeDayPlan(planInput()), dinner: pizza, tomorrow: {} });
     expect(card.athletePlate).toMatchObject({ starchG: null, starchLabel: null, bread: null, completeDish: "Plat complet (féculent inclus) — 2 parts + salade" });
+  });
+
+  it("séance du soir qui repousse le dîner : le Conjoint voit le retour tardif et l'heure du dîner de l'Athlète", () => {
+    const swim = wo({ discipline: "swim", durationMin: 75, startTime: "18:45", title: "Natation seuils", tssPlanned: 60 });
+    const plan = computeDayPlan(planInput({ workouts: { yesterday: [], today: [swim], tomorrow: [] } }));
+    expect(plan.lateDinner).toEqual({ time: "20:00", planned: "19:30", session: "Natation seuils", sessionEnd: "20:00" });
+    expect(buildConjointCard({ plan, dinner, tomorrow: {} }).lateReturn).toEqual({ dinnerTime: "20:00", plannedTime: "19:30", session: "Natation seuils", sessionEnd: "20:00" });
+    // L'empreinte de la carte change : un retard apparu (ou annulé par un zap) après 17h30 prévient le Conjoint.
+    expect(conjointSignature(plan)).toBe(`${dinnerSignature(plan)}|retard:20:00`);
+    expect(conjointSignature(computeDayPlan(planInput()))).toBe(dinnerSignature(computeDayPlan(planInput())));
+    // Séance terminée avant le dîner : pas de retard.
+    const early = wo({ discipline: "swim", durationMin: 60, startTime: "17:00", title: "Natation", tssPlanned: 40 });
+    expect(computeDayPlan(planInput({ workouts: { yesterday: [], today: [early], tomorrow: [] } })).lateDinner).toBeNull();
+  });
+
+  it("cuisson du jour : « à cuisiner ce soir » avec la durée et les étapes, pas de réchauffage", () => {
+    const fresh = { ...dinner, title: "Bœuf sauté au wok", batch_cooking: false, prep_active_min: 20, temps_cuisson_autonome_min: 0, steps_md: "1. Émincer.\n2. Saisir 2 min.\n\n3. Servir." };
+    const card = buildConjointCard({ plan: computeDayPlan(planInput()), dinner: fresh, tomorrow: {} });
+    expect(card.familyBase).toEqual({ dish: "Bœuf sauté au wok", reheat: null, cook: { min: 20, steps: ["1. Émincer.", "2. Saisir 2 min.", "3. Servir."] } });
+    // Plat du batch : rien à cuisiner, seulement le réchauffage.
+    expect(buildConjointCard({ plan: computeDayPlan(planInput()), dinner: { ...dinner, batch_cooking: true }, tomorrow: {} }).familyBase.cook).toBeNull();
   });
 });

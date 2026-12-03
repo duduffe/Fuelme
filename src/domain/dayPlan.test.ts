@@ -734,3 +734,39 @@ describe("clés de journal des prises", () => {
     expect(keys.map(logKeyKind)).toEqual(["tampon", "shaker", "petit_dejeuner", "shaker", "diner"]);
   });
 });
+
+describe("longue séance du matin : le petit-déjeuner ne tombe jamais sur le déjeuner", () => {
+  const ride = (startTime: string, durationMin: number) => wo({ discipline: "ride", durationMin, startTime, title: "Sortie longue", tssPlanned: 180 });
+
+  it("séance 07h30 → 12h05 : petit-déjeuner avancé à 06h00 (1 h 30 avant), pas de tampon, déjeuner inchangé", () => {
+    const p = computeDayPlan(planInput({ workouts: { yesterday: [], today: [ride("07:30", 275)], tomorrow: [] } }));
+    const pdj = intake(p, "petit_dejeuner")!;
+    expect(pdj.time).toBe("06:00");
+    expect(pdj.notes.join(" ")).toContain("Avancé à 06:00, avant « Sortie longue » (prévu à 07:30)");
+    expect(p.intakes.some((i) => i.kind === "tampon")).toBe(false);
+    // Avant : petit-déjeuner à 12h05 et déjeuner à 12h30. Maintenant : au moins 2 h d'écart.
+    const min = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3));
+    expect(min(intake(p, "dejeuner")!.time) - min(pdj.time)).toBeGreaterThanOrEqual(120);
+    expect(intake(p, "dejeuner")!.notes.join(" ")).not.toContain("Reculé");
+  });
+
+  it("séance qui commence après le petit-déjeuner (08h00) : il reste à son heure", () => {
+    const p = computeDayPlan(planInput({ workouts: { yesterday: [], today: [ride("08:00", 245)], tomorrow: [] } }));
+    expect(intake(p, "petit_dejeuner")!.time).toBe("07:30");
+  });
+
+  it("séance courte tôt le matin : rien ne change (tampon avant, petit-déjeuner après)", () => {
+    const p = computeDayPlan(planInput({ workouts: { yesterday: [], today: [ride("07:00", 90)], tomorrow: [] } }));
+    expect(intake(p, "petit_dejeuner")!.time).toBe("08:30");
+    expect(p.intakes.some((i) => i.kind === "tampon")).toBe(true);
+    expect(intake(p, "dejeuner")!.time).toBe("12:30");
+  });
+
+  it("départ trop matinal pour manger avant (06h00 → 11h00) : petit-déjeuner après la séance, déjeuner reculé de 2 h", () => {
+    const p = computeDayPlan(planInput({ workouts: { yesterday: [], today: [ride("06:00", 300)], tomorrow: [] } }));
+    expect(intake(p, "petit_dejeuner")!.time).toBe("11:00");
+    expect(p.intakes.some((i) => i.kind === "tampon")).toBe(true);
+    expect(intake(p, "dejeuner")).toMatchObject({ time: "13:00" });
+    expect(intake(p, "dejeuner")!.notes.join(" ")).toContain("Reculé à 13:00 (prévu à 12:30)");
+  });
+});
