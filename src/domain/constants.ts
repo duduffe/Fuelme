@@ -192,6 +192,12 @@ export const MEAL_SCHEDULE: { office: MealSchedule; remote: MealSchedule } = {
 export const OFFICE_SLOTS: readonly MealSlot[] = ["petit_dejeuner", "dejeuner", "collation"];
 
 /**
+ * Boîte bureau sans boîte disponible : un plat du batch fournit au plus UNE portion en plus de son
+ * rendement (la préparation est agrandie au prorata, courses comprises), jamais une cuisson du jour.
+ */
+export const OFFICE_EXTRA_BOX = 1;
+
+/**
  * Féculents Lego batch-cookés (phase 2) : rendement cuit / cru, appareil, durée et enseigne.
  * Pommes de terre et patate douce : poids cuit ≈ poids cru.
  */

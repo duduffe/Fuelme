@@ -95,6 +95,18 @@ describe("quantités selon les présents (foyer)", () => {
     expect(familyFactor(Array.from({ length: 4 }, () => ({ slot: "collation" as const, weight: 1 })), H, 4)).toBeCloseTo(1);
     expect(familyFactor([{ slot: "petit_dejeuner", weight: 1 }], H, 1)).toBeCloseTo(1);
   });
+  it("portion en plus (boîte bureau au-delà du rendement) : préparation agrandie au prorata, pas doublée", () => {
+    const fm = { ...seed.find((r) => r.slug === "filet-mignon-basse-temp-moutarde")!, batch_cooking: true }; // rendement 2
+    const menu: WeekMenu = { "2026-11-30": day({ diner: fm.id }), "2026-12-01": day({ dejeuner: fm.id }), "2026-12-03": day({ dejeuner: fm.id }) };
+    const alone = (date: string, slot: string) => slot === "diner";
+    const [p] = weekPreparations(menu, [fm], { household: H, partnerPresent: alone });
+    // 3 repas Athlète pour un rendement de 2 : supplément × 1,5 (et non × 2), une seule préparation à lancer.
+    expect(p).toMatchObject({ occurrences: 3, athletePreparations: 1.5, preparations: 2 });
+    expect(p!.familyFactor).toBeCloseTo((3.6 + 1 + 1) / 4.6);
+    // Deux portions en plus : ce n'est plus un agrandissement, on revient à l'arrondi par préparation.
+    const five: WeekMenu = { ...menu, "2026-12-04": day({ dejeuner: fm.id }) };
+    expect(weekPreparations(five, [fm], { household: H, partnerPresent: alone })[0]).toMatchObject({ athletePreparations: 2 });
+  });
   it("liste : part famille × facteur, supplément athlète × préparations, arrondi d'achat conservé", () => {
     const fm = id("filet-mignon-basse-temp-moutarde"); // 900 g famille + 120 g athlète, yield 2
     const menu: WeekMenu = { "2026-12-01": day({ diner: fm }), "2026-12-02": day({ dejeuner: fm }) };

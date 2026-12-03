@@ -11,7 +11,7 @@ import { MEAL_SLOTS } from "@/domain/types";
 import { localNow } from "@/server/guard";
 import { getSetting } from "@/server/db/settings";
 import { getDb } from "@/server/runtime";
-import { allergyConflicts, defaultMenuWeek, liveWeek, menuDays, staleSlots } from "@/server/services/menu";
+import { allergyConflicts, defaultMenuWeek, liveWeek, menuDays, menuHistory, staleSlots } from "@/server/services/menu";
 import { listRecipes } from "@/server/services/recipes";
 import { currentRole } from "@/server/session";
 import { loadPresence } from "@/server/partner";
@@ -40,8 +40,17 @@ export default async function MenuPage({ searchParams }: { searchParams: Promise
   const days = menuDays(db, week, now);
   const recipes = listRecipes(db);
   const byId = new Map(recipes.map((r) => [r.id, r]));
-  const stale = stored ? staleSlots(stored.menu, days, recipes) : new Set<string>();
-  const repeated = stored ? overRepeatedSlots(stored.menu, recipes) : new Set<string>();
+  const stale = stored ? staleSlots(stored.menu, days, recipes, menuHistory(db, week)) : new Set<string>();
+  const repeated = stored ? overRepeatedSlots(stored.menu, recipes, days) : new Set<string>();
+  // Portion en plus : boîte bureau d'un plat du batch servi au-delà de son rendement (la dernière de la semaine).
+  const extraBox = new Set<string>();
+  if (stored)
+    for (const r of recipes) {
+      if (!r.batch_cooking) continue;
+      const uses = days.flatMap((d) => (["dejeuner", "diner"] as const).filter((s) => stored.menu[d.date]?.[s]?.recipeId === r.id).map((s) => ({ d, s })));
+      const box = uses.filter((u) => u.s === "dejeuner" && u.d.isOffice).at(-1);
+      if (box && uses.length > r.yield_athlete_meals) extraBox.add(`${box.d.date}#dejeuner`);
+    }
   const presences = Object.fromEntries(days.map((d) => [d.date, loadPresence(db, d.date)]));
   const canEdit = role === "athlete";
   const flash = await readFlash();
@@ -154,7 +163,7 @@ export default async function MenuPage({ searchParams }: { searchParams: Promise
                       {recipe && (slot === "dejeuner" || slot === "diner") && (() => {
                         const prev = stored?.menu[addDays(day.date, -1)]?.diner.recipeId;
                         const label = recipe.batch_cooking
-                          ? "Batch"
+                          ? extraBox.has(`${day.date}#${slot}`) ? "Batch · portion en plus" : "Batch"
                           : slot === "dejeuner" && prev === recipe.id
                             ? "Reste d'hier soir"
                             : `Cuisson du jour · ${recipe.prep_active_min + recipe.temps_cuisson_autonome_min} min`;
@@ -184,7 +193,9 @@ export default async function MenuPage({ searchParams }: { searchParams: Promise
                               ? "Déplacement : hors maison"
                               : recipe?.batch_cooking && recipe.storage && day.batchAgeDays !== undefined && recipe.storage.keeps_days < day.batchAgeDays
                                 ? `⚠ Se garde ${recipe.storage.keeps_days} j : trop tard dans la semaine`
-                                : "⚠ Incompatible"}
+                                : day.isOffice && slot === "dejeuner" && recipe?.batch_cooking === false && recipe.office_friendly
+                                  ? "⚠ Bureau : pas de boîte prête (à cuire la veille)"
+                                  : "⚠ Incompatible"}
                         </Badge>
                       )}
                       {pick?.manual && <Badge tone="neutral">Choix manuel</Badge>}

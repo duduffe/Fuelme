@@ -1,5 +1,5 @@
 import { batchFits, batchLoad, type BatchRecipe } from "./batch";
-import { OFFICE_SLOTS } from "./constants";
+import { OFFICE_EXTRA_BOX, OFFICE_SLOTS } from "./constants";
 import { FAT_BUDGET } from "./fatBudget";
 import { fnv1a } from "./hash";
 import { PROTEIN_FAMILY, type Recipe } from "./recipe.schema";
@@ -84,14 +84,38 @@ export function weekUseCap(r: Pick<MenuRecipe, "yield_athlete_meals" | "weekly_m
   return y;
 }
 
-/** La recette peut-elle encore être placée sur ce créneau (plafond hebdomadaire, même jour) ? */
-function repetitionAllowed(recipe: MenuRecipe, date: IsoDate, slot: MealSlot, usages: readonly Usage[]): boolean {
+/**
+ * Boîte bureau : rien ne se cuisine au bureau. Le déjeuner d'un jour Bureau est toujours une boîte
+ * déjà prête : un plat du batch, ou le reste du dîner de la veille (contrainte dure, jamais relâchée).
+ * Recette sans indication de cuisson (`batch_cooking` absent) : pas de contrôle.
+ */
+export function officeBoxReady(recipe: Pick<MenuRecipe, "id" | "batch_cooking">, day: Pick<MenuDay, "date" | "isOffice">, slot: MealSlot, usages: readonly Usage[]): boolean {
+  if (!officeLunch(day, slot) || recipe.batch_cooking !== false) return true;
+  return leftoverPartner(recipe.id, day.date, slot, usages);
+}
+
+/** Le créneau est-il une boîte bureau (déjeuner d'un jour Bureau) ? */
+export const officeLunch = (day: Pick<MenuDay, "isOffice">, slot: MealSlot) => day.isOffice && slot === "dejeuner";
+
+/** Repas de la semaine servis par un plat (hors créneau courant). */
+const weekMainUses = (recipeId: number, date: IsoDate, slot: MealSlot, usages: readonly Usage[]) => {
+  const from = weekStart(date);
+  return usages.filter((u) => u.recipeId === recipeId && isMain(u.slot) && u.date >= from && u.date <= addDays(from, 6) && !(u.date === date && u.slot === slot)).length;
+};
+
+/**
+ * La recette peut-elle encore être placée sur ce créneau (plafond hebdomadaire, même jour) ?
+ * `extraBox` : le créneau est une boîte bureau → un plat du batch peut fournir UNE portion en plus de
+ * son rendement (on agrandit la préparation) plutôt que de laisser le déjeuner sans boîte.
+ */
+function repetitionAllowed(recipe: MenuRecipe, date: IsoDate, slot: MealSlot, usages: readonly Usage[], extraBox = false): boolean {
   const from = weekStart(date);
   const to = addDays(from, 6);
   const others = usages.filter((u) => u.recipeId === recipe.id && !(u.date === date && u.slot === slot));
   if (others.some((u) => u.date === date)) return false;
   const inWeek = others.filter((u) => u.date >= from && u.date <= to);
-  if (inWeek.length >= weekUseCap(recipe, slot)) return false;
+  const extra = extraBox && isMain(slot) && cookedInBatch(recipe) ? OFFICE_EXTRA_BOX : 0;
+  if (inWeek.length >= weekUseCap(recipe, slot) + extra) return false;
   if (slot !== "dejeuner" && slot !== "diner") return true;
   // Plat du batch : tout est cuit le même jour → un seul dîner, et les autres repas (boîtes) n'importe
   // quel autre jour de la semaine, dans la limite du rendement et de la conservation (`hardCandidates`).
@@ -317,45 +341,48 @@ export function rankCandidates(input: {
    * Effort demandé par la recette sur ce créneau (0 = le mieux) :
    * - plat déjà dans le batch de la semaine, ou reste : 0 ;
    * - nouveau plat du batch qui tient dans l'objectif : 0 en semaine, 1 le week-end ;
-   * - cuisson du jour : 0 le week-end, 1 en semaine, 2 pour une boîte bureau (à cuire la veille) ;
+   * - cuisson du jour : 0 le week-end, 1 en semaine (jamais pour une boîte bureau : `officeBoxReady`) ;
+   * - portion en plus d'un plat du batch pour une boîte bureau (au-delà du rendement) : 2 ;
    * - ce qui ferait dépasser l'objectif du batch (plat ou féculent en plus) : 3, en dernier recours.
    * `addedMin` : minutes de travail que la recette ajoute au batch (plat + féculent Lego pas encore prévu).
    */
   const base = input.batch ? batchLoad(dishes, starches).activeMin : 0;
-  const effortOf = (r: MenuRecipe, leftover: boolean): { effort: number; addedMin: number } => {
+  const effortOf = (r: MenuRecipe, leftover: boolean, extraBox: boolean): { effort: number; addedMin: number } => {
     const budget = input.batch;
+    if (extraBox) return { effort: 2, addedMin: 0 };
     if (!budget || r.batch_cooking === undefined || leftover) return { effort: 0, addedMin: 0 };
     const main = isMain(slot);
     const st = main ? starchOf(r) : null;
     const withStarch = st && !starches.includes(st) ? [...starches, st] : starches;
     const inBatch = cookedInBatch(r);
     if (inBatch && dishes.some((d) => d.id === r.id)) return { effort: 0, addedMin: 0 };
-    if (!inBatch && withStarch === starches) return { effort: !main ? 0 : day.isOffice && slot === "dejeuner" ? 2 : day.cookFresh ? 0 : 1, addedMin: 0 };
+    if (!inBatch && withStarch === starches) return { effort: !main || day.cookFresh ? 0 : 1, addedMin: 0 };
     const load = batchLoad(inBatch ? [...dishes, r] : dishes, withStarch);
     const addedMin = load.activeMin - base;
     if (!batchFits(load, budget.maxWorkMin)) return { effort: 3, addedMin };
     if (inBatch) return { effort: main && day.cookFresh ? 1 : 0, addedMin };
-    return { effort: day.isOffice && slot === "dejeuner" ? 2 : day.cookFresh ? 0 : 1, addedMin };
+    return { effort: day.cookFresh ? 0 : 1, addedMin };
   };
   const neighbours = neighbourFamilies(input.usages, byId, day.date, slot);
   const current = slotIndex(day.date, slot);
   const capped = (slot === "dejeuner" || slot === "diner") && starchIncludedCapReached(day.date, slot, input.usages, byId);
   return hardCandidates(input.recipes, day, slot)
-    .filter((r) => !(capped && r.starch_included) && repetitionAllowed(r, day.date, slot, input.usages))
+    .filter((r) => !(capped && r.starch_included) && repetitionAllowed(r, day.date, slot, input.usages, officeLunch(day, slot)) && officeBoxReady(r, day, slot, input.usages))
     .map((recipe) => {
       const { relaxed, nearestDays } = relaxationsFor(recipe, day.date, slot, input.usages, neighbours, byId);
       // Reste : le repas « jumeau » (dîner J / déjeuner J+1), ou un autre repas d'un plat déjà dans le batch de la semaine.
-      const leftover =
-        leftoverPartner(recipe.id, day.date, slot, input.usages) ||
-        (isMain(slot) && cookedInBatch(recipe) && input.usages.some((u) => u.recipeId === recipe.id && isMain(u.slot) && u.date >= weekFrom && u.date <= addDays(weekFrom, 6) && !(u.date === day.date && u.slot === slot)));
+      const mainUses = isMain(slot) ? weekMainUses(recipe.id, day.date, slot, input.usages) : 0;
+      // Portion en plus : le rendement du plat est déjà servi, cette boîte bureau agrandit la préparation.
+      const extraBox = isMain(slot) && cookedInBatch(recipe) && mainUses >= weekUseCap(recipe, slot);
+      const leftover = !extraBox && (leftoverPartner(recipe.id, day.date, slot, input.usages) || (cookedInBatch(recipe) && mainUses > 0));
       // Réutilisation dans la semaine qui n'est pas un reste du batch : après les recettes fraîches.
       const from = weekStart(day.date);
       const weekUses = input.usages.filter((u) => u.recipeId === recipe.id && u.date >= from && u.date <= addDays(from, 6) && !(u.date === day.date && u.slot === slot)).length;
       const small = slot === "petit_dejeuner" || slot === "collation";
       // Midi / soir : une réutilisation qui n'est pas un reste passe après les recettes fraîches.
-      const reused = !small && !leftover && weekUses > 0;
+      const reused = !small && !leftover && !extraBox && weekUses > 0;
       // Petit-déjeuner / collation : la cible de glucides d'abord, puis la recette la moins servie cette semaine.
-      return { recipe, relaxed, nearestDays, leftover, reused, ...effortOf(recipe, leftover), gap: carbGap(recipe, day, slot), weekUses: small ? weekUses : 0, tie: fnv1a(`${input.seed}|${current}|${recipe.slug}`) };
+      return { recipe, relaxed, nearestDays, leftover, reused, ...effortOf(recipe, leftover, extraBox), gap: carbGap(recipe, day, slot), weekUses: small ? weekUses : 0, tie: fnv1a(`${input.seed}|${current}|${recipe.slug}`) };
     })
     .sort(
       (a, b) =>
@@ -529,7 +556,8 @@ export function choosePick(input: {
   const main = input.slot === "dejeuner" || input.slot === "diner";
   if (main && byId.get(input.recipeId)?.starch_included && starchIncludedCapReached(date, input.slot, menuUsages(input.menu), byId)) return null;
   const chosen = byId.get(input.recipeId);
-  if (chosen && !repetitionAllowed(chosen, date, input.slot, [...input.history, ...menuUsages(input.menu)])) return null;
+  const all = [...input.history, ...menuUsages(input.menu)];
+  if (chosen && (!repetitionAllowed(chosen, date, input.slot, all, officeLunch(input.day, input.slot)) || !officeBoxReady(chosen, input.day, input.slot, all))) return null;
   const menu = {
     ...input.menu,
     [date]: { ...(input.menu[date] ?? emptyDay()), [input.slot]: { recipeId: input.recipeId, relaxed: [], manual: true } },
@@ -555,7 +583,7 @@ export function keptManualPicks(
       if (!hardCandidates(recipes, day, slot).some((r) => r.id === p.recipeId)) continue;
       if ((slot === "dejeuner" || slot === "diner") && byId.get(p.recipeId)?.starch_included && starchIncludedCapReached(day.date, slot, kept, byId)) continue;
       const r = byId.get(p.recipeId);
-      if (r && !repetitionAllowed(r, day.date, slot, kept)) continue;
+      if (r && (!repetitionAllowed(r, day.date, slot, kept, officeLunch(day, slot)) || !officeBoxReady(r, day, slot, kept))) continue;
       (out[day.date] ??= {})[slot] = p.recipeId;
       kept.push({ date: day.date, slot, recipeId: p.recipeId });
     }
@@ -585,13 +613,16 @@ export function catalogSize(recipes: readonly MenuRecipe[]): Record<MealSlot, nu
  * Créneaux qui dépassent les règles de répétition (menu enregistré avant ces règles, ou modifié) :
  * plus de `yield_athlete_meals` utilisations dans la semaine, ou deux fois le même jour.
  */
-export function overRepeatedSlots(menu: WeekMenu, recipes: readonly MenuRecipe[]): Set<string> {
+export function overRepeatedSlots(menu: WeekMenu, recipes: readonly MenuRecipe[], days: readonly MenuDay[] = []): Set<string> {
   const byId = new Map(recipes.map((r) => [r.id, r]));
   const usages = menuUsages(menu);
+  const office = new Set(days.filter((d) => d.isOffice).map((d) => d.date));
   const out = new Set<string>();
   for (const u of usages) {
     const r = byId.get(u.recipeId);
-    if (r && !repetitionAllowed(r, u.date, u.slot, usages)) out.add(`${u.date}#${u.slot}`);
+    // Portion en plus : dès qu'une boîte bureau de la semaine reprend ce plat, le plafond vaut rendement + 1.
+    const officeBox = usages.some((o) => o.recipeId === u.recipeId && o.slot === "dejeuner" && office.has(o.date));
+    if (r && !repetitionAllowed(r, u.date, u.slot, usages, officeBox)) out.add(`${u.date}#${u.slot}`);
   }
   return out;
 }

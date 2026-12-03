@@ -1,7 +1,7 @@
 import { and, eq, gte, lte } from "drizzle-orm";
 import { scheduleBatch, type BatchPlan } from "@/domain/batch";
 import { COOKED_STARCH_CARB_RATIO } from "@/domain/constants";
-import { slotCarbTargets, annotateMenu, candidatesFor, choosePick, keptManualPicks, hardCandidates, generateWeekMenu, menuUsages, swapPick, ANTI_REPEAT_DAYS, type MenuDay, type MenuHistoryEntry, type WeekMenu } from "@/domain/menu";
+import { slotCarbTargets, annotateMenu, candidatesFor, choosePick, keptManualPicks, hardCandidates, generateWeekMenu, menuUsages, officeBoxReady, swapPick, ANTI_REPEAT_DAYS, type MenuDay, type MenuHistoryEntry, type WeekMenu } from "@/domain/menu";
 import { buildShoppingList, familyLunchDay, starchNeeds, weekPreparations, type ShoppingGroup, type Starch } from "@/domain/shopping";
 import { addDays, isoWeekday, weekStart as mondayOf, type IsoDate, type LocalNow } from "@/domain/time";
 import { MEAL_SLOTS, type MealSlot } from "@/domain/types";
@@ -269,14 +269,20 @@ export function toggleShoppingItem(db: Db, weekStart: IsoDate, key: string, list
   return true;
 }
 
-/** Créneaux dont la recette ne respecte plus une contrainte dure (couleur / bureau changés depuis la génération). */
-export function staleSlots(menu: WeekMenu, days: readonly MenuDay[], recipes: readonly RecipeWithId[]): Set<string> {
+/**
+ * Créneaux dont la recette ne respecte plus une contrainte dure (couleur / bureau changés depuis la
+ * génération), dont la boîte bureau qui ne serait plus prête (cuisson du jour sans dîner la veille).
+ */
+export function staleSlots(menu: WeekMenu, days: readonly MenuDay[], recipes: readonly RecipeWithId[], history: readonly MenuHistoryEntry[] = []): Set<string> {
   const out = new Set<string>();
+  const usages = [...history, ...menuUsages(menu)];
+  const byId = new Map(recipes.map((r) => [r.id, r]));
   for (const day of days)
     for (const slot of MEAL_SLOTS) {
       const id = menu[day.date]?.[slot]?.recipeId;
       if (id === null || id === undefined) continue;
-      if (!hardCandidates(recipes, day, slot).some((r) => r.id === id)) out.add(`${day.date}#${slot}`);
+      const r = byId.get(id);
+      if (!hardCandidates(recipes, day, slot).some((c) => c.id === id) || (r && !officeBoxReady(r, day, slot, usages))) out.add(`${day.date}#${slot}`);
     }
   return out;
 }

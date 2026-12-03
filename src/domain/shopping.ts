@@ -1,4 +1,4 @@
-import { STARCH_INFO } from "./constants";
+import { OFFICE_EXTRA_BOX, STARCH_INFO } from "./constants";
 import type { WeekMenu } from "./menu";
 import { STORE_LABELS, STORES, type Recipe } from "./recipe.schema";
 import { normalizeText } from "./text";
@@ -96,14 +96,18 @@ export function weekPreparations(
     .map(([id, list]) => {
       const recipe = byId.get(id)!;
       const athleteMeals = list.filter((o) => o.athlete).length;
-      const athletePreparations = Math.ceil(athleteMeals / recipe.yield_athlete_meals);
+      // Portion en plus (boîte bureau au-delà du rendement d'un plat du batch) : la préparation est agrandie
+      // au prorata (ex. 4 repas pour un rendement de 3 → × 1,33), on n'en lance pas une deuxième.
+      const y = recipe.yield_athlete_meals;
+      const enlarged = recipe.batch_cooking && list.every((o) => o.slot === "dejeuner" || o.slot === "diner") && athleteMeals > y && athleteMeals <= y + OFFICE_EXTRA_BOX;
+      const athletePreparations = enlarged ? athleteMeals / y : Math.ceil(athleteMeals / y);
       // Batch : au moins une préparation dès qu'un repas est servi (ex. dîner familial pendant un déplacement).
       const p: Preparation = { recipe, occurrences: list.length, preparations: Math.ceil(list.length / recipe.yield_athlete_meals) };
       if (household) {
         p.familyFactor = familyFactor(list, household.household, recipe.yield_athlete_meals);
         p.athletePreparations = athletePreparations;
         // Batch : préparations à cuire = au moins la part famille (arrondie) ou les repas Athlète.
-        p.preparations = Math.max(1, athletePreparations, Math.ceil(p.familyFactor - 1e-9));
+        p.preparations = Math.max(1, enlarged ? 1 : athletePreparations, Math.ceil(p.familyFactor - 1e-9));
       }
       return p;
     })

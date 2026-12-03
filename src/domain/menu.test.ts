@@ -455,7 +455,8 @@ describe("batch-cooking : le menu tient dans l'objectif de travail (2 h par déf
       const menu = generateWeekMenu({ weekStart: WEEK, days: days(), recipes: wide, history: [], ...(maxWorkMin ? { batch: { maxWorkMin } } : {}) });
       return new Set(menuUsages(menu).map((u) => ids.get(u.recipeId)!).filter((r) => r.batch_cooking).map((r) => r.id)).size;
     };
-    expect(count(60)).toBe(1);
+    // 60 min : un seul plat tiendrait, mais les boîtes bureau passent avant l'objectif (jamais de cuisson du jour au bureau).
+    expect(count(60)).toBe(2);
     expect(count(120)).toBe(3);
     expect(count(180)).toBe(5);
   });
@@ -483,5 +484,86 @@ describe("batch-cooking : le menu tient dans l'objectif de travail (2 h par déf
     const usages = [{ date: addDays(WEEK, 0), slot: "diner" as const, recipeId: dejaLa.id }];
     const ranked = rankCandidates({ recipes: [long, autreFeculent, court, dejaLa], day: days()[2]!, slot: "diner", usages, seed: WEEK, batch: { maxWorkMin: 120 } });
     expect(ranked.map((c) => c.recipe.slug)).toEqual(["court-a-lancer", "autre-feculent", "long-a-lancer"]);
+  });
+
+  /** Boîte prête : plat du batch, ou cuisson du jour reprise du dîner de la veille. */
+  const boxReady = (menu: ReturnType<typeof generateWeekMenu>, all: readonly MenuDay[], ids: Map<number, MenuRecipe>) =>
+    all.filter((d) => d.isOffice).every((d) => {
+      const id = menu[d.date]!.dejeuner.recipeId;
+      if (id === null) return true;
+      return ids.get(id)!.batch_cooking === true || menu[addDays(d.date, -1)]?.diner.recipeId === id;
+    });
+
+  it("boîte bureau : jamais une cuisson du jour (plat du batch ou reste du dîner de la veille), quel que soit l'objectif", () => {
+    for (const maxWorkMin of [60, 120, 180]) {
+      const menu = generateWeekMenu({ weekStart: WEEK, days: days(), recipes: catalog, history: [], batch: { maxWorkMin } });
+      expect(emptySlots(menu, days()).dejeuner, `${maxWorkMin} min`).toBe(0);
+      expect(boxReady(menu, days(), byId), `${maxWorkMin} min`).toBe(true);
+    }
+    // « Changer » sur une boîte bureau ne propose que des boîtes prêtes.
+    let menu = generateWeekMenu({ weekStart: WEEK, days: days(), recipes: catalog, history: [], batch: { maxWorkMin: 120 } });
+    for (let i = 0; i < 12; i++) {
+      menu = swapPick({ menu, weekStart: WEEK, days: days(), recipes: catalog, history: [], date: addDays(WEEK, 3), slot: "dejeuner", batch: { maxWorkMin: 120 } });
+      expect(boxReady(menu, days(), byId)).toBe(true);
+    }
+  });
+
+  it("boîte bureau : une cuisson du jour n'est acceptée que si elle a été servie au dîner la veille (choix manuel compris)", () => {
+    const b = batchDish("plat-batch");
+    const f = fresh("saute-minute");
+    const all = days();
+    const veille = [{ date: addDays(WEEK, 1), slot: "diner" as const, recipeId: f.id }];
+    const ok = (d: number, usages: typeof veille) => rankCandidates({ recipes: [b, f], day: all[d]!, slot: "dejeuner", usages, seed: WEEK }).some((c) => c.recipe.id === f.id);
+    expect(ok(2, [])).toBe(false); // mercredi au bureau, rien la veille
+    expect(ok(2, veille)).toBe(true); // reste du dîner du mardi
+    expect(ok(3, veille)).toBe(false); // jeudi : ce n'est plus « la veille »
+    expect(ok(5, [])).toBe(true); // samedi à la maison : cuisson du jour
+    // Choix manuel : mêmes règles.
+    const empty = generateWeekMenu({ weekStart: WEEK, days: all, recipes: [], history: [] });
+    expect(choosePick({ menu: empty, day: all[2]!, recipes: [b, f], history: [], slot: "dejeuner", recipeId: f.id })).toBeNull();
+    expect(choosePick({ menu: empty, day: all[2]!, recipes: [b, f], history: veille, slot: "dejeuner", recipeId: f.id })).not.toBeNull();
+    expect(choosePick({ menu: empty, day: all[2]!, recipes: [b, f], history: [], slot: "dejeuner", recipeId: b.id })).not.toBeNull();
+    // Choix manuel devenu invalide (le dîner de la veille n'est plus là) : abandonné à la régénération.
+    const manual = { ...empty, [all[2]!.date]: { ...empty[all[2]!.date]!, dejeuner: { recipeId: f.id, relaxed: [], manual: true } } };
+    expect(keptManualPicks(manual, all, [b, f])).toEqual({});
+  });
+
+  it("boîtes épuisées : UNE portion en plus d'un plat du batch pour une boîte bureau, jamais ailleurs, jamais deux", () => {
+    const b = batchDish("plat-batch"); // rendement 3
+    const all = days();
+    const three = [
+      { date: addDays(WEEK, 0), slot: "diner" as const, recipeId: b.id },
+      { date: addDays(WEEK, 1), slot: "dejeuner" as const, recipeId: b.id },
+      { date: addDays(WEEK, 2), slot: "dejeuner" as const, recipeId: b.id },
+    ];
+    const ok = (d: number, slot: MealSlot, usages: typeof three) => rankCandidates({ recipes: [b], day: all[d]!, slot, usages, seed: WEEK }).length === 1;
+    expect(ok(3, "dejeuner", three)).toBe(true); // jeudi au bureau : portion en plus
+    expect(ok(5, "dejeuner", three)).toBe(false); // samedi à la maison : rendement atteint
+    expect(ok(3, "dejeuner", [...three, { date: addDays(WEEK, 4), slot: "dejeuner" as const, recipeId: b.id }])).toBe(false); // pas deux
+    // Un menu avec cette portion en plus n'est pas signalé « trop répété ».
+    const empty = generateWeekMenu({ weekStart: WEEK, days: all, recipes: [], history: [] });
+    const menu = { ...empty };
+    for (const u of [...three, { date: addDays(WEEK, 3), slot: "dejeuner" as const, recipeId: b.id }]) menu[u.date] = { ...menu[u.date]!, [u.slot]: { recipeId: b.id, relaxed: [] } };
+    expect(overRepeatedSlots(menu, [b], all).size).toBe(0);
+    expect(overRepeatedSlots(menu, [b], all.map((d) => ({ ...d, isOffice: false }))).size).toBe(4);
+  });
+
+  it("boîte bureau sans boîte : nouveau plat du batch s'il tient dans l'objectif, sinon portion en plus, sinon plat en plus", () => {
+    const servi = batchDish("deja-servi"); // rendement 3, déjà servi 3 fois
+    const nouveau = batchDish("nouveau-plat", { protein_main: "boeuf" });
+    const usages = [
+      { date: addDays(WEEK, 0), slot: "diner" as const, recipeId: servi.id },
+      { date: addDays(WEEK, 0), slot: "dejeuner" as const, recipeId: -1 },
+      { date: addDays(WEEK, 1), slot: "dejeuner" as const, recipeId: servi.id },
+      { date: addDays(WEEK, 2), slot: "dejeuner" as const, recipeId: servi.id },
+    ];
+    const first = (maxWorkMin: number) => rankCandidates({ recipes: [servi, nouveau], day: days()[3]!, slot: "dejeuner", usages, seed: WEEK, batch: { maxWorkMin } })[0]!.recipe.slug;
+    expect(first(120)).toBe("nouveau-plat"); // 40 + 30 min : tient dans l'objectif → un autre plat, plus de variété
+    expect(first(45)).toBe("deja-servi"); // dépasserait l'objectif → portion en plus du plat déjà cuit
+    // Portion en plus déjà prise : il ne reste que le plat en plus, même au-delà de l'objectif (jamais de cuisson du jour).
+    const taken = [...usages, { date: addDays(WEEK, 3), slot: "dejeuner" as const, recipeId: servi.id }];
+    const f = fresh("saute-minute");
+    const last = rankCandidates({ recipes: [servi, nouveau, f], day: days()[4]!, slot: "dejeuner", usages: taken, seed: WEEK, batch: { maxWorkMin: 45 } });
+    expect(last.map((c) => c.recipe.slug)).toEqual(["nouveau-plat"]);
   });
 });

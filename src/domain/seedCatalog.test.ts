@@ -102,6 +102,16 @@ describe("catalogue de départ : un vrai batch, pas plus de 2 h de travail", () 
           const age = wd.findIndex((d) => d.date === u.date) + 1;
           if (r.batch_cooking && r.storage) expect(r.storage.keeps_days, `${r.slug} servi à J+${age}`).toBeGreaterThanOrEqual(age);
         }
+        // Boîte bureau : toujours prête (plat du batch ou reste du dîner de la veille), jamais une cuisson du jour.
+        for (const [i, d] of wd.entries()) {
+          if (!d.isOffice) continue;
+          const lunch = byId.get(menu[d.date]!.dejeuner.recipeId!)!;
+          // Le lundi, la veille est le dimanche de la semaine précédente (historique).
+          const veille = i > 0 ? menu[wd[i - 1]!.date]!.diner.recipeId : (history.find((u) => u.date === addDays(d.date, -1) && u.slot === "diner")?.recipeId ?? null);
+          expect(lunch.batch_cooking || veille === lunch.id, `${d.date} : boîte bureau « ${lunch.slug} »`).toBe(true);
+        }
+        // Un plat du batch : au plus son rendement, plus une portion en plus pour une boîte bureau.
+        for (const r of cooked) expect(mains.filter((u) => u.recipeId === r.id).length, r.slug).toBeLessThanOrEqual(r.yield_athlete_meals + 1);
         // Les 4 prises restent dans les cibles de protéines.
         for (const d of wd) {
           const protein = (["petit_dejeuner", "dejeuner", "collation", "diner"] as const).reduce((t, s) => t + byId.get(menu[d.date]![s].recipeId!)!.macros_athlete.protein_g, 0);
