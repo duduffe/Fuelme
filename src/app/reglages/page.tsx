@@ -1,3 +1,4 @@
+import { formatRewards } from "@/domain/motivation";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { MEAL_SLOTS } from "@/domain/types";
@@ -190,15 +191,33 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
 
         <Card id="motivation">
           <h2 className="font-semibold">Motivation</h2>
-          <p className="text-sm text-zinc-500">Séries de réussites, rappels avant les séances et mantras (tableau de bord et Telegram).</p>
+          <p className="text-sm text-zinc-500">Séries de réussites, plaisirs à gagner, rappels et mantras (tableau de bord et Telegram).</p>
           <label className="mt-3 flex min-h-11 items-center justify-between gap-3 text-sm">
             Mantras dans les messages et sur le tableau de bord
             <input type="checkbox" name="mantras_enabled" defaultChecked={getSetting(db, "mantras_enabled")} className="h-6 w-6" />
           </label>
-          <label className="mt-2 flex items-center justify-between gap-3 text-sm">
-            <span>Rappel avant chaque séance (minutes, 0 = aucun)</span>
-            <input type="number" name="session_reminder_min" min={0} max={180} step={5} defaultValue={getSetting(db, "session_reminder_min")} required className={`${input} w-24`} />
+          <p className="mt-3 text-sm font-semibold">Rappels Telegram (minutes avant, 0 = aucun)</p>
+          {(
+            [
+              ["intake_reminder_min", "Quoi manger, avant une prise liée à une séance", 60, 5],
+              ["session_reminder_min", "Séance : je me prépare", 180, 5],
+              ["session_go_min", "Séance : c'est l'heure, en route", 30, 1],
+            ] as const
+          ).map(([key, label, max, step]) => (
+            <label key={key} className="mt-2 flex items-center justify-between gap-3 text-sm">
+              <span>{label}</span>
+              <input type="number" name={key} min={0} max={max} step={step} defaultValue={getSetting(db, key)} required className={`${input} w-24`} />
+            </label>
+          ))}
+          <label className="mt-4 flex flex-col gap-1 text-sm">
+            <span className="font-semibold">Mes plaisirs à gagner (une ligne par palier : « jours : plaisir »)</span>
+            <textarea name="streak_rewards" rows={5} defaultValue={formatRewards(getSetting(db, "streak_rewards"))}
+              placeholder="7 : Une soirée film" className={`${input} py-2`} />
           </label>
+          <p className="mt-1 text-xs text-zinc-500">
+            Gagnés avec la série « Journées complètes » : les 4 prises validées, les séances prévues faites et le mouvement du jour.
+            Telegram t&apos;annonce le matin ce qui est en jeu et te félicite une fois le palier atteint.
+          </p>
           <label className="mt-3 flex flex-col gap-1 text-sm">
             Mes mantras (un par ligne)
             <textarea name="custom_mantras" rows={4} defaultValue={getSetting(db, "custom_mantras").join("\n")}

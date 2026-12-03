@@ -10,7 +10,8 @@ import type { Notifier } from "../telegram/notifier";
 import { runNotifications } from "../telegram/runner";
 import { logMeal, setMovementStatus, zapWorkout } from "./day";
 import { generateWeek } from "./menu";
-import { loadStreaks, mantraFor, motivationLines } from "./motivation";
+import { DEFAULT_REWARDS } from "@/domain/motivation";
+import { earnedRewards, loadMotivation, loadStreaks, mantraFor, motivationLines } from "./motivation";
 
 const TODAY = "2026-12-08"; // mardi (Bureau par défaut)
 const at = (time: string, date = TODAY) => ({ date, time });
@@ -50,7 +51,8 @@ describe("séries de réussites depuis la base", () => {
     expect(loadStreaks(db, now).find((s) => s.id === "prises")).toMatchObject({ current: 2, todayDone: false });
     logMeal(db, TODAY, "diner", "valide", now);
     expect(loadStreaks(db, now).find((s) => s.id === "prises")).toMatchObject({ current: 3, todayDone: true, milestone: 3 });
-    expect(motivationLines(db, loadDayPlan(db, TODAY, now), now, "soir")[0]).toBe("🏅 4 prises à 40 g : 3 jours d'affilée !");
+    // Les félicitations ne sont plus glissées dans les messages : elles partent à part, une fois la série complétée.
+    expect(motivationLines(db, loadDayPlan(db, TODAY, now), now, "soir").some((l) => l.startsWith("🏅"))).toBe(false);
   });
 
   it("séance prévue hier et pas faite : la série de séances repart de zéro", () => {
@@ -112,5 +114,105 @@ describe("rappel de séance sur Telegram", () => {
     db.insert(workouts).values({ activityId: "a2", date: TODAY, startTime: "20:40", title: "Footing", discipline: "run", durationMin: 30, tssPlanned: 30, status: "completed" }).run();
     await runNotifications(db, notifier, at("19:45"));
     expect(outbox.some((o) => o.msg.text.startsWith("⏰"))).toBe(false);
+  });
+});
+
+/** Deux journées complètes passées (4 prises, mouvement, pas de séance). */
+function twoCompleteDays(db: ReturnType<typeof setup>["db"]) {
+  for (const offset of [-2, -1]) {
+    const d = addDays(TODAY, offset);
+    for (const s of MAIN) logMeal(db, d, s, "valide", at("21:00", d));
+    setMovementStatus(db, d, "done");
+  }
+}
+
+describe("plaisirs à gagner : annonce le matin, félicitations une fois la série complétée", () => {
+  it("le brief du matin annonce l'enjeu : journée complète = série de 3 jours → plaisir", async () => {
+    const { db, outbox, notifier } = setup();
+    twoCompleteDays(db);
+    await runNotifications(db, notifier, at("06:15"));
+    const brief = outbox.find((o) => o.msg.text.includes("<b>Prises</b>"))!.msg.text;
+    expect(brief).toContain("🎯 Journée complète aujourd'hui (4 prises à valider, le mouvement du jour) = série de 3 jours complétée → 🎁 ");
+    expect(brief).toContain(DEFAULT_REWARDS[0]!.reward);
+    expect(brief).not.toContain("🏅");
+    expect(loadMotivation(db, at("06:15")).stake).toMatchObject({ reach: 3, todayDone: false, today: DEFAULT_REWARDS[0] });
+  });
+
+  it("rien tant que la journée n'est pas complète ; puis un seul message avec le plaisir gagné, noté pour le tableau de bord", async () => {
+    const { db, outbox, notifier } = setup();
+    twoCompleteDays(db);
+    const congrats = () => outbox.filter((o) => o.msg.text.includes("Série complétée — Journées complètes"));
+    for (const s of ["petit_dejeuner", "dejeuner", "collation"] as const) logMeal(db, TODAY, s, "valide", at("16:40"));
+    setMovementStatus(db, TODAY, "done");
+    await runNotifications(db, notifier, at("16:45"));
+    expect(congrats()).toHaveLength(0);
+    // Le mouvement atteint 3 jours, mais c'est le palier visé par la journée complète : pas de message à part.
+    expect(outbox.filter((o) => o.msg.text.includes("Série complétée")).length).toBe(0);
+    expect(earnedRewards(db, TODAY)).toEqual([]);
+
+    logMeal(db, TODAY, "diner", "valide", at("20:00"));
+    await runNotifications(db, notifier, at("20:01"));
+    expect(congrats()).toHaveLength(1);
+    const text = congrats()[0]!.msg.text;
+    expect(congrats()[0]!.chatId).toBe("111");
+    expect(text).toContain("🏅 <b>Série complétée — Journées complètes : 3 jours d'affilée !</b>");
+    expect(text).toContain(`🎁 Tu as gagné : <b>${DEFAULT_REWARDS[0]!.reward}</b>`);
+    expect(text).toContain("Prochain plaisir à 7 jours");
+    expect(earnedRewards(db, TODAY)).toEqual([{ date: TODAY, at: 3, reward: DEFAULT_REWARDS[0]!.reward }]);
+    await runNotifications(db, notifier, at("20:02"));
+    expect(congrats()).toHaveLength(1);
+  });
+
+  it("plaisirs personnalisés dans Réglages", async () => {
+    const { db } = setup();
+    twoCompleteDays(db);
+    setSetting(db, "streak_rewards", [{ at: 3, reward: "Sauna" }]);
+    expect(loadMotivation(db, at("06:15")).stake.today).toEqual({ at: 3, reward: "Sauna" });
+  });
+});
+
+describe("rappels autour d'une séance", () => {
+  const session = { eventId: "s1", date: TODAY, startTime: "20:30", title: "Natation seuils", discipline: "swim", durationMin: 60, tssPlanned: 55 } as const;
+
+  it("5 min avant : « c'est l'heure », une seule fois, après le rappel d'une heure", async () => {
+    const { db, outbox, notifier } = setup();
+    db.insert(workouts).values({ ...session }).run();
+    await runNotifications(db, notifier, at("19:30"));
+    await runNotifications(db, notifier, at("20:25"));
+    await runNotifications(db, notifier, at("20:26"));
+    const go = outbox.filter((o) => o.msg.text.startsWith("🚀"));
+    expect(outbox.filter((o) => o.msg.text.startsWith("⏰"))).toHaveLength(1);
+    expect(go).toHaveLength(1);
+    expect(go[0]!.msg.text).toContain("<b>C'est l'heure : Natation seuils</b>");
+    expect(go[0]!.msg.text).toContain("Départ dans 5 min");
+  });
+
+  it("15 min avant une prise liée à la séance : quoi manger ; pas de rappel si elle est déjà validée ; réglable à 0", async () => {
+    const { db, outbox, notifier } = setup();
+    db.insert(workouts).values({ ...session, eventId: "m1", startTime: "06:30", title: "Renforcement", discipline: "strength", durationMin: 45, tssPlanned: 0 }).run();
+    const plan = loadDayPlan(db, TODAY, at("05:00"));
+    const tampon = plan.intakes.find((i) => i.kind === "tampon")!;
+    const [h, m] = tampon.time.split(":").map(Number) as [number, number];
+    const before = (min: number) => { const t = h * 60 + m - min; return `${String(Math.floor(t / 60)).padStart(2, "0")}:${String(t % 60).padStart(2, "0")}`; };
+    const food = () => outbox.filter((o) => o.msg.text.startsWith("🍽"));
+    await runNotifications(db, notifier, at(before(16)));
+    expect(food()).toHaveLength(0);
+    await runNotifications(db, notifier, at(before(15)));
+    await runNotifications(db, notifier, at(before(14)));
+    expect(food()).toHaveLength(1);
+    expect(food()[0]!.msg.text).toContain(`<b>Dans 15 min (${tampon.time}) : Tampon anti-cortisol</b>`);
+    expect(food()[0]!.msg.text).toContain("15 g de protéines");
+
+    const other = setup();
+    other.db.insert(workouts).values({ ...session, eventId: "m1", startTime: "06:30", title: "Renforcement", discipline: "strength", durationMin: 45, tssPlanned: 0 }).run();
+    logMeal(other.db, TODAY, "tampon", "valide", at(before(20)));
+    await runNotifications(other.db, other.notifier, at(before(10)));
+    expect(other.outbox.some((o) => o.msg.text.startsWith("🍽"))).toBe(false);
+
+    const off = setup();
+    off.db.insert(workouts).values({ ...session, eventId: "m1", startTime: "06:30", title: "Renforcement", discipline: "strength", durationMin: 45, tssPlanned: 0 }).run();
+    setSetting(off.db, "intake_reminder_min", 0);
+    await runNotifications(off.db, off.notifier, at(before(10)));
+    expect(off.outbox.some((o) => o.msg.text.startsWith("🍽"))).toBe(false);
   });
 });

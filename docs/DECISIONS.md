@@ -254,15 +254,26 @@ Jour de Bureau : petit-déjeuner, déjeuner et collation en mode « boîte burea
 ## Cadre nutritionnel de référence (rappel de l'Athlète, décembre 2026)
 - Profil : **athlète d'endurance, femme, 42 ans, périménopause**. Besoins en leucine élevés : **4 prises par jour à 40 g de protéines** (cadre Stacy Sims), plus les protéines d'effort (tampon, shaker). Ce total élevé est **voulu** : ne pas le signaler comme un excès, ne pas le réduire.
 - Ordre des priorités : **1. disponibilité énergétique**, 2. protéines, 3. lipides, 4. glucides **en briques** autour des séances (féculents Lego selon la couleur du jour + fueling intra-effort), pas une cible glucidique élevée tous les jours.
-- Micronutrition : référence Denis Riché. Aucune règle chiffrée dans l'appli à ce stade (à définir avec l'Athlète avant de coder).
+- Micronutrition : référence Denis Riché — voir « Micronutrition — cadre Denis Riché » plus bas (en attente du cadre complet).
 
-## Motivation : séries, rappels de séance, mantras (`src/domain/motivation.ts`)
-- **Séries de réussites** (30 jours glissants, affichées sur le tableau de bord du jour et dans les messages) :
+## Motivation : séries, plaisirs, rappels, mantras (`src/domain/motivation.ts`)
+- **Séries de réussites** (affichées sur le tableau de bord du jour et dans les messages) :
+  - « **Journées complètes** » : les 4 prises principales validées en suivant le plan + toutes les séances prévues faites + mouvement du jour (un jour sans séance compte). **C'est la série qui fait gagner les plaisirs.**
   - « 4 prises à 40 g » : jours où les 4 prises principales sont validées en suivant le plan (« Hors-plan » ne compte pas) ;
   - « Séances faites » : comptée en séances ; un jour où une séance prévue n'est pas réalisée (zappée ou manquée) remet à zéro ; un jour sans séance est neutre ;
   - « Mouvement du jour » : fait ou couvert par une séance.
-  - Aujourd'hui ne casse jamais une série tant que la journée n'est pas finie. Paliers félicités le jour même : 3, 5, 7, 10, 14, 21, 30, 50, 75, 100.
-- **Rappel de séance** (Telegram, Athlète) : 60 min avant chaque séance cardio ou musculation encore à faire (réglable 0–180 min, 0 = aucun) ; une fois par séance, jamais après son début ; ni vélotaf, ni mouvement, ni séance zappée ou réalisée. Séance sans heure : créneau Matin / Midi / Soir estimé, signalé comme tel. Contient l'heure, le fueling prévu, la prise qui précède, les séries en cours et un mantra.
+  - Aujourd'hui ne casse jamais une série tant que la journée n'est pas finie. Calcul par tranches de 30 jours, étendu jusqu'à 120 jours tant qu'une série court.
+- **Plaisirs à gagner** : un plaisir par palier de la série « Journées complètes » — par défaut 3, 7, 14, 21 et 30 jours, puis tous les 30 jours ; modifiables dans Réglages → Motivation (une ligne « jours : plaisir », 12 paliers au plus). Plaisirs proposés **non alimentaires** (on ne récompense pas l'alimentation par de la nourriture).
+- **Félicitations : une fois la série complétée, jamais avant.** Message Telegram dédié à la minute où la réussite du jour fait franchir le palier (une fois par série et par palier) : série, plaisir gagné, prochain plaisir. Le plaisir gagné reste affiché 14 jours sur le tableau de bord. Paliers des autres séries (3, 5, 7, 10, 14, 21, 30…) félicités de la même façon, sans plaisir.
+- **Enjeu du jour** (brief du matin, `/today`, rappel de préparation de séance, brief du soir si la journée n'est pas finie) : « Journée complète aujourd'hui (ce qu'il reste à faire) = série de N jours complétée → plaisir », ou à défaut le prochain plaisir et le nombre de journées complètes restantes.
+- **Rappels Telegram (Athlète)**, chacun réglable, 0 = aucun, une seule fois :
+  - **prise liée à une séance : 15 min avant** — tampon, mini-tampon, shaker, pont, repas post-effort ou allégé, repas déplacé à cause d'une séance : ce qu'il faut prendre (plat, dose, féculents, consigne). Pas de rappel si la prise est déjà validée ;
+  - **séance : 1 h avant** (préparation : heure, fueling prévu, prise qui précède, enjeu du jour, mantra) ;
+  - **séance : 5 min avant** (« c'est l'heure, on se met en route », mantra). En cas de retard du serveur, seul ce dernier part.
+  - Séances cardio ou musculation encore à faire uniquement (ni vélotaf, ni mouvement, ni séance zappée ou réalisée) ; séance sans heure : créneau Matin / Midi / Soir estimé, signalé comme tel.
 - **Mantras** : liste écrite à la main (boulot, séance, poids de forme, nutrition, récupération, Ironman) + mantras personnels saisis dans Réglages → Motivation (un par ligne, 40 max). Choix **déterministe par la date** : jour de Bureau → boulot / Ironman le matin ; avant une séance → séance / poids de forme / boulot ; le soir → nutrition / récupération. Mantras personnels un jour sur deux le matin et avant les séances. Jamais deux jours de suite le même. Désactivables.
 - Les mantras « poids de forme » parlent de **régularité et d'entraînement bien nourri, jamais de restriction** (cohérent avec la priorité à la disponibilité énergétique) ; un test le vérifie.
-- Messages concernés : brief du matin et `/today` (séries + mantra), rappel de séance, brief du soir (mantra nutrition / récupération), bilan de la semaine.
+
+## Micronutrition — cadre Denis Riché (EN ATTENTE du cadre complet de l'Athlète)
+- Déjà indiqué par l'Athlète : **volaille Bleu-Blanc-Cœur** ; **attention aux légumes avant les séances** (points de côté, inconfort gastrique : certains sont à proscrire avant), alors qu'ils sont très bien **après** les séances.
+- Rien n'est codé tant que le cadre complet n'est pas fourni (liste des légumes à éviter avant l'effort, délais, autres repères). **Le lui redemander.**

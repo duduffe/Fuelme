@@ -1,4 +1,4 @@
-import type { DayPlan } from "./dayPlan";
+import { EFFORT_PROTEIN_KINDS, intakeLogKeys, type DayPlan, type Intake } from "./dayPlan";
 import { fromMinutes, toMinutes, type HHMM, type IsoDate, type LocalNow } from "./time";
 
 /**
@@ -111,7 +111,7 @@ export function pickMantra(date: IsoDate, moment: MantraMoment, ctx: MantraConte
 }
 
 // ---------------------------------------------------------------------------------------------
-// Séries de réussites
+// Séries de réussites et plaisirs à gagner
 // ---------------------------------------------------------------------------------------------
 
 /** Une journée vue par les séries (jours passés + aujourd'hui en dernier). */
@@ -126,41 +126,101 @@ export interface StreakDay {
   movementDone: boolean;
 }
 
-export type StreakId = "prises" | "seances" | "mouvement";
+export type StreakId = "journee" | "prises" | "seances" | "mouvement";
 
 export interface Streak {
   id: StreakId;
   label: string;
-  /** Série en cours (jours pour les prises et le mouvement, séances pour les séances). */
+  /** Série en cours (jours pour la journée, les prises et le mouvement ; séances pour les séances). */
   current: number;
   unit: "jour" | "séance";
   /** Meilleure série sur la période fournie. */
   best: number;
   /** La réussite du jour est déjà acquise. */
   todayDone: boolean;
-  /** Palier atteint aujourd'hui (3, 5, 7, 10…), sinon `null`. */
+  /** Palier complété aujourd'hui (la réussite du jour vient de le faire franchir), sinon `null`. */
   milestone: number | null;
+  /** La série n'a jamais été interrompue sur la période fournie (elle a peut-être commencé avant). */
+  openEnded: boolean;
 }
 
 export const STREAK_MEALS_PER_DAY = 4;
+/** Paliers félicités des séries sans plaisir attaché (prises, séances, mouvement). */
 export const STREAK_MILESTONES: readonly number[] = [3, 5, 7, 10, 14, 21, 30, 50, 75, 100];
 
+/** Plaisir gagné quand la série « Journées complètes » atteint `at` jours. */
+export interface Reward {
+  at: number;
+  reward: string;
+}
+
+/**
+ * Plaisirs proposés par défaut (modifiables dans Réglages). Volontairement **non alimentaires** :
+ * on ne récompense pas une bonne alimentation par de la nourriture.
+ */
+export const DEFAULT_REWARDS: readonly Reward[] = [
+  { at: 3, reward: "Un bain chaud ou 30 min de lecture, téléphone éteint" },
+  { at: 7, reward: "Une soirée film ou série, sans rien d'autre à faire" },
+  { at: 14, reward: "Un massage, ou une heure de soin rien que pour moi" },
+  { at: 21, reward: "Un accessoire de sport qui me fait envie" },
+  { at: 30, reward: "Une nouvelle tenue d'entraînement, ou une journée plaisir" },
+];
+
+/** Saisie des plaisirs : une ligne « 7 : massage » par palier (1 à 365 jours, 12 paliers au plus). */
+export function parseRewards(raw: string): Reward[] {
+  const byAt = new Map<number, string>();
+  for (const line of raw.split(/\r?\n/)) {
+    const m = /^\s*(\d{1,3})\s*(?:j(?:ours?)?)?\s*[:=\-–—]\s*(.+)$/i.exec(line);
+    if (!m) continue;
+    const at = Number(m[1]);
+    const reward = m[2]!.replace(/\s+/g, " ").trim().slice(0, 120);
+    if (at >= 1 && at <= 365 && reward.length >= 2) byAt.set(at, reward);
+  }
+  return [...byAt].map(([at, reward]) => ({ at, reward })).sort((a, b) => a.at - b.at).slice(0, 12);
+}
+export const formatRewards = (rewards: readonly Reward[]) => rewards.map((r) => `${r.at} : ${r.reward}`).join("\n");
+
+/** Plaisir gagné à `n` jours : palier exact, puis tous les multiples du dernier palier (30 → 60, 90…). */
+export function rewardAt(rewards: readonly Reward[], n: number): Reward | null {
+  const exact = rewards.find((r) => r.at === n);
+  if (exact) return exact;
+  const last = rewards.at(-1);
+  return last && n > last.at && n % last.at === 0 ? { at: n, reward: last.reward } : null;
+}
+
+/** Prochain plaisir strictement après `current` jours. */
+export function nextReward(rewards: readonly Reward[], current: number): Reward | null {
+  const next = rewards.find((r) => r.at > current);
+  if (next) return next;
+  const last = rewards.at(-1);
+  return last ? { at: (Math.floor(current / last.at) + 1) * last.at, reward: last.reward } : null;
+}
+
 type Outcome = { gain: number; state: "ok" | "raté" | "neutre" };
+
+const sessionsOk = (d: StreakDay) => d.sessionsDone >= d.sessionsPlanned;
+/** Journée complète : 4 prises suivies + toutes les séances prévues faites + mouvement du jour. */
+export const dayComplete = (d: StreakDay) => d.mealsOnPlan >= STREAK_MEALS_PER_DAY && sessionsOk(d) && d.movementDone;
 
 /**
  * Séries de réussites. Un jour passé raté remet la série à zéro ; aujourd'hui ne casse jamais la
  * série tant que la journée n'est pas finie (il l'allonge seulement une fois la réussite acquise).
+ * - Journées complètes : les 4 prises suivies, toutes les séances prévues faites et le mouvement.
+ *   C'est la série qui fait gagner les plaisirs (`rewardPaliers`).
  * - Prises : les 4 prises principales validées en suivant le plan.
  * - Séances : toutes les séances prévues du jour réalisées (aucune zappée ni manquée) ; un jour
  *   sans séance est neutre (il ne casse rien et ne compte pas). Compté en séances.
  * - Mouvement : mouvement du jour fait ou couvert.
+ * Un palier n'est signalé que le jour où la réussite du jour le fait franchir : on félicite une
+ * série **complétée**, jamais à l'avance.
  */
-export function computeStreaks(days: readonly StreakDay[], today: IsoDate): Streak[] {
+export function computeStreaks(days: readonly StreakDay[], today: IsoDate, rewards: readonly Reward[] = DEFAULT_REWARDS): Streak[] {
   const defs: { id: StreakId; label: string; unit: Streak["unit"]; outcome: (d: StreakDay) => Outcome }[] = [
+    { id: "journee", label: "Journées complètes", unit: "jour", outcome: (d) => ({ gain: 1, state: dayComplete(d) ? "ok" : "raté" }) },
     { id: "prises", label: "4 prises à 40 g", unit: "jour", outcome: (d) => ({ gain: 1, state: d.mealsOnPlan >= STREAK_MEALS_PER_DAY ? "ok" : "raté" }) },
     {
       id: "seances", label: "Séances faites", unit: "séance",
-      outcome: (d) => (d.sessionsPlanned === 0 ? { gain: 0, state: "neutre" } : { gain: d.sessionsDone, state: d.sessionsDone >= d.sessionsPlanned ? "ok" : "raté" }),
+      outcome: (d) => (d.sessionsPlanned === 0 ? { gain: 0, state: "neutre" } : { gain: d.sessionsDone, state: sessionsOk(d) ? "ok" : "raté" }),
     },
     { id: "mouvement", label: "Mouvement du jour", unit: "jour", outcome: (d) => ({ gain: 1, state: d.movementDone ? "ok" : "raté" }) },
   ];
@@ -170,6 +230,7 @@ export function computeStreaks(days: readonly StreakDay[], today: IsoDate): Stre
     let best = 0;
     let todayDone = false;
     let gainedToday = 0;
+    let broken = false;
     for (const d of sorted) {
       const o = outcome(d);
       if (d.date === today) {
@@ -178,11 +239,20 @@ export function computeStreaks(days: readonly StreakDay[], today: IsoDate): Stre
         gainedToday = o.state === "ok" ? o.gain : unit === "séance" ? d.sessionsDone : 0;
         run += gainedToday;
       } else if (o.state === "ok") run += o.gain;
-      else if (o.state === "raté") run = 0;
+      else if (o.state === "raté") {
+        run = 0;
+        broken = true;
+      }
       best = Math.max(best, run);
     }
-    const milestone = gainedToday > 0 ? STREAK_MILESTONES.find((m) => run >= m && run - gainedToday < m) ?? null : null;
-    return { id, label, current: run, unit, best, todayDone, milestone };
+    const before = run - gainedToday;
+    let milestone: number | null = null;
+    if (gainedToday > 0) {
+      if (id === "journee") {
+        for (let n = before + 1; n <= run; n++) if (rewardAt(rewards, n)) milestone = n;
+      } else milestone = STREAK_MILESTONES.filter((m) => run >= m && before < m).at(-1) ?? null;
+    }
+    return { id, label, current: run, unit, best, todayDone, milestone, openEnded: !broken };
   });
 }
 
@@ -195,17 +265,83 @@ export function streakLine(streaks: readonly Streak[]): string | null {
   return on.length ? on.map((s) => `${s.label} : ${streakCount(s)}`).join(" · ") : null;
 }
 
-/** Félicitations pour les paliers atteints aujourd'hui. */
-export function milestoneLines(streaks: readonly Streak[]): string[] {
-  return streaks.filter((s) => s.milestone !== null).map((s) => `${s.label} : ${s.milestone} ${s.unit}s d'affilée !`);
+/** Ce qui est en jeu aujourd'hui sur la série « Journées complètes ». */
+export interface Stake {
+  /** Longueur de la série si la journée est réussie (ou déjà atteinte si elle l'est). */
+  reach: number;
+  todayDone: boolean;
+  /** Plaisir gagné aujourd'hui si la journée est complète (ou déjà gagné si `todayDone`). */
+  today: Reward | null;
+  /** Prochain plaisir après aujourd'hui, et nombre de journées complètes qu'il reste (aujourd'hui compris s'il n'est pas fait). */
+  next: (Reward & { inDays: number }) | null;
+}
+
+export function stakeFor(journee: Pick<Streak, "current" | "todayDone">, rewards: readonly Reward[]): Stake {
+  const reach = journee.todayDone ? journee.current : journee.current + 1;
+  const next = nextReward(rewards, reach);
+  return {
+    reach,
+    todayDone: journee.todayDone,
+    today: rewardAt(rewards, reach),
+    next: next ? { ...next, inDays: next.at - journee.current } : null,
+  };
+}
+
+/** Ce qu'il reste à faire aujourd'hui pour une journée complète (texte court), `[]` si tout est fait. */
+export function remainingToday(d: StreakDay): string[] {
+  const out: string[] = [];
+  const meals = STREAK_MEALS_PER_DAY - d.mealsOnPlan;
+  if (meals > 0) out.push(`${meals} prise${meals > 1 ? "s" : ""} à valider`);
+  const sessions = d.sessionsPlanned - d.sessionsDone;
+  if (sessions > 0) out.push(`${sessions} séance${sessions > 1 ? "s" : ""}`);
+  if (!d.movementDone) out.push("le mouvement du jour");
+  return out;
+}
+
+/**
+ * Annonce de l'enjeu du jour (messages du matin et rappels) : « si je fais bien ma journée, je
+ * complète la série et je gagne X ». Rien si la journée est déjà complète.
+ */
+export function stakeLines(stake: Stake, remaining: readonly string[]): string[] {
+  if (stake.todayDone) return [];
+  const todo = remaining.length ? ` (${remaining.join(", ")})` : "";
+  if (stake.today)
+    return [`🎯 Journée complète aujourd'hui${todo} = série de ${stake.reach} jours complétée → 🎁 ${stake.today.reward}`];
+  const lines = [`🎯 Journée complète aujourd'hui${todo} = ${stake.reach} jour${stake.reach > 1 ? "s" : ""} d'affilée`];
+  if (stake.next) lines.push(`🎁 Encore ${stake.next.inDays} journées complètes pour gagner : ${stake.next.reward}`);
+  return lines;
+}
+
+/** Félicitations pour une série **complétée** aujourd'hui (jamais avant) ; plaisir gagné pour les journées complètes. */
+export function congratulation(s: Streak, rewards: readonly Reward[]): { title: string; reward: string | null; next: Reward | null } | null {
+  if (s.milestone === null) return null;
+  const title = `${s.label} : ${s.milestone} ${s.unit}s d'affilée !`;
+  if (s.id !== "journee") return { title, reward: null, next: null };
+  return { title, reward: rewardAt(rewards, s.milestone)?.reward ?? null, next: nextReward(rewards, s.current) };
+}
+
+/**
+ * Séries à féliciter maintenant. Les prises et le mouvement ne sont pas félicités à part quand leur
+ * palier est celui que la journée complète est en train de viser (même longueur) : c'est la série
+ * « Journées complètes » qui portera les félicitations, une fois la journée finie — un seul message.
+ */
+export function congratulationsDue(streaks: readonly Streak[]): Streak[] {
+  const j = streaks.find((s) => s.id === "journee");
+  const reach = j ? (j.todayDone ? j.current : j.current + 1) : 0;
+  return streaks.filter((s) => s.milestone !== null && (s.id === "journee" || s.id === "seances" || s.milestone !== reach));
 }
 
 // ---------------------------------------------------------------------------------------------
-// Rappels de séance
+// Rappels : séances (préparation puis départ) et prises liées à une séance
 // ---------------------------------------------------------------------------------------------
 
+export type ReminderStage = "prep" | "go";
+
 export interface SessionReminder {
+  /** Identifiant d'envoi : séance + étape (un rappel « préparation » et un rappel « départ » par séance). */
+  id: string;
   workoutId: string;
+  stage: ReminderStage;
   title: string;
   start: HHMM;
   /** Heure d'envoi : début − délai, jamais avant 00:00. */
@@ -213,28 +349,69 @@ export interface SessionReminder {
   durationMin: number;
   /** Heure réelle connue (sinon créneau Matin / Midi / Soir estimé). */
   timed: boolean;
-  leadMin: number;
 }
 
-/** Rappels des séances encore à faire (cardio et musculation ; ni vélotaf, ni mouvement, ni séance zappée ou réalisée). */
-export function sessionReminders(plan: Pick<DayPlan, "sessions">, leadMin: number): SessionReminder[] {
-  if (leadMin <= 0) return [];
+/**
+ * Rappels des séances encore à faire (cardio et musculation ; ni vélotaf, ni mouvement, ni séance
+ * zappée ou réalisée) : « préparation » (`prepMin` avant, 1 h par défaut) puis « départ »
+ * (`goMin` avant, 5 min par défaut). 0 désactive l'étape.
+ */
+export function sessionReminders(plan: Pick<DayPlan, "sessions">, leads: { prepMin: number; goMin: number }): SessionReminder[] {
+  const stages = ([["prep", leads.prepMin], ["go", leads.goMin]] as const).filter(([, min]) => min > 0);
   return plan.sessions
     .filter((e) => (e.category === "cardio" || e.category === "strength") && e.workout.status === "planned")
-    .map((e) => ({
-      workoutId: String(e.workout.id),
-      title: e.workout.title,
-      start: e.start,
-      due: fromMinutes(Math.max(0, toMinutes(e.start) - leadMin)),
-      durationMin: e.workout.durationMin,
-      timed: e.workout.startTime !== null,
-      leadMin,
-    }));
+    .flatMap((e) =>
+      stages.map(([stage, min]) => ({
+        id: `${e.workout.id}:${stage}`,
+        workoutId: String(e.workout.id),
+        stage,
+        title: e.workout.title,
+        start: e.start,
+        due: fromMinutes(Math.max(0, toMinutes(e.start) - min)),
+        durationMin: e.workout.durationMin,
+        timed: e.workout.startTime !== null,
+      })),
+    );
 }
 
-/** Rappels à envoyer maintenant : échus, séance pas encore commencée, pas déjà envoyés. */
+/**
+ * Rappels à envoyer maintenant : échus, séance pas encore commencée, pas déjà envoyés. Si le rappel
+ * « départ » est déjà dû (serveur redémarré tard), le rappel « préparation » de la même séance n'a plus de sens.
+ */
 export function remindersToSend(reminders: readonly SessionReminder[], date: IsoDate, now: LocalNow, sent: ReadonlySet<string>): SessionReminder[] {
   if (now.date !== date) return [];
   const t = toMinutes(now.time);
-  return reminders.filter((r) => !sent.has(r.workoutId) && t >= toMinutes(r.due) && t < toMinutes(r.start));
+  const due = reminders.filter((r) => t >= toMinutes(r.due) && t < toMinutes(r.start));
+  const going = new Set(due.filter((r) => r.stage === "go").map((r) => r.workoutId));
+  return due.filter((r) => !sent.has(r.id) && !(r.stage === "prep" && going.has(r.workoutId)));
+}
+
+/** Prise liée à une séance : prise d'effort, repas post-effort ou allégé, ou repas déplacé à cause d'une séance. */
+export function isSessionIntake(i: Pick<Intake, "kind" | "postEffort" | "lowFat" | "notes">): boolean {
+  return EFFORT_PROTEIN_KINDS.includes(i.kind) || i.kind === "pont" || i.postEffort || i.lowFat || i.notes.some((n) => n.includes("«"));
+}
+
+export interface IntakeReminder {
+  /** Clé de journal de la prise (voir `intakeLogKeys`). */
+  key: string;
+  intake: Intake;
+  due: HHMM;
+}
+
+/** Rappel « quoi manger » `leadMin` avant chaque prise liée à une séance (0 = désactivé). */
+export function intakeReminders(plan: Pick<DayPlan, "intakes">, leadMin: number): IntakeReminder[] {
+  if (leadMin <= 0) return [];
+  const keys = intakeLogKeys(plan.intakes);
+  return plan.intakes
+    .map((intake, k) => ({ key: keys[k]!, intake, due: fromMinutes(Math.max(0, toMinutes(intake.time) - leadMin)) }))
+    .filter((r) => isSessionIntake(r.intake));
+}
+
+/** Rappels de prise à envoyer maintenant : échus, heure de la prise pas dépassée, prise pas déjà validée ni déjà rappelée. */
+export function intakeRemindersToSend(
+  reminders: readonly IntakeReminder[], date: IsoDate, now: LocalNow, sent: ReadonlySet<string>, logged: ReadonlySet<string>,
+): IntakeReminder[] {
+  if (now.date !== date) return [];
+  const t = toMinutes(now.time);
+  return reminders.filter((r) => !sent.has(r.key) && !logged.has(r.key) && t >= toMinutes(r.due) && t <= toMinutes(r.intake.time));
 }

@@ -1,8 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
-  computeStreaks, MANTRAS, mantraThemes, milestoneLines, parseCustomMantras, pickMantra, remindersToSend, sessionReminders, streakLine,
+  computeStreaks, congratulation, congratulationsDue, DEFAULT_REWARDS, formatRewards, intakeReminders, intakeRemindersToSend, isSessionIntake, MANTRAS, mantraThemes,
+  nextReward, parseCustomMantras, parseRewards, pickMantra, remainingToday, remindersToSend, rewardAt, sessionReminders, stakeFor, stakeLines, streakLine,
   type StreakDay,
 } from "./motivation";
+import { computeDayPlan } from "./dayPlan";
+import { planInput } from "./fixtures.test-utils";
 import { addDays } from "./time";
 import { evaluateSessions } from "./sessions";
 import { wo } from "./fixtures.test-utils";
@@ -81,17 +84,96 @@ describe("séries de réussites", () => {
     expect(get([day(-1), day(0, { sessionsPlanned: 0, sessionsDone: 0 })], "seances")).toMatchObject({ current: 1, todayDone: false });
   });
 
-  it("paliers : signalés le jour où ils sont atteints, pas le lendemain", () => {
+  it("paliers : signalés seulement le jour où la série est complétée, jamais avant ni le lendemain", () => {
     const three = [day(-2), day(-1), day(0)];
     expect(get(three, "prises").milestone).toBe(3);
-    expect(milestoneLines(computeStreaks(three, TODAY))).toContain("4 prises à 40 g : 3 jours d'affilée !");
+    expect(congratulation(get(three, "prises"), DEFAULT_REWARDS)).toEqual({ title: "4 prises à 40 g : 3 jours d'affilée !", reward: null, next: null });
+    // Journée pas encore complète : rien à féliciter, même à un jour du palier.
+    expect(get([day(-2), day(-1), day(0, { mealsOnPlan: 3 })], "prises").milestone).toBeNull();
+    expect(congratulation(get([day(-2), day(-1), day(0, { mealsOnPlan: 3 })], "journee"), DEFAULT_REWARDS)).toBeNull();
     expect(get([day(-3), day(-2), day(-1), day(0, { mealsOnPlan: 0 })], "prises").milestone).toBeNull();
     expect(get([day(-3), day(-2), day(-1), day(0)], "prises").milestone).toBeNull();
   });
 
   it("ligne de résumé : seulement les séries d'au moins 2", () => {
-    expect(streakLine(computeStreaks([day(-1), day(0)], TODAY))).toBe("4 prises à 40 g : 2 jours · Séances faites : 2 séances · Mouvement du jour : 2 jours");
+    expect(streakLine(computeStreaks([day(-1), day(0)], TODAY))).toBe(
+      "Journées complètes : 2 jours · 4 prises à 40 g : 2 jours · Séances faites : 2 séances · Mouvement du jour : 2 jours",
+    );
     expect(streakLine(computeStreaks([day(0, { mealsOnPlan: 0, sessionsDone: 0, movementDone: false })], TODAY))).toBeNull();
+  });
+
+  it("série jamais interrompue sur la période : signalée (le chargeur regarde alors plus loin)", () => {
+    expect(get([day(-1), day(0)], "journee").openEnded).toBe(true);
+    expect(get([day(-2, { movementDone: false }), day(-1), day(0)], "journee").openEnded).toBe(false);
+  });
+});
+
+describe("journées complètes et plaisirs à gagner", () => {
+  it("journée complète = 4 prises + séances prévues faites + mouvement ; un jour sans séance compte", () => {
+    const days = [day(-3, { sessionsPlanned: 0, sessionsDone: 0 }), day(-2), day(-1, { movementDone: false }), day(0)];
+    expect(get(days, "journee")).toMatchObject({ current: 1, best: 2, todayDone: true });
+    expect(get([day(-1), day(0, { sessionsPlanned: 2, sessionsDone: 1 })], "journee")).toMatchObject({ current: 1, todayDone: false });
+    expect(remainingToday(day(0, { mealsOnPlan: 2, sessionsPlanned: 1, sessionsDone: 0, movementDone: false }))).toEqual(["2 prises à valider", "1 séance", "le mouvement du jour"]);
+    expect(remainingToday(day(0))).toEqual([]);
+  });
+
+  it("plaisirs par défaut : non alimentaires, paliers 3 / 7 / 14 / 21 / 30, puis tous les 30 jours", () => {
+    expect(DEFAULT_REWARDS.map((r) => r.at)).toEqual([3, 7, 14, 21, 30]);
+    for (const r of DEFAULT_REWARDS) expect(r.reward).not.toMatch(/restaurant|gâteau|dessert|chocolat|pizza|burger|glace|repas|apéro|vin\b/i);
+    expect(rewardAt(DEFAULT_REWARDS, 7)?.reward).toBe(DEFAULT_REWARDS[1]!.reward);
+    expect(rewardAt(DEFAULT_REWARDS, 8)).toBeNull();
+    expect(rewardAt(DEFAULT_REWARDS, 60)).toEqual({ at: 60, reward: DEFAULT_REWARDS[4]!.reward });
+    expect(nextReward(DEFAULT_REWARDS, 7)?.at).toBe(14);
+    expect(nextReward(DEFAULT_REWARDS, 30)?.at).toBe(60);
+  });
+
+  it("saisie des plaisirs : « jours : plaisir », triés, doublon = dernier gagne, lignes invalides ignorées", () => {
+    const parsed = parseRewards("7 : Soirée film\n3 jours - Bain chaud\nn'importe quoi\n0 : rien\n7 : Soirée série\n400 : trop loin");
+    expect(parsed).toEqual([{ at: 3, reward: "Bain chaud" }, { at: 7, reward: "Soirée série" }]);
+    expect(parseRewards(formatRewards(DEFAULT_REWARDS))).toEqual(DEFAULT_REWARDS);
+  });
+
+  it("palier gagné le jour où la journée complète fait atteindre 7 jours, avec le prochain plaisir", () => {
+    const week = [-6, -5, -4, -3, -2, -1].map((o) => day(o));
+    const pending = get([...week, day(0, { mealsOnPlan: 3 })], "journee");
+    expect(pending).toMatchObject({ current: 6, milestone: null, todayDone: false });
+    const done = get([...week, day(0)], "journee");
+    expect(done).toMatchObject({ current: 7, milestone: 7 });
+    expect(congratulation(done, DEFAULT_REWARDS)).toEqual({
+      title: "Journées complètes : 7 jours d'affilée !", reward: DEFAULT_REWARDS[1]!.reward, next: DEFAULT_REWARDS[2],
+    });
+    // Paliers personnalisés.
+    expect(computeStreaks([day(-1), day(0)], TODAY, [{ at: 2, reward: "Sieste" }]).find((s) => s.id === "journee")!.milestone).toBe(2);
+  });
+
+  it("un seul message : prises et mouvement ne sont pas félicités à part quand la journée complète vise le même palier", () => {
+    const two = [day(-2), day(-1)];
+    // 4 prises validées, mouvement pas encore fait : la journée (3 jours) n'est pas finie → on attend.
+    expect(congratulationsDue(computeStreaks([...two, day(0, { movementDone: false })], TODAY)).map((s) => s.id)).toEqual(["seances"]);
+    // Journée finie : la série « Journées complètes » porte les félicitations.
+    expect(congratulationsDue(computeStreaks([...two, day(0)], TODAY)).map((s) => s.id)).toEqual(["journee", "seances"]);
+    // Série de prises plus longue que celle des journées complètes : félicitée pour elle-même.
+    const longer = [day(-2, { movementDone: false }), day(-1, { movementDone: false }), day(0, { movementDone: false })];
+    expect(congratulationsDue(computeStreaks(longer, TODAY)).map((s) => s.id)).toEqual(["prises", "seances"]);
+  });
+
+  it("enjeu du jour : « si je fais bien ma journée, je complète la série et je gagne X »", () => {
+    const week = [-6, -5, -4, -3, -2, -1].map((o) => day(o));
+    const today = day(0, { mealsOnPlan: 1, sessionsDone: 0, movementDone: false });
+    const stake = stakeFor(get([...week, today], "journee"), DEFAULT_REWARDS);
+    expect(stake).toMatchObject({ reach: 7, todayDone: false, today: DEFAULT_REWARDS[1], next: { at: 14, inDays: 8 } });
+    expect(stakeLines(stake, remainingToday(today))).toEqual([
+      `🎯 Journée complète aujourd'hui (3 prises à valider, 1 séance, le mouvement du jour) = série de 7 jours complétée → 🎁 ${DEFAULT_REWARDS[1]!.reward}`,
+    ]);
+    // Pas de palier aujourd'hui : on annonce le prochain plaisir et la distance.
+    const early = stakeFor(get([day(-1), today], "journee"), DEFAULT_REWARDS);
+    expect(early).toMatchObject({ reach: 2, today: null, next: { at: 3, inDays: 2 } });
+    expect(stakeLines(early, ["1 séance"])).toEqual([
+      "🎯 Journée complète aujourd'hui (1 séance) = 2 jours d'affilée",
+      `🎁 Encore 2 journées complètes pour gagner : ${DEFAULT_REWARDS[0]!.reward}`,
+    ]);
+    // Journée déjà complète : plus rien à annoncer.
+    expect(stakeLines(stakeFor(get([...week, day(0)], "journee"), DEFAULT_REWARDS), [])).toEqual([]);
   });
 });
 
@@ -103,20 +185,66 @@ describe("rappels de séance", () => {
     wo({ id: "d", title: "Sortie zappée", discipline: "ride", startTime: "20:00", durationMin: 60, status: "skipped" }),
   ], false);
 
-  it("une heure avant chaque séance encore à faire ; rien pour les séances réalisées ou zappées ; 0 = désactivé", () => {
-    const r = sessionReminders({ sessions }, 60);
-    expect(r.map((x) => x.title)).toEqual(expect.arrayContaining(["Natation seuils", "Footing"]));
-    expect(r).toHaveLength(2);
-    expect(r.find((x) => x.title === "Natation seuils")).toMatchObject({ due: "17:00", start: "18:00", timed: true });
+  const LEADS = { prepMin: 60, goMin: 5 };
+
+  it("1 h avant puis 5 min avant chaque séance encore à faire ; rien pour les séances réalisées ou zappées ; 0 = étape désactivée", () => {
+    const r = sessionReminders({ sessions }, LEADS);
+    expect(r.filter((x) => x.stage === "prep").map((x) => x.title).sort()).toEqual(["Footing", "Natation seuils"]);
+    expect(r).toHaveLength(4);
+    expect(r.find((x) => x.title === "Natation seuils" && x.stage === "prep")).toMatchObject({ due: "17:00", start: "18:00", timed: true });
+    expect(r.find((x) => x.title === "Natation seuils" && x.stage === "go")).toMatchObject({ due: "17:55", start: "18:00" });
     expect(r.find((x) => x.title === "Footing")!.timed).toBe(false);
-    expect(sessionReminders({ sessions }, 0)).toEqual([]);
+    expect(sessionReminders({ sessions }, { prepMin: 0, goMin: 0 })).toEqual([]);
+    expect(sessionReminders({ sessions }, { prepMin: 60, goMin: 0 }).every((x) => x.stage === "prep")).toBe(true);
   });
 
-  it("envoi : à partir de l'heure du rappel, jamais après le début, une seule fois", () => {
-    const r = sessionReminders({ sessions }, 60).filter((x) => x.title === "Natation seuils");
-    const at = (time: string) => remindersToSend(r, TODAY, { date: TODAY, time }, new Set()).length;
-    expect([at("16:59"), at("17:00"), at("17:45"), at("18:00")]).toEqual([0, 1, 1, 0]);
-    expect(remindersToSend(r, TODAY, { date: TODAY, time: "17:10" }, new Set([r[0]!.workoutId]))).toEqual([]);
+  it("envoi : chaque étape une seule fois, jamais après le début ; en retard, seul le « départ » part", () => {
+    const r = sessionReminders({ sessions }, LEADS).filter((x) => x.title === "Natation seuils");
+    const at = (time: string, sent: string[] = []) => remindersToSend(r, TODAY, { date: TODAY, time }, new Set(sent)).map((x) => x.stage);
+    expect([at("16:59"), at("17:00"), at("17:45"), at("18:00")]).toEqual([[], ["prep"], ["prep"], []]);
+    expect(at("17:10", [r.find((x) => x.stage === "prep")!.id])).toEqual([]);
+    expect(at("17:55", [r.find((x) => x.stage === "prep")!.id])).toEqual(["go"]);
+    expect(at("17:57")).toEqual(["go"]); // serveur redémarré tard : pas de « dans 1 h » à 3 min du départ
+    expect(at("17:57", r.map((x) => x.id))).toEqual([]);
     expect(remindersToSend(r, TODAY, { date: addDays(TODAY, 1), time: "17:10" }, new Set())).toEqual([]);
+  });
+});
+
+describe("rappel « quoi manger » avant une prise liée à une séance", () => {
+  const plan = computeDayPlan(planInput({
+    office: { yesterday: false, today: true, tomorrow: false },
+    workouts: {
+      yesterday: [], tomorrow: [],
+      today: [
+        wo({ id: "m", title: "Renforcement", discipline: "strength", startTime: "06:30", durationMin: 45 }),
+        wo({ id: "h", title: "Home-Trainer", discipline: "ride", startTime: "18:00", durationMin: 60 }),
+      ],
+    },
+  }));
+
+  it("concerne les prises d'effort et les repas liés à une séance, pas un repas ordinaire", () => {
+    expect(isSessionIntake({ kind: "tampon", postEffort: false, lowFat: false, notes: [] })).toBe(true);
+    expect(isSessionIntake({ kind: "shaker", postEffort: true, lowFat: false, notes: [] })).toBe(true);
+    expect(isSessionIntake({ kind: "diner", postEffort: true, lowFat: false, notes: [] })).toBe(true);
+    expect(isSessionIntake({ kind: "collation", postEffort: false, lowFat: false, notes: ["Avancée à 16:00 : avant « Home-Trainer »"] })).toBe(true);
+    expect(isSessionIntake({ kind: "dejeuner", postEffort: false, lowFat: false, notes: [] })).toBe(false);
+    const kinds = intakeReminders(plan, 15).map((r) => r.intake.kind);
+    expect(kinds).toContain("tampon");
+    expect(kinds).toContain("shaker");
+    expect(intakeReminders(plan, 0)).toEqual([]);
+  });
+
+  it("15 min avant la prise, une seule fois, pas si elle est déjà validée ni une fois l'heure passée", () => {
+    const r = intakeReminders(plan, 15).filter((x) => x.intake.kind === "tampon");
+    const time = r[0]!.intake.time;
+    const [h, m] = time.split(":").map(Number) as [number, number];
+    const hhmm = (min: number) => `${String(Math.floor(min / 60)).padStart(2, "0")}:${String(min % 60).padStart(2, "0")}`;
+    const t = h * 60 + m;
+    const at = (min: number, sent: string[] = [], logged: string[] = []) =>
+      intakeRemindersToSend(r, TODAY, { date: TODAY, time: hhmm(min) }, new Set(sent), new Set(logged)).length;
+    expect(r[0]!.due).toBe(hhmm(t - 15));
+    expect([at(t - 16), at(t - 15), at(t), at(t + 1)]).toEqual([0, 1, 1, 0]);
+    expect(at(t - 10, ["tampon"])).toBe(0);
+    expect(at(t - 10, [], ["tampon"])).toBe(0);
   });
 });

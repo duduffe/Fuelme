@@ -4,7 +4,7 @@ import { weeklySummaryLines, type WeeklySummary } from "@/domain/weeklySummary";
 import type { DayPlan, Intake } from "@/domain/dayPlan";
 import type { Recipe } from "@/domain/recipe.schema";
 import type { SessionEval } from "@/domain/sessions";
-import type { SessionReminder } from "@/domain/motivation";
+import type { IntakeReminder, SessionReminder } from "@/domain/motivation";
 import { isoWeekday, toMinutes, type LocalNow } from "@/domain/time";
 import type { MealSlot } from "@/domain/types";
 import { COLOR_EMOJI, COLOR_NAME, esc, type InlineKeyboard, type OutgoingMessage } from "./format";
@@ -273,16 +273,55 @@ export function weeklySummaryMessage(summary: WeeklySummary, nextWeekMenuReady: 
   return { text: lines.join("\n") };
 }
 
-/** Rappel avant une séance prévue : heure, fueling éventuel, série en cours et mantra. */
+const inLabel = (inMin: number) =>
+  inMin >= 60 && inMin % 60 === 0 ? `${inMin / 60} h` : inMin > 60 ? `${Math.floor(inMin / 60)} h ${String(inMin % 60).padStart(2, "0")}` : `${inMin} min`;
+
+/**
+ * Rappels d'une séance prévue. « Préparation » (1 h avant) : heure, fueling, prise qui précède, enjeu
+ * du jour et mantra. « Départ » (5 min avant) : c'est l'heure de se mettre en route, avec un mantra.
+ */
 export function sessionReminderMessage(r: SessionReminder, plan: DayPlan, now: LocalNow, motivation: readonly string[] = []): OutgoingMessage {
   const inMin = Math.max(1, toMinutes(r.start) - toMinutes(now.time));
-  const when = inMin >= 60 && inMin % 60 === 0 ? `${inMin / 60} h` : inMin > 60 ? `${Math.floor(inMin / 60)} h ${String(inMin % 60).padStart(2, "0")}` : `${inMin} min`;
-  const lines = [`⏰ <b>Dans ${when} : ${esc(r.title)}</b>`, `${r.timed ? r.start : `vers ${r.start} (créneau estimé)`} · ${r.durationMin} min`];
+  const when = `${r.timed ? r.start : `vers ${r.start} (créneau estimé)`} · ${r.durationMin} min`;
+  if (r.stage === "go") {
+    const lines = [`🚀 <b>C'est l'heure : ${esc(r.title)}</b>`, `Départ dans ${inLabel(inMin)} (${when}). On se met en route !`];
+    const mantra = motivation.filter((l) => l.startsWith("💬"));
+    if (mantra.length) lines.push("", ...mantra.map(esc));
+    return { text: lines.join("\n") };
+  }
+  const lines = [`⏰ <b>Dans ${inLabel(inMin)} : ${esc(r.title)}</b>`, when];
   const fuel = plan.intraFueling.find((f) => String(f.workoutId) === r.workoutId);
   if (fuel) lines.push(`⚡ Fueling : ${fuel.carbsPerHour.join("–")} g/h de glucides + ${fuel.sodiumMgPerL.join("–")} mg/L de sodium`);
   const before = plan.intakes.filter((i) => toMinutes(i.time) <= toMinutes(r.start) && toMinutes(i.time) >= toMinutes(now.time)).at(-1);
   if (before) lines.push(`🍽 Avant : ${esc(before.label)} à ${before.time}`);
   if (motivation.length) lines.push("", ...motivation.map(esc));
+  return { text: lines.join("\n") };
+}
+
+/** Rappel « quoi manger » avant une prise liée à une séance : la prise, sa dose, le plat et la consigne. */
+export function intakeReminderMessage(r: IntakeReminder, recipes: DayRecipes, now: LocalNow): OutgoingMessage {
+  const i = r.intake;
+  const inMin = Math.max(0, toMinutes(i.time) - toMinutes(now.time));
+  const recipe = recipes[i.kind as MealSlot];
+  const lines = [`🍽 <b>${inMin > 0 ? `Dans ${inLabel(inMin)}` : "Maintenant"} (${i.time}) : ${esc(i.label)}</b>`];
+  const dose = [i.protein.value > 0 ? `${i.protein.value} g de protéines` : null, i.carbsG > 0 ? `${i.carbsG} g de glucides` : null].filter(Boolean);
+  if (recipe) lines.push(`${esc(recipe.title)}${dose.length ? ` — ${dose.join(" + ")}` : ""}`);
+  else if (dose.length) lines.push(dose.join(" + "));
+  if (i.starch) lines.push(recipe?.starch_included ? "Plat complet (féculent inclus)" : `Féculents cuits : ${i.starch.value} g`);
+  const flags = [i.lowFat ? "pauvre en graisses" : null, i.cookedVegInsteadOfRaw ? "légumes cuits, pas de crudités" : null, i.postEffort ? "fenêtre post-effort" : null].filter(Boolean);
+  if (flags.length) lines.push(flags.join(" · "));
+  for (const n of i.notes.slice(0, 2)) lines.push(`<i>${esc(n)}</i>`);
+  return { text: lines.join("\n") };
+}
+
+/** Série complétée (envoyé une fois, le jour où le palier est atteint) : félicitations, plaisir gagné, prochain plaisir. */
+export function congratulationMessage(items: readonly { title: string; reward: string | null; next: { at: number; reward: string } | null }[]): OutgoingMessage {
+  const lines: string[] = [];
+  for (const c of items) {
+    lines.push(`🏅 <b>Série complétée — ${esc(c.title)}</b>`);
+    if (c.reward) lines.push(`🎁 Tu as gagné : <b>${esc(c.reward)}</b>`);
+    if (c.next) lines.push(`Prochain plaisir à ${c.next.at} jours : ${esc(c.next.reward)}`);
+  }
   return { text: lines.join("\n") };
 }
 
