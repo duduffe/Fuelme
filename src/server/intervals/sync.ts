@@ -61,6 +61,7 @@ export function applyWorkouts(db: Db, merged: readonly MergedWorkout[], window: 
       durationMin: m.durationMin,
       elapsedMin: m.elapsedMin,
       isRace: m.isRace,
+      raceCategory: m.raceCategory,
       tssPlanned: m.tssPlanned,
       tssActual: m.tssActual,
       kcalActive: m.kcalActive,

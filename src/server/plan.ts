@@ -1,5 +1,6 @@
 import { and, gte, lte, eq } from "drizzle-orm";
 import { computeDayPlan, type DayPlan } from "@/domain/dayPlan";
+import { isRaceA } from "@/domain/riche";
 import { effectiveStart } from "@/domain/sessions";
 import { addDays, isoWeekday, type IsoDate, type LocalNow } from "@/domain/time";
 import { workModeFromAgenda, type WorkMode } from "@/domain/workMode";
@@ -97,7 +98,7 @@ export function loadDayPlan(db: Db, date: IsoDate, now: LocalNow): DayPlan {
     hrvSeries,
     // Cadre Riché : compétition à J+2 (fenêtre de 48 h ; J+1 est déjà dans `tomorrow`).
     upcomingRaces: listWorkoutsBetween(db, addDays(date, 2), addDays(date, 2))
-      .filter((w) => w.isRace && w.status !== "skipped")
+      .filter((w) => isRaceA(w) && w.status !== "skipped")
       .map((w) => ({ date: w.date, start: effectiveStart(w), title: w.title })),
     tendonStiffness: override?.tendonStiffness ?? false,
     movementSlot: override?.movementSlot ?? null,

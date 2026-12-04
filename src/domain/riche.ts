@@ -196,15 +196,23 @@ export function mealWindows(meals: readonly MealRef[], efforts: readonly HardEff
  * Efforts durs d'un jour : compétition, séance VO2max (cardio), et grosse séance d'un Jour Rouge
  * (`big`, voir `bigSession`). Séances zappées ignorées.
  */
+/** Course A (objectif) : priorité A, ou inconnue (prudence). */
+export const isRaceA = (w: { isRace?: boolean; raceCategory?: "A" | "B" | "C" | null }): boolean => !!w.isRace && (w.raceCategory ?? "A") === "A";
+
 export function hardEffortsOf(
   date: IsoDate,
-  sessions: readonly { category: string; start: HHMM; workout: { title: string; description?: string | null; isRace?: boolean } }[],
+  sessions: readonly {
+    category: string;
+    start: HHMM;
+    workout: { title: string; description?: string | null; isRace?: boolean; raceCategory?: "A" | "B" | "C" | null };
+  }[],
   big: { start: HHMM; title: string } | null,
 ): HardEffort[] {
   const out: HardEffort[] = [];
   for (const s of sessions) {
     if (s.category !== "cardio") continue;
-    if (s.workout.isRace) out.push({ date, start: s.start, title: s.workout.title, kind: "course" });
+    // Approche de compétition (48 h) : courses A seulement ; B / C = séance dure (24 h). Priorité inconnue → A.
+    if (s.workout.isRace) out.push({ date, start: s.start, title: s.workout.title, kind: isRaceA(s.workout) ? "course" : "dure" });
     else if (isVo2max(s.workout)) out.push({ date, start: s.start, title: s.workout.title, kind: "dure" });
   }
   if (big && !out.some((e) => e.start === big.start)) out.push({ date, start: big.start, title: big.title, kind: "dure" });

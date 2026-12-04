@@ -15,7 +15,11 @@ export interface SyncEvent {
   load: number | null;
   /** Event de catégorie RACE_A/B/C. */
   isRace?: boolean;
+  /** Priorité de la compétition (A = objectif de la saison). */
+  raceCategory?: RaceCategory | null;
 }
+
+export type RaceCategory = "A" | "B" | "C";
 
 /** Activité réalisée (/activities), normalisée. */
 export interface SyncActivity {
@@ -45,6 +49,7 @@ export interface MergedWorkout {
   durationMin: number;
   elapsedMin: number | null;
   isRace: boolean;
+  raceCategory: RaceCategory | null;
   tssPlanned: number | null;
   tssActual: number | null;
   kcalActive: number | null;
@@ -99,6 +104,7 @@ function merge(e: SyncEvent | null, a: SyncActivity | null): MergedWorkout {
       durationMin: a.durationMin,
       elapsedMin: a.elapsedMin ?? null,
       isRace: e?.isRace ?? false,
+      raceCategory: e?.raceCategory ?? null,
       tssPlanned: e?.load ?? null,
       tssActual: a.load,
       kcalActive: a.kcal,
@@ -118,6 +124,7 @@ function merge(e: SyncEvent | null, a: SyncActivity | null): MergedWorkout {
     durationMin: e.durationMin,
     elapsedMin: null,
     isRace: e.isRace ?? false,
+    raceCategory: e.raceCategory ?? null,
     tssPlanned: e.load,
     tssActual: null,
     kcalActive: null,

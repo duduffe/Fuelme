@@ -30,6 +30,8 @@ export interface Workout {
   elapsedMin?: number | null;
   /** Compétition (event RACE_A/B/C) : toujours traitée comme intense. */
   isRace?: boolean;
+  /** Priorité de la compétition (RACE_A/B/C) ; `null` = inconnue (traitée comme A, par prudence). */
+  raceCategory?: "A" | "B" | "C" | null;
   tssPlanned: number | null;
   tssActual: number | null;
   /** `completed` = activité réalisée (prime sur l'event planifié). */

@@ -92,6 +92,7 @@ export function toSyncEvent(raw: z.output<typeof RawEvent>): SyncEvent | null {
     durationMin: minutes(positive(raw.moving_time) ?? raw.elapsed_time),
     load: raw.icu_training_load ?? null,
     isRace: raw.category?.startsWith("RACE_") ?? false,
+    raceCategory: raw.category === "RACE_A" ? "A" : raw.category === "RACE_B" ? "B" : raw.category === "RACE_C" ? "C" : null,
   };
 }
 

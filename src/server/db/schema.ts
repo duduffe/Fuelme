@@ -36,6 +36,8 @@ export const workouts = sqliteTable(
     /** Durée écoulée (arrêts compris) : sert à la chronologie (fin de séance, transition de Brick). */
     elapsedMin: integer("elapsed_min"),
     isRace: integer("is_race", { mode: "boolean" }).notNull().default(false),
+    /** Priorité de la compétition (RACE_A / B / C dans intervals.icu) ; `null` = inconnue ou pas une course. */
+    raceCategory: text("race_category", { enum: ["A", "B", "C"] }),
     tssPlanned: real("tss_planned"),
     tssActual: real("tss_actual"),
     kcalActive: real("kcal_active"),

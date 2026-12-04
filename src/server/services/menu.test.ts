@@ -306,4 +306,13 @@ describe("cadre Riché : fenêtres avant séance dure et compétition (SQLite)",
     expect(at(5).preEffort).toMatchObject({ diner: "Triathlon M" });
     expect(at(6).raceSoon).toMatchObject({ petit_dejeuner: "Triathlon M" });
   });
+
+  it("course B : pas d'approche de 48 h, seulement la digestion douce des 24 h avant", async () => {
+    const db = fresh();
+    const { workouts } = await import("../db/schema");
+    db.insert(workouts).values({ eventId: "race", date: "2026-12-13", startTime: "09:00", title: "10 km B", discipline: "run", durationMin: 50, tssPlanned: 60, isRace: true, raceCategory: "B" }).run();
+    const days = menuDays(db, WEEK, NOW);
+    expect(days.some((d) => Object.keys(d.raceSoon ?? {}).length > 0)).toBe(false);
+    expect(days[5]!.preEffort).toMatchObject({ diner: "10 km B" });
+  });
 });

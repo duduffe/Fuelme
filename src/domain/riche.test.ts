@@ -99,4 +99,11 @@ describe("efforts durs d'un jour", () => {
       { date: "2026-12-13", start: "07:00", title: "Triathlon M", kind: "course" },
     ]);
   });
+  it("approche de compétition (48 h) pour les courses A seulement ; B et C = séance dure ; priorité inconnue = A", () => {
+    const race = (raceCategory: "A" | "B" | "C" | null) => [{ category: "cardio", start: "09:00" as const, workout: { title: "10 km", isRace: true, raceCategory } }];
+    expect(hardEffortsOf("2026-12-13", race("A"), null)[0]!.kind).toBe("course");
+    expect(hardEffortsOf("2026-12-13", race("B"), null)[0]!.kind).toBe("dure");
+    expect(hardEffortsOf("2026-12-13", race("C"), null)[0]!.kind).toBe("dure");
+    expect(hardEffortsOf("2026-12-13", race(null), null)[0]!.kind).toBe("course");
+  });
 });

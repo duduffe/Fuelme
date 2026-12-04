@@ -31,7 +31,7 @@ describe("déduplication events / activities", () => {
     expect(rest).toHaveLength(0);
     expect(m).toEqual({
       eventId: "e1", activityId: "a1", date: "2026-12-01", startTime: "06:05", title: "VO2 5x4",
-      description: "5x4' Z5\nBonnes jambes", discipline: "ride", durationMin: 58, elapsedMin: null, isRace: false, tssPlanned: 60, tssActual: 52,
+      description: "5x4' Z5\nBonnes jambes", discipline: "ride", durationMin: 58, elapsedMin: null, isRace: false, raceCategory: null, tssPlanned: 60, tssActual: 52,
       kcalActive: 600, commuteFlag: false, status: "completed",
     });
   });

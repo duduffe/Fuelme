@@ -44,7 +44,7 @@ describe("client intervals.icu", () => {
     expect(calls[0]).toBe("https://intervals.icu/api/v1/athlete/i42/events?oldest=2026-11-23&newest=2026-12-15");
     expect(events).toEqual([{
       id: "101", date: "2026-12-01", startTime: null, title: "HT VO2 5x4", description: "5x4' Z5",
-      discipline: "ride", durationMin: 60, load: 70, isRace: false,
+      discipline: "ride", durationMin: 60, load: 70, isRace: false, raceCategory: null,
     }]);
   });
 
@@ -53,7 +53,7 @@ describe("client intervals.icu", () => {
       events: [{ ...EVENT_VO2, id: 7, category: "RACE_A", name: "Triathlon M", type: "Run", moving_time: 0, elapsed_time: 9000 }],
       activities: [{ ...ACT_VO2, moving_time: 3600, elapsed_time: 4500 }],
     });
-    expect((await client.events("2026-12-01", "2026-12-01")).events[0]).toMatchObject({ isRace: true, durationMin: 150 });
+    expect((await client.events("2026-12-01", "2026-12-01")).events[0]).toMatchObject({ isRace: true, raceCategory: "A", durationMin: 150 });
     expect((await client.activities("2026-12-01", "2026-12-01")).activities[0]).toMatchObject({ durationMin: 60, elapsedMin: 75 });
   });
 
