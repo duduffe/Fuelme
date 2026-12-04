@@ -209,7 +209,7 @@ describe("étape 3 : bases dans la liste de courses et le batch", () => {
     const dish = plan.dishes!.find((d) => d.slug === "base-poulet-roti-nature")!;
     expect(dish).toMatchObject({ batch: true, base: { cookedG: 900, fridgeG: 450, freezerG: 450, vacuum: true } });
     expect(dish.ingredients).toEqual([{ name: "filets de poulet", unit: "g", scope: "famille", quantity: 1200 }]);
-    expect(plan.dishes!.find((d) => d.slug === plat.slug)!.batch).toBe(false);
+    expect(plan.dishes!.find((d) => d.slug === plat.slug)).toMatchObject({ batch: false, assembly: true, cookMin: 10 });
     expect(preparationIngredients(prep)[0]).toMatchObject({ name: "poulet rôti nature (base cuite)", quantity: 900 });
   });
 

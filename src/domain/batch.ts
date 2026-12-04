@@ -78,6 +78,8 @@ export interface BatchPlan {
     /** `false` : cuisson du jour (hors batch), avec sa durée (travail + cuisson). Absent : plan enregistré avant cette distinction. */
     batch?: boolean;
     cookMin?: number;
+    /** Plat d'assemblage (finition d'une base du batch, le soir même ou la veille). */
+    assembly?: boolean;
     /** Base du batch : grammes cuits à préparer, répartition frigo / congélateur, plats qui l'utilisent. */
     base?: { cookedG: number; fridgeG: number; freezerG: number; frozenDates: string[]; users: string[]; vacuum: boolean };
   }[];
@@ -272,6 +274,7 @@ export function scheduleBatch(input: {
         .map((d) => ({
           slug: d.recipe.slug, title: d.recipe.title, preparations: d.preparations, ingredients: preparationIngredients(d),
           batch: d.recipe.batch_cooking, cookMin: d.recipe.prep_active_min + d.recipe.temps_cuisson_autonome_min,
+          ...(d.recipe.batch_cooking === false && d.recipe.ingredients.some((i) => i.base) ? { assembly: true } : {}),
         })),
       // Bases : ingrédients crus pour la quantité cuite de la semaine (identiques à la liste de courses).
       ...bases.map((n) => ({

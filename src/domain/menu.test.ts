@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { candidatesFor, catalogSize, choosePick, emptySlots, generateWeekMenu, overRepeatedSlots, hardCandidates, keptManualPicks, menuUsages, rankCandidates, swapPick, type MenuDay, type MenuRecipe } from "./menu";
+import { candidatesFor, catalogSize, choosePick, emptySlots, eveningWorkMin, generateWeekMenu, isAssembly, overRepeatedSlots, hardCandidates, keptManualPicks, menuUsages, rankCandidates, swapPick, type MenuDay, type MenuRecipe } from "./menu";
 import { batchFits, batchLoad } from "./batch";
 import { addDays } from "./time";
 import type { DayColor, MealSlot } from "./types";
@@ -572,5 +572,96 @@ describe("batch-cooking : le menu tient dans l'objectif de travail (2 h par déf
     const f = fresh("saute-minute");
     const last = rankCandidates({ recipes: [servi, nouveau, f], day: days()[4]!, slot: "dejeuner", usages: taken, seed: WEEK, batch: { maxWorkMin: 45 } });
     expect(last.map((c) => c.recipe.slug)).toEqual(["nouveau-plat"]);
+  });
+});
+
+describe("étape 4 : temps du soir, plats d'assemblage, bases dans le batch", () => {
+  const batchDish = (slug: string, p: Partial<MenuRecipe> = {}): MenuRecipe =>
+    recipe({
+      slug, slots: ["diner", "dejeuner"], batch_cooking: true, appliance: "four_180", oven_temp_c: 180, prep_active_min: 25, temps_cuisson_autonome_min: 20,
+      extra_tasks: [], storage: { mode: "congelateur", keeps_days: 60, thaw_lead_h: 12 }, lego: { starch_options: ["riz_basmati"], instructions: "" }, yield_athlete_meals: 3, ...p,
+    });
+  const fresh = (slug: string, p: Partial<MenuRecipe> = {}): MenuRecipe =>
+    recipe({
+      slug, slots: ["diner", "dejeuner"], batch_cooking: false, appliance: "wok_inox", prep_active_min: 25, temps_cuisson_autonome_min: 0, extra_tasks: [],
+      storage: null, lego: { starch_options: ["riz_basmati"], instructions: "" }, yield_athlete_meals: 2, ...p,
+    });
+  const base = (slug: string, p: Partial<MenuRecipe> = {}): MenuRecipe =>
+    batchDish(slug, { kind: "base", slots: [], prep_active_min: 10, temps_cuisson_autonome_min: 30, storage: { mode: "sous_vide", keeps_days: 5, thaw_lead_h: 0 }, ...p });
+  const assembly = (slug: string, baseSlug: string, p: Partial<MenuRecipe> = {}): MenuRecipe =>
+    fresh(slug, { prep_active_min: 10, ingredients: [{ base: baseSlug }, { base: null }], ...p });
+  const day = (i: number, p: Partial<MenuDay> = {}): MenuDay => ({
+    date: addDays(WEEK, i), isOffice: i < 5, colors: colors("vert"), batchAgeDays: i + 1, cookFresh: i >= 5, ...p,
+  });
+  const rank = (recipes: MenuRecipe[], d: MenuDay, slot: MealSlot, usages: { date: string; slot: MealSlot; recipeId: number }[] = [], maxWorkMin = 120) =>
+    rankCandidates({ recipes, day: d, slot, usages, seed: WEEK, batch: { maxWorkMin } }).map((c) => c.recipe.slug);
+
+  const poulet = base("base-poulet");
+  const legumes = base("base-legumes", { prep_active_min: 15, temps_cuisson_autonome_min: 10 });
+
+  it("plat d'assemblage : boîte bureau possible (assemblée la veille au soir) ; cuisson du jour : non", () => {
+    const a = assembly("poulet-tomate", "base-poulet");
+    const f = fresh("saute");
+    expect(isAssembly(a)).toBe(true);
+    expect(isAssembly(f)).toBe(false);
+    expect(rank([poulet, a, f], day(1), "dejeuner")).toEqual(["poulet-tomate"]);
+    expect(eveningWorkMin(a)).toBe(10);
+    expect(eveningWorkMin(batchDish("x"))).toBe(0);
+  });
+
+  it("soir chargé (15 min) : un plat d'assemblage ou du batch passe avant une cuisson du jour de 25 min", () => {
+    const a = assembly("poulet-tomate", "base-poulet", { protein_main: "boeuf" });
+    const f = fresh("saute", { protein_main: "boeuf" });
+    expect(rank([poulet, f, a], day(2, { eveningMin: 15 }), "diner")).toEqual(["poulet-tomate", "saute"]);
+    // Soir libre (60 min) : la cuisson du jour reste après le plat d'assemblage (prêt plus vite), mais sans être reléguée.
+    const both = rankCandidates({ recipes: [poulet, f, a], day: day(2, { eveningMin: 60 }), slot: "diner", usages: [], seed: WEEK, batch: { maxWorkMin: 120 } });
+    expect(both.map((c) => c.recipe.slug)).toEqual(["poulet-tomate", "saute"]);
+  });
+
+  it("la boîte du lendemain s'assemble ce soir : dîner + boîte ne dépassent pas le temps du soir", () => {
+    const boite = assembly("boite-poulet", "base-poulet", { prep_active_min: 10, protein_main: "dinde" });
+    const f = fresh("saute-15", { prep_active_min: 15, protein_main: "porc" });
+    const b = batchDish("plat-batch", { protein_main: "porc" });
+    // Mardi au bureau, boîte d'assemblage déjà prévue : lundi soir (15 min) → plat du batch plutôt qu'une cuisson de 15 min.
+    const usages = [{ date: addDays(WEEK, 1), slot: "dejeuner" as const, recipeId: boite.id }];
+    // (Le même plat d'assemblage au dîner, assemblé en double pour la boîte, passe devant : un reste.)
+    expect(rank([poulet, boite, f, b], day(0, { eveningMin: 15, nextDayOffice: true }), "diner", usages)).toEqual(["boite-poulet", "plat-batch", "saute-15"]);
+    // Soir de 30 min : les deux tiennent ; le plat du batch reste devant (en semaine).
+    expect(rank([poulet, boite, f, b], day(0, { eveningMin: 30, nextDayOffice: true }), "diner", usages)).toEqual(["boite-poulet", "plat-batch", "saute-15"]);
+    expect(rank([poulet, f], day(0, { eveningMin: 15, nextDayOffice: true }), "diner", usages, 120)).toEqual(["saute-15"]);
+    // Côté boîte : dîner de la veille déjà prévu (cuisson de 15 min), veille à 15 min → la boîte d'assemblage passe après un plat du batch.
+    const soir = fresh("saute-soir", { slots: ["diner"], prep_active_min: 15, protein_main: "porc" });
+    const dinner = [{ date: addDays(WEEK, 0), slot: "diner" as const, recipeId: soir.id }];
+    expect(rank([poulet, boite, b, soir], day(1, { prevEveningMin: 15 }), "dejeuner", dinner)).toEqual(["plat-batch", "boite-poulet"]);
+    expect(rank([poulet, boite, b, soir], day(1, { prevEveningMin: 30 }), "dejeuner", dinner)).toEqual(["boite-poulet", "plat-batch"]);
+  });
+
+  it("une base n'est cuite qu'une fois : le 2e plat sur la même base n'ajoute rien au batch", () => {
+    const a1 = assembly("poulet-tomate", "base-poulet", { protein_main: "boeuf" });
+    const a2 = assembly("poulet-poivrons", "base-poulet", { protein_main: "dinde" });
+    const a3 = assembly("legumes-sauce", "base-legumes", { protein_main: "dinde" });
+    const usages = [{ date: addDays(WEEK, 0), slot: "diner" as const, recipeId: a1.id }];
+    // a2 réutilise la base déjà au batch ; a3 en ajoute une nouvelle (25 min de travail).
+    expect(rank([poulet, legumes, a2, a3], day(2), "diner", usages)).toEqual(["poulet-poivrons", "legumes-sauce"]);
+    // Objectif serré (atteint par la base du poulet + riz) : la nouvelle base passe en dernier recours, même seule.
+    const tight = batchLoad([poulet as never], ["riz_basmati"]).activeMin;
+    expect(rank([poulet, legumes, a3, fresh("saute", { protein_main: "dinde", prep_active_min: 10 })], day(2), "diner", usages, tight)).toEqual(["saute", "legumes-sauce"]);
+  });
+
+  it("semaine au bureau, soirs de 15 min : aucune cuisson du jour de 25 min en semaine", () => {
+    const catalog = [
+      poulet, legumes,
+      ...(["poulet", "dinde", "porc"] as const).map((p, i) => batchDish(`batch-${i}`, { protein_main: p })),
+      ...(["boeuf", "jambon", "poulet", "dinde"] as const).map((p, i) => assembly(`assemblage-${i}`, i % 2 ? "base-legumes" : "base-poulet", { protein_main: p })),
+      ...(["porc", "boeuf", "jambon", "crevettes", "dinde", "poulet"] as const).map((p, i) => fresh(`minute-${i}`, { protein_main: p })),
+    ];
+    const ids = new Map(catalog.map((r) => [r.id, r]));
+    const days = Array.from({ length: 7 }, (_, i) => day(i, { eveningMin: i < 5 ? 15 : 60, ...(i > 0 ? { prevEveningMin: i <= 5 ? 15 : 60 } : {}), nextDayOffice: i < 4 || i === 6 }));
+    const menu = generateWeekMenu({ weekStart: WEEK, days, recipes: catalog, history: [], batch: { maxWorkMin: 150 } });
+    for (let i = 0; i < 5; i++) {
+      const r = ids.get(menu[addDays(WEEK, i)]!.diner.recipeId ?? -1);
+      expect(r?.slug.startsWith("minute-") ?? false, `dîner ${i}`).toBe(false);
+    }
+    expect(emptySlots(menu, days)).toMatchObject({ dejeuner: 0, diner: 0 });
   });
 });

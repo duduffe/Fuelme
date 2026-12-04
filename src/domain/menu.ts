@@ -20,13 +20,32 @@ export type MenuRecipe = Pick<
   yield_athlete_meals?: number;
   /** Petit-déjeuner / collation : maximum par semaine (défaut : 3 ou le rendement). */
   weekly_max?: number | null;
-} & Partial<Pick<Recipe, "batch_cooking" | "appliance" | "prep_active_min" | "temps_cuisson_autonome_min" | "oven_temp_c" | "extra_tasks" | "storage" | "lego">>;
+} & Partial<Pick<Recipe, "batch_cooking" | "appliance" | "prep_active_min" | "temps_cuisson_autonome_min" | "oven_temp_c" | "extra_tasks" | "storage" | "lego">> & {
+  /** Lignes d'ingrédients : seules les références aux bases du batch (`base`) servent au menu. */
+  ingredients?: readonly { base?: string | null }[];
+};
 
 /** Plat cuisiné pendant le batch (une seule préparation pour tous ses repas de la semaine). */
 const cookedInBatch = (r: MenuRecipe): r is MenuRecipe & BatchRecipe =>
   r.batch_cooking === true && r.appliance !== undefined && r.prep_active_min !== undefined && r.temps_cuisson_autonome_min !== undefined;
 
 const isMain = (slot: MealSlot) => slot === "dejeuner" || slot === "diner";
+
+/** Bases du batch utilisées par un plat (slugs). */
+const basesUsed = (r: MenuRecipe): string[] => [...new Set((r.ingredients ?? []).map((i) => i.base).filter((b): b is string => !!b))];
+
+/**
+ * Plat d'assemblage : finition rapide (hors batch) d'une ou plusieurs bases préparées au batch.
+ * Se finit le soir même (dîner) ou la veille au soir (boîte bureau du lendemain).
+ */
+export const isAssembly = (r: MenuRecipe): boolean => r.kind !== "base" && r.batch_cooking === false && basesUsed(r).length > 0;
+
+/**
+ * Minutes de cuisine qu'un plat demande le soir où il est préparé : cuisson du jour ou finition
+ * d'un assemblage = travail + cuisson ; plat du batch (à réchauffer) : 0.
+ */
+export const eveningWorkMin = (r: MenuRecipe): number =>
+  r.batch_cooking === false ? (r.prep_active_min ?? 0) + (r.temps_cuisson_autonome_min ?? 0) : 0;
 
 /** Féculent Lego à cuire pour un déjeuner / dîner de cette recette (`null` : plat complet). */
 const starchOf = (r: MenuRecipe): Starch | null => (r.starch_included ? null : (r.lego?.starch_options[0] ?? "riz_basmati"));
@@ -91,8 +110,9 @@ export function weekUseCap(r: Pick<MenuRecipe, "yield_athlete_meals" | "weekly_m
  * déjà prête : un plat du batch, ou le reste du dîner de la veille (contrainte dure, jamais relâchée).
  * Recette sans indication de cuisson (`batch_cooking` absent) : pas de contrôle.
  */
-export function officeBoxReady(recipe: Pick<MenuRecipe, "id" | "batch_cooking">, day: Pick<MenuDay, "date" | "isOffice">, slot: MealSlot, usages: readonly Usage[]): boolean {
-  if (!officeLunch(day, slot) || recipe.batch_cooking !== false) return true;
+export function officeBoxReady(recipe: MenuRecipe, day: Pick<MenuDay, "date" | "isOffice">, slot: MealSlot, usages: readonly Usage[]): boolean {
+  // Plat d'assemblage : boîte finie la veille au soir à partir des bases du batch.
+  if (!officeLunch(day, slot) || recipe.batch_cooking !== false || isAssembly(recipe)) return true;
   return leftoverPartner(recipe.id, day.date, slot, usages);
 }
 
@@ -170,6 +190,15 @@ export interface MenuDay {
   batchAgeDays?: number;
   /** Jour où l'on cuisine volontiers à la minute (week-end) : cuisson du jour préférée au batch. */
   cookFresh?: boolean;
+  /**
+   * Temps de cuisine du soir de ce jour (minutes, voir `evening.ts`) : dîner du jour + boîte bureau
+   * du lendemain à assembler. Absent : pas de contrôle.
+   */
+  eveningMin?: number;
+  /** Temps de cuisine de la veille au soir (boîte bureau d'un plat d'assemblage). Absent : pas de contrôle (ex. lundi : veille = batch). */
+  prevEveningMin?: number;
+  /** Le lendemain est un jour Bureau : sa boîte (plat d'assemblage) s'assemble ce soir. */
+  nextDayOffice?: boolean;
   /** Déplacement : seul le dîner familial (à la maison) est planifié… */
   travel?: boolean;
   /** …et le déjeuner familial les jours où les enfants déjeunent à la maison. */
@@ -331,6 +360,12 @@ export function rankCandidates(input: {
   const weekFrom = weekStart(day.date);
   const dishes: (MenuRecipe & BatchRecipe)[] = [];
   const starches: Starch[] = [];
+  // Bases du batch (une cuisson par base pour la semaine, quel que soit le nombre de plats qui l'utilisent).
+  const baseBySlug = new Map(input.recipes.filter((r) => r.kind === "base").map((r) => [r.slug, r]));
+  const newBatchWork = (r: MenuRecipe): (MenuRecipe & BatchRecipe)[] =>
+    [r, ...basesUsed(r).map((b) => baseBySlug.get(b))].filter(
+      (x): x is MenuRecipe & BatchRecipe => !!x && cookedInBatch(x) && !dishes.some((d) => d.id === x.id),
+    ).filter((x, i, all) => all.findIndex((y) => y.id === x.id) === i);
   if (input.batch)
     for (const u of input.usages) {
       if (u.date < weekFrom || u.date > addDays(weekFrom, 6) || (u.date === day.date && u.slot === slot)) continue;
@@ -338,33 +373,64 @@ export function rankCandidates(input: {
       if (!r) continue;
       const st = isMain(u.slot) ? starchOf(r) : null;
       if (st && !starches.includes(st)) starches.push(st);
-      if (cookedInBatch(r) && !dishes.some((d) => d.id === r.id)) dishes.push(r);
+      dishes.push(...newBatchWork(r));
     }
+  /**
+   * Minutes de cuisine du soir dépassées par la recette (0 = tient) : un dîner se prépare le soir
+   * même, la boîte bureau d'un plat d'assemblage la veille au soir. Le même soir porte aussi l'autre
+   * préparation déjà prévue (boîte du lendemain, ou dîner de la veille) ; un reste ne coûte rien.
+   */
+  const recipeAt = (date: IsoDate, s: MealSlot) => {
+    const u = input.usages.find((x) => x.date === date && x.slot === s);
+    return u ? byId.get(u.recipeId) : undefined;
+  };
+  const boxWork = (dinner: MenuRecipe | undefined, lunch: MenuRecipe | undefined, office: boolean) =>
+    office && lunch && isAssembly(lunch) && lunch.id !== dinner?.id ? eveningWorkMin(lunch) : 0;
+  const eveningOver = (r: MenuRecipe, leftover: boolean): number => {
+    if (slot === "diner" && day.eveningMin !== undefined) {
+      if (leftover) return 0;
+      const next = addDays(day.date, 1);
+      const box = boxWork(r, recipeAt(next, "dejeuner"), day.nextDayOffice ?? false);
+      return Math.max(0, eveningWorkMin(r) + box - day.eveningMin);
+    }
+    if (officeLunch(day, slot) && isAssembly(r) && !leftover && day.prevEveningMin !== undefined) {
+      const dinner = recipeAt(addDays(day.date, -1), "diner");
+      const dinnerWork = dinner && !leftoverPartner(dinner.id, addDays(day.date, -1), "diner", input.usages) ? eveningWorkMin(dinner) : 0;
+      return Math.max(0, eveningWorkMin(r) + dinnerWork - day.prevEveningMin);
+    }
+    return 0;
+  };
   /**
    * Effort demandé par la recette sur ce créneau (0 = le mieux) :
    * - plat déjà dans le batch de la semaine, ou reste : 0 ;
    * - nouveau plat du batch qui tient dans l'objectif : 0 en semaine, 1 le week-end ;
    * - cuisson du jour : 0 le week-end, 1 en semaine (jamais pour une boîte bureau : `officeBoxReady`) ;
    * - portion en plus d'un plat du batch pour une boîte bureau (au-delà du rendement) : 2 ;
-   * - ce qui ferait dépasser l'objectif du batch (plat ou féculent en plus) : 3, en dernier recours.
-   * `addedMin` : minutes de travail que la recette ajoute au batch (plat + féculent Lego pas encore prévu).
+   * - plat d'assemblage (finition d'une base du batch) qui tient dans le soir : 0 ;
+   * - ce qui ferait dépasser l'objectif du batch (plat, base ou féculent en plus) ou le temps de
+   *   cuisine du soir : 3, en dernier recours.
+   * `addedMin` : minutes de travail que la recette ajoute au batch (plat, bases, féculent Lego pas encore prévus).
    */
   const base = input.batch ? batchLoad(dishes, starches).activeMin : 0;
   const effortOf = (r: MenuRecipe, leftover: boolean, extraBox: boolean): { effort: number; addedMin: number } => {
     const budget = input.batch;
     if (extraBox) return { effort: 2, addedMin: 0 };
-    if (!budget || r.batch_cooking === undefined || leftover) return { effort: 0, addedMin: 0 };
+    if (leftover) return { effort: 0, addedMin: 0 };
+    const overEvening = eveningOver(r, leftover) > 0;
+    if (!budget || r.batch_cooking === undefined) return { effort: overEvening ? 3 : 0, addedMin: 0 };
     const main = isMain(slot);
     const st = main ? starchOf(r) : null;
     const withStarch = st && !starches.includes(st) ? [...starches, st] : starches;
     const inBatch = cookedInBatch(r);
-    if (inBatch && dishes.some((d) => d.id === r.id)) return { effort: 0, addedMin: 0 };
-    if (!inBatch && withStarch === starches) return { effort: !main || day.cookFresh ? 0 : 1, addedMin: 0 };
-    const load = batchLoad(inBatch ? [...dishes, r] : dishes, withStarch);
+    const assembly = isAssembly(r);
+    const extra = newBatchWork(r);
+    const ready = inBatch || assembly ? 0 : !main || day.cookFresh ? 0 : 1;
+    if (extra.length === 0 && withStarch === starches) return { effort: overEvening ? 3 : ready, addedMin: 0 };
+    const load = batchLoad([...dishes, ...extra], withStarch);
     const addedMin = load.activeMin - base;
-    if (!batchFits(load, budget.maxWorkMin)) return { effort: 3, addedMin };
+    if (!batchFits(load, budget.maxWorkMin) || overEvening) return { effort: 3, addedMin };
     if (inBatch) return { effort: main && day.cookFresh ? 1 : 0, addedMin };
-    return { effort: day.cookFresh ? 0 : 1, addedMin };
+    return { effort: ready, addedMin };
   };
   const neighbours = neighbourFamilies(input.usages, byId, day.date, slot);
   const current = slotIndex(day.date, slot);

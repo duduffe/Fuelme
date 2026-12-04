@@ -245,3 +245,15 @@ describe("bases du batch dans les courses et le batch (SQLite)", () => {
     expect(w.batch.dishes?.find((d) => d.slug === "base-poulet-roti-nature")?.base?.users).toContain("Poulet sauce tomate-basilic");
   });
 });
+
+describe("temps du soir dans le contexte du menu", () => {
+  it("chaque jour porte son temps de cuisine du soir, celui de la veille (sauf lundi) et le Bureau du lendemain", () => {
+    const db = fresh();
+    const days = menuDays(db, WEEK, NOW);
+    for (const d of days) expect(d.eveningMin).toBeGreaterThanOrEqual(15);
+    expect(days[0]!.prevEveningMin).toBeUndefined();
+    expect(days[3]!.prevEveningMin).toBe(days[2]!.eveningMin);
+    expect(days[6]!.nextDayOffice).toBe(false);
+    expect(days.slice(0, 6).map((d) => d.nextDayOffice)).toEqual(days.slice(1).map((d) => d.isOffice));
+  });
+});

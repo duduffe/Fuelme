@@ -8,6 +8,7 @@ import { addDays, isoWeekday, weekStart as mondayOf, type IsoDate, type LocalNow
 import { MEAL_SLOTS, type MealSlot } from "@/domain/types";
 import type { Db } from "../db/client";
 import { weeklyMenus } from "../db/schema";
+import { eveningKitchenFor } from "../evening";
 import { loadDayPlan, officeDayInfo } from "../plan";
 import { loadPresence } from "../partner";
 import { oilMargin } from "@/domain/fatBudget";
@@ -48,8 +49,14 @@ export function weekDates(weekStart: IsoDate): IsoDate[] {
  * créneaux « lipides allégés » et présence du conjoint (verrou allergie œufs).
  */
 export function menuDays(db: Db, weekStart: IsoDate, now: LocalNow): MenuDay[] {
-  return weekDates(weekStart).map((date, i) => {
-    const p = loadDayPlan(db, date, now);
+  const dates = weekDates(weekStart);
+  const plans = dates.map((date) => loadDayPlan(db, date, now));
+  // Temps de cuisine du soir (agenda, séances, Bureau, conjoint) : dîner du jour + boîte bureau du lendemain.
+  const evenings = dates.map((date, i) => eveningKitchenFor(db, date, plans[i]!).minutes);
+  // Dimanche : la boîte du lundi se prépare pendant le batch.
+  const nextOffice = (i: number) => i + 1 < dates.length && plans[i + 1]!.isOfficeDay;
+  return dates.map((date, i) => {
+    const p = plans[i]!;
     const presence = loadPresence(db, date);
     const lowFat = Object.fromEntries(MEAL_SLOTS.map((s) => [s, p.intakes.find((i) => i.kind === s)?.lowFat ?? false]));
     return {
@@ -59,6 +66,10 @@ export function menuDays(db: Db, weekStart: IsoDate, now: LocalNow): MenuDay[] {
       batchAgeDays: i + 1,
       // Week-end : on cuisine volontiers à la minute, les plats du batch couvrent la semaine de travail.
       cookFresh: isoWeekday(date) >= 6,
+      eveningMin: evenings[i],
+      // Lundi : la veille est le jour du batch (boîte assemblée pendant le batch).
+      ...(i > 0 ? { prevEveningMin: evenings[i - 1] } : {}),
+      nextDayOffice: nextOffice(i),
       carbs: slotCarbTargets(
         p.targets.plateCarbsG,
         Object.fromEntries((["dejeuner", "diner"] as const).map((s) => {

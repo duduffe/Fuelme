@@ -107,12 +107,26 @@ export default async function BatchPage({ searchParams }: { searchParams: Promis
               </ul>
             </Card>
           )}
-          {plan.dishes && plan.dishes.some((d) => d.batch === false && (d.cookMin ?? 0) > 5) && (
+          {plan.dishes && plan.dishes.some((d) => d.batch === false && d.assembly) && (
+            <Card>
+              <h2 className="font-semibold">Assemblages du soir</h2>
+              <p className="text-xs text-zinc-500">Finis le soir même ou la veille pour la boîte du lendemain, à partir des bases cuites dimanche.</p>
+              <ul className="mt-2 flex flex-col gap-1 text-sm">
+                {plan.dishes.filter((d) => d.batch === false && d.assembly).map((d) => (
+                  <li key={d.slug} className="flex justify-between gap-2">
+                    <span>{d.title}</span>
+                    <span className="shrink-0 tabular-nums text-zinc-500">≈ {d.cookMin} min</span>
+                  </li>
+                ))}
+              </ul>
+            </Card>
+          )}
+          {plan.dishes && plan.dishes.some((d) => d.batch === false && !d.assembly && (d.cookMin ?? 0) > 5) && (
             <Card>
               <h2 className="font-semibold">Hors batch : cuissons du jour</h2>
-              <p className="text-xs text-zinc-500">Cuisinées le jour même (week-end, ou quand le batch est plein). Rien à préparer dimanche.</p>
+              <p className="text-xs text-zinc-500">Cuisinées le jour même (week-end, soir libre, ou quand le batch est plein). Rien à préparer dimanche.</p>
               <ul className="mt-2 flex flex-col gap-1 text-sm">
-                {plan.dishes.filter((d) => d.batch === false && (d.cookMin ?? 0) > 5).map((d) => (
+                {plan.dishes.filter((d) => d.batch === false && !d.assembly && (d.cookMin ?? 0) > 5).map((d) => (
                   <li key={d.slug} className="flex justify-between gap-2">
                     <span>{d.title}</span>
                     <span className="shrink-0 tabular-nums text-zinc-500">≈ {d.cookMin} min</span>
