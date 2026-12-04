@@ -8,7 +8,7 @@
   - Autorisé : plats aux œufs uniquement sur les repas pris sans lui (petit-déjeuner, collation, déjeuner au bureau, repas où il est absent) — l'athlète et les enfants peuvent alors en manger.
 
 ## Préférences & Évictions Alimentaires (Strict)
-- EXCLUSIONS ABSOLUES : poisson (tous), tofu, veau, mouton, agneau, pois chiches, cuisine indienne / curry, lait de coco.
+- EXCLUSIONS ABSOLUES : poisson (tous), tofu, veau, mouton, agneau, pois chiches, cuisine indienne / curry, plats salés à base de coco (coco OK en dessert, petit-déjeuner, collation ; huile de coco OK).
 - PROTÉINES PRIVILÉGIÉES : bœuf, porc (filet mignon, rôti), poulet et dinde (filière Bleu-Blanc-Cœur dès que possible), jambon blanc supérieur dégraissé, crevettes, moules, bulots, Skyr 0 %, HiPRO, Clear Whey / EAA.
 - LÉGUMES & TEXTURES : légumes croquants (pas mous), épinards et endives CRUS uniquement, salade, tomates, avocats, carottes. Brocoli et chou-fleur très appréciés des enfants.
 - FÉCULENTS « LEGO » (toujours cuits/servis à part) : riz basmati, pâtes semi-complètes, pommes de terre, patate douce, quinoa, lentilles, semoule.

@@ -175,11 +175,26 @@ const EXCLUDED_TERMS = [
   "saint[- ]pierre", "tilapia", "pangas(ius)?", "fish", "rillettes de (thon|saumon|sardines?|maquereaux?)",
   // Autres exclusions
   "tofu", "veau", "mouton", "agneau", "gigot", "pois chiches?", "falafels?", "houmous", "hummus",
-  // Cuisine indienne / curry / coco
+  // Cuisine indienne / curry
   "curry", "currys", "tandoori", "tikka", "masala", "korma", "vindaloo", "biryani", "dahl", "naan", "colombo",
-  "(lait|creme)( de)? coco", "noix de coco",
 ];
 export const EXCLUDED_RE = new RegExp(`\\b(${EXCLUDED_TERMS.join("|")})\\b`);
+/**
+ * Coco : exclue des plats salés (déjeuner, dîner, bases) — l'Athlète n'aime pas les plats à base de coco.
+ * Desserts, petits-déjeuners et collations : autorisée. Huile de coco : autorisée partout.
+ */
+export const COCO_RE = /\b((lait|creme)( de)? coco|noix de coco|coco rapee|coco)\b/;
+const COCO_OK_RE = /\bhuile( vierge)?( de)?( noix de)? coco\b|\bharicots? coco\b/g;
+const savory = (r: Pick<Recipe, "kind" | "slots">) => r.kind === "base" || r.slots.some((s) => s === "dejeuner" || s === "diner");
+/** Terme exclu d'un texte (titre, ingrédient) selon le type de recette. */
+export function excludedTerm(text: string, r: Pick<Recipe, "kind" | "slots">): string | null {
+  const t = normalizeText(text);
+  const hit = t.match(EXCLUDED_RE);
+  if (hit) return hit[1]!;
+  if (!savory(r)) return null;
+  const coco = t.replace(COCO_OK_RE, " ").match(COCO_RE);
+  return coco ? coco[1]! : null;
+}
 /** Tout ce qui contient (ou est) de l'œuf. */
 /**
  * Tout ce qui contient (ou est) de l'œuf. Recherché sur un texte normalisé (minuscules, sans accents,
@@ -246,16 +261,16 @@ export const RAW_ONLY_RE = /\b(epinards?|endives?)\b/;
 function checkRecipe(r: Recipe, ctx: z.RefinementCtx): void {
   const err = (path: (string | number)[], message: string) => ctx.addIssue({ code: "custom", path, message });
 
-  const excludedTitle = normalizeText(r.title).match(EXCLUDED_RE);
-  if (excludedTitle) err(["title"], `Aliment exclu : « ${excludedTitle[1]} »`);
+  const excludedTitle = excludedTerm(r.title, r);
+  if (excludedTitle) err(["title"], `Aliment exclu : « ${excludedTitle} »${COCO_RE.test(excludedTitle) ? " (plat salé ; coco autorisée en dessert, petit-déjeuner, collation)" : ""}`);
 
   // Œuf cherché partout : titre, étapes, instructions Lego, remplacement J-1, réchauffage, atelier
   // enfants, tâches secondaires, ingrédients. Seuls crêpes, pancakes et œufs durs sont partageables ;
   // tout autre plat avec des œufs (quiche, clafoutis, omelette, mayo, gâteau…) impose « Sans conjoint ».
   const eggText = (t: string) => normalizeText(t).replace(/[_\-/]+/g, " ");
   r.ingredients.forEach((ing, idx) => {
-    const excluded = normalizeText(ing.name).match(EXCLUDED_RE);
-    if (excluded) err(["ingredients", idx, "name"], `Aliment exclu : « ${excluded[1]} »`);
+    const excluded = excludedTerm(ing.name, r);
+    if (excluded) err(["ingredients", idx, "name"], `Aliment exclu : « ${excluded} »${COCO_RE.test(excluded) ? " (plat salé ; coco autorisée en dessert, petit-déjeuner, collation)" : ""}`);
   });
   const texts = [
     r.title, r.steps_md, r.lego.instructions, r.cooked_veg_swap ?? "", r.reheat_steps ?? "", r.kids_task ?? "",

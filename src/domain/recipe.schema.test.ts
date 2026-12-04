@@ -145,6 +145,18 @@ describe("RecipeSchema — exclusions (bloquant)", () => {
   it("vérifie aussi le titre", () => {
     expect(messages({ ...base, title: "Poulet curry" })).toEqual(["title: Aliment exclu : « curry »"]);
   });
+  it("coco : refusée dans un plat salé, autorisée en petit-déjeuner / collation ; huile de coco partout", () => {
+    const ing = (name: string) => [{ name, quantity: 20, unit: "g" as const, store: "gms" as const, scope: "famille" as const }];
+    expect(messages({ ...base, title: "Poulet coco" })[0]).toMatch(/^title: Aliment exclu : « coco » \(plat salé/);
+    expect(messages({ ...base, ingredients: ing("noix de coco râpée") })[0]).toMatch(/Aliment exclu/);
+    expect(messages({ ...base, ingredients: ing("huile de coco") })).toEqual([]);
+    expect(messages({ ...base, ingredients: ing("huile vierge de noix de coco") })).toEqual([]);
+    const sweet = { ...base, slots: ["collation" as const], title: "Energy balls coco" };
+    expect(messages({ ...sweet, ingredients: ing("lait de coco") })).toEqual([]);
+    expect(messages({ ...sweet, slots: ["petit_dejeuner" as const, "collation" as const], ingredients: ing("coco râpée") })).toEqual([]);
+    // Un plat proposé au déjeuner reste salé, même s'il est aussi en collation.
+    expect(messages({ ...sweet, slots: ["dejeuner" as const, "collation" as const], ingredients: ing("lait de coco") })[0]).toMatch(/Aliment exclu/);
+  });
 });
 
 describe("RecipeSchema — cohérence", () => {

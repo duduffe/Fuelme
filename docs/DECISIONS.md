@@ -116,7 +116,7 @@ Jour de Bureau : petit-déjeuner, déjeuner et collation en mode « boîte burea
 - Sinon Course/Marche ≤ 140 bpm. Validation auto : activité Run/Walk/Brick réalisée ≥ 12 min (une séance « couvrante » seulement planifiée reste en attente).
 
 ## Recettes (`src/domain/recipe.schema.ts`)
-- Bloquant : allergie œufs — voir « Présence du conjoint et allergie œufs » (deux statuts seulement, aucune exception de cuisson). Exclusions alimentaires (liste étendue : tous poissons, gigot, falafels, coco…), dîner avec crudités ⇒ remplacement cuit (jamais épinards / endives), `office_friendly` ⇒ petit-déjeuner, déjeuner ou collation.
+- Bloquant : allergie œufs — voir « Présence du conjoint et allergie œufs » (deux statuts seulement, aucune exception de cuisson). Exclusions alimentaires (liste étendue : tous poissons, gigot, falafels, curry… ; **coco seulement dans les plats salés** — déjeuner, dîner, bases — autorisée en dessert, petit-déjeuner et collation, huile de coco autorisée partout, précision de l'Athlète du 4 décembre 2026), dîner avec crudités ⇒ remplacement cuit (jamais épinards / endives), `office_friendly` ⇒ petit-déjeuner, déjeuner ou collation.
 - Avertissements (`lintRecipe`) : protéines hors cible, leucine < 3 g, épinards / endives avec cuisson, dîner batch sans conservation.
 - Phase de batch-cooking déduite de l'appareil. Four Samsung **Dual Cook** (2 cavités simultanées) ; 1 exemplaire de chaque autre appareil. Féculents Lego de la semaine batch-cookés en phase 2.
 
