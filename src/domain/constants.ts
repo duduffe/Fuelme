@@ -115,9 +115,8 @@ export const PROTEIN = {
 export const COOKED_STARCH_CARB_RATIO = 0.28;
 
 export const FAT = {
-  normalDailyRange: [65, 75] as const,
-  /** Journée contenant un repas allégé avant grosse séance en Jour Rouge. */
-  lightDailyRange: [45, 55] as const,
+  /** Cadre Riché : total stable 70–80 g/j, y compris les jours d'allègement (rattrapage au dîner). */
+  normalDailyRange: [70, 80] as const,
   lowFatMealMaxG: 12,
   /** Repas principaux du même jour dans les 6 h précédant la grosse séance. */
   lowFatWindowMin: 360,

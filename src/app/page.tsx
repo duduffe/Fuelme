@@ -433,7 +433,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
             <Card className={oil.status === "surplus" ? "border-amber-400 bg-amber-50 dark:bg-amber-950" : ""}>
               <h2 className="font-semibold">{oil.status === "surplus" ? "⚠️ Surplus lipides" : "🫒 Marge Huile Crue"}</h2>
               <p className="mt-1 text-sm">{oil.text}</p>
-              <p className="mt-1 text-xs text-zinc-500">Lipides des plats du jour : {oil.sumFatG} g (cible 70 g, plafond 75 g)</p>
+              <p className="mt-1 text-xs text-zinc-500">Lipides des plats du jour : {oil.sumFatG} g (cible 75 g huile crue comprise, plafond 80 g)</p>
               {totals.complete ? (
                 <p className="mt-2 text-sm tabular-nums">
                   Bilan planifié : <strong>{totals.proteinG} g</strong> prot. (cible {totals.proteinTarget.join("–")}

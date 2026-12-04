@@ -15,7 +15,7 @@ describe("plan du jour — structure", () => {
     expect(intake(p, "petit_dejeuner")?.starch).toBeNull();
     expect(intake(p, "collation")?.protein.value).toBe(30);
     expect(intake(p, "dejeuner")?.protein.value).toBe(40);
-    expect(p.targets).toMatchObject({ proteinG: [145, 160], plateCarbsG: [120, 145], fatG: [65, 75], effortCarbsG: [0, 0] });
+    expect(p.targets).toMatchObject({ proteinG: [145, 160], plateCarbsG: [120, 145], fatG: [70, 80], effortCarbsG: [0, 0] });
   });
 
   it("protéines planifiées dans la cible 145–160 g", () => {
@@ -173,7 +173,7 @@ describe("lipides allégés avant grosse séance (Jour Rouge)", () => {
     expect(intake(p, "dejeuner")?.lowFat).toBe(true);
     expect(intake(p, "petit_dejeuner")?.lowFat).toBe(false);
     expect(intake(p, "diner")?.lowFat).toBe(false);
-    expect(p.targets.fatG).toEqual([65, 75]);
+    expect(p.targets.fatG).toEqual([70, 80]);
   });
 
   it("séance à 13h00 → petit-déjeuner ET déjeuner allégés (6 h avant)", () => {
@@ -199,7 +199,7 @@ describe("lipides allégés avant grosse séance (Jour Rouge)", () => {
     const w = wo({ discipline: "ride", durationMin: 180, startTime: "06:30", tssPlanned: 160 });
     const p = computeDayPlan(planInput({ workouts: { yesterday: [], today: [w], tomorrow: [] } }));
     expect(p.intakes.some((i) => i.lowFat)).toBe(false);
-    expect(p.targets.fatG).toEqual([65, 75]);
+    expect(p.targets.fatG).toEqual([70, 80]);
   });
 
   it("dîner J-1 avant un Jour JAUNE (intensité matinale) → anticipation glucidique sans allègement", () => {

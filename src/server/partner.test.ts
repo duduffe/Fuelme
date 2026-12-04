@@ -141,7 +141,7 @@ describe("menu, allergie et Marge Huile Crue", () => {
     generateWeek(db, WEEK, NOW);
     const plan = loadDayPlan(db, "2026-12-08", NOW);
     const fat = Object.values(recipesForDate(db, "2026-12-08")).reduce((s, r) => s + r!.macros_athlete.fat_g, 0);
-    expect(oilAdviceFor(db, "2026-12-08", plan)).toMatchObject({ sumFatG: fat, marginG: 70 - fat });
+    expect(oilAdviceFor(db, "2026-12-08", plan)).toMatchObject({ sumFatG: fat, marginG: 75 - fat });
     expect(oilAdviceFor(db, "2026-12-20", plan)).toBeNull();
   });
 });

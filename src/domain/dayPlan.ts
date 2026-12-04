@@ -431,7 +431,7 @@ export function computeDayPlan(rawInput: DayPlanInput): DayPlan {
   for (const meal of intakes) {
     if (!MEAL_SLOTS.includes(meal.kind as MealSlot) || !lowFatSlots.has(meal.kind as MealSlot)) continue;
     meal.lowFat = true;
-    meal.notes.unshift(`Repas pauvre en graisses (≤ ${FAT.lowFatMealMaxG} g) avant la grosse séance`);
+    meal.notes.unshift(`Repas pauvre en graisses (≤ ${FAT.lowFatMealMaxG} g) avant la grosse séance : ni huile ni beurre ajoutés, rattrapés au dîner`);
   }
 
   // --- Phase lutéale : seulement les jours avec une séance cardio ou de musculation ---

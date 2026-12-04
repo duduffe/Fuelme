@@ -253,11 +253,11 @@ export function hardCandidates(recipes: readonly MenuRecipe[], day: MenuDay, slo
   );
 }
 
-/** Surplus lipidique d'un jour : plus d'un repas dense (> 14 g) ou plus de 75 g au total. */
+/** Surplus lipidique d'un jour : plus d'un repas dense (> 14 g) ou plats au-delà de 60 g (place pour 2 c. à s. d'huile crue). */
 function fatSurplus(recipe: MenuRecipe, sameDayOthers: readonly MenuRecipe[]): boolean {
   const total = sameDayOthers.reduce((s, r) => s + r.macros_athlete.fat_g, recipe.macros_athlete.fat_g);
   const dense = recipe.macros_athlete.fat_g > FAT_BUDGET.denseAbove && sameDayOthers.some((r) => r.macros_athlete.fat_g > FAT_BUDGET.denseAbove);
-  return dense || total > FAT_BUDGET.dailyCap;
+  return dense || total > FAT_BUDGET.dishesCap;
 }
 
 interface Usage {
