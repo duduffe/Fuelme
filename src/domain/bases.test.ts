@@ -218,3 +218,76 @@ describe("étape 3 : bases dans la liste de courses et le batch", () => {
     expect(baseStorageLabel({ base: boite, fridgeG: 1200, freezerG: 0, frozenDates: [] })).toBe("Peser et mettre en boîtes — Poulet rôti nature (base) : 1,2 kg au frigo");
   });
 });
+
+describe("étape 4 bis : mini-batch du mercredi", () => {
+  const base = { ...parse(POULET_BASE), id: 1 };
+  const plat = { ...parse(POULET_TOMATE), id: 2 };
+  const WEEK = "2026-12-07"; // lundi ; mercredi 9
+  const prep: Preparation = {
+    recipe: plat, occurrences: 3, preparations: 3, familyFactor: 3,
+    meals: [{ date: "2026-12-08", slot: "diner", weight: 1 }, { date: "2026-12-10", slot: "diner", weight: 1 }, { date: "2026-12-12", slot: "diner", weight: 1 }],
+  };
+  const legumes = { ...base, id: 3, slug: "base-legumes", title: "Légumes vapeur (base)", base_type: "legume" as const, protein_main: "mixte" as const, prep_active_min: 10 };
+  const sauce = { ...base, id: 4, slug: "base-sauce", title: "Sauce tomate (base)", base_type: "sauce" as const, protein_main: "mixte" as const, prep_active_min: 5 };
+  const triple = {
+    ...plat, id: 5, slug: "triple", title: "Assiette complète",
+    ingredients: [
+      { ...plat.ingredients[0]!, base: base.slug },
+      { ...plat.ingredients[0]!, name: "légumes vapeur", base: legumes.slug },
+      { ...plat.ingredients[0]!, name: "sauce tomate", base: sauce.slug },
+    ],
+  };
+  const prepTriple: Preparation = { ...prep, recipe: triple };
+  const all = [base, legumes, sauce, plat, triple];
+
+  it("temps libre suffisant : portions du jeudi au dimanche cuites mercredi, le reste au batch", () => {
+    const [n] = baseNeeds([prep], [base, plat], WEEK, { availableMin: 15 });
+    expect(n).toMatchObject({ cookedG: 1350, fridgeG: 450, freezerG: 0, frozenDates: [], midweekG: 900, midweekDates: ["2026-12-10", "2026-12-12"], factor: 1.5 });
+    // Sans temps (ou sans mini-batch) : comme avant, samedi au congélateur.
+    expect(baseNeeds([prep], [base, plat], WEEK, { availableMin: 4 })[0]).toMatchObject({ fridgeG: 900, freezerG: 450, midweekG: 0, midweekDates: [] });
+    expect(baseNeeds([prep], [base, plat], WEEK)[0]).toMatchObject({ fridgeG: 900, freezerG: 450, midweekG: 0 });
+  });
+
+  it("glouton dans le temps libre : protéines d'abord, puis légumes ; jamais les sauces", () => {
+    const mid = (min: number) => baseNeeds([prepTriple], all, WEEK, { availableMin: min }).filter((n) => n.midweekG > 0).map((n) => n.base.slug);
+    expect(mid(5)).toEqual(["base-poulet-roti-nature"]);
+    expect(mid(14)).toEqual(["base-poulet-roti-nature"]);
+    expect(mid(15)).toEqual(["base-legumes", "base-poulet-roti-nature"]);
+    expect(mid(60)).toEqual(["base-legumes", "base-poulet-roti-nature"]);
+  });
+
+  it("seules les portions qui se gardent depuis mercredi ; cuisson longue ou base congélateur : jamais", () => {
+    const court = { ...base, storage: { mode: "frigo" as const, keeps_days: 2, thaw_lead_h: 0 } };
+    const late: Preparation = { ...prep, meals: [{ date: "2026-12-10", slot: "diner", weight: 1 }, { date: "2026-12-13", slot: "diner", weight: 1 }] };
+    // Frigo 2 j : jeudi au mini-batch ; dimanche (mercredi + 4) reste au congélateur du batch.
+    expect(baseNeeds([late], [court, plat], WEEK, { availableMin: 30 })[0]).toMatchObject({ midweekDates: ["2026-12-10"], frozenDates: ["2026-12-13"] });
+    const long = { ...base, temps_cuisson_autonome_min: 180 };
+    expect(baseNeeds([prep], [long, plat], WEEK, { availableMin: 60 })[0]!.midweekG).toBe(0);
+    const gel = { ...base, storage: { mode: "congelateur" as const, keeps_days: 90, thaw_lead_h: 12 } };
+    expect(baseNeeds([prep], [gel, plat], WEEK, { availableMin: 60 })[0]!.midweekG).toBe(0);
+  });
+
+  it("batch et courses : dimanche la part lundi–mercredi, mercredi le reste ; courses pour la semaine entière", () => {
+    const needs = baseNeeds([prep], [base, plat], WEEK, { availableMin: 15 });
+    const plan = scheduleBatch({ preparations: [prep], starchCookedG: new Map(), bases: needs, midweekDate: "2026-12-09" });
+    const labels = plan.phases.flatMap((ph) => ph.tasks.map((t) => t.label));
+    expect(labels).toContain("Poulet rôti nature (base) — 450 g cuits jusqu'à mercredi (la suite au mini-batch)");
+    const dish = plan.dishes!.find((d) => d.slug === "base-poulet-roti-nature")!;
+    expect(dish).toMatchObject({ base: { cookedG: 450, fridgeG: 450, freezerG: 0, midweekG: 900, midweekDates: ["2026-12-10", "2026-12-12"] } });
+    expect(dish.ingredients).toEqual([{ name: "filets de poulet", unit: "g", scope: "famille", quantity: 600 }]);
+    expect(plan.midweek).toEqual({
+      date: "2026-12-09", activeMin: 5,
+      items: [{
+        slug: "base-poulet-roti-nature", title: "Poulet rôti nature (base)", cookedG: 900, dates: ["2026-12-10", "2026-12-12"], activeMin: 5, autonomousMin: 35,
+        appliance: "four_180", protein: true, vacuum: true, ingredients: [{ name: "filets de poulet", unit: "g", scope: "famille", quantity: 1200 }],
+      }],
+    });
+    const items = buildShoppingList({ preparations: [prep], starchCookedG: new Map(), bases: needs }).flatMap((g) => g.items);
+    expect(items.find((i) => i.name === "filets de poulet")).toMatchObject({ quantity: 1800, sources: ["Base : Poulet rôti nature (base) (1,35 kg cuits, dont 900 g au mini-batch de mercredi)"] });
+    // Base entièrement au mini-batch : rien dimanche.
+    const thuOnly: Preparation = { ...prep, occurrences: 1, preparations: 1, familyFactor: 1, meals: [{ date: "2026-12-10", slot: "diner", weight: 1 }] };
+    const p2 = scheduleBatch({ preparations: [thuOnly], starchCookedG: new Map(), bases: baseNeeds([thuOnly], [base, plat], WEEK, { availableMin: 15 }), midweekDate: "2026-12-09" });
+    expect(p2.phases.flatMap((ph) => ph.tasks).some((t) => t.recipeSlug === "base-poulet-roti-nature")).toBe(false);
+    expect(p2.midweek?.items.map((i) => i.cookedG)).toEqual([450]);
+  });
+});

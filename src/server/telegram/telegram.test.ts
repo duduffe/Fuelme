@@ -180,6 +180,7 @@ describe("étape 5 : tâches du soir dans le brief de 18h et la carte Conjoint",
       tasks: [
         { kind: "diner" as const, text: "Dîner : finir « Poulet sauce tomate » avec « Poulet rôti nature » (≈ 10 min)", min: 10 },
         { kind: "boite" as const, text: "Assembler la boîte de demain : « Bœuf carottes » (≈ 15 min)", min: 15 },
+        { kind: "minibatch" as const, text: "Mini-batch : cuire 900 g de « Poulet rôti nature » pour jeudi → dimanche (≈ 10 min)", min: 0 },
       ],
       totalMin: 25,
       minutes: 15,
@@ -188,11 +189,13 @@ describe("étape 5 : tâches du soir dans le brief de 18h et la carte Conjoint",
     const msg = eveningBrief(plan, tomorrow, card, { dejeuner: lunch }, [], tonight).text;
     expect(msg).toContain("🍳 Dîner : finir « Poulet sauce tomate » avec « Poulet rôti nature » (≈ 10 min)");
     expect(msg).toContain("⚠️ 25 min de cuisine prévues pour 15 min ce soir");
+    expect(msg).toContain("🥘 Mini-batch : cuire 900 g de « Poulet rôti nature » pour jeudi → dimanche");
     expect(msg).toMatch(/🍱 Boîte bureau : Bœuf carottes.* — à assembler ce soir \(≈ 15 min\)/);
     const conj = conjointMessage(card, plan.date).text;
     expect(conj).toContain("<b>🍳 À finir ce soir (≈ 10 min) avec « Poulet rôti nature » préparé au batch.</b>");
     // Le Conjoint ne voit ni la boîte bureau ni le temps du soir de l'Athlète.
     expect(conj).not.toContain("Boîte");
     expect(conj).not.toContain("min de cuisine prévues");
+    expect(conj).not.toContain("Mini-batch");
   });
 });

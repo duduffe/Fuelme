@@ -4,6 +4,7 @@ import { addTestCatalog } from "../test-catalog.test-utils";
 import { openDb, runMigrations } from "../db/client";
 import { loadSeedIfEmpty } from "../db/seed";
 import { weeklyMenus } from "../db/schema";
+import { setSetting } from "../db/settings";
 import { setOfficeDay } from "./day";
 import { chooseMeal, defaultMenuWeek, generateWeek, mealCandidates, getWeek, liveWeek, menuDays, menuHistory, recipesForDate, staleSlots, swapMeal, toggleShoppingItem } from "./menu";
 import { deleteRecipe, listRecipes, saveRecipe } from "./recipes";
@@ -213,7 +214,9 @@ describe("menu de la semaine (SQLite)", () => {
   });
 });
 
-const addAssembly = (db: ReturnType<typeof fresh>) => {
+const addAssembly = (db: ReturnType<typeof fresh>, midweek = false) => {
+  // Étapes 3 et 5 : sans mini-batch du mercredi (testé à part).
+  setSetting(db, "midweek_batch", midweek);
   expect(saveRecipe(db, {
     slug: "base-poulet-roti-nature", title: "Poulet rôti nature (base)", kind: "base", base_type: "proteine", base_yield_g: 900,
     protein_main: "poulet", appliance: "four_180", oven_temp_c: 180, prep_active_min: 5, temps_cuisson_autonome_min: 35,
@@ -275,6 +278,41 @@ describe("bases du batch dans les courses et le batch (SQLite)", () => {
 });
 
 const tasksText = (tasks: readonly { text: string }[]) => tasks.map((t) => t.text).join("\n");
+
+describe("étape 4 bis : mini-batch du mercredi (SQLite)", () => {
+  it("dîner du jeudi sur une base : poulet cuit mercredi soir, rappel mardi soir, courses annotées ; désactivable", async () => {
+    const { eveningTasksFor } = await import("../eveningTasks");
+    const db = fresh();
+    addAssembly(db, true);
+    const plat = listRecipes(db).find((r) => r.slug === "poulet-tomate-assemblage")!;
+    generateWeek(db, WEEK, NOW);
+    // Plat d'assemblage (un dîner par semaine) servi du jeudi au dimanche : placé par le générateur, sinon jeudi.
+    const dinnerDates = () => Object.entries(getWeek(db, WEEK)!.menu).filter(([, d]) => d.diner.recipeId === plat.id).map(([date]) => date);
+    if (!dinnerDates().some((d) => d > "2026-12-09")) {
+      for (const date of dinnerDates()) swapMeal(db, WEEK, date, "diner", NOW);
+      expect(chooseMeal(db, WEEK, "2026-12-10", "diner", plat.id, NOW)).not.toBe("incompatible");
+    }
+    const served = dinnerDates();
+    expect(served).toHaveLength(1);
+    const w = getWeek(db, WEEK)!;
+    expect(w.batch.midweek).toMatchObject({ date: "2026-12-09", items: [{ slug: "base-poulet-roti-nature", dates: served, protein: true }] });
+    const grams = w.batch.midweek!.items[0]!.cookedG;
+    expect(grams).toBeGreaterThan(0);
+    // Rien au batch du dimanche pour cette base (servie seulement jeudi).
+    expect(w.batch.phases.flatMap((p) => p.tasks).some((t) => t.recipeSlug === "base-poulet-roti-nature")).toBe(false);
+    expect(tasksText(eveningTasksFor(db, "2026-12-09").tasks)).toContain(`Mini-batch : cuire ${grams} g de « Poulet rôti nature (base) » pour jeudi → dimanche`);
+    expect(tasksText(eveningTasksFor(db, "2026-12-08").tasks)).toContain("Mini-batch demain (« Poulet rôti nature (base) ») : viande crue au frigo ce soir");
+    const items = w.shopping.groups.flatMap((g) => g.items);
+    expect(items.find((i) => i.name === "filets de poulet fermier")!.sources[0]).toMatch(/dont \d+ g au mini-batch de mercredi\)$/);
+    // Réglage désactivé : la base revient au batch du dimanche.
+    setSetting(db, "midweek_batch", false);
+    const live = liveWeek(db, WEEK, NOW)!;
+    expect(live.batch.midweek).toBeUndefined();
+    expect(live.batch.phases.flatMap((p) => p.tasks).some((t) => t.recipeSlug === "base-poulet-roti-nature")).toBe(true);
+  });
+});
+
+
 
 describe("temps du soir dans le contexte du menu", () => {
   it("chaque jour porte son temps de cuisine du soir, celui de la veille (sauf lundi) et le Bureau du lendemain", () => {

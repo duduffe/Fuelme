@@ -108,6 +108,8 @@ export const SETTINGS_SCHEMA = {
       maxMin: EVENING_RULES.maxMin,
       officeHomeAt: EVENING_RULES.officeHomeAt,
     }),
+  /** Mini-batch du mercredi soir (bases du jeudi au dimanche) quand le temps du soir le permet. */
+  midweek_batch: z.boolean().default(true),
   /** Motivation : mantras dans les messages et sur le tableau de bord. */
   mantras_enabled: z.boolean().default(true),
   /** Mantras personnels de l'Athlète (un jour sur deux le matin et avant les séances). */

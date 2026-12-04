@@ -67,6 +67,7 @@ export async function saveSettingsAction(fd: FormData) {
         maxMin: Number(fd.get("evening_max_min")),
         officeHomeAt: String(fd.get("evening_office_home_at") ?? ""),
       });
+      setSetting(db, "midweek_batch", fd.get("midweek_batch") === "on");
       setSetting(db, "shaker_protein_g", Number(fd.get("shaker_protein_g") ?? 40));
       setSetting(db, "mantras_enabled", fd.get("mantras_enabled") === "on");
       setSetting(db, "session_reminder_min", Number(fd.get("session_reminder_min") ?? 60));

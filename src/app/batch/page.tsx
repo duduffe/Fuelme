@@ -72,9 +72,9 @@ export default async function BatchPage({ searchParams }: { searchParams: Promis
           {plan.dishes && plan.dishes.length > 0 && (
             <Card>
               <h2 className="font-semibold">Quantités à cuire pendant le batch</h2>
-              <p className="text-xs text-zinc-500">Ajustées aux présents de la semaine (mêmes quantités que la liste de courses). Touche un plat pour voir ses pesées.</p>
+              <p className="text-xs text-zinc-500">Ajustées aux présents de la semaine (avec le mini-batch du mercredi : mêmes quantités que la liste de courses). Touche un plat pour voir ses pesées.</p>
               <ul className="mt-2 flex flex-col divide-y divide-zinc-100 dark:divide-zinc-800">
-                {plan.dishes.filter((d) => d.batch !== false).map((d) => (
+                {plan.dishes.filter((d) => d.batch !== false && (!d.base || d.base.cookedG > 0)).map((d) => (
                   <li key={d.slug}>
                     <details>
                     <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 font-medium">
@@ -90,6 +90,11 @@ export default async function BatchPage({ searchParams }: { searchParams: Promis
                           {d.base.fridgeG > 0 && d.base.freezerG > 0 && " · "}
                           {d.base.freezerG > 0 && <>{formatQuantity(d.base.freezerG, "g")} au congélateur, à sortir la veille ({d.base.frozenDates.map((x) => formatDay(x, isoWeekday(x))).join(", ")})</>}
                         </p>
+                        {(d.base.midweekG ?? 0) > 0 && (
+                          <p>
+                            + {formatQuantity(d.base.midweekG!, "g")} au mini-batch de mercredi ({(d.base.midweekDates ?? []).map((x) => formatDay(x, isoWeekday(x))).join(", ")})
+                          </p>
+                        )}
                         <p>Pour : {d.base.users.join(", ")}</p>
                       </div>
                     )}
@@ -107,10 +112,42 @@ export default async function BatchPage({ searchParams }: { searchParams: Promis
               </ul>
             </Card>
           )}
+          {plan.midweek && plan.midweek.items.length > 0 && (
+            <Card>
+              <h2 className="font-semibold">🥘 Mini-batch du mercredi soir</h2>
+              <p className="text-xs text-zinc-500">
+                Ton mercredi soir a le temps ({plan.midweek.activeMin} min de travail) : ces bases sont cuites ce soir-là pour les repas du jeudi au
+                dimanche, plus fraîches et sans passer par le congélateur.
+                {plan.midweek.items.some((m) => m.protein) &&
+                  " Viande crue achetée avec les courses : vérifie la date limite, sinon congèle-la au retour et sors-la mardi soir (rappel envoyé)."}
+              </p>
+              <ul className="mt-2 flex flex-col divide-y divide-zinc-100 dark:divide-zinc-800">
+                {plan.midweek.items.map((m) => (
+                  <li key={m.slug}>
+                    <details>
+                      <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 font-medium">
+                        <span>{m.title}</span>
+                        <span className="shrink-0 text-xs font-normal text-zinc-500">{formatQuantity(m.cookedG, "g")} cuits</span>
+                      </summary>
+                      <p className="text-xs text-zinc-600 dark:text-zinc-400">
+                        {APPLIANCE_LABEL[m.appliance]} · actif {m.activeMin} min{m.autonomousMin > 0 && ` · autonome ${m.autonomousMin} min`} · puis{" "}
+                        {m.vacuum ? "sous vide au frigo" : "en boîtes au frigo"} pour {m.dates.map((x) => formatDay(x, isoWeekday(x))).join(", ")}
+                      </p>
+                      <ul className="pb-2 text-sm tabular-nums">
+                        {m.ingredients.map((i) => (
+                          <li key={`${i.name}-${i.scope}`}>{i.quantity} {i.unit === "piece" ? "pièce(s)" : i.unit} · {i.name}</li>
+                        ))}
+                      </ul>
+                    </details>
+                  </li>
+                ))}
+              </ul>
+            </Card>
+          )}
           {plan.dishes && plan.dishes.some((d) => d.batch === false && d.assembly) && (
             <Card>
               <h2 className="font-semibold">Assemblages du soir</h2>
-              <p className="text-xs text-zinc-500">Finis le soir même ou la veille pour la boîte du lendemain, à partir des bases cuites dimanche.</p>
+              <p className="text-xs text-zinc-500">Finis le soir même ou la veille pour la boîte du lendemain, à partir des bases cuites dimanche (ou au mini-batch du mercredi).</p>
               <ul className="mt-2 flex flex-col gap-1 text-sm">
                 {plan.dishes.filter((d) => d.batch === false && d.assembly).map((d) => (
                   <li key={d.slug} className="flex justify-between gap-2">

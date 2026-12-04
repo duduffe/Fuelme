@@ -39,7 +39,7 @@ import { FlashBanner } from "@/components/FlashBanner";
 import { setViewAction } from "./actions";
 import { commuteAction, officeAction, syncAction } from "./day-actions";
 
-const TASK_ICON: Record<EveningTask["kind"], string> = { decongeler: "🧊", diner: "🍽", boite: "🍱" };
+const TASK_ICON: Record<EveningTask["kind"], string> = { decongeler: "🧊", diner: "🍽", boite: "🍱", minibatch: "🥘" };
 
 export const dynamic = "force-dynamic";
 

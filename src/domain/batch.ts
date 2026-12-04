@@ -1,8 +1,8 @@
 import { STARCH_INFO } from "./constants";
 import { PHASE_BY_APPLIANCE, type Appliance, type Recipe } from "./recipe.schema";
 import { formatQuantity, preparationIngredients, roundUp, type Preparation, type Starch } from "./shopping";
-import type { BaseNeed } from "./bases";
-import { isoWeekday } from "./time";
+import { batchG, type BaseNeed } from "./bases";
+import { isoWeekday, type IsoDate } from "./time";
 
 /** Appareils des tâches féculents (en plus de ceux des recettes). */
 export type BatchAppliance = Appliance | "monsieur_cuisine_varoma" | "plaque_induction";
@@ -81,8 +81,23 @@ export interface BatchPlan {
     /** Plat d'assemblage (finition d'une base du batch, le soir même ou la veille). */
     assembly?: boolean;
     /** Base du batch : grammes cuits à préparer, répartition frigo / congélateur, plats qui l'utilisent. */
-    base?: { cookedG: number; fridgeG: number; freezerG: number; frozenDates: string[]; frozenByDate?: Record<string, number>; users: string[]; vacuum: boolean };
+    /** `cookedG` : grammes cuits au batch du dimanche ; `midweekG` : au mini-batch du mercredi. */
+    base?: {
+      cookedG: number; fridgeG: number; freezerG: number; frozenDates: string[]; frozenByDate?: Record<string, number>; users: string[]; vacuum: boolean;
+      midweekG?: number; midweekDates?: string[];
+    };
   }[];
+  /** Mini-batch du mercredi soir (étape 4 bis) : bases cuites pour les repas du jeudi au dimanche. */
+  midweek?: {
+    date: string;
+    /** Travail cumulé (temps actifs des bases). */
+    activeMin: number;
+    items: {
+      slug: string; title: string; cookedG: number; dates: string[]; activeMin: number; autonomousMin: number;
+      appliance: BatchAppliance; protein: boolean; vacuum: boolean;
+      ingredients: ReturnType<typeof preparationIngredients>;
+    }[];
+  };
   /** Fin de la dernière cuisson / mise en boîte. */
   totalMin: number;
   /** Travail cumulé de l'Athlète (une seule personne : les temps actifs ne se chevauchent jamais). */
@@ -245,17 +260,23 @@ export function scheduleBatch(input: {
   starchCookedG: ReadonlyMap<Starch, number>;
   /** Bases du batch de la semaine : une seule cuisson par base, quantité totale. */
   bases?: readonly BaseNeed[];
+  /** Mercredi de la semaine (mini-batch). */
+  midweekDate?: IsoDate;
 }): BatchPlan {
   const bases = input.bases ?? [];
+  const rawFor = (n: BaseNeed, cookedG: number) =>
+    n.base.ingredients.map((ing) => ({ name: ing.name, unit: ing.unit, scope: ing.scope, quantity: roundUp((ing.quantity * cookedG) / n.base.base_yield_g!, ing.unit) }));
   const dishes: PlanDish[] = [
     ...input.preparations,
-    ...bases.map((n) => ({
+    // Une base entièrement cuite au mini-batch n'est pas au batch du dimanche.
+    ...bases.filter((n) => batchG(n) > 0).map((n) => ({
       recipe: { ...n.base, batch_cooking: true },
       preparations: 1,
-      label: `${n.base.title} — ${formatQuantity(n.cookedG, "g")} cuits pour la semaine`,
+      label: `${n.base.title} — ${formatQuantity(batchG(n), "g")} cuits ${n.midweekG > 0 ? "jusqu'à mercredi (la suite au mini-batch)" : "pour la semaine"}`,
       assemblyLabel: baseStorageLabel(n),
     })),
   ];
+  const mids = bases.filter((n) => n.midweekG > 0);
   const p = plan(dishes, [...input.starchCookedG.entries()].filter(([, g]) => g > 0).map(([starch, cookedG]) => ({ starch, cookedG })));
   let offset = 0;
   return {
@@ -276,13 +297,31 @@ export function scheduleBatch(input: {
           batch: d.recipe.batch_cooking, cookMin: d.recipe.prep_active_min + d.recipe.temps_cuisson_autonome_min,
           ...(d.recipe.batch_cooking === false && d.recipe.ingredients.some((i) => i.base) ? { assembly: true } : {}),
         })),
-      // Bases : ingrédients crus pour la quantité cuite de la semaine (identiques à la liste de courses).
+      // Bases : ingrédients crus pour la quantité cuite au batch (avec le mini-batch : identiques à la liste de courses).
       ...bases.map((n) => ({
         slug: n.base.slug, title: n.base.title, preparations: 1, batch: true,
         cookMin: n.base.prep_active_min + n.base.temps_cuisson_autonome_min,
-        ingredients: n.base.ingredients.map((ing) => ({ name: ing.name, unit: ing.unit, scope: ing.scope, quantity: roundUp(ing.quantity * n.factor, ing.unit) })),
-        base: { cookedG: n.cookedG, fridgeG: n.fridgeG, freezerG: n.freezerG, frozenDates: n.frozenDates, frozenByDate: n.frozenByDate, users: n.users, vacuum: n.base.storage?.mode === "sous_vide" },
+        ingredients: rawFor(n, batchG(n)).filter((i) => i.quantity > 0),
+        base: {
+          cookedG: batchG(n), fridgeG: n.fridgeG, freezerG: n.freezerG, frozenDates: n.frozenDates, frozenByDate: n.frozenByDate, users: n.users,
+          vacuum: n.base.storage?.mode === "sous_vide",
+          ...(n.midweekG > 0 ? { midweekG: n.midweekG, midweekDates: n.midweekDates } : {}),
+        },
       })),
     ],
+    ...(mids.length && input.midweekDate
+      ? {
+          midweek: {
+            date: input.midweekDate,
+            activeMin: mids.reduce((s, n) => s + n.base.prep_active_min, 0),
+            items: mids.map((n) => ({
+              slug: n.base.slug, title: n.base.title, cookedG: n.midweekG, dates: n.midweekDates,
+              activeMin: n.base.prep_active_min, autonomousMin: n.base.temps_cuisson_autonome_min, appliance: n.base.appliance,
+              protein: n.base.base_type === "proteine", vacuum: n.base.storage?.mode === "sous_vide",
+              ingredients: rawFor(n, n.midweekG),
+            })),
+          },
+        }
+      : {}),
   };
 }

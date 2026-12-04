@@ -6,7 +6,7 @@ import { formatQuantity } from "./shopping";
  * la boîte bureau de demain (plat d'assemblage) et sortir du congélateur les portions de bases servies
  * demain. Les minutes se comparent au temps de cuisine du soir (`eveningKitchen`).
  */
-export type EveningTaskKind = "decongeler" | "diner" | "boite";
+export type EveningTaskKind = "decongeler" | "diner" | "boite" | "minibatch";
 
 export interface EveningTask {
   kind: EveningTaskKind;
@@ -31,6 +31,10 @@ export function eveningTasks(input: {
   frozenBases: readonly { title: string; grams: number }[];
   /** Titres des bases par slug. */
   baseTitles: ReadonlyMap<string, string>;
+  /** Mini-batch de ce soir (mercredi) : bases à cuire pour les repas du jeudi au dimanche. */
+  midweekTonight?: readonly { title: string; grams: number; activeMin: number; autonomousMin: number }[];
+  /** Mini-batch demain : bases protéines dont la viande crue doit être au frigo. */
+  midweekTomorrowProteins?: readonly string[];
 }): { tasks: EveningTask[]; totalMin: number } {
   const tasks: EveningTask[] = [];
   for (const b of input.frozenBases)
@@ -43,6 +47,19 @@ export function eveningTasks(input: {
     else if (d.batch_cooking === false) tasks.push({ kind: "diner", text: `Dîner : cuisiner « ${d.title} » (≈ ${min} min)`, min });
     else tasks.push({ kind: "diner", text: `Dîner : réchauffer « ${d.title} » (plat du batch)`, min: 0 });
   }
+
+  for (const m of input.midweekTonight ?? [])
+    tasks.push({
+      kind: "minibatch",
+      text: `Mini-batch : cuire ${formatQuantity(m.grams, "g")} de « ${m.title} » pour jeudi → dimanche (≈ ${m.activeMin} min${m.autonomousMin > 0 ? `, puis ${m.autonomousMin} min de cuisson seule` : ""}), puis peser et mettre sous vide`,
+      min: m.activeMin,
+    });
+  if (input.midweekTomorrowProteins?.length)
+    tasks.push({
+      kind: "minibatch",
+      text: `Mini-batch demain (${input.midweekTomorrowProteins.map((t) => `« ${t} »`).join(", ")}) : viande crue au frigo ce soir (la sortir du congélateur si tu l'as congelée)`,
+      min: 0,
+    });
 
   const l = input.tomorrowLunch;
   if (input.tomorrowOffice && l) {

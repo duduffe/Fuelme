@@ -172,6 +172,8 @@ export interface BaseNeedLike {
   /** Multiplicateur des ingrédients de la base (grammes cuits nécessaires ÷ rendement cuit). */
   factor: number;
   cookedG: number;
+  /** Dont grammes cuits au mini-batch du mercredi. */
+  midweekG?: number;
 }
 
 /**
@@ -204,7 +206,7 @@ export function buildShoppingList(input: {
     }
   for (const b of input.bases ?? [])
     for (const ing of b.base.ingredients)
-      add(ing.name, ing.quantity * b.factor, ing.unit, ing.store, ing.pantry, `Base : ${b.base.title} (${formatQuantity(b.cookedG, "g")} cuits)`);
+      add(ing.name, ing.quantity * b.factor, ing.unit, ing.store, ing.pantry, `Base : ${b.base.title} (${formatQuantity(b.cookedG, "g")} cuits${b.midweekG ? `, dont ${formatQuantity(b.midweekG, "g")} au mini-batch de mercredi` : ""})`);
 
   for (const [starch, cooked] of input.starchCookedG) {
     const info = STARCH_INFO[starch];

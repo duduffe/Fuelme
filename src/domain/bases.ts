@@ -93,24 +93,43 @@ type RecipeWithId = Recipe & { id: number };
 
 export interface BaseNeed extends BaseNeedLike {
   base: RecipeWithId;
-  /** Grammes cuits nécessaires sur la semaine (arrondis à 10 g au-dessus). */
+  /** Grammes cuits nécessaires sur la semaine (batch + mini-batch, arrondis à 10 g au-dessus). */
   cookedG: number;
-  /** Multiplicateur des ingrédients de la base : `cookedG / base_yield_g`. */
+  /** Multiplicateur des ingrédients de la base (semaine entière) : `cookedG / base_yield_g`. */
   factor: number;
-  /** Portions servies dans la durée de conservation (frigo, ou sous vide au frigo). */
+  /** Batch : portions servies dans la durée de conservation (frigo, ou sous vide au frigo). */
   fridgeG: number;
-  /** Portions servies au-delà (ou base congelée) : au congélateur, à sortir la veille. */
+  /** Batch : portions servies au-delà (ou base congelée) : au congélateur, à sortir la veille. */
   freezerG: number;
   /** Jours servis depuis le congélateur (décongélation la veille au soir). */
   frozenDates: IsoDate[];
   /** Grammes à sortir du congélateur la veille au soir, par jour servi (arrondis à 10 g au-dessus). */
   frozenByDate: Record<IsoDate, number>;
+  /** Mini-batch du mercredi soir : grammes cuits pour les repas du jeudi au dimanche (0 : aucun). */
+  midweekG: number;
+  /** Jours servis par le mini-batch. */
+  midweekDates: IsoDate[];
   /** Plats de la semaine qui utilisent la base. */
   users: string[];
 }
 
+/** Grammes cuits au batch du dimanche (hors mini-batch). */
+export const batchG = (n: Pick<BaseNeed, "fridgeG" | "freezerG">) => n.fridgeG + n.freezerG;
+
 const daysBetween = (from: IsoDate, to: IsoDate) => Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000);
 const up10 = (g: number) => (g > 0 ? Math.ceil(g / 10 - 1e-9) * 10 : 0);
+
+/** Mini-batch : cuisson autonome au plus 2 h (le mercredi soir, après le retour du bureau). */
+export const MIDWEEK_MAX_AUTONOMOUS_MIN = 120;
+
+export interface MidweekInput {
+  /** Minutes de cuisine libres le mercredi soir, une fois le dîner et la boîte de jeudi comptés. */
+  availableMin: number;
+}
+
+/** Base éligible au mini-batch : protéine ou légumes (les sauces se gardent), cuisson autonome courte, pas « congélateur ». */
+export const midweekEligible = (b: Pick<Recipe, "base_type" | "temps_cuisson_autonome_min" | "storage">) =>
+  (b.base_type === "proteine" || b.base_type === "legume") && b.storage?.mode !== "congelateur" && b.temps_cuisson_autonome_min <= MIDWEEK_MAX_AUTONOMOUS_MIN;
 
 /**
  * Bases à préparer au batch (la veille du lundi `weekStart`) pour les plats de la semaine.
@@ -118,38 +137,88 @@ const up10 = (g: number) => (g > 0 ? Math.ceil(g / 10 - 1e-9) * 10 : 0);
  * ses repas au prorata des présents. Une portion servie au-delà de la conservation de la base
  * (`keepDays` : fiche plafonnée par le cadre Riché, compté depuis le batch) part au congélateur ;
  * base « congélateur » : tout.
+ *
+ * Mini-batch du mercredi (`midweek`, étape 4 bis) : les portions du jeudi au dimanche des bases
+ * protéines et légumes sont cuites le mercredi soir si le temps libre du soir le permet (travail de
+ * la base ≤ minutes restantes ; protéines d'abord, puis les bases qui éviteraient le congélateur) ;
+ * seules les portions qui se gardent depuis le mercredi passent au mini-batch, le reste ne change pas.
  */
-export function baseNeeds(preparations: readonly Preparation[], recipes: readonly RecipeWithId[], weekStart: IsoDate): BaseNeed[] {
+export function baseNeeds(
+  preparations: readonly Preparation[],
+  recipes: readonly RecipeWithId[],
+  weekStart: IsoDate,
+  midweek?: MidweekInput,
+): BaseNeed[] {
   const bySlug = new Map(recipes.filter((r) => r.kind === "base").map((r) => [r.slug, r]));
   const batchDay = addDays(weekStart, -1);
-  const acc = new Map<string, { fridge: number; freezer: number; frozen: Map<IsoDate, number>; users: Set<string> }>();
+  const wednesday = addDays(weekStart, 2);
+  const acc = new Map<string, { portions: Map<IsoDate, number>; users: Set<string> }>();
   for (const p of preparations)
     for (const ing of p.recipe.ingredients) {
       const base = ing.base ? bySlug.get(ing.base) : undefined;
       if (!base || base.base_yield_g === null) continue;
       const grams = ing.quantity * ingredientFactor(p, ing.scope);
-      const a = acc.get(base.slug) ?? { fridge: 0, freezer: 0, frozen: new Map<IsoDate, number>(), users: new Set<string>() };
+      const a = acc.get(base.slug) ?? { portions: new Map<IsoDate, number>(), users: new Set<string>() };
       a.users.add(p.recipe.title);
       const meals = p.meals?.length ? p.meals : [{ date: weekStart, slot: "diner" as const, weight: 1 }];
       const total = meals.reduce((s, m) => s + m.weight, 0);
       for (const m of meals) {
         const g = grams * (total > 0 ? m.weight / total : 1 / meals.length);
-        const frozen = base.storage?.mode === "congelateur" || daysBetween(batchDay, m.date) > (keepDays(base) ?? Infinity);
-        if (frozen) {
-          a.freezer += g;
-          if (g > 0) a.frozen.set(m.date, (a.frozen.get(m.date) ?? 0) + g);
-        } else a.fridge += g;
+        if (g > 0) a.portions.set(m.date, (a.portions.get(m.date) ?? 0) + g);
       }
       acc.set(base.slug, a);
     }
+
+  // Mini-batch : jours du jeudi au dimanche qui se gardent depuis le mercredi, puis choix glouton dans le temps libre.
+  const midweekDays = new Map<string, IsoDate[]>();
+  if (midweek && midweek.availableMin > 0) {
+    const candidates = [...acc.entries()]
+      .map(([slug, a]) => {
+        const base = bySlug.get(slug)!;
+        const keep = keepDays(base) ?? Infinity;
+        const days = [...a.portions.keys()].filter((d) => d > wednesday && daysBetween(wednesday, d) <= keep).sort();
+        const avoidsFreezer = days.some((d) => daysBetween(batchDay, d) > keep);
+        return { slug, base, days, avoidsFreezer };
+      })
+      .filter((c) => c.days.length > 0 && midweekEligible(c.base))
+      .sort(
+        (x, y) =>
+          Number(y.base.base_type === "proteine") - Number(x.base.base_type === "proteine") ||
+          Number(y.avoidsFreezer) - Number(x.avoidsFreezer) ||
+          x.slug.localeCompare(y.slug),
+      );
+    let left = midweek.availableMin;
+    for (const c of candidates)
+      if (c.base.prep_active_min <= left) {
+        left -= c.base.prep_active_min;
+        midweekDays.set(c.slug, c.days);
+      }
+  }
+
   return [...acc.entries()]
     .map(([slug, a]) => {
       const base = bySlug.get(slug)!;
-      const fridgeG = up10(a.fridge);
-      const freezerG = up10(a.freezer);
-      const cookedG = fridgeG + freezerG;
-      const frozenByDate = Object.fromEntries([...a.frozen.entries()].sort(([x], [y]) => x.localeCompare(y)).map(([d, g]) => [d, up10(g)]));
-      return { base, cookedG, factor: cookedG / base.base_yield_g!, fridgeG, freezerG, frozenDates: Object.keys(frozenByDate), frozenByDate, users: [...a.users].sort((x, y) => x.localeCompare(y, "fr")) };
+      const mid = new Set(midweekDays.get(slug) ?? []);
+      let fridge = 0;
+      let freezer = 0;
+      let midG = 0;
+      const frozen = new Map<IsoDate, number>();
+      for (const [date, g] of a.portions) {
+        if (mid.has(date)) midG += g;
+        else if (base.storage?.mode === "congelateur" || daysBetween(batchDay, date) > (keepDays(base) ?? Infinity)) {
+          freezer += g;
+          frozen.set(date, (frozen.get(date) ?? 0) + g);
+        } else fridge += g;
+      }
+      const fridgeG = up10(fridge);
+      const freezerG = up10(freezer);
+      const midweekG = up10(midG);
+      const cookedG = fridgeG + freezerG + midweekG;
+      const frozenByDate = Object.fromEntries([...frozen.entries()].sort(([x], [y]) => x.localeCompare(y)).map(([d, g]) => [d, up10(g)]));
+      return {
+        base, cookedG, factor: cookedG / base.base_yield_g!, fridgeG, freezerG, frozenDates: Object.keys(frozenByDate), frozenByDate,
+        midweekG, midweekDates: [...mid].sort(), users: [...a.users].sort((x, y) => x.localeCompare(y, "fr")),
+      };
     })
     .filter((n) => n.cookedG > 0)
     .sort((a, b) => a.base.slug.localeCompare(b.base.slug));

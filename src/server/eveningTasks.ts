@@ -12,7 +12,11 @@ import { listRecipes } from "./services/recipes";
 export function eveningTasksFor(db: Db, date: IsoDate): { tasks: EveningTask[]; totalMin: number } {
   const tomorrow = addDays(date, 1);
   const { frozenBases, baseTitles } = baseThawFor(db, date);
+  const midweek = getWeek(db, weekStart(date))?.batch.midweek;
+  const nextMidweek = getWeek(db, weekStart(tomorrow))?.batch.midweek;
   return eveningTasks({
+    midweekTonight: midweek?.date === date ? midweek.items.map((m) => ({ title: m.title, grams: m.cookedG, activeMin: m.activeMin, autonomousMin: m.autonomousMin })) : [],
+    midweekTomorrowProteins: nextMidweek?.date === tomorrow ? nextMidweek.items.filter((m) => m.protein).map((m) => m.title) : [],
     dinner: recipesForDate(db, date).diner ?? null,
     tomorrowLunch: athleteRecipesForDate(db, tomorrow).dejeuner ?? null,
     tomorrowOffice: officeDayInfo(db, tomorrow).office,

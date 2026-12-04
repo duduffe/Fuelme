@@ -311,6 +311,16 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
               <input type="time" name="evening_office_home_at" defaultValue={evening.officeHomeAt} required className={input} />
             </label>
           </div>
+          <label className="mt-3 flex min-h-11 items-start gap-3 text-sm">
+            <input type="checkbox" name="midweek_batch" defaultChecked={getSetting(db, "midweek_batch")} className="mt-0.5 h-5 w-5" />
+            <span>
+              Mini-batch du mercredi soir
+              <span className="block text-xs text-zinc-500">
+                Quand le temps du mercredi soir le permet, les bases (protéines, légumes) des repas du jeudi au dimanche sont cuites ce soir-là
+                plutôt que dimanche : plus fraîches, moins de congélateur.
+              </span>
+            </span>
+          </label>
         </Card>
 
         <Card id="cycle">

@@ -1,6 +1,7 @@
 import { and, eq, gte, lte } from "drizzle-orm";
 import { scheduleBatch, type BatchPlan } from "@/domain/batch";
-import { baseNeeds } from "@/domain/bases";
+import { baseNeeds, type MidweekInput } from "@/domain/bases";
+import { eveningTasks } from "@/domain/eveningTasks";
 import { COOKED_STARCH_CARB_RATIO } from "@/domain/constants";
 import { slotCarbTargets, annotateMenu, candidatesFor, choosePick, keptManualPicks, hardCandidates, generateWeekMenu, menuUsages, officeBoxReady, swapPick, ANTI_REPEAT_DAYS, type MenuDay, type MenuHistoryEntry, type WeekMenu } from "@/domain/menu";
 import { buildShoppingList, familyLunchDay, starchNeeds, weekPreparations, type ShoppingGroup, type Starch } from "@/domain/shopping";
@@ -160,6 +161,32 @@ function weekStarch(db: Db, menu: WeekMenu, recipes: readonly RecipeWithId[], no
   return starchNeeds(meals);
 }
 
+/**
+ * Mini-batch du mercredi (étape 4 bis) : temps libre du mercredi soir une fois comptés le dîner du
+ * mercredi et la boîte bureau du jeudi. Désactivé dans les Réglages, ou mercredi en Déplacement : aucun.
+ */
+function midweekFor(db: Db, menu: WeekMenu, recipes: readonly RecipeWithId[], weekStart: IsoDate, now: LocalNow): MidweekInput | undefined {
+  if (!getSetting(db, "midweek_batch")) return undefined;
+  const wed = addDays(weekStart, 2);
+  const thu = addDays(weekStart, 3);
+  if (!menu[wed] || officeDayInfo(db, wed).travel) return undefined;
+  const byId = new Map(recipes.map((r) => [r.id, r]));
+  const at = (date: IsoDate, slot: MealSlot) => {
+    const id = menu[date]?.[slot]?.recipeId;
+    return id != null ? (byId.get(id) ?? null) : null;
+  };
+  const thuInfo = officeDayInfo(db, thu);
+  const { totalMin } = eveningTasks({
+    dinner: at(wed, "diner"),
+    tomorrowLunch: thuInfo.travel ? null : at(thu, "dejeuner"),
+    tomorrowOffice: thuInfo.office,
+    frozenBases: [],
+    baseTitles: new Map(),
+  });
+  const minutes = eveningKitchenFor(db, wed, loadDayPlan(db, wed, now)).minutes;
+  return { availableMin: Math.max(0, minutes - totalMin) };
+}
+
 function derive(db: Db, menu: WeekMenu, recipes: readonly RecipeWithId[], now: LocalNow, marks: ShoppingMarks) {
   // Part famille selon les présents (conjoint calculé, enfants selon les jours réglés).
   const presence = new Map<IsoDate, ReturnType<typeof loadPresence>>();
@@ -176,12 +203,13 @@ function derive(db: Db, menu: WeekMenu, recipes: readonly RecipeWithId[], now: L
   const starchCookedG = weekStarch(db, menu, recipes, now);
   // Bases du batch : une cuisson par base pour toute la semaine (batch la veille du lundi).
   const dates = Object.keys(menu).sort();
-  const bases = dates.length ? baseNeeds(preparations, recipes, mondayOf(dates[0]!)) : [];
+  const monday = dates.length ? mondayOf(dates[0]!) : null;
+  const bases = monday ? baseNeeds(preparations, recipes, monday, midweekFor(db, menu, recipes, monday, now)) : [];
   const groups = buildShoppingList({ preparations, starchCookedG, bases });
   const keys = new Set(groups.flatMap((g) => g.items.map((i) => i.key)));
   return {
     shopping: { groups, checked: marks.checked.filter((k) => keys.has(k)), home: (marks.home ?? []).filter((k) => keys.has(k)) },
-    batch: scheduleBatch({ preparations, starchCookedG, bases }),
+    batch: scheduleBatch({ preparations, starchCookedG, bases, ...(monday ? { midweekDate: addDays(monday, 2) } : {}) }),
   };
 }
 
