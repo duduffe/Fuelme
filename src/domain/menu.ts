@@ -3,6 +3,7 @@ import { OFFICE_EXTRA_BOX, OFFICE_SLOTS } from "./constants";
 import { FAT_BUDGET } from "./fatBudget";
 import { fnv1a } from "./hash";
 import { PROTEIN_FAMILY, type Recipe } from "./recipe.schema";
+import { keepDays, raceIssues, richeProfile, type RicheProfile } from "./riche";
 import { addDays, weekStart, type IsoDate } from "./time";
 import type { Starch } from "./shopping";
 import { MEAL_SLOTS, type DayColor, type MealSlot } from "./types";
@@ -21,8 +22,10 @@ export type MenuRecipe = Pick<
   /** Petit-déjeuner / collation : maximum par semaine (défaut : 3 ou le rendement). */
   weekly_max?: number | null;
 } & Partial<Pick<Recipe, "batch_cooking" | "appliance" | "prep_active_min" | "temps_cuisson_autonome_min" | "oven_temp_c" | "extra_tasks" | "storage" | "lego">> & {
-  /** Lignes d'ingrédients : seules les références aux bases du batch (`base`) servent au menu. */
-  ingredients?: readonly { base?: string | null }[];
+  /** Lignes d'ingrédients : références aux bases du batch (`base`) et noms (profil Riché). */
+  ingredients?: readonly { name?: string; base?: string | null }[];
+  /** Cadre Riché : digestion avant séance dure choisie sur la fiche (`null` / absent = déduite). */
+  digestion?: Recipe["digestion"];
 };
 
 /** Plat cuisiné pendant le batch (une seule préparation pour tous ses repas de la semaine). */
@@ -199,6 +202,10 @@ export interface MenuDay {
   prevEveningMin?: number;
   /** Le lendemain est un jour Bureau : sa boîte (plat d'assemblage) s'assemble ce soir. */
   nextDayOffice?: boolean;
+  /** Cadre Riché : séance dure (VO2max, Jour Rouge, compétition) dans les 24 h → digestion douce (titre de la séance). */
+  preEffort?: Partial<Record<MealSlot, string>>;
+  /** Cadre Riché : compétition dans les 48 h → sans gluten, caséine de vache ni pommes de terre. */
+  raceSoon?: Partial<Record<MealSlot, string>>;
   /** Déplacement : seul le dîner familial (à la maison) est planifié… */
   travel?: boolean;
   /** …et le déjeuner familial les jours où les enfants déjeunent à la maison. */
@@ -211,8 +218,33 @@ export interface MenuHistoryEntry {
   recipeId: number;
 }
 
-/** Contraintes souples relâchées pour remplir un créneau (dans cet ordre, jamais couleur / bureau / allergie / allègement). */
-export type Relaxation = "surplus_lipides" | "anti_repetition_14j" | "alternance_proteines";
+/**
+ * Contraintes souples relâchées pour remplir un créneau (dans cet ordre, jamais couleur / bureau /
+ * allergie / allègement) : repères Riché (digestion douce avant une séance dure, approche d'une
+ * compétition), surplus lipides, anti-répétition, alternance.
+ */
+export type Relaxation = "digestion_avant_effort" | "approche_course" | "surplus_lipides" | "anti_repetition_14j" | "alternance_proteines";
+
+const RICHE_RELAXATIONS: readonly Relaxation[] = ["digestion_avant_effort", "approche_course"];
+
+/** Profils Riché des recettes (les plats d'assemblage héritent de leurs bases), calculés à la demande. */
+function richeProfiler(recipes: readonly MenuRecipe[]): (r: MenuRecipe) => RicheProfile {
+  const bases = new Map(recipes.filter((r) => r.kind === "base").map((r) => [r.slug, r]));
+  const cache = new Map<number, RicheProfile>();
+  return (r) => {
+    let p = cache.get(r.id);
+    if (!p) cache.set(r.id, (p = richeProfile(r, bases)));
+    return p;
+  };
+}
+
+/** Repères Riché non respectés par la recette sur ce créneau. */
+function richeRelaxations(profile: RicheProfile, day: Pick<MenuDay, "preEffort" | "raceSoon">, slot: MealSlot): Relaxation[] {
+  const out: Relaxation[] = [];
+  if (day.preEffort?.[slot] && profile.digestion !== "douce") out.push("digestion_avant_effort");
+  if (day.raceSoon?.[slot] && raceIssues(profile).length > 0) out.push("approche_course");
+  return out;
+}
 
 export interface MenuPick {
   recipeId: number | null;
@@ -249,7 +281,8 @@ export function hardCandidates(recipes: readonly MenuRecipe[], day: MenuDay, slo
       (!partner || r.egg_status !== "athlete_seule") &&
       // Fraîcheur : un plat du batch (frigo / sous vide) n'est plus servi au-delà de sa conservation.
       // Conservation non renseignée : pas de contrôle (la fiche recette le signale).
-      (day.batchAgeDays === undefined || r.batch_cooking !== true || !r.storage || r.storage.keeps_days >= day.batchAgeDays),
+      // Cadre Riché : viande cuite ≤ 3 j au frigo, ≤ 5 j sous vide (`keepDays`).
+      (day.batchAgeDays === undefined || r.batch_cooking !== true || !r.storage || (keepDays(r) ?? Infinity) >= day.batchAgeDays),
   );
 }
 
@@ -434,11 +467,18 @@ export function rankCandidates(input: {
   };
   const neighbours = neighbourFamilies(input.usages, byId, day.date, slot);
   const current = slotIndex(day.date, slot);
+  const profileOf = richeProfiler(input.recipes);
   const capped = (slot === "dejeuner" || slot === "diner") && starchIncludedCapReached(day.date, slot, input.usages, byId);
   return hardCandidates(input.recipes, day, slot)
     .filter((r) => !(capped && r.starch_included) && repetitionAllowed(r, day.date, slot, input.usages, officeLunch(day, slot)) && officeBoxReady(r, day, slot, input.usages))
     .map((recipe) => {
-      const { relaxed, nearestDays } = relaxationsFor(recipe, day.date, slot, input.usages, neighbours, byId);
+      const base = relaxationsFor(recipe, day.date, slot, input.usages, neighbours, byId);
+      const profile = profileOf(recipe);
+      const riche = richeRelaxations(profile, day, slot);
+      const relaxed = [...riche, ...base.relaxed];
+      const nearestDays = base.nearestDays;
+      // Dîner de réparation (Riché) : viande rouge plutôt le midi.
+      const redMeatDinner = slot === "diner" && profile.redMeat;
       // Reste : le repas « jumeau » (dîner J / déjeuner J+1), ou un autre repas d'un plat déjà dans le batch de la semaine.
       const mainUses = isMain(slot) ? weekMainUses(recipe.id, day.date, slot, input.usages) : 0;
       // Portion en plus : le rendement du plat est déjà servi, cette boîte bureau agrandit la préparation.
@@ -451,10 +491,13 @@ export function rankCandidates(input: {
       // Midi / soir : une réutilisation qui n'est pas un reste passe après les recettes fraîches.
       const reused = !small && !leftover && !extraBox && weekUses > 0;
       // Petit-déjeuner / collation : la cible de glucides d'abord, puis la recette la moins servie cette semaine.
-      return { recipe, relaxed, nearestDays, leftover, reused, ...effortOf(recipe, leftover, extraBox), gap: carbGap(recipe, day, slot), weekUses: small ? weekUses : 0, tie: fnv1a(`${input.seed}|${current}|${recipe.slug}`) };
+      return { recipe, relaxed, nearestDays, leftover, reused, riche: riche.length, redMeatDinner, ...effortOf(recipe, leftover, extraBox), gap: carbGap(recipe, day, slot), weekUses: small ? weekUses : 0, tie: fnv1a(`${input.seed}|${current}|${recipe.slug}`) };
     })
     .sort(
       (a, b) =>
+        // Cadre Riché d'abord : digestion douce avant une séance dure, approche d'une compétition.
+        Number(a.relaxed.includes("digestion_avant_effort")) - Number(b.relaxed.includes("digestion_avant_effort")) ||
+        Number(a.relaxed.includes("approche_course")) - Number(b.relaxed.includes("approche_course")) ||
         Number(a.relaxed.includes("surplus_lipides")) - Number(b.relaxed.includes("surplus_lipides")) ||
         // Reste du dîner de la veille pour le déjeuner (une préparation = 2 repas), avant toute autre recette.
         Number(b.leftover) - Number(a.leftover) ||
@@ -463,6 +506,7 @@ export function rankCandidates(input: {
         Number(a.reused) - Number(b.reused) ||
         Number(a.relaxed.includes("anti_repetition_14j")) - Number(b.relaxed.includes("anti_repetition_14j")) ||
         Number(a.relaxed.includes("alternance_proteines")) - Number(b.relaxed.includes("alternance_proteines")) ||
+        Number(a.redMeatDinner) - Number(b.redMeatDinner) ||
         // Le moins de travail ajouté au batch (plat rapide à lancer, féculent déjà prévu), par paliers de 10 min.
         Math.round(a.addedMin / BATCH_ADDED_STEP_MIN) - Math.round(b.addedMin / BATCH_ADDED_STEP_MIN) ||
         // À priorités égales : la recette qui rapproche la journée de sa cible de glucides.
@@ -476,9 +520,11 @@ export function rankCandidates(input: {
 }
 
 /** Recalcule les badges de contraintes relâchées de toute la semaine (après un « Changer »). */
-export function annotateMenu(menu: WeekMenu, recipes: readonly MenuRecipe[], history: readonly MenuHistoryEntry[]): WeekMenu {
+export function annotateMenu(menu: WeekMenu, recipes: readonly MenuRecipe[], history: readonly MenuHistoryEntry[], days: readonly MenuDay[] = []): WeekMenu {
   const byId = new Map(recipes.map((r) => [r.id, r]));
   const usages = [...history, ...menuUsages(menu)];
+  const dayOf = new Map(days.map((d) => [d.date, d]));
+  const profileOf = richeProfiler(recipes);
   const out: WeekMenu = {};
   for (const [date, slots] of Object.entries(menu)) {
     out[date] = { ...slots };
@@ -486,8 +532,11 @@ export function annotateMenu(menu: WeekMenu, recipes: readonly MenuRecipe[], his
       const id = slots[slot]?.recipeId;
       const r = id !== null && id !== undefined ? byId.get(id) : undefined;
       const manual = slots[slot]?.manual ? { manual: true } : {};
+      // Repères Riché : recalculés si le jour est connu, sinon ceux déjà notés sont conservés.
+      const day = dayOf.get(date);
+      const riche = r && day ? richeRelaxations(profileOf(r), day, slot) : (slots[slot]?.relaxed ?? []).filter((x) => RICHE_RELAXATIONS.includes(x));
       out[date]![slot] = r
-        ? { recipeId: r.id, relaxed: relaxationsFor(r, date, slot, usages, neighbourFamilies(usages, byId, date, slot), byId).relaxed, ...manual }
+        ? { recipeId: r.id, relaxed: [...riche, ...relaxationsFor(r, date, slot, usages, neighbourFamilies(usages, byId, date, slot), byId).relaxed], ...manual }
         : { recipeId: id ?? null, relaxed: [] };
     }
   }
@@ -550,7 +599,7 @@ export function generateWeekMenu(input: {
     menu[day.date]![slot] = pick;
     if (pick.recipeId !== null && fixedId === undefined) usages.push({ date: day.date, slot, recipeId: pick.recipeId });
   }
-  return annotateMenu(menu, input.recipes, input.history);
+  return annotateMenu(menu, input.recipes, input.history, input.days);
 }
 
 /** Usages d'un menu (pour l'historique 14 j et les « Changer »). */
@@ -590,7 +639,7 @@ export function swapPick(input: {
     ...input.menu,
     [input.date]: { ...(input.menu[input.date] ?? emptyDay()), [input.slot]: { recipeId: next.recipe.id, relaxed: [] } },
   };
-  return annotateMenu(menu, input.recipes, input.history);
+  return annotateMenu(menu, input.recipes, input.history, input.days);
 }
 
 /** Candidats compatibles d'un créneau (« Choisir un plat précis »), classés comme pour « Changer ». */
@@ -631,7 +680,7 @@ export function choosePick(input: {
     ...input.menu,
     [date]: { ...(input.menu[date] ?? emptyDay()), [input.slot]: { recipeId: input.recipeId, relaxed: [], manual: true } },
   };
-  return annotateMenu(menu, input.recipes, input.history);
+  return annotateMenu(menu, input.recipes, input.history, [input.day]);
 }
 
 /** Choix manuels encore compatibles (contraintes dures du jour) : conservés à la régénération ; les autres sont abandonnés. */

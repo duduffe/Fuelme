@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { containsCookedMeat, isVo2max, keepDays, mealWindows, raceIssues, richeProfile, type RicheRecipe } from "./riche";
+import { containsCookedMeat, hardEffortsOf, isVo2max, keepDays, mealWindows, raceIssues, richeProfile, type RicheRecipe } from "./riche";
 
 const r = (p: Partial<RicheRecipe> & Pick<RicheRecipe, "slug">): RicheRecipe => ({ title: p.slug, protein_main: "poulet", ...p });
 
@@ -71,5 +71,30 @@ describe("séances dures et fenêtres", () => {
     const race = mealWindows(meals, [{ date: "2026-12-10", start: "09:00", title: "Triathlon", kind: "course" }]);
     expect(race.get("2026-12-08#dejeuner")).toEqual({ raceSoon: "Triathlon" });
     expect(race.get("2026-12-09#dejeuner")).toEqual({ preEffort: "Triathlon", raceSoon: "Triathlon" });
+  });
+});
+
+describe("fiche recette : conservation plafonnée signalée", () => {
+  it("frigo 4 j avec du jambon → avertissement « ≤ 72 h »", async () => {
+    const { lintRecipe } = await import("./recipe.lint");
+    const { RecipeSchema } = await import("./recipe.schema");
+    const r = RecipeSchema.parse({
+      slug: "bouchees-test", title: "Bouchées jambon", slots: ["collation"], allowed_colors: ["vert"], protein_main: "jambon", appliance: "four_180",
+      oven_temp_c: 180, prep_active_min: 10, temps_cuisson_autonome_min: 20, batch_cooking: true,
+      ingredients: [{ name: "jambon", quantity: 100, unit: "g", store: "gms", scope: "famille" }],
+      macros_athlete: { protein_g: 20, carbs_g: 10, fat_g: 5 }, storage: { mode: "frigo", keeps_days: 4, thaw_lead_h: 0 },
+    });
+    expect(lintRecipe(r).map((w) => w.message)).toContain("Cadre Riché : viande cuite ≤ 72 h au frigo → servie jusqu'à J+3 après le batch, au-delà congélateur");
+  });
+});
+
+describe("efforts durs d'un jour", () => {
+  it("compétition, VO2max, grosse séance du Jour Rouge ; ni musculation ni séance zappée", () => {
+    const s = (title: string, start: "07:00" | "12:00" | "18:00", category = "cardio", isRace = false) => ({ category, start, workout: { title, isRace } });
+    const efforts = hardEffortsOf("2026-12-09", [s("Muscu", "07:00", "strength"), s("VO2 5x4", "12:00"), s("VO2 zappée", "18:00", "skipped")], { start: "18:00", title: "Sortie longue" });
+    expect(efforts.map((e) => [e.start, e.kind])).toEqual([["12:00", "dure"], ["18:00", "dure"]]);
+    expect(hardEffortsOf("2026-12-13", [s("Triathlon M", "07:00", "cardio", true)], { start: "07:00", title: "Triathlon M" })).toEqual([
+      { date: "2026-12-13", start: "07:00", title: "Triathlon M", kind: "course" },
+    ]);
   });
 });

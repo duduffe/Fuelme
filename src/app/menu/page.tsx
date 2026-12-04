@@ -1,12 +1,14 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { BottomNav } from "@/components/BottomNav";
+import { RELAX_LABEL } from "@/components/labels";
 import { SLOT_LABEL } from "@/components/labels";
 import { TapButton } from "@/components/TapButton";
 import { Badge, Card, COLOR_DOT, COLOR_LABEL, formatDay } from "@/components/ui";
 import { parseWeek, WeekNav } from "@/components/WeekNav";
 import { addDays, isoWeekday, weekStart } from "@/domain/time";
 import { catalogSize, emptySlots, eveningWorkMin, isAssembly, overRepeatedSlots } from "@/domain/menu";
+import { keepDays } from "@/domain/riche";
 import { MEAL_SLOTS } from "@/domain/types";
 import { localNow } from "@/server/guard";
 import { getSetting } from "@/server/db/settings";
@@ -23,12 +25,6 @@ import { readFlash } from "@/server/flash";
 export const dynamic = "force-dynamic";
 
 const hm = (min: number) => `${Math.floor(min / 60)} h ${String(min % 60).padStart(2, "0")}`;
-
-const RELAX_LABEL = {
-  surplus_lipides: "⚠ Surplus lipides",
-  anti_repetition_14j: "Déjà servi < 14 j",
-  alternance_proteines: "Même protéine qu'au repas voisin",
-} as const;
 
 export default async function MenuPage({ searchParams }: { searchParams: Promise<{ w?: string }> }) {
   const role = await currentRole();
@@ -197,8 +193,8 @@ export default async function MenuPage({ searchParams }: { searchParams: Promise
                             ? "⚠ Allergie : œufs avec conjoint"
                             : day.travel && slot !== "diner" && !(slot === "dejeuner" && day.familyLunch)
                               ? "Déplacement : hors maison"
-                              : recipe?.batch_cooking && recipe.storage && day.batchAgeDays !== undefined && recipe.storage.keeps_days < day.batchAgeDays
-                                ? `⚠ Se garde ${recipe.storage.keeps_days} j : trop tard dans la semaine`
+                              : recipe?.batch_cooking && recipe.storage && day.batchAgeDays !== undefined && (keepDays(recipe) ?? Infinity) < day.batchAgeDays
+                                ? `⚠ Se garde ${keepDays(recipe)} j : trop tard dans la semaine`
                                 : day.isOffice && slot === "dejeuner" && recipe?.batch_cooking === false && recipe.office_friendly && !isAssembly(recipe)
                                   ? "⚠ Bureau : pas de boîte prête (à cuire la veille)"
                                   : "⚠ Incompatible"}

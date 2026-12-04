@@ -1,5 +1,6 @@
 import { PROTEIN } from "./constants";
 import { RAW_ONLY_RE, type Recipe } from "./recipe.schema";
+import { keepDays } from "./riche";
 import { normalizeText } from "./text";
 
 export interface LintWarning {
@@ -27,5 +28,11 @@ export function lintRecipe(r: Recipe): LintWarning[] {
   });
   if (r.batch_cooking && r.slots.includes("diner") && r.storage === null)
     w.push({ path: ["storage"], message: "Plat batch-cooké sans mode de conservation" });
+  const keep = keepDays(r);
+  if (r.storage && keep !== null && keep < r.storage.keeps_days)
+    w.push({
+      path: ["storage", "keeps_days"],
+      message: `Cadre Riché : viande cuite ${r.storage.mode === "sous_vide" ? "≤ 5 j sous vide" : "≤ 72 h au frigo"} → servie jusqu'à J+${keep} après le batch, au-delà congélateur`,
+    });
   return w;
 }

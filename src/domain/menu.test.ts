@@ -665,3 +665,46 @@ describe("étape 4 : temps du soir, plats d'assemblage, bases dans le batch", ()
     expect(emptySlots(menu, days)).toMatchObject({ dejeuner: 0, diner: 0 });
   });
 });
+
+describe("cadre Riché dans le menu", () => {
+  const plat = (slug: string, p: Partial<MenuRecipe> = {}) => recipe({ slug, ...p });
+  const day = (p: Partial<MenuDay> = {}): MenuDay => ({ date: addDays(WEEK, 2), isOffice: false, colors: colors("vert"), ...p });
+
+  it("24 h avant une séance dure : digestion douce d'abord, sinon badge (jamais de créneau vide)", () => {
+    const wok = plat("saute-wok", { appliance: "wok_inox", protein_main: "porc" });
+    const vapeur = plat("dinde-vapeur", { title: "Dinde et carottes vapeur", protein_main: "dinde" });
+    const d = day({ preEffort: { diner: "VO2max vélo" } });
+    const ranked = rankCandidates({ recipes: [wok, vapeur], day: d, slot: "diner", usages: [], seed: WEEK });
+    expect(ranked.map((c) => [c.recipe.slug, c.relaxed])).toEqual([["dinde-vapeur", []], ["saute-wok", ["digestion_avant_effort"]]]);
+    // Sans séance dure : pas de contrainte.
+    expect(rankCandidates({ recipes: [wok], day: day(), slot: "diner", usages: [], seed: WEEK })[0]!.relaxed).toEqual([]);
+    // Choix de la fiche : un sauté marqué « digestion douce » passe.
+    const doux = plat("saute-doux", { appliance: "wok_inox", digestion: "douce" });
+    expect(rankCandidates({ recipes: [doux], day: d, slot: "diner", usages: [], seed: WEEK })[0]!.relaxed).toEqual([]);
+  });
+
+  it("48 h avant une compétition : sans gluten, caséine de vache ni pommes de terre", () => {
+    const pates = plat("poulet-pates", { lego: { starch_options: ["pates_semi_completes"], instructions: "" }, protein_main: "dinde" });
+    const riz = plat("poulet-riz", { lego: { starch_options: ["riz_basmati"], instructions: "" } });
+    const d = day({ raceSoon: { dejeuner: "Triathlon M" } });
+    expect(rankCandidates({ recipes: [pates, riz], day: d, slot: "dejeuner", usages: [], seed: WEEK }).map((c) => [c.recipe.slug, c.relaxed])).toEqual([
+      ["poulet-riz", []], ["poulet-pates", ["approche_course"]],
+    ]);
+  });
+
+  it("dîner de réparation : viande rouge plutôt le midi (préférence)", () => {
+    const boeuf = plat("boeuf-mijote", { protein_main: "boeuf" });
+    const dinde = plat("dinde-mijotee", { protein_main: "dinde" });
+    expect(rankCandidates({ recipes: [boeuf, dinde], day: day(), slot: "diner", usages: [], seed: WEEK }).map((c) => c.recipe.slug)).toEqual(["dinde-mijotee", "boeuf-mijote"]);
+  });
+
+  it("le badge Riché suit le jour : recalculé quand le jour est connu, conservé sinon", () => {
+    const wok = plat("saute-wok", { appliance: "wok_inox" });
+    const d = day({ preEffort: { diner: "VO2max" } });
+    const autre = plat("autre", { protein_main: "porc" });
+    const menu = generateWeekMenu({ weekStart: WEEK, days: [d], recipes: [wok], history: [] });
+    expect(menu[d.date]!.diner).toMatchObject({ recipeId: wok.id, relaxed: ["digestion_avant_effort"] });
+    const swapped = choosePick({ menu, day: { ...d, date: addDays(WEEK, 3) }, recipes: [wok, autre], history: [], slot: "dejeuner", recipeId: autre.id });
+    expect(swapped?.[d.date]!.diner.relaxed).toEqual(["digestion_avant_effort"]);
+  });
+});

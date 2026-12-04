@@ -188,3 +188,22 @@ export function mealWindows(meals: readonly MealRef[], efforts: readonly HardEff
   }
   return out;
 }
+
+/**
+ * Efforts durs d'un jour : compétition, séance VO2max (cardio), et grosse séance d'un Jour Rouge
+ * (`big`, voir `bigSession`). Séances zappées ignorées.
+ */
+export function hardEffortsOf(
+  date: IsoDate,
+  sessions: readonly { category: string; start: HHMM; workout: { title: string; description?: string | null; isRace?: boolean } }[],
+  big: { start: HHMM; title: string } | null,
+): HardEffort[] {
+  const out: HardEffort[] = [];
+  for (const s of sessions) {
+    if (s.category !== "cardio") continue;
+    if (s.workout.isRace) out.push({ date, start: s.start, title: s.workout.title, kind: "course" });
+    else if (isVo2max(s.workout)) out.push({ date, start: s.start, title: s.workout.title, kind: "dure" });
+  }
+  if (big && !out.some((e) => e.start === big.start)) out.push({ date, start: big.start, title: big.title, kind: "dure" });
+  return out.sort((a, b) => toMinutes(a.start) - toMinutes(b.start));
+}

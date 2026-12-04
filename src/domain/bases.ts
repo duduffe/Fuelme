@@ -1,5 +1,6 @@
 import type { Recipe } from "./recipe.schema";
 import { ingredientFactor, type BaseNeedLike, type Preparation } from "./shopping";
+import { keepDays } from "./riche";
 import { addDays, type IsoDate } from "./time";
 
 /**
@@ -113,7 +114,8 @@ const up10 = (g: number) => (g > 0 ? Math.ceil(g / 10 - 1e-9) * 10 : 0);
  * Bases à préparer au batch (la veille du lundi `weekStart`) pour les plats de la semaine.
  * Grammes d'une ligne base = quantité × facteur foyer du plat (comme un ingrédient), répartis sur
  * ses repas au prorata des présents. Une portion servie au-delà de la conservation de la base
- * (`storage.keeps_days`, compté depuis le batch) part au congélateur ; base « congélateur » : tout.
+ * (`keepDays` : fiche plafonnée par le cadre Riché, compté depuis le batch) part au congélateur ;
+ * base « congélateur » : tout.
  */
 export function baseNeeds(preparations: readonly Preparation[], recipes: readonly RecipeWithId[], weekStart: IsoDate): BaseNeed[] {
   const bySlug = new Map(recipes.filter((r) => r.kind === "base").map((r) => [r.slug, r]));
@@ -130,7 +132,7 @@ export function baseNeeds(preparations: readonly Preparation[], recipes: readonl
       const total = meals.reduce((s, m) => s + m.weight, 0);
       for (const m of meals) {
         const g = grams * (total > 0 ? m.weight / total : 1 / meals.length);
-        const frozen = base.storage?.mode === "congelateur" || daysBetween(batchDay, m.date) > (base.storage?.keeps_days ?? Infinity);
+        const frozen = base.storage?.mode === "congelateur" || daysBetween(batchDay, m.date) > (keepDays(base) ?? Infinity);
         if (frozen) {
           a.freezer += g;
           if (g > 0) a.frozen.add(m.date);

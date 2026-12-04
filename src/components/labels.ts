@@ -54,3 +54,12 @@ export const BASE_TYPE_LABEL: Record<(typeof BASE_TYPES)[number], string> = {
   legume: "Légumes (vapeur, précuits, rôtis)",
   sauce: "Sauce",
 };
+
+/** Contraintes souples relâchées (badges du menu). */
+export const RELAX_LABEL = {
+  digestion_avant_effort: "⚠ Pas idéal avant la séance dure (Riché)",
+  approche_course: "⚠ Gluten / lait / pdt avant la compétition",
+  surplus_lipides: "⚠ Surplus lipides",
+  anti_repetition_14j: "Déjà servi < 14 j",
+  alternance_proteines: "Même protéine qu'au repas voisin",
+} as const;

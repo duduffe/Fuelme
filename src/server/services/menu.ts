@@ -9,6 +9,7 @@ import { MEAL_SLOTS, type MealSlot } from "@/domain/types";
 import type { Db } from "../db/client";
 import { weeklyMenus } from "../db/schema";
 import { eveningKitchenFor } from "../evening";
+import { richeDay, richeWindows } from "../riche";
 import { loadDayPlan, officeDayInfo } from "../plan";
 import { loadPresence } from "../partner";
 import { oilMargin } from "@/domain/fatBudget";
@@ -55,6 +56,8 @@ export function menuDays(db: Db, weekStart: IsoDate, now: LocalNow): MenuDay[] {
   const evenings = dates.map((date, i) => eveningKitchenFor(db, date, plans[i]!).minutes);
   // Dimanche : la boîte du lundi se prépare pendant le batch.
   const nextOffice = (i: number) => i + 1 < dates.length && plans[i + 1]!.isOfficeDay;
+  // Cadre Riché : séance dure dans les 24 h, compétition dans les 48 h.
+  const windows = richeWindows(db, plans, now);
   return dates.map((date, i) => {
     const p = plans[i]!;
     const presence = loadPresence(db, date);
@@ -70,6 +73,7 @@ export function menuDays(db: Db, weekStart: IsoDate, now: LocalNow): MenuDay[] {
       // Lundi : la veille est le jour du batch (boîte assemblée pendant le batch).
       ...(i > 0 ? { prevEveningMin: evenings[i - 1] } : {}),
       nextDayOffice: nextOffice(i),
+      ...richeDay(windows, date),
       carbs: slotCarbTargets(
         p.targets.plateCarbsG,
         Object.fromEntries((["dejeuner", "diner"] as const).map((s) => {
@@ -226,7 +230,7 @@ export function liveWeek(db: Db, weekStart: IsoDate, now: LocalNow): StoredWeek 
   const week = readWeek(db, weekStart);
   if (!week) return null;
   const recipes = listRecipes(db);
-  const menu = annotateMenu(week.menu, recipes, menuHistory(db, weekStart));
+  const menu = annotateMenu(week.menu, recipes, menuHistory(db, weekStart), menuDays(db, weekStart, now));
   return { weekStart, menu, ...derive(db, menu, recipes, now, week.shopping) };
 }
 

@@ -31,7 +31,7 @@ export const RECOMMENDED_CATALOG: Record<MealSlot, number> = { petit_dejeuner: 4
 
 const FIELD_LABEL: Record<string, string> = {
   slug: "identifiant (slug)", title: "titre", slots: "créneaux", allowed_colors: "couleurs", protein_main: "protéine",
-  egg_status: "statut œufs", appliance: "appareil", oven_temp_c: "température du four", ingredients: "ingrédients",
+  egg_status: "statut œufs", digestion: "digestion avant séance dure", appliance: "appareil", oven_temp_c: "température du four", ingredients: "ingrédients",
   name: "nom", quantity: "quantité", unit: "unité", store: "enseigne", scope: "part", lego: "Lego",
   starch_options: "féculents", macros_athlete: "macros", protein_g: "protéines (g)", carbs_g: "glucides (g)",
   fat_g: "lipides (g)", storage: "conservation", steps_md: "étapes", cooked_veg_swap: "remplacement cuit",

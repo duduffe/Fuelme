@@ -172,6 +172,8 @@ export const recipes = sqliteTable("recipes", {
   sosKind: text("sos_kind").$type<Recipe["sos_kind"]>(),
   proteinMain: text("protein_main").$type<Recipe["protein_main"]>().notNull(),
   eggStatus: text("egg_status").$type<Recipe["egg_status"]>().notNull(),
+  /** Cadre Riché : digestion avant séance dure choisie sur la fiche (`null` = déduite). */
+  digestion: text("digestion").$type<Recipe["digestion"]>(),
   appliance: text("appliance").$type<Recipe["appliance"]>().notNull(),
   ovenTempC: integer("oven_temp_c"),
   prepActiveMin: integer("prep_active_min").notNull(),

@@ -122,6 +122,11 @@ export const RecipeObject = z.object({
   sos_kind: z.enum(SOS_KINDS).nullable().default(null),
   protein_main: z.enum(PROTEINS),
   egg_status: z.enum(EGG_STATUS).default("aucun"),
+  /**
+   * Cadre Riché, avant une séance dure : « douce » (légumes très cuits, pelés, fondants) ou « standard ».
+   * `null` : déduite de la recette (crudités, wok croquant, viande rouge, fromage à pâte dure, bases).
+   */
+  digestion: z.enum(["douce", "standard"]).nullable().default(null),
   appliance: z.enum(APPLIANCES),
   oven_temp_c: z.number().int().min(50).max(250).nullable().default(null),
   prep_active_min: z.number().int().min(0).max(240),
@@ -318,6 +323,7 @@ const FIELD_ALIASES: Record<string, string> = {
   type: "kind",
   type_base: "base_type",
   rendement_cuit_g: "base_yield_g",
+  digestion_avant_seance: "digestion",
   feculent_inclus: "starch_included",
 };
 

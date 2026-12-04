@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { EGG_LABEL, SLOT_LABEL } from "@/components/labels";
+import { EGG_LABEL, RELAX_LABEL, SLOT_LABEL } from "@/components/labels";
 import { TapButton } from "@/components/TapButton";
 import { Badge, Card, formatDay } from "@/components/ui";
 import { isoWeekday, weekStart } from "@/domain/time";
@@ -14,12 +14,6 @@ import { currentRole } from "@/server/session";
 import { setMealAction } from "../actions";
 
 export const dynamic = "force-dynamic";
-
-const RELAX_LABEL = {
-  surplus_lipides: "⚠ Surplus lipides",
-  anti_repetition_14j: "Déjà servi < 14 j",
-  alternance_proteines: "Même protéine qu'au repas voisin",
-} as const;
 
 const Params = z.object({
   w: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),

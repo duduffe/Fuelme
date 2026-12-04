@@ -56,7 +56,8 @@ describe("menu de la semaine (SQLite)", () => {
     const fm = listRecipes(h.db).find((r) => r.slug === "filet-mignon-basse-temp-moutarde")!;
     expect(Object.values(week.menu).flatMap((d) => [d.dejeuner, d.diner]).filter((p) => p.recipeId === fm.id)).toHaveLength(3); // rendement 2 + une portion en plus (boîte bureau)
     const { emptySlots } = await import("@/domain/menu");
-    expect(emptySlots(week.menu, menuDays(h.db, WEEK, NOW))).toMatchObject({ petit_dejeuner: 7, collation: 3 });
+    // Muffins au jambon (frigo) : 72 h max (cadre Riché) → lundi–mercredi seulement.
+    expect(emptySlots(week.menu, menuDays(h.db, WEEK, NOW))).toMatchObject({ petit_dejeuner: 7, collation: 4 });
     const filet = week.shopping.groups.flatMap((g) => g.items).find((i) => i.name.startsWith("filet mignon"))!;
     // 3 repas (dîner en famille, boîte du mardi, déjeuner du mercredi avec les enfants) : préparation agrandie au prorata, pas doublée.
     expect(filet.quantity).toBeLessThanOrEqual(1600);
@@ -255,5 +256,25 @@ describe("temps du soir dans le contexte du menu", () => {
     expect(days[3]!.prevEveningMin).toBe(days[2]!.eveningMin);
     expect(days[6]!.nextDayOffice).toBe(false);
     expect(days.slice(0, 6).map((d) => d.nextDayOffice)).toEqual(days.slice(1).map((d) => d.isOffice));
+  });
+});
+
+describe("cadre Riché : fenêtres avant séance dure et compétition (SQLite)", () => {
+  it("VO2max mercredi 18h → dîner de mardi et déjeuner de mercredi ; course dimanche 9h → depuis vendredi 9h", async () => {
+    const db = fresh();
+    const { workouts } = await import("../db/schema");
+    db.insert(workouts).values({ eventId: "vo2", date: "2026-12-09", startTime: "18:00", title: "Vélo VO2max 5×4", discipline: "ride", durationMin: 60, tssPlanned: 70 }).run();
+    db.insert(workouts).values({ eventId: "race", date: "2026-12-13", startTime: "09:00", title: "Triathlon M", discipline: "run", durationMin: 150, tssPlanned: 180, isRace: true }).run();
+    const days = menuDays(db, WEEK, NOW);
+    const at = (i: number) => days[i]!;
+    expect(at(1).preEffort).toMatchObject({ diner: "Vélo VO2max 5×4" });
+    expect(at(1).preEffort?.dejeuner).toBeUndefined();
+    expect(at(2).preEffort).toMatchObject({ dejeuner: "Vélo VO2max 5×4" });
+    expect(at(2).preEffort?.diner).toBeUndefined();
+    expect(at(3).raceSoon ?? {}).toEqual({});
+    expect(at(4).raceSoon).toMatchObject({ dejeuner: "Triathlon M", diner: "Triathlon M" });
+    expect(at(5).raceSoon).toMatchObject({ petit_dejeuner: "Triathlon M", diner: "Triathlon M" });
+    expect(at(5).preEffort).toMatchObject({ diner: "Triathlon M" });
+    expect(at(6).raceSoon).toMatchObject({ petit_dejeuner: "Triathlon M" });
   });
 });

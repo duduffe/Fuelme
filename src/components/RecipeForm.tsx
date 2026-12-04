@@ -4,6 +4,7 @@ import { useActionState, useMemo, useState } from "react";
 import { saveRecipeAction, type RecipeFormState } from "@/app/recettes/actions";
 import { APPLIANCES, BASE_TYPES, EGG_STATUS, PROTEINS, SOS_KINDS, STARCHES, STORES, STORE_LABELS, UNITS } from "@/domain/recipe.schema";
 import { DAY_COLORS, MEAL_SLOTS } from "@/domain/types";
+import { richeProfile } from "@/domain/riche";
 import { APPLIANCE_LABEL, BASE_TYPE_LABEL, EGG_LABEL, PROTEIN_LABEL, SLOT_LABEL, SOS_LABEL, STARCH_LABEL } from "./labels";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -88,6 +89,8 @@ export function RecipeForm({ initial, id, bases = [] }: { initial: Draft; id?: n
   }, [state]);
   const err = (path: string) => errors.get(path);
   const set = (patch: Draft) => setD((x) => ({ ...x, ...patch }));
+  // Profil Riché déduit (sans le choix de la fiche) : affiché comme valeur par défaut.
+  const autoDigestion = richeProfile({ slug: d.slug ?? "", title: d.title ?? "", protein_main: d.protein_main, appliance: d.appliance, extra_tasks: d.extra_tasks, ingredients: d.ingredients ?? [] });
   const setIn = (key: string, patch: Draft) => setD((x) => ({ ...x, [key]: { ...(x[key] ?? {}), ...patch } }));
   const setRow = (key: "ingredients" | "extra_tasks", i: number, patch: Draft) =>
     setD((x) => ({ ...x, [key]: x[key].map((r: Draft, k: number) => (k === i ? { ...r, ...patch } : r)) }));
@@ -167,6 +170,13 @@ export function RecipeForm({ initial, id, bases = [] }: { initial: Draft; id?: n
         <Field label="Œufs (allergie conjoint)" error={err("egg_status")}>
           <select className={input} value={d.egg_status} onChange={(e) => set({ egg_status: e.target.value })}>
             {EGG_STATUS.map((s) => <option key={s} value={s}>{EGG_LABEL[s]}</option>)}
+          </select>
+        </Field>
+        <Field label="Avant une séance dure (cadre Riché)" error={err("digestion")}>
+          <select className={input} value={d.digestion ?? ""} onChange={(e) => set({ digestion: e.target.value || null })}>
+            <option value="">Déduite : {autoDigestion.digestion === "douce" ? "digestion douce" : `standard (${autoDigestion.reasons.join(", ")})`}</option>
+            <option value="douce">Digestion douce (légumes très cuits, pelés)</option>
+            <option value="standard">Standard (pas avant une séance dure)</option>
           </select>
         </Field>
         <div className="grid grid-cols-3 gap-2">
