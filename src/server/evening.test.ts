@@ -38,7 +38,7 @@ describe("temps de cuisine du soir (agenda « avec Florence »)", () => {
   it("réglages : commune et trajet modifiables (la banque à Fareins ne compte pas)", async () => {
     const db = fresh();
     await syncAthleteCalendar(db, "https://cal/secret.ics", "2026-12-07", TZ, fakeFetch(FEED));
-    setSetting(db, "evening_kitchen", { homeTown: "Villefranche", travelMin: 30, baseMin: 15, maxMin: 45, officeHomeAt: "18:30" });
+    setSetting(db, "evening_kitchen", { homeTown: "Villefranche", travelMin: 30, baseMin: 15, maxMin: 45, officeHomeAt: "18:30", noCookWeekdays: [] });
     const k = eveningKitchenFor(db, "2026-12-09", loadDayPlan(db, "2026-12-09", { date: "2026-12-09", time: "07:00" }));
     expect(k.trips.map((t) => [t.summary, t.from, t.to])).toEqual([["Foot", "16:30", "18:30"]]);
     expect(k.minutes).toBe(45);

@@ -311,6 +311,18 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
               <input type="time" name="evening_office_home_at" defaultValue={evening.officeHomeAt} required className={input} />
             </label>
           </div>
+          <p className="mt-3 text-sm">Soirs sans cuisine (activités des enfants)</p>
+          <div className="mt-1 grid grid-cols-7 gap-1">
+            {DAYS.map((label, i) => (
+              <label key={label} className="flex min-h-11 cursor-pointer flex-col items-center justify-center rounded-xl bg-zinc-100 text-sm has-[:checked]:bg-sky-600 has-[:checked]:text-white dark:bg-zinc-800">
+                <input type="checkbox" name="evening_no_cook" value={i + 1} defaultChecked={evening.noCookWeekdays.includes(i + 1)} className="sr-only" />
+                {label}
+              </label>
+            ))}
+          </div>
+          <p className="mt-1 text-xs text-zinc-500">
+            Ces soirs-là, le dîner est un plat du batch ou un reste à réchauffer ; la boîte du lendemain s'assemble après le dîner (minimum du soir).
+          </p>
           <label className="mt-3 flex min-h-11 items-start gap-3 text-sm">
             <input type="checkbox" name="midweek_batch" defaultChecked={getSetting(db, "midweek_batch")} className="mt-0.5 h-5 w-5" />
             <span>
