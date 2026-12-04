@@ -210,3 +210,38 @@ describe("menu de la semaine (SQLite)", () => {
     expect(regen.manual).toBeUndefined();
   });
 });
+
+describe("bases du batch dans les courses et le batch (SQLite)", () => {
+  it("un plat d'assemblage au menu : la base est cuite au batch et ses ingrédients crus partent dans les courses", () => {
+    const db = fresh();
+    expect(saveRecipe(db, {
+      slug: "base-poulet-roti-nature", title: "Poulet rôti nature (base)", kind: "base", base_type: "proteine", base_yield_g: 900,
+      protein_main: "poulet", appliance: "four_180", oven_temp_c: 180, prep_active_min: 5, temps_cuisson_autonome_min: 35,
+      ingredients: [{ name: "filets de poulet fermier", quantity: 1200, unit: "g", store: "ferme_collonges", scope: "famille" }],
+      macros_athlete: { protein_g: 31, carbs_g: 0, fat_g: 4 }, storage: { mode: "sous_vide", keeps_days: 5 }, slots: [], allowed_colors: ["vert", "jaune", "rouge"],
+    })).toMatchObject({ ok: true });
+    expect(saveRecipe(db, {
+      slug: "poulet-tomate-assemblage", title: "Poulet sauce tomate-basilic", slots: ["diner"], allowed_colors: ["vert", "jaune", "rouge"],
+      protein_main: "poulet", appliance: "poele_fonte", prep_active_min: 10, temps_cuisson_autonome_min: 0, batch_cooking: false,
+      ingredients: [
+        { name: "poulet rôti nature", quantity: 450, unit: "g", store: "gms", scope: "famille", base: "base-poulet-roti-nature" },
+        { name: "coulis de tomate", quantity: 300, unit: "g", store: "gms", scope: "famille" },
+      ],
+      lego: { starch_options: ["riz_basmati"], instructions: "" }, macros_athlete: { protein_g: 38, carbs_g: 8, fat_g: 9 },
+      storage: { mode: "frigo", keeps_days: 3, thaw_lead_h: 0 },
+    })).toMatchObject({ ok: true });
+    const plat = listRecipes(db).find((r) => r.slug === "poulet-tomate-assemblage")!;
+    const placed = () => Object.values(getWeek(db, WEEK)!.menu).some((d) => d.diner.recipeId === plat.id);
+    generateWeek(db, WEEK, NOW);
+    // Placé par le générateur, ou choisi à la main un soir compatible.
+    for (const date of ["2026-12-08", "2026-12-09", "2026-12-10", "2026-12-11"]) if (!placed()) chooseMeal(db, WEEK, date, "diner", plat.id, NOW);
+    expect(placed()).toBe(true);
+    const w = getWeek(db, WEEK)!;
+    const items = w.shopping.groups.flatMap((g) => g.items);
+    expect(items.find((i) => i.name === "poulet rôti nature")).toBeUndefined();
+    expect(items.find((i) => i.name === "filets de poulet fermier")!.sources[0]).toMatch(/^Base : Poulet rôti nature \(base\)/);
+    const labels = w.batch.phases.flatMap((p) => p.tasks.map((t) => t.label));
+    expect(labels.some((l) => /^Poulet rôti nature \(base\) — .* cuits pour la semaine$/.test(l))).toBe(true);
+    expect(w.batch.dishes?.find((d) => d.slug === "base-poulet-roti-nature")?.base?.users).toContain("Poulet sauce tomate-basilic");
+  });
+});

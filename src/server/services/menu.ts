@@ -1,5 +1,6 @@
 import { and, eq, gte, lte } from "drizzle-orm";
 import { scheduleBatch, type BatchPlan } from "@/domain/batch";
+import { baseNeeds } from "@/domain/bases";
 import { COOKED_STARCH_CARB_RATIO } from "@/domain/constants";
 import { slotCarbTargets, annotateMenu, candidatesFor, choosePick, keptManualPicks, hardCandidates, generateWeekMenu, menuUsages, officeBoxReady, swapPick, ANTI_REPEAT_DAYS, type MenuDay, type MenuHistoryEntry, type WeekMenu } from "@/domain/menu";
 import { buildShoppingList, familyLunchDay, starchNeeds, weekPreparations, type ShoppingGroup, type Starch } from "@/domain/shopping";
@@ -159,11 +160,14 @@ function derive(db: Db, menu: WeekMenu, recipes: readonly RecipeWithId[], now: L
   };
   const preparations = weekPreparations(menu, recipes, { household: getSetting(db, "household"), partnerPresent, athleteAway });
   const starchCookedG = weekStarch(db, menu, recipes, now);
-  const groups = buildShoppingList({ preparations, starchCookedG });
+  // Bases du batch : une cuisson par base pour toute la semaine (batch la veille du lundi).
+  const dates = Object.keys(menu).sort();
+  const bases = dates.length ? baseNeeds(preparations, recipes, mondayOf(dates[0]!)) : [];
+  const groups = buildShoppingList({ preparations, starchCookedG, bases });
   const keys = new Set(groups.flatMap((g) => g.items.map((i) => i.key)));
   return {
     shopping: { groups, checked: marks.checked.filter((k) => keys.has(k)), home: (marks.home ?? []).filter((k) => keys.has(k)) },
-    batch: scheduleBatch({ preparations, starchCookedG }),
+    batch: scheduleBatch({ preparations, starchCookedG, bases }),
   };
 }
 

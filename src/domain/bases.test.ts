@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { baseChangeIssues, baseReferenceIssues, catalogEntry, dependentsOf } from "./bases";
+import { baseChangeIssues, baseNeeds, baseReferenceIssues, catalogEntry, dependentsOf } from "./bases";
+import { baseStorageLabel, scheduleBatch } from "./batch";
+import { buildShoppingList, preparationIngredients, type Preparation } from "./shopping";
 import { previewRecipeImport, emptyCatalog } from "./recipeImport";
 import { RecipeSchema, type RecipeInput } from "./recipe.schema";
 
@@ -155,5 +157,64 @@ describe("aperçu d'import avec des bases", () => {
     // Le même fichier qui passe aussi le plat en « Sans conjoint » : accepté.
     const both = previewRecipeImport([withEggs, { ...POULET_TOMATE, egg_status: "athlete_seule" }], new Set(existing.keys()), true, emptyCatalog(), existing);
     expect(both.counts).toMatchObject({ remplacee: 2, erreur: 0 });
+  });
+});
+
+describe("étape 3 : bases dans la liste de courses et le batch", () => {
+  const base = { ...parse(POULET_BASE), id: 1 };
+  const plat = { ...parse(POULET_TOMATE), id: 2 };
+  const WEEK = "2026-12-07"; // lundi ; batch le dimanche 6
+  // Deux dîners (mardi, samedi) : 450 g de poulet cuit par repas.
+  const prep: Preparation = {
+    recipe: plat, occurrences: 2, preparations: 2, familyFactor: 2,
+    meals: [{ date: "2026-12-08", slot: "diner", weight: 1 }, { date: "2026-12-12", slot: "diner", weight: 1 }],
+  };
+
+  it("grammes cuits de la semaine : frigo dans la conservation (5 j depuis le batch), congélateur au-delà", () => {
+    const [n] = baseNeeds([prep], [base, plat], WEEK);
+    expect(n).toMatchObject({ cookedG: 900, fridgeG: 450, freezerG: 450, frozenDates: ["2026-12-12"], users: ["Poulet sauce tomate-basilic"], factor: 1 });
+    expect(n!.base.slug).toBe("base-poulet-roti-nature");
+  });
+
+  it("répartition au prorata des présents ; base « congélateur » : tout au congélateur", () => {
+    const weighted: Preparation = { ...prep, meals: [{ date: "2026-12-08", slot: "diner", weight: 3 }, { date: "2026-12-09", slot: "diner", weight: 1 }] };
+    expect(baseNeeds([weighted], [base, plat], WEEK)[0]).toMatchObject({ fridgeG: 900, freezerG: 0, frozenDates: [] });
+    const frozen = { ...base, storage: { mode: "congelateur" as const, keeps_days: 90, thaw_lead_h: 12 } };
+    expect(baseNeeds([weighted], [frozen, plat], WEEK)[0]).toMatchObject({ fridgeG: 0, freezerG: 900, frozenDates: ["2026-12-08", "2026-12-09"] });
+  });
+
+  it("deux plats sur la même base : une seule cuisson, quantités cumulées", () => {
+    const autre = { ...plat, id: 3, slug: "poulet-autre", title: "Poulet aux poivrons" };
+    const p2: Preparation = { recipe: autre, occurrences: 1, preparations: 1, familyFactor: 1, meals: [{ date: "2026-12-09", slot: "diner", weight: 1 }] };
+    const needs = baseNeeds([prep, p2], [base, plat, autre], WEEK);
+    expect(needs).toHaveLength(1);
+    expect(needs[0]).toMatchObject({ cookedG: 1350, users: ["Poulet aux poivrons", "Poulet sauce tomate-basilic"], factor: 1.5 });
+  });
+
+  it("liste de courses : ingrédients crus de la base, pas la ligne « poulet rôti nature »", () => {
+    const needs = baseNeeds([prep], [base, plat], WEEK);
+    const items = buildShoppingList({ preparations: [prep], starchCookedG: new Map(), bases: needs }).flatMap((g) => g.items);
+    expect(items.find((i) => i.name === "poulet rôti nature")).toBeUndefined();
+    expect(items.find((i) => i.name === "filets de poulet")).toMatchObject({ quantity: 1200, sources: ["Base : Poulet rôti nature (base) (900 g cuits)"] });
+    expect(items.find((i) => i.name === "coulis de tomate")!.quantity).toBe(600);
+  });
+
+  it("batch : la base est cuite une fois pour la semaine, puis pesée frigo / congélateur ; le plat d'assemblage reste hors batch", () => {
+    const needs = baseNeeds([prep], [base, plat], WEEK);
+    const plan = scheduleBatch({ preparations: [prep], starchCookedG: new Map(), bases: needs });
+    const labels = plan.phases.flatMap((ph) => ph.tasks.map((t) => t.label));
+    expect(labels).toContain("Poulet rôti nature (base) — 900 g cuits pour la semaine");
+    expect(labels).toContain("Peser et mettre sous vide — Poulet rôti nature (base) : 450 g sous vide au frigo, 450 g au congélateur (à sortir la veille : sam.)");
+    expect(labels.some((l) => l.startsWith("Poulet sauce tomate-basilic"))).toBe(false);
+    const dish = plan.dishes!.find((d) => d.slug === "base-poulet-roti-nature")!;
+    expect(dish).toMatchObject({ batch: true, base: { cookedG: 900, fridgeG: 450, freezerG: 450, vacuum: true } });
+    expect(dish.ingredients).toEqual([{ name: "filets de poulet", unit: "g", scope: "famille", quantity: 1200 }]);
+    expect(plan.dishes!.find((d) => d.slug === plat.slug)!.batch).toBe(false);
+    expect(preparationIngredients(prep)[0]).toMatchObject({ name: "poulet rôti nature (base cuite)", quantity: 900 });
+  });
+
+  it("libellé de mise en boîte : frigo seul, sans sous vide", () => {
+    const boite = { ...base, storage: { mode: "frigo" as const, keeps_days: 4, thaw_lead_h: 0 } };
+    expect(baseStorageLabel({ base: boite, fridgeG: 1200, freezerG: 0, frozenDates: [] })).toBe("Peser et mettre en boîtes — Poulet rôti nature (base) : 1,2 kg au frigo");
   });
 });

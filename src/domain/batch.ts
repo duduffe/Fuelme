@@ -1,6 +1,8 @@
 import { STARCH_INFO } from "./constants";
 import { PHASE_BY_APPLIANCE, type Appliance, type Recipe } from "./recipe.schema";
-import { preparationIngredients, type Preparation, type Starch } from "./shopping";
+import { formatQuantity, preparationIngredients, roundUp, type Preparation, type Starch } from "./shopping";
+import type { BaseNeed } from "./bases";
+import { isoWeekday } from "./time";
 
 /** Appareils des tâches féculents (en plus de ceux des recettes). */
 export type BatchAppliance = Appliance | "monsieur_cuisine_varoma" | "plaque_induction";
@@ -76,6 +78,8 @@ export interface BatchPlan {
     /** `false` : cuisson du jour (hors batch), avec sa durée (travail + cuisson). Absent : plan enregistré avant cette distinction. */
     batch?: boolean;
     cookMin?: number;
+    /** Base du batch : grammes cuits à préparer, répartition frigo / congélateur, plats qui l'utilisent. */
+    base?: { cookedG: number; fridgeG: number; freezerG: number; frozenDates: string[]; users: string[]; vacuum: boolean };
   }[];
   /** Fin de la dernière cuisson / mise en boîte. */
   totalMin: number;
@@ -107,7 +111,15 @@ const STARCH_ACTIVE_MIN = 5;
  * (cuisinière libre + appareil libre) ; à égalité, la plus prioritaire. La mise en boîte d'un plat
  * attend la fin de toutes ses cuissons.
  */
-function plan(dishes: readonly { recipe: BatchRecipe; preparations: number }[], starches: readonly { starch: Starch; cookedG: number | null }[]) {
+interface PlanDish {
+  recipe: BatchRecipe;
+  preparations: number;
+  /** Libellés imposés (bases : grammes cuits, frigo / congélateur). */
+  label?: string;
+  assemblyLabel?: string;
+}
+
+function plan(dishes: readonly PlanDish[], starches: readonly { starch: Starch; cookedG: number | null }[]) {
   const pending: PendingTask[] = [];
   const batch = dishes.filter((d) => d.recipe.batch_cooking !== false);
 
@@ -115,7 +127,7 @@ function plan(dishes: readonly { recipe: BatchRecipe; preparations: number }[], 
     const r = p.recipe;
     const mult = p.preparations > 1 ? ` (×${p.preparations})` : "";
     const steps = [
-      { label: `${r.title}${mult}${r.egg_status === "athlete_seule" ? " 🥚 contient des œufs (portions sans le conjoint)" : ""}`, appliance: r.appliance as BatchAppliance, active: r.prep_active_min, auto: r.temps_cuisson_autonome_min, temp: r.oven_temp_c ?? null, kids: r.kids_task ?? null },
+      { label: `${p.label ?? `${r.title}${mult}`}${r.egg_status === "athlete_seule" ? " 🥚 contient des œufs (portions sans le conjoint)" : ""}`, appliance: r.appliance as BatchAppliance, active: r.prep_active_min, auto: r.temps_cuisson_autonome_min, temp: r.oven_temp_c ?? null, kids: r.kids_task ?? null },
       ...(r.extra_tasks ?? []).map((t) => ({ label: `${t.label} — ${r.title}`, appliance: t.appliance as BatchAppliance, active: t.prep_active_min, auto: t.temps_cuisson_autonome_min, temp: t.oven_temp_c, kids: null })),
     ];
     steps.forEach((s, i) => {
@@ -147,7 +159,7 @@ function plan(dishes: readonly { recipe: BatchRecipe; preparations: number }[], 
     const vacuum = r.storage?.mode === "sous_vide";
     assemblies.set(r.slug, {
       id: `${r.slug}#assemblage`, kind: "assemblage", phase: 4,
-      label: `Assembler, peser et ${vacuum ? "mettre sous vide" : r.storage?.mode === "congelateur" ? "congeler" : "mettre en boîtes"} — ${r.title}`,
+      label: p.assemblyLabel ?? `Assembler, peser et ${vacuum ? "mettre sous vide" : r.storage?.mode === "congelateur" ? "congeler" : "mettre en boîtes"} — ${r.title}`,
       recipeSlug: r.slug, appliance: vacuum ? "foodsaver" : "aucun", resource: vacuum ? "foodsaver" : null,
       activeMin: ASSEMBLY_MIN, autonomousMin: 0, ovenTempC: null, kidsTask: null, earliest: 0,
     });
@@ -214,11 +226,35 @@ export function batchLoad(recipes: readonly BatchRecipe[], starches: readonly St
 /** Le batch tient-il dans l'objectif : travail cumulé ET dernier lancement avant la limite ? */
 export const batchFits = (load: { activeMin: number; launchedMin: number }, maxWorkMin: number) => load.activeMin <= maxWorkMin && load.launchedMin <= maxWorkMin;
 
+const DAY_SHORT = ["lun.", "mar.", "mer.", "jeu.", "ven.", "sam.", "dim."];
+
+/** Mise en boîte d'une base : part frigo (dans la conservation), part congélateur (à sortir la veille). */
+export function baseStorageLabel(n: Pick<BaseNeed, "base" | "fridgeG" | "freezerG" | "frozenDates">): string {
+  const vacuum = n.base.storage?.mode === "sous_vide";
+  const parts: string[] = [];
+  if (n.fridgeG > 0) parts.push(`${formatQuantity(n.fridgeG, "g")} ${vacuum ? "sous vide au frigo" : "au frigo"}`);
+  if (n.freezerG > 0)
+    parts.push(`${formatQuantity(n.freezerG, "g")} au congélateur (à sortir la veille : ${n.frozenDates.map((d) => DAY_SHORT[isoWeekday(d) - 1]).join(", ")})`);
+  return `Peser et ${vacuum ? "mettre sous vide" : "mettre en boîtes"} — ${n.base.title} : ${parts.join(", ")}`;
+}
+
 export function scheduleBatch(input: {
   preparations: readonly Preparation[];
   starchCookedG: ReadonlyMap<Starch, number>;
+  /** Bases du batch de la semaine : une seule cuisson par base, quantité totale. */
+  bases?: readonly BaseNeed[];
 }): BatchPlan {
-  const p = plan(input.preparations, [...input.starchCookedG.entries()].filter(([, g]) => g > 0).map(([starch, cookedG]) => ({ starch, cookedG })));
+  const bases = input.bases ?? [];
+  const dishes: PlanDish[] = [
+    ...input.preparations,
+    ...bases.map((n) => ({
+      recipe: { ...n.base, batch_cooking: true },
+      preparations: 1,
+      label: `${n.base.title} — ${formatQuantity(n.cookedG, "g")} cuits pour la semaine`,
+      assemblyLabel: baseStorageLabel(n),
+    })),
+  ];
+  const p = plan(dishes, [...input.starchCookedG.entries()].filter(([, g]) => g > 0).map(([starch, cookedG]) => ({ starch, cookedG })));
   let offset = 0;
   return {
     phases: PHASES.map((ph) => {
@@ -230,11 +266,20 @@ export function scheduleBatch(input: {
     activeMin: p.activeMin,
     launchedMin: p.launchedMin,
     lateMin: p.lateMin,
-    dishes: [...input.preparations]
-      .sort((a, b) => a.recipe.slug.localeCompare(b.recipe.slug))
-      .map((d) => ({
-        slug: d.recipe.slug, title: d.recipe.title, preparations: d.preparations, ingredients: preparationIngredients(d),
-        batch: d.recipe.batch_cooking, cookMin: d.recipe.prep_active_min + d.recipe.temps_cuisson_autonome_min,
+    dishes: [
+      ...[...input.preparations]
+        .sort((a, b) => a.recipe.slug.localeCompare(b.recipe.slug))
+        .map((d) => ({
+          slug: d.recipe.slug, title: d.recipe.title, preparations: d.preparations, ingredients: preparationIngredients(d),
+          batch: d.recipe.batch_cooking, cookMin: d.recipe.prep_active_min + d.recipe.temps_cuisson_autonome_min,
+        })),
+      // Bases : ingrédients crus pour la quantité cuite de la semaine (identiques à la liste de courses).
+      ...bases.map((n) => ({
+        slug: n.base.slug, title: n.base.title, preparations: 1, batch: true,
+        cookMin: n.base.prep_active_min + n.base.temps_cuisson_autonome_min,
+        ingredients: n.base.ingredients.map((ing) => ({ name: ing.name, unit: ing.unit, scope: ing.scope, quantity: roundUp(ing.quantity * n.factor, ing.unit) })),
+        base: { cookedG: n.cookedG, fridgeG: n.fridgeG, freezerG: n.freezerG, frozenDates: n.frozenDates, users: n.users, vacuum: n.base.storage?.mode === "sous_vide" },
       })),
+    ],
   };
 }

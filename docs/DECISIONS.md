@@ -323,6 +323,14 @@ Cap validé : le batch du dimanche prépare des **bases** (protéines cuites nat
 - Formulaire : choix « Plat / Base du batch », champs de base, et pour chaque ingrédient d'un plat « Ingrédient à acheter » ou « Base : … ». Liste des recettes : filtre « Bases du batch », badges « Base du batch » et « Assemblage ».
 - Courses et batch tiennent compte des bases à l'étape 3 (jusque-là, aucune base dans le catalogue de départ).
 
+### Étape 3 — bases dans les courses et le batch (`baseNeeds` dans `src/domain/bases.ts`)
+- Grammes cuits d'une base sur la semaine = somme, sur les plats du menu qui l'utilisent, de la quantité de la ligne base × facteur foyer du plat (même calcul qu'un ingrédient : part famille selon les présents, supplément athlète × préparations), **arrondis à 10 g au-dessus**.
+- **Une seule cuisson par base** au batch (la veille du lundi), quel que soit le nombre de plats qui l'utilisent ; ingrédients crus de la base × (grammes cuits ÷ `base_yield_g`).
+- Répartition par repas au prorata des présents : une portion servie au plus `storage.keeps_days` jours après le batch reste **au frigo** (sous vide si la base est « sous vide ») ; au-delà, ou base « congélateur », elle part **au congélateur** et se sort **la veille** (jours listés). Les rappels de décongélation arrivent à l'étape 5.
+- Liste de courses : la ligne base d'un plat n'est jamais achetée ; les ingrédients crus de la base sont ajoutés avec la source « Base : <titre> (<grammes> cuits) » et s'agrègent avec les mêmes ingrédients des autres plats.
+- Batch : tâche de cuisson « <base> — <grammes> cuits pour la semaine » (appareil et temps de la base), puis « Peser et mettre sous vide — <base> : X sous vide au frigo, Y au congélateur (à sortir la veille : …) ». Le plat d'assemblage (`batch_cooking: false`) reste hors batch ; sa fiche indique « <ingrédient> (base cuite) » avec les grammes à prélever. Page Batch : badge « Base », grammes cuits, répartition frigo / congélateur et plats servis.
+- Pas encore pris en compte (étape 4) : charge du batch des bases dans le choix du menu, assemblage la veille selon le temps du soir, mini-batch du mercredi.
+
 ## Micronutrition — cadre Denis Riché (EN ATTENTE du cadre complet de l'Athlète)
 - Déjà indiqué par l'Athlète : **volaille Bleu-Blanc-Cœur** ; **attention aux légumes avant les séances** (points de côté, inconfort gastrique : certains sont à proscrire avant), alors qu'ils sont très bien **après** les séances.
 - Rien n'est codé tant que le cadre complet n'est pas fourni (liste des légumes à éviter avant l'effort, délais, autres repères). **Le lui redemander.**

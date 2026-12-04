@@ -2,9 +2,10 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { BottomNav } from "@/components/BottomNav";
 import { APPLIANCE_LABEL, formatT } from "@/components/labels";
-import { Badge, Card } from "@/components/ui";
+import { Badge, Card, formatDay } from "@/components/ui";
+import { formatQuantity } from "@/domain/shopping";
 import { parseWeek, WeekNav } from "@/components/WeekNav";
-import { weekStart } from "@/domain/time";
+import { isoWeekday, weekStart } from "@/domain/time";
 import { localNow } from "@/server/guard";
 import { getSetting } from "@/server/db/settings";
 import { getDb } from "@/server/runtime";
@@ -77,9 +78,21 @@ export default async function BatchPage({ searchParams }: { searchParams: Promis
                   <li key={d.slug}>
                     <details>
                     <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 font-medium">
-                      <span>{d.title}</span>
-                      <span className="shrink-0 text-xs font-normal text-zinc-500">{d.ingredients.length} ingrédients</span>
+                      <span>{d.base && <Badge tone="ok">Base</Badge>} {d.title}</span>
+                      <span className="shrink-0 text-xs font-normal text-zinc-500">
+                        {d.base ? `${formatQuantity(d.base.cookedG, "g")} cuits` : `${d.ingredients.length} ingrédients`}
+                      </span>
                     </summary>
+                    {d.base && (
+                      <div className="pb-1 text-xs text-zinc-600 dark:text-zinc-400">
+                        <p>
+                          {d.base.fridgeG > 0 && <>{formatQuantity(d.base.fridgeG, "g")} {d.base.vacuum ? "sous vide au frigo" : "au frigo"}</>}
+                          {d.base.fridgeG > 0 && d.base.freezerG > 0 && " · "}
+                          {d.base.freezerG > 0 && <>{formatQuantity(d.base.freezerG, "g")} au congélateur, à sortir la veille ({d.base.frozenDates.map((x) => formatDay(x, isoWeekday(x))).join(", ")})</>}
+                        </p>
+                        <p>Pour : {d.base.users.join(", ")}</p>
+                      </div>
+                    )}
                     <ul className="pb-2 text-sm tabular-nums">
                       {d.ingredients.map((i) => (
                         <li key={`${i.name}-${i.scope}`}>
