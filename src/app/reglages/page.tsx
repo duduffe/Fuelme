@@ -307,7 +307,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
               <input type="number" name="evening_max_min" min={15} max={180} step={5} defaultValue={evening.maxMin} required className={input} />
             </label>
             <label className="flex flex-col gap-1 text-sm">
-              Retour du bureau (sans vélotaf prévu)
+              Retour du bureau (vélotaf ou voiture)
               <input type="time" name="evening_office_home_at" defaultValue={evening.officeHomeAt} required className={input} />
             </label>
           </div>

@@ -28,7 +28,7 @@ export interface EveningRules {
   cookMin: number;
   /** Début de la fenêtre de cuisine du soir. */
   windowStart: HHMM;
-  /** Retour du bureau quand aucun vélotaf retour n'est prévu (voiture, vélotaf non planifié). */
+  /** Retour du bureau, en vélotaf comme en voiture. */
   officeHomeAt: HHMM;
 }
 
@@ -124,7 +124,7 @@ export function eveningTrips(
 /**
  * Indisponibilités de l'Athlète le soir (minutes de la journée) :
  * - Déplacement : toute la soirée ;
- * - Bureau : jusqu'au retour (fin du vélotaf retour s'il est prévu, sinon `officeHomeAt`) ;
+ * - Bureau : jusqu'au retour à `officeHomeAt` (vélotaf ou voiture) ;
  * - séance (cardio, musculation) : du début à la fin + douche ; natation : trajet aller et retour
  *   en plus ; un jour de Bureau, la séance du soir est suivie du vélotaf retour (fin + 45 min).
  */
@@ -139,11 +139,8 @@ export function athleteEveningBusy(
   if (input.isTravel) return [{ from: 0, to: 24 * 60, label: "Déplacement" }];
   const spans: BusySpan[] = [];
   const window = toMinutes(rules.windowStart);
-  if (input.isOffice) {
-    const inbound = input.sessions.filter((s) => s.category === "commute" && toMinutes(s.end) >= window).at(-1);
-    const home = inbound ? toMinutes(inbound.end) : toMinutes(rules.officeHomeAt);
-    spans.push({ from: 0, to: home, label: inbound ? `Retour du bureau en vélotaf vers ${fromMinutes(home)}` : `Retour du bureau vers ${fromMinutes(home)}` });
-  }
+  // Bureau : retour à l'heure réglée, en vélotaf comme en voiture (départ 17h30–18h, prudence : le plus tard).
+  if (input.isOffice) spans.push({ from: 0, to: toMinutes(rules.officeHomeAt), label: `Retour du bureau vers ${rules.officeHomeAt}` });
   for (const s of input.sessions) {
     if (s.category !== "cardio" && s.category !== "strength") continue;
     const swim = s.workout.discipline === "swim";

@@ -82,10 +82,10 @@ describe("temps de cuisine du soir", () => {
 describe("indisponibilités de l'Athlète", () => {
   const s = (title: string, start: string, end: string, category: "cardio" | "strength" | "commute", discipline = "run") => ({ start, end, category, workout: { title, discipline } });
 
-  it("Bureau : retour à la fin du vélotaf retour s'il est prévu, sinon à l'heure réglée", () => {
-    expect(athleteEveningBusy({ isOffice: true, isTravel: false, sessions: [s("Vélotaf", "17:40", "18:05", "commute", "ride")] }, EVENING_RULES)).toEqual([
-      { from: 0, to: 18 * 60 + 5, label: "Retour du bureau en vélotaf vers 18:05" },
-    ]);
+  it("Bureau : retour à 19h10, en vélotaf comme en voiture (vélotaf retour prévu ignoré)", () => {
+    const expected = [{ from: 0, to: 19 * 60 + 10, label: "Retour du bureau vers 19:10" }];
+    expect(athleteEveningBusy({ isOffice: true, isTravel: false, sessions: [s("Vélotaf", "17:40", "18:05", "commute", "ride")] }, EVENING_RULES)).toEqual(expected);
+    expect(athleteEveningBusy({ isOffice: true, isTravel: false, sessions: [] }, EVENING_RULES)).toEqual(expected);
   });
 
   it("natation en télétravail : trajet aller et retour + douche ; séance du matin ignorée", () => {

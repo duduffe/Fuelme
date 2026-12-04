@@ -90,7 +90,7 @@ export const SETTINGS_SCHEMA = {
     .default({ ...DEFAULT_HOUSEHOLD, childrenLunchWeekdays: [...DEFAULT_HOUSEHOLD.childrenLunchWeekdays] }),
   /**
    * Soirs en cuisine : commune du domicile (événement de l'agenda ailleurs = trajet), trajet aller ou
-   * retour, minimum garanti chaque soir, plafond compté, retour du bureau sans vélotaf prévu.
+   * retour, minimum garanti chaque soir, plafond compté, retour du bureau (vélotaf ou voiture).
    */
   evening_kitchen: z
     .object({
