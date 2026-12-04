@@ -81,7 +81,7 @@ describe("tampon, post-effort, fueling", () => {
     const w = wo({ discipline: "ride", durationMin: 90, startTime: "10:00", tssPlanned: 70 });
     const p = computeDayPlan(planInput({ workouts: { yesterday: [], today: [w], tomorrow: [] } }));
     expect(p.intraFueling).toEqual([
-      { workoutId: w.id, title: w.title, carbsPerHour: [40, 60], sodiumMgPerL: [500, 750], totalCarbsG: [60, 90] },
+      { workoutId: w.id, title: w.title, carbsPerHour: [40, 60], sodiumMgPerL: [500, 750], totalCarbsG: [60, 90], durationMin: 90 },
     ]);
     expect(p.targets.effortCarbsG).toEqual([60, 90]);
   });

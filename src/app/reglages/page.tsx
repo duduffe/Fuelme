@@ -343,7 +343,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
             Aujourd'hui : {luteal.active ? `phase lutéale (${luteal.source === "manuel" ? "forcée" : "intervals.icu"})` : "hors phase lutéale"}.
             {luteal.mode === "on" && forcedAt && <> Retour à Auto le {addDays(forcedAt, 14).split("-").reverse().join("/")}.</>}
             {" "}Auto = phase lue dans intervals.icu (peut manquer avec un stérilet hormonal). Les jours d'entraînement : +10 g de glucides au tampon,
-            +5 g au shaker s'il est réglé sous 40 g, sodium 700–1 000 mg/L, +500 ml d'eau.
+            +5 g au shaker s'il est réglé sous 40 g, sodium 700–1 000 mg/L (350–500 mg par bidon de 500 ml), +500 ml d'eau.
           </p>
         </Card>
 
