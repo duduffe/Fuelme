@@ -1,3 +1,4 @@
+import { baseChangeIssues, baseReferenceIssues, catalogEntry, dependentsOf, type CatalogEntry } from "./bases";
 import { RecipeSchema, type Recipe } from "./recipe.schema";
 import { MEAL_SLOTS, type MealSlot } from "./types";
 
@@ -38,6 +39,7 @@ const FIELD_LABEL: Record<string, string> = {
   sos_kind: "type de fiche SOS", extra_tasks: "tâches secondaires", label: "libellé", kids_task: "atelier enfants",
   office_friendly: "boîte bureau", starch_included: "plat complet", reheat_steps: "réchauffage", servings_famille: "parts famille",
   keeps_days: "jours de conservation", mode: "mode", instructions: "instructions",
+  kind: "type", base: "base", base_type: "type de base", base_yield_g: "poids cuit obtenu",
 };
 
 function readablePath(path: readonly PropertyKey[]): string {
@@ -58,6 +60,8 @@ export function previewRecipeImport(
   existing: ReadonlyMap<string, readonly MealSlot[]> | ReadonlySet<string>,
   overwrite: boolean,
   existingCatalog: Record<MealSlot, number>,
+  /** Recettes déjà en base (bases et plats qui les utilisent) : contrôle des références aux bases. */
+  existingRecipes: ReadonlyMap<string, CatalogEntry> = new Map(),
 ): ImportPreview {
   const empty = { nouvelle: 0, remplacee: 0, ignoree: 0, erreur: 0 };
   const existingSlots = (slug: string): readonly MealSlot[] => (existing instanceof Map ? (existing.get(slug) ?? []) : []);
@@ -71,6 +75,7 @@ export function previewRecipeImport(
   const seen = new Map<string, number>();
   const valid: Recipe[] = [];
   const catalogAfter = { ...existingCatalog };
+  const candidates: { index: number; r: Recipe }[] = [];
   const items: ImportItem[] = list.map((item, index) => {
     const obj = item && typeof item === "object" ? (item as Record<string, unknown>) : {};
     const title = str(obj.title) ?? str(obj.titre) ?? str(obj.slug) ?? `Recette n°${index + 1}`;
@@ -88,14 +93,41 @@ export function previewRecipeImport(
     if (dup !== undefined) return { index, slug: r.slug, title: r.title, slots: r.slots, status: "erreur" as const, errors: [`identifiant « ${r.slug} » déjà utilisé par la recette n°${dup + 1} du fichier`] };
     const exists = existing.has(r.slug);
     const status: ImportItemStatus = !exists ? "nouvelle" : overwrite ? "remplacee" : "ignoree";
-    if (status !== "ignoree") {
-      valid.push(r);
-      // Recette remplacée : ses anciens créneaux sortent du décompte avant d'ajouter les nouveaux.
-      for (const s of existingSlots(r.slug)) catalogAfter[s] -= 1;
-      if (!r.is_sos) for (const s of r.slots) catalogAfter[s] += 1;
-    }
+    if (status !== "ignoree") candidates.push({ index, r });
     return { index, slug: r.slug, title: r.title, slots: r.slots, status, errors: [] };
   });
+
+  // Références aux bases (catalogue après import), recalculées tant qu'une recette tombe en erreur :
+  // un plat ne s'appuie jamais sur une base du fichier elle-même refusée.
+  const refErrors = new Map<number, string[]>();
+  for (let pass = 0; pass <= candidates.length; pass++) {
+    const after = new Map(existingRecipes);
+    for (const c of candidates) if (!refErrors.has(c.index)) after.set(c.r.slug, catalogEntry(c.r));
+    let changed = false;
+    for (const c of candidates) {
+      if (refErrors.has(c.index)) continue;
+      const before = existingRecipes.get(c.r.slug);
+      const issues = [
+        ...baseReferenceIssues(c.r, after),
+        ...(before ? baseChangeIssues(before, c.r, dependentsOf(before.slug, after.values()).filter((d) => d.slug !== c.r.slug)) : []),
+      ];
+      if (issues.length === 0) continue;
+      refErrors.set(c.index, issues.slice(0, 8).map((i) => `${readablePath(i.path)} : ${i.message}`));
+      changed = true;
+    }
+    if (!changed) break;
+  }
+  for (const c of candidates) {
+    const errors = refErrors.get(c.index);
+    if (errors) {
+      items[c.index] = { ...items[c.index]!, status: "erreur", errors };
+      continue;
+    }
+    valid.push(c.r);
+    // Recette remplacée : ses anciens créneaux sortent du décompte avant d'ajouter les nouveaux.
+    for (const s of existingSlots(c.r.slug)) catalogAfter[s] -= 1;
+    if (!c.r.is_sos) for (const s of c.r.slots) catalogAfter[s] += 1;
+  }
   const counts = { ...empty };
   for (const i of items) counts[i.status] += 1;
   return { fileError: null, items, counts, catalogAfter, valid };

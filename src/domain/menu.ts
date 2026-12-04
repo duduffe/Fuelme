@@ -14,6 +14,8 @@ export type MenuRecipe = Pick<
   id: number;
   macros_athlete: Pick<Recipe["macros_athlete"], "fat_g"> & { carbs_g?: number };
   starch_included?: boolean;
+  /** `base` : préparation du batch utilisée par les plats, jamais servie seule sur un créneau. */
+  kind?: "plat" | "base";
   /** Repas Athlète couverts par une préparation (défaut 1) : plafond d'utilisations par semaine. */
   yield_athlete_meals?: number;
   /** Petit-déjeuner / collation : maximum par semaine (défaut : 3 ou le rendement). */
@@ -210,6 +212,7 @@ export function hardCandidates(recipes: readonly MenuRecipe[], day: MenuDay, slo
   return recipes.filter(
     (r) =>
       !r.is_sos &&
+      r.kind !== "base" &&
       r.slots.includes(slot) &&
       r.allowed_colors.includes(day.colors[slot]) &&
       (!officeRequired || r.office_friendly) &&

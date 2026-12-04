@@ -18,6 +18,13 @@ const week = (over: Partial<MenuDay>[] = []): MenuDay[] =>
 const titles = (menu: ReturnType<typeof generateWeekMenu>, byId: Map<number, MenuRecipe>, slot: MealSlot) =>
   Object.keys(menu).sort().map((d) => { const id = menu[d]![slot].recipeId; return id === null ? null : byId.get(id)!.slug; });
 
+describe("bases du batch", () => {
+  it("une base n'est jamais proposée seule sur un créneau", () => {
+    const b = recipe({ slug: "base-poulet", kind: "base" });
+    expect(hardCandidates([b, recipe({ slug: "plat" })], { date: WEEK, isOffice: false, colors: colors("vert") }, "diner").map((r) => r.slug)).toEqual(["plat"]);
+  });
+});
+
 describe("générateur de menu hebdomadaire", () => {
   const catalog = [
     recipe({ slug: "boeuf-wok", protein_main: "boeuf" }),

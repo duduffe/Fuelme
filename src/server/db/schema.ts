@@ -160,6 +160,10 @@ export const recipes = sqliteTable("recipes", {
   id: integer("id").primaryKey({ autoIncrement: true }),
   slug: text("slug").notNull().unique(),
   title: text("title").notNull(),
+  /** `plat` (au menu) ou `base` (préparation de base du batch, utilisée par les plats). */
+  kind: text("kind").$type<Recipe["kind"]>().notNull().default("plat"),
+  baseType: text("base_type").$type<Recipe["base_type"]>(),
+  baseYieldG: integer("base_yield_g"),
   slots: text("slots_json", { mode: "json" }).$type<Recipe["slots"]>().notNull(),
   allowedColors: text("allowed_colors_json", { mode: "json" }).$type<Recipe["allowed_colors"]>().notNull(),
   officeFriendly: integer("office_friendly", { mode: "boolean" }).notNull(),

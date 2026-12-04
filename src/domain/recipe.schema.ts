@@ -38,6 +38,13 @@ export const APPLIANCES = [
  * - `athlete_seule` : « Sans conjoint (autres plats avec œufs) », interdit sur tout repas partagé avec le conjoint.
  */
 export const EGG_STATUS = ["aucun", "athlete_seule"] as const;
+/**
+ * `plat` : servi sur un créneau du menu. `base` : préparation de base du batch (protéine cuite nature,
+ * légumes vapeur / précuits, sauce…), jamais servie seule : les plats l'utilisent en grammes cuits.
+ */
+export const RECIPE_KINDS = ["plat", "base"] as const;
+export const BASE_TYPES = ["proteine", "legume", "sauce"] as const;
+export const SLUG_RE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 
 export type Appliance = (typeof APPLIANCES)[number];
 export type Protein = (typeof PROTEINS)[number];
@@ -77,6 +84,8 @@ const Ingredient = z.object({
   scope: z.enum(["famille", "athlete"]),
   /** Fond de placard (sel, poivre…) : masqué par défaut dans la liste de courses. */
   pantry: z.boolean().default(false),
+  /** Ligne tirée d'une base du batch (slug) : quantité en grammes CUITS de la base, rien à acheter ici. */
+  base: z.string().regex(SLUG_RE, "base : identifiant (slug) de la base").nullable().default(null),
 });
 
 /** Macros de la part athlète HORS féculents Lego (ajoutés par le moteur selon la couleur). */
@@ -96,9 +105,15 @@ const Storage = z.object({
 });
 
 export const RecipeObject = z.object({
-  slug: z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "slug : minuscules, chiffres et tirets"),
+  slug: z.string().regex(SLUG_RE, "slug : minuscules, chiffres et tirets"),
   title: z.string().trim().min(3).max(120),
-  slots: z.array(z.enum(MEAL_SLOTS)).min(1).max(4),
+  kind: z.enum(RECIPE_KINDS).default("plat"),
+  /** Base : protéine, légume ou sauce. */
+  base_type: z.enum(BASE_TYPES).nullable().default(null),
+  /** Base : grammes cuits obtenus avec les ingrédients listés (une préparation). */
+  base_yield_g: z.number().int().min(50).max(20_000).nullable().default(null),
+  /** Plat : au moins un créneau (contrôlé plus bas). Base : aucun créneau. */
+  slots: z.array(z.enum(MEAL_SLOTS)).max(4),
   allowed_colors: z.array(z.enum(DAY_COLORS)).min(1).max(3),
   /** Transportable + micro-ondable (ou mangeable froid) : petit-déj, déjeuner ou collation au bureau. */
   office_friendly: z.boolean().default(false),
@@ -248,6 +263,25 @@ function checkRecipe(r: Recipe, ctx: z.RefinementCtx): void {
       `Contient des œufs (« ${blocking} ») : statut « Sans conjoint (autres plats avec œufs) » obligatoire (allergie conjoint) — seuls crêpes, pancakes, œufs durs et gâteaux sont partageables`,
     );
 
+  if (r.kind === "plat") {
+    if (r.slots.length === 0) err(["slots"], "Au moins un créneau");
+    if (r.base_type !== null) err(["base_type"], "Type de base réservé aux bases");
+    if (r.base_yield_g !== null) err(["base_yield_g"], "Poids cuit réservé aux bases");
+  } else {
+    if (r.slots.length > 0) err(["slots"], "Une base n'a pas de créneau : elle est servie dans les plats qui l'utilisent");
+    if (r.base_type === null) err(["base_type"], "Base : type obligatoire (protéine, légume ou sauce)");
+    if (r.base_yield_g === null) err(["base_yield_g"], "Base : poids cuit obtenu obligatoire (g)");
+    if (!r.batch_cooking) err(["batch_cooking"], "Une base se prépare au batch");
+    if (r.storage === null) err(["storage"], "Base : conservation obligatoire");
+    if (r.is_sos) err(["is_sos"], "Une base ne peut pas être une fiche SOS");
+  }
+  r.ingredients.forEach((ing, idx) => {
+    if (ing.base === null) return;
+    if (r.kind === "base") err(["ingredients", idx, "base"], "Une base ne peut pas utiliser une autre base");
+    else if (ing.base === r.slug) err(["ingredients", idx, "base"], "Un plat ne peut pas être sa propre base");
+    if (ing.unit !== "g") err(["ingredients", idx, "unit"], "Base : quantité en grammes cuits");
+  });
+
   if (r.is_sos && r.sos_kind === null) err(["sos_kind"], "Fiche SOS : type de SOS obligatoire");
   if (!r.is_sos && r.sos_kind !== null) err(["sos_kind"], "Type de SOS renseigné sur une recette non SOS");
 
@@ -281,6 +315,9 @@ const FIELD_ALIASES: Record<string, string> = {
   tache_enfants: "kids_task",
   max_par_semaine: "weekly_max",
   plat_complet: "starch_included",
+  type: "kind",
+  type_base: "base_type",
+  rendement_cuit_g: "base_yield_g",
   feculent_inclus: "starch_included",
 };
 
@@ -308,8 +345,14 @@ export function applyAliasesAndUnits(raw: unknown): unknown {
   // Ancien statut « cuit à cœur au four » : le conjoint ne mange aucun œuf, même cuit → contient des œufs.
   if (out.egg_status === "cuit_a_coeur_four") out.egg_status = "athlete_seule";
   delete out.slot;
+  // Base sans protéine principale (légumes, sauce) : « mixte » (sans effet, une base n'est jamais au menu).
+  if (out.kind === "base" && out.protein_main === undefined) out.protein_main = "mixte";
+  if (out.kind === "base" && out.slots === undefined) out.slots = [];
+  if (out.kind === "base" && out.allowed_colors === undefined) out.allowed_colors = ["vert", "jaune", "rouge"];
   if (Array.isArray(out.ingredients)) {
     out.ingredients = out.ingredients.map((ing) => {
+      // Ligne tirée d'une base : rien à acheter, l'enseigne est sans effet.
+      if (isRecord(ing) && typeof ing.base === "string" && ing.store === undefined) ing = { ...ing, store: "gms" };
       if (!isRecord(ing) || typeof ing.unit !== "string") return ing;
       const conv = UNIT_FACTORS[normalizeText(ing.unit).replace(/\.$/, "")];
       if (!conv) return ing;

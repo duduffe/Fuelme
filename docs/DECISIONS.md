@@ -314,6 +314,15 @@ Cap validé : le batch du dimanche prépare des **bases** (protéines cuites nat
 - Réglages → Foyer → « Soirs en cuisine » : commune, trajet, minimum, maximum compté, retour du bureau.
 - Affichage : carte « 🍳 Ce soir en cuisine » du tableau de bord (vue Athlète). Utilisé par le menu à l'étape 4.
 
+### Étape 2 — recettes « base » et plats d'assemblage (`src/domain/bases.ts`, `recipe.schema.ts`)
+- Nouveau champ `kind` (alias `type`) : `plat` (défaut, servi sur un créneau) ou `base` (préparation du batch, **jamais servie seule** : le menu ne la propose sur aucun créneau).
+- Base : `base_type` (`proteine` | `legume` | `sauce`, alias `type_base`), `base_yield_g` = grammes cuits obtenus avec les ingrédients listés (alias `rendement_cuit_g`), **aucun créneau**, batch obligatoire, conservation obligatoire (ex. sous vide 5 j), pas de fiche SOS, pas de base imbriquée. Macros indiquées pour 100 g cuits (repère). Protéine principale facultative à l'import (« mixte » par défaut, sans effet).
+- Plat d'assemblage : une ligne d'ingrédient porte `base: "<slug de la base>"`, quantité en **grammes cuits** (`unit: "g"`), enseigne facultative (rien à acheter sur cette ligne). Ses macros restent celles de sa fiche. Son appareil et ses temps décrivent la **finition** (ex. poêle 10 min) ; `batch_cooking: false` = finition le soir même ou la veille (utilisé par le menu à l'étape 4).
+- Contrôles sur le catalogue (formulaire, aperçu d'import, import) : base référencée existante et de type base ; **allergie : un plat qui utilise une base « Sans conjoint » est lui-même « Sans conjoint »** ; une base utilisée ne peut pas redevenir un plat, changer d'identifiant, passer « Sans conjoint » sous un plat partageable, ni être supprimée. À l'import, base et plats peuvent arriver dans le même fichier ; une base du fichier refusée entraîne le refus des plats qui l'utilisent.
+- Exclusions et détection des œufs s'appliquent aussi aux bases.
+- Formulaire : choix « Plat / Base du batch », champs de base, et pour chaque ingrédient d'un plat « Ingrédient à acheter » ou « Base : … ». Liste des recettes : filtre « Bases du batch », badges « Base du batch » et « Assemblage ».
+- Courses et batch tiennent compte des bases à l'étape 3 (jusque-là, aucune base dans le catalogue de départ).
+
 ## Micronutrition — cadre Denis Riché (EN ATTENTE du cadre complet de l'Athlète)
 - Déjà indiqué par l'Athlète : **volaille Bleu-Blanc-Cœur** ; **attention aux légumes avant les séances** (points de côté, inconfort gastrique : certains sont à proscrire avant), alors qu'ils sont très bien **après** les séances.
 - Rien n'est codé tant que le cadre complet n'est pas fourni (liste des légumes à éviter avant l'effort, délais, autres repères). **Le lui redemander.**

@@ -1,4 +1,5 @@
 import { emptyCatalog, previewRecipeImport, type ImportPreview } from "@/domain/recipeImport";
+import { baseChangeIssues, baseReferenceIssues, catalogEntry, dependentsOf, type CatalogEntry } from "@/domain/bases";
 import { eq, ne, and } from "drizzle-orm";
 import { lintRecipe, type LintWarning } from "@/domain/recipe.lint";
 import { RecipeFileSchema, RecipeSchema, type Recipe } from "@/domain/recipe.schema";
@@ -20,6 +21,11 @@ export function listRecipes(db: Db): RecipeWithId[] {
   return db.select().from(recipes).all().map(rowToRecipe).sort((a, b) => a.title.localeCompare(b.title, "fr"));
 }
 
+/** Bases du batch proposées dans le formulaire d'un plat. */
+export function baseOptions(db: Db): { slug: string; title: string }[] {
+  return listRecipes(db).filter((r) => r.kind === "base").map((r) => ({ slug: r.slug, title: r.title }));
+}
+
 export function getRecipe(db: Db, id: number): RecipeWithId | null {
   const row = db.select().from(recipes).where(eq(recipes.id, id)).get();
   return row ? rowToRecipe(row) : null;
@@ -36,6 +42,16 @@ export function saveRecipe(db: Db, raw: unknown, id?: number): SaveResult {
     .where(id === undefined ? eq(recipes.slug, r.slug) : and(eq(recipes.slug, r.slug), ne(recipes.id, id)))
     .get();
   if (clash) return { ok: false, issues: [{ path: "slug", message: `Le slug « ${r.slug} » est déjà utilisé` }] };
+  // Bases : références du plat, et plats qui dépendent de la base modifiée.
+  const all = listRecipes(db);
+  const previous = id === undefined ? undefined : all.find((x) => x.id === id);
+  const catalog = new Map<string, CatalogEntry>(all.filter((x) => x.id !== id).map((x) => [x.slug, catalogEntry(x)]));
+  catalog.set(r.slug, catalogEntry(r));
+  const refIssues = [
+    ...baseReferenceIssues(r, catalog),
+    ...(previous ? baseChangeIssues(catalogEntry(previous), r, dependentsOf(previous.slug, catalog.values()).filter((d) => d.slug !== r.slug)) : []),
+  ];
+  if (refIssues.length > 0) return { ok: false, issues: toIssues(refIssues) };
   const now = new Date().toISOString();
   if (id === undefined) {
     const row = db.insert(recipes).values(recipeToRow(r)).returning({ id: recipes.id }).get();
@@ -46,8 +62,19 @@ export function saveRecipe(db: Db, raw: unknown, id?: number): SaveResult {
   return { ok: true, id, warnings: lintRecipe(r) };
 }
 
+/** Base encore utilisée par des plats : suppression refusée (message), sinon `null`. */
+export function deletionBlocker(db: Db, id: number): string | null {
+  const all = listRecipes(db);
+  const r = all.find((x) => x.id === id);
+  if (!r || r.kind !== "base") return null;
+  const users = dependentsOf(r.slug, all.map(catalogEntry));
+  if (users.length === 0) return null;
+  return `Base utilisée par ${users.slice(0, 5).map((u) => `« ${u.title} »`).join(", ")}${users.length > 5 ? "…" : ""} : retire-la d'abord de ces plats`;
+}
+
 /** Suppression : la recette est aussi retirée des menus enregistrés (créneau vide, à « Changer »). */
 export function deleteRecipe(db: Db, id: number): boolean {
+  if (deletionBlocker(db, id)) return false;
   return db.transaction((tx) => {
     for (const w of tx.select().from(weeklyMenus).all()) {
       const menu = w.meals as Record<string, Record<string, { recipeId: number | null; relaxed: string[] }>>;
@@ -87,6 +114,9 @@ export type ImportResult =
 export function importRecipes(db: Db, raw: unknown, overwrite: boolean): ImportResult {
   const parsed = RecipeFileSchema.safeParse(raw);
   if (!parsed.success) return { ok: false, issues: toIssues(parsed.error.issues).slice(0, 50) };
+  // Références aux bases (fichier + catalogue) : même contrôle que l'aperçu d'import.
+  const refErrors = previewImport(db, raw, overwrite).items.filter((i) => i.status === "erreur");
+  if (refErrors.length > 0) return { ok: false, issues: refErrors.flatMap((i) => i.errors.map((message) => ({ path: i.slug ?? i.title, message }))).slice(0, 50) };
   const created: string[] = [];
   const updated: string[] = [];
   const skipped: string[] = [];
@@ -110,7 +140,7 @@ export function previewImport(db: Db, raw: unknown, overwrite: boolean): ImportP
   const current = listRecipes(db);
   const catalog = emptyCatalog();
   for (const r of current) if (!r.is_sos) for (const s of r.slots) catalog[s] += 1;
-  return previewRecipeImport(raw, new Map(current.map((r) => [r.slug, r.is_sos ? [] : r.slots])), overwrite, catalog);
+  return previewRecipeImport(raw, new Map(current.map((r) => [r.slug, r.is_sos ? [] : r.slots])), overwrite, catalog, new Map(current.map((r) => [r.slug, catalogEntry(r)])));
 }
 
 /**

@@ -18,7 +18,9 @@ export default async function RecipesPage({ searchParams }: { searchParams: Prom
   const all = listRecipes(getDb());
   const needle = normalizeText(q);
   const recipes = all.filter(
-    (r) => (!needle || normalizeText(`${r.title} ${r.slug}`).includes(needle)) && (!slot || r.slots.includes(slot as MealSlot)),
+    (r) =>
+      (!needle || normalizeText(`${r.title} ${r.slug}`).includes(needle)) &&
+      (!slot || (slot === "base" ? r.kind === "base" : r.slots.includes(slot as MealSlot))),
   );
   const canEdit = role === "athlete";
 
@@ -36,10 +38,10 @@ export default async function RecipesPage({ searchParams }: { searchParams: Prom
       <form className="flex flex-col gap-2">
         <input name="q" defaultValue={q} placeholder="Rechercher…" className="min-h-11 rounded-xl border border-zinc-300 bg-white px-3 dark:border-zinc-700 dark:bg-zinc-950" />
         <div className="flex flex-wrap gap-1">
-          {[undefined, ...MEAL_SLOTS].map((s) => (
+          {[undefined, ...MEAL_SLOTS, "base" as const].map((s) => (
             <Link key={s ?? "all"} href={`/recettes?${new URLSearchParams({ ...(q ? { q } : {}), ...(s ? { slot: s } : {}) })}`}
               className={`min-h-9 rounded-full px-3 py-2 text-sm ${slot === s || (!slot && !s) ? "bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900" : "bg-zinc-100 dark:bg-zinc-800"}`}>
-              {s ? SLOT_LABEL[s] : "Toutes"}
+              {s === "base" ? "Bases du batch" : s ? SLOT_LABEL[s] : "Toutes"}
             </Link>
           ))}
         </div>
@@ -52,7 +54,9 @@ export default async function RecipesPage({ searchParams }: { searchParams: Prom
                 <p className="font-semibold">{r.title}</p>
                 <div className="mt-1 flex flex-wrap items-center gap-1">
                   {r.allowed_colors.map((c) => <span key={c} className={`h-2.5 w-2.5 rounded-full ${COLOR_DOT[c]}`} aria-label={c} />)}
+                  {r.kind === "base" && <Badge tone="ok">Base du batch</Badge>}
                   {r.slots.map((s) => <Badge key={s}>{SLOT_LABEL[s]}</Badge>)}
+                  {r.kind === "plat" && r.ingredients.some((i) => i.base) && <Badge>Assemblage</Badge>}
                   <Badge>{PROTEIN_LABEL[r.protein_main]}</Badge>
                   {r.office_friendly && <Badge>Bureau</Badge>}
                   {r.is_sos && <Badge tone="warn">SOS</Badge>}

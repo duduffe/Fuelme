@@ -1,5 +1,5 @@
 import { STARCH_INFO } from "@/domain/constants";
-import type { APPLIANCES, EGG_STATUS, PROTEINS, SOS_KINDS } from "@/domain/recipe.schema";
+import type { APPLIANCES, BASE_TYPES, EGG_STATUS, PROTEINS, SOS_KINDS } from "@/domain/recipe.schema";
 import type { BatchAppliance } from "@/domain/batch";
 import type { MealSlot } from "@/domain/types";
 
@@ -48,3 +48,9 @@ export const STARCH_LABEL = Object.fromEntries(Object.entries(STARCH_INFO).map((
 export function formatT(min: number): string {
   return `T+${Math.floor(min / 60)}:${String(min % 60).padStart(2, "0")}`;
 }
+
+export const BASE_TYPE_LABEL: Record<(typeof BASE_TYPES)[number], string> = {
+  proteine: "Protéine cuite nature",
+  legume: "Légumes (vapeur, précuits, rôtis)",
+  sauce: "Sauce",
+};

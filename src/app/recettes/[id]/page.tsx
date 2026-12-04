@@ -3,7 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { RecipeForm } from "@/components/RecipeForm";
 import { lintRecipe } from "@/domain/recipe.lint";
 import { getDb } from "@/server/runtime";
-import { getRecipe } from "@/server/services/recipes";
+import { baseOptions, deletionBlocker, getRecipe } from "@/server/services/recipes";
 import { currentRole } from "@/server/session";
 import { deleteRecipeAction, duplicateRecipeAction } from "../actions";
 
@@ -17,6 +17,7 @@ export default async function EditRecipePage({ params, searchParams }: { params:
   if (!recipe) notFound();
   const { saved } = await searchParams;
   const warnings = lintRecipe(recipe);
+  const blocker = deletionBlocker(getDb(), recipe.id);
   const { id: _, ...data } = recipe;
 
   return (
@@ -34,17 +35,20 @@ export default async function EditRecipePage({ params, searchParams }: { params:
       )}
       {role === "athlete" ? (
         <>
-          <RecipeForm initial={data} id={recipe.id} />
+          <RecipeForm initial={data} id={recipe.id} bases={baseOptions(getDb())} />
           <div className="flex gap-2">
             <form action={duplicateRecipeAction} className="flex-1">
               <input type="hidden" name="id" value={recipe.id} />
               <button className="min-h-12 w-full rounded-2xl bg-zinc-100 font-medium dark:bg-zinc-800">Dupliquer</button>
             </form>
-            <form action={deleteRecipeAction} className="flex-1">
-              <input type="hidden" name="id" value={recipe.id} />
-              <button className="min-h-12 w-full rounded-2xl border border-rouge font-medium text-rouge">Supprimer</button>
-            </form>
+            {!blocker && (
+              <form action={deleteRecipeAction} className="flex-1">
+                <input type="hidden" name="id" value={recipe.id} />
+                <button className="min-h-12 w-full rounded-2xl border border-rouge font-medium text-rouge">Supprimer</button>
+              </form>
+            )}
           </div>
+          {blocker && <p className="text-xs text-zinc-500">{blocker}</p>}
         </>
       ) : (
         <p className="whitespace-pre-line text-sm">{recipe.steps_md}</p>
