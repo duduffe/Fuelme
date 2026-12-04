@@ -162,3 +162,37 @@ describe("messages", () => {
     expect(text.indexOf("Batch express")).toBeLessThan(text.indexOf("Secours bureau"));
   });
 });
+
+describe("étape 5 : tâches du soir dans le brief de 18h et la carte Conjoint", () => {
+  it("dîner à finir, boîte de demain à assembler, dépassement du temps du soir ; carte : plat à finir avec ses bases", async () => {
+    const { buildConjointCard } = await import("@/domain/conjoint");
+    const { computeDayPlan } = await import("@/domain/dayPlan");
+    const { planInput } = await import("@/domain/fixtures.test-utils");
+    const { conjointMessage, eveningBrief } = await import("./messages");
+    const plan = computeDayPlan(planInput());
+    const tomorrow = { ...plan, isOfficeDay: true, isTravelDay: false };
+    const plat = {
+      title: "Poulet sauce tomate", reheat_steps: null, crudites: false, cooked_veg_swap: null, storage: null, batch_cooking: false,
+      prep_active_min: 10, temps_cuisson_autonome_min: 0, lego: { starch_options: ["riz_basmati" as const], instructions: "" }, ingredients: [{ base: "b" }],
+    };
+    const card = buildConjointCard({ plan, dinner: plat, tomorrow: {}, baseTitles: new Map([["b", "Poulet rôti nature"]]) });
+    const tonight = {
+      tasks: [
+        { kind: "diner" as const, text: "Dîner : finir « Poulet sauce tomate » avec « Poulet rôti nature » (≈ 10 min)", min: 10 },
+        { kind: "boite" as const, text: "Assembler la boîte de demain : « Bœuf carottes » (≈ 15 min)", min: 15 },
+      ],
+      totalMin: 25,
+      minutes: 15,
+    };
+    const lunch = { title: "Bœuf carottes", lego: { starch_options: ["riz_basmati" as const], instructions: "" } } as never;
+    const msg = eveningBrief(plan, tomorrow, card, { dejeuner: lunch }, [], tonight).text;
+    expect(msg).toContain("🍳 Dîner : finir « Poulet sauce tomate » avec « Poulet rôti nature » (≈ 10 min)");
+    expect(msg).toContain("⚠️ 25 min de cuisine prévues pour 15 min ce soir");
+    expect(msg).toMatch(/🍱 Boîte bureau : Bœuf carottes.* — à assembler ce soir \(≈ 15 min\)/);
+    const conj = conjointMessage(card, plan.date).text;
+    expect(conj).toContain("<b>🍳 À finir ce soir (≈ 10 min) avec « Poulet rôti nature » préparé au batch.</b>");
+    // Le Conjoint ne voit ni la boîte bureau ni le temps du soir de l'Athlète.
+    expect(conj).not.toContain("Boîte");
+    expect(conj).not.toContain("min de cuisine prévues");
+  });
+});

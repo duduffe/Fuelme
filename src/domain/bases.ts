@@ -103,6 +103,8 @@ export interface BaseNeed extends BaseNeedLike {
   freezerG: number;
   /** Jours servis depuis le congélateur (décongélation la veille au soir). */
   frozenDates: IsoDate[];
+  /** Grammes à sortir du congélateur la veille au soir, par jour servi (arrondis à 10 g au-dessus). */
+  frozenByDate: Record<IsoDate, number>;
   /** Plats de la semaine qui utilisent la base. */
   users: string[];
 }
@@ -120,13 +122,13 @@ const up10 = (g: number) => (g > 0 ? Math.ceil(g / 10 - 1e-9) * 10 : 0);
 export function baseNeeds(preparations: readonly Preparation[], recipes: readonly RecipeWithId[], weekStart: IsoDate): BaseNeed[] {
   const bySlug = new Map(recipes.filter((r) => r.kind === "base").map((r) => [r.slug, r]));
   const batchDay = addDays(weekStart, -1);
-  const acc = new Map<string, { fridge: number; freezer: number; frozen: Set<IsoDate>; users: Set<string> }>();
+  const acc = new Map<string, { fridge: number; freezer: number; frozen: Map<IsoDate, number>; users: Set<string> }>();
   for (const p of preparations)
     for (const ing of p.recipe.ingredients) {
       const base = ing.base ? bySlug.get(ing.base) : undefined;
       if (!base || base.base_yield_g === null) continue;
       const grams = ing.quantity * ingredientFactor(p, ing.scope);
-      const a = acc.get(base.slug) ?? { fridge: 0, freezer: 0, frozen: new Set<IsoDate>(), users: new Set<string>() };
+      const a = acc.get(base.slug) ?? { fridge: 0, freezer: 0, frozen: new Map<IsoDate, number>(), users: new Set<string>() };
       a.users.add(p.recipe.title);
       const meals = p.meals?.length ? p.meals : [{ date: weekStart, slot: "diner" as const, weight: 1 }];
       const total = meals.reduce((s, m) => s + m.weight, 0);
@@ -135,7 +137,7 @@ export function baseNeeds(preparations: readonly Preparation[], recipes: readonl
         const frozen = base.storage?.mode === "congelateur" || daysBetween(batchDay, m.date) > (keepDays(base) ?? Infinity);
         if (frozen) {
           a.freezer += g;
-          if (g > 0) a.frozen.add(m.date);
+          if (g > 0) a.frozen.set(m.date, (a.frozen.get(m.date) ?? 0) + g);
         } else a.fridge += g;
       }
       acc.set(base.slug, a);
@@ -146,7 +148,8 @@ export function baseNeeds(preparations: readonly Preparation[], recipes: readonl
       const fridgeG = up10(a.fridge);
       const freezerG = up10(a.freezer);
       const cookedG = fridgeG + freezerG;
-      return { base, cookedG, factor: cookedG / base.base_yield_g!, fridgeG, freezerG, frozenDates: [...a.frozen].sort(), users: [...a.users].sort((x, y) => x.localeCompare(y, "fr")) };
+      const frozenByDate = Object.fromEntries([...a.frozen.entries()].sort(([x], [y]) => x.localeCompare(y)).map(([d, g]) => [d, up10(g)]));
+      return { base, cookedG, factor: cookedG / base.base_yield_g!, fridgeG, freezerG, frozenDates: Object.keys(frozenByDate), frozenByDate, users: [...a.users].sort((x, y) => x.localeCompare(y, "fr")) };
     })
     .filter((n) => n.cookedG > 0)
     .sort((a, b) => a.base.slug.localeCompare(b.base.slug));

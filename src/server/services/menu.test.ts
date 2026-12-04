@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { addDays } from "@/domain/time";
 import { addTestCatalog } from "../test-catalog.test-utils";
 import { openDb, runMigrations } from "../db/client";
 import { loadSeedIfEmpty } from "../db/seed";
@@ -212,25 +213,29 @@ describe("menu de la semaine (SQLite)", () => {
   });
 });
 
+const addAssembly = (db: ReturnType<typeof fresh>) => {
+  expect(saveRecipe(db, {
+    slug: "base-poulet-roti-nature", title: "Poulet rôti nature (base)", kind: "base", base_type: "proteine", base_yield_g: 900,
+    protein_main: "poulet", appliance: "four_180", oven_temp_c: 180, prep_active_min: 5, temps_cuisson_autonome_min: 35,
+    ingredients: [{ name: "filets de poulet fermier", quantity: 1200, unit: "g", store: "ferme_collonges", scope: "famille" }],
+    macros_athlete: { protein_g: 31, carbs_g: 0, fat_g: 4 }, storage: { mode: "sous_vide", keeps_days: 5 }, slots: [], allowed_colors: ["vert", "jaune", "rouge"],
+  })).toMatchObject({ ok: true });
+  expect(saveRecipe(db, {
+    slug: "poulet-tomate-assemblage", title: "Poulet sauce tomate-basilic", slots: ["diner"], allowed_colors: ["vert", "jaune", "rouge"],
+    protein_main: "poulet", appliance: "poele_fonte", prep_active_min: 10, temps_cuisson_autonome_min: 0, batch_cooking: false,
+    ingredients: [
+      { name: "poulet rôti nature", quantity: 450, unit: "g", store: "gms", scope: "famille", base: "base-poulet-roti-nature" },
+      { name: "coulis de tomate", quantity: 300, unit: "g", store: "gms", scope: "famille" },
+    ],
+    lego: { starch_options: ["riz_basmati"], instructions: "" }, macros_athlete: { protein_g: 38, carbs_g: 8, fat_g: 9 },
+    storage: { mode: "frigo", keeps_days: 3, thaw_lead_h: 0 },
+  })).toMatchObject({ ok: true });
+};
+
 describe("bases du batch dans les courses et le batch (SQLite)", () => {
   it("un plat d'assemblage au menu : la base est cuite au batch et ses ingrédients crus partent dans les courses", () => {
     const db = fresh();
-    expect(saveRecipe(db, {
-      slug: "base-poulet-roti-nature", title: "Poulet rôti nature (base)", kind: "base", base_type: "proteine", base_yield_g: 900,
-      protein_main: "poulet", appliance: "four_180", oven_temp_c: 180, prep_active_min: 5, temps_cuisson_autonome_min: 35,
-      ingredients: [{ name: "filets de poulet fermier", quantity: 1200, unit: "g", store: "ferme_collonges", scope: "famille" }],
-      macros_athlete: { protein_g: 31, carbs_g: 0, fat_g: 4 }, storage: { mode: "sous_vide", keeps_days: 5 }, slots: [], allowed_colors: ["vert", "jaune", "rouge"],
-    })).toMatchObject({ ok: true });
-    expect(saveRecipe(db, {
-      slug: "poulet-tomate-assemblage", title: "Poulet sauce tomate-basilic", slots: ["diner"], allowed_colors: ["vert", "jaune", "rouge"],
-      protein_main: "poulet", appliance: "poele_fonte", prep_active_min: 10, temps_cuisson_autonome_min: 0, batch_cooking: false,
-      ingredients: [
-        { name: "poulet rôti nature", quantity: 450, unit: "g", store: "gms", scope: "famille", base: "base-poulet-roti-nature" },
-        { name: "coulis de tomate", quantity: 300, unit: "g", store: "gms", scope: "famille" },
-      ],
-      lego: { starch_options: ["riz_basmati"], instructions: "" }, macros_athlete: { protein_g: 38, carbs_g: 8, fat_g: 9 },
-      storage: { mode: "frigo", keeps_days: 3, thaw_lead_h: 0 },
-    })).toMatchObject({ ok: true });
+    addAssembly(db);
     const plat = listRecipes(db).find((r) => r.slug === "poulet-tomate-assemblage")!;
     const placed = () => Object.values(getWeek(db, WEEK)!.menu).some((d) => d.diner.recipeId === plat.id);
     generateWeek(db, WEEK, NOW);
@@ -245,7 +250,31 @@ describe("bases du batch dans les courses et le batch (SQLite)", () => {
     expect(labels.some((l) => /^Poulet rôti nature \(base\) — .* cuits pour la semaine$/.test(l))).toBe(true);
     expect(w.batch.dishes?.find((d) => d.slug === "base-poulet-roti-nature")?.base?.users).toContain("Poulet sauce tomate-basilic");
   });
+
+  it("étape 5 : le soir du plat d'assemblage, « finir avec la base » ; la veille d'une portion congelée, « sortir N g »", async () => {
+    const { baseThawFor, eveningTasksFor } = await import("../eveningTasks");
+    const db = fresh();
+    addAssembly(db);
+    const plat = listRecipes(db).find((r) => r.slug === "poulet-tomate-assemblage")!;
+    const dinnerDate = () => Object.entries(getWeek(db, WEEK)!.menu).find(([, d]) => d.diner.recipeId === plat.id)?.[0];
+    generateWeek(db, WEEK, NOW);
+    for (const date of ["2026-12-08", "2026-12-09", "2026-12-10", "2026-12-11"]) if (!dinnerDate()) chooseMeal(db, WEEK, date, "diner", plat.id, NOW);
+    const date = dinnerDate()!;
+    const { tasks } = eveningTasksFor(db, date);
+    expect(tasks).toContainEqual({ kind: "diner", text: "Dîner : finir « Poulet sauce tomate-basilic » avec « Poulet rôti nature (base) » (≈ 10 min)", min: 10 });
+    // Portions servies depuis le congélateur : annoncées la veille, au gramme près du plan de batch.
+    const frozen = getWeek(db, WEEK)!.batch.dishes?.find((d) => d.slug === "base-poulet-roti-nature")?.base?.frozenByDate ?? {};
+    // Base sous vide 5 j : la portion du samedi part au congélateur.
+    expect(Object.keys(frozen).length).toBeGreaterThan(0);
+    for (const [day, grams] of Object.entries(frozen)) {
+      const eve = addDays(day, -1);
+      expect(baseThawFor(db, eve).frozenBases).toContainEqual({ title: "Poulet rôti nature (base)", grams });
+      expect(tasksText(eveningTasksFor(db, eve).tasks)).toContain(`du congélateur (pour demain)`);
+    }
+  });
 });
+
+const tasksText = (tasks: readonly { text: string }[]) => tasks.map((t) => t.text).join("\n");
 
 describe("temps du soir dans le contexte du menu", () => {
   it("chaque jour porte son temps de cuisine du soir, celui de la veille (sauf lundi) et le Bureau du lendemain", () => {

@@ -1,4 +1,5 @@
-import type { ConjointCard } from "@/domain/conjoint";
+import { cookLine, type ConjointCard } from "@/domain/conjoint";
+import type { EveningTask } from "@/domain/eveningTasks";
 import { STARCH_INFO, TRAVEL } from "@/domain/constants";
 import { weeklySummaryLines, type WeeklySummary } from "@/domain/weeklySummary";
 import type { DayPlan, Intake } from "@/domain/dayPlan";
@@ -135,7 +136,21 @@ export function movementReminder(plan: DayPlan, inMinutes = 30): OutgoingMessage
 }
 
 /** Rappel Athlète de 18h00 : anticipation J+1, dîner de ce soir, préparation de demain. */
-export function eveningBrief(today: DayPlan, tomorrow: DayPlan, card: ConjointCard, tomorrowRecipes: DayRecipes, motivation: readonly string[] = []): OutgoingMessage {
+/** Tâches de cuisine du soir (étape 5) et minutes disponibles ce soir. */
+export interface Tonight {
+  tasks: readonly EveningTask[];
+  totalMin: number;
+  minutes: number;
+}
+
+export function eveningBrief(
+  today: DayPlan,
+  tomorrow: DayPlan,
+  card: ConjointCard,
+  tomorrowRecipes: DayRecipes,
+  motivation: readonly string[] = [],
+  tonight: Tonight | null = null,
+): OutgoingMessage {
   const t = tomorrow.classification;
   const lines = [`🌙 <b>Demain</b> : ${COLOR_EMOJI[t.color]} ${COLOR_NAME[t.color]} · ${modeLabel(tomorrow)}`];
   const snack = tomorrow.intakes.find((i) => i.kind === "collation");
@@ -150,7 +165,11 @@ export function eveningBrief(today: DayPlan, tomorrow: DayPlan, card: ConjointCa
   else if (d?.starch) lines.push(`${d.starch.value} g de ${esc(card.athletePlate.starchLabel?.toLowerCase() ?? "féculents")} cuits`);
   if (card.athletePlate.vegetables) lines.push(esc(card.athletePlate.vegetables));
   if (d?.lowFat) lines.push("Pauvre en graisses (grosse séance demain matin)");
-  lines.push("", ...preparationLines(tomorrow, card, tomorrowRecipes));
+  const dinnerTask = tonight?.tasks.find((t) => t.kind === "diner");
+  if (dinnerTask) lines.push(`🍳 ${esc(dinnerTask.text)}`);
+  if (tonight && tonight.totalMin > tonight.minutes)
+    lines.push(`⚠️ ${tonight.totalMin} min de cuisine prévues pour ${tonight.minutes} min ce soir : avancer la boîte de demain ou échanger le dîner (« Changer » dans Menu)`);
+  lines.push("", ...preparationLines(tomorrow, card, tomorrowRecipes, tonight?.tasks.find((t) => t.kind === "boite") ?? null));
   if (motivation.length) lines.push("", ...motivation.map(esc));
 
   return { text: lines.join("\n") };
@@ -160,7 +179,7 @@ export function eveningBrief(today: DayPlan, tomorrow: DayPlan, card: ConjointCa
  * « À préparer pour demain » (18h00) : assemblage concret — boîte bureau pesée selon la couleur de
  * demain, plats à sortir du congélateur, tampons, sac (shaker, fueling) ou kit nomade.
  */
-export function preparationLines(tomorrow: DayPlan, card: ConjointCard, recipes: DayRecipes): string[] {
+export function preparationLines(tomorrow: DayPlan, card: ConjointCard, recipes: DayRecipes, boxTask: EveningTask | null = null): string[] {
   const out: string[] = card.tomorrowMorning.map((s) => `🧊 ${esc(s)}`);
   const intake = (k: string) => tomorrow.intakes.find((i) => i.kind === k);
   if (tomorrow.isTravelDay) {
@@ -170,7 +189,7 @@ export function preparationLines(tomorrow: DayPlan, card: ConjointCard, recipes:
     const r = recipes.dejeuner;
     const starch = r?.lego?.starch_options[0];
     out.push(
-      `🍱 Boîte bureau${r ? ` : ${esc(r.title)}` : " (pas de plat planifié)"}${r?.starch_included ? " (plat complet, féculent inclus)" : lunch?.starch ? ` + peser ${lunch.starch.value} g de ${esc((starch ? STARCH_INFO[starch].label : "féculents").toLowerCase())} cuits (${COLOR_NAME[lunch.starch.color]})` : ""}`,
+      `🍱 Boîte bureau${r ? ` : ${esc(r.title)}` : " (pas de plat planifié)"}${r?.starch_included ? " (plat complet, féculent inclus)" : lunch?.starch ? ` + peser ${lunch.starch.value} g de ${esc((starch ? STARCH_INFO[starch].label : "féculents").toLowerCase())} cuits (${COLOR_NAME[lunch.starch.color]})` : ""}${boxTask ? (boxTask.min > 0 ? ` — à assembler ce soir (≈ ${boxTask.min} min)` : " — mettre de côté une portion du dîner") : ""}`,
     );
     for (const slot of ["petit_dejeuner", "collation"] as const) {
       const x = recipes[slot];
@@ -203,7 +222,7 @@ export function conjointMessage(card: ConjointCard, date: string, title = "🍽 
     esc(card.familyBase.dish ?? "Pas de plat planifié"),
     ...(card.familyBase.reheat ? [`Réchauffage : ${esc(card.familyBase.reheat)}`] : []),
     ...(card.familyBase.cook
-      ? [`🍳 <b>À cuisiner ce soir</b> (≈ ${card.familyBase.cook.min} min) : ce plat n'est pas dans les boîtes du batch.`, ...card.familyBase.cook.steps.map((l) => esc(l))]
+      ? [`<b>${esc(cookLine(card.familyBase.cook))}</b>`, ...card.familyBase.cook.steps.map((l) => esc(l))]
       : []),
     "",
     "<b>2. Assiette Athlète (Lego)</b>",

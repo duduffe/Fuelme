@@ -81,7 +81,7 @@ export interface BatchPlan {
     /** Plat d'assemblage (finition d'une base du batch, le soir même ou la veille). */
     assembly?: boolean;
     /** Base du batch : grammes cuits à préparer, répartition frigo / congélateur, plats qui l'utilisent. */
-    base?: { cookedG: number; fridgeG: number; freezerG: number; frozenDates: string[]; users: string[]; vacuum: boolean };
+    base?: { cookedG: number; fridgeG: number; freezerG: number; frozenDates: string[]; frozenByDate?: Record<string, number>; users: string[]; vacuum: boolean };
   }[];
   /** Fin de la dernière cuisson / mise en boîte. */
   totalMin: number;
@@ -281,7 +281,7 @@ export function scheduleBatch(input: {
         slug: n.base.slug, title: n.base.title, preparations: 1, batch: true,
         cookMin: n.base.prep_active_min + n.base.temps_cuisson_autonome_min,
         ingredients: n.base.ingredients.map((ing) => ({ name: ing.name, unit: ing.unit, scope: ing.scope, quantity: roundUp(ing.quantity * n.factor, ing.unit) })),
-        base: { cookedG: n.cookedG, fridgeG: n.fridgeG, freezerG: n.freezerG, frozenDates: n.frozenDates, users: n.users, vacuum: n.base.storage?.mode === "sous_vide" },
+        base: { cookedG: n.cookedG, fridgeG: n.fridgeG, freezerG: n.freezerG, frozenDates: n.frozenDates, frozenByDate: n.frozenByDate, users: n.users, vacuum: n.base.storage?.mode === "sous_vide" },
       })),
     ],
   };

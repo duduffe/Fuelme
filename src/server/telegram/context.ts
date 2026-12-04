@@ -1,6 +1,8 @@
 import { buildConjointCard } from "@/domain/conjoint";
 import { addDays, type IsoDate, type LocalNow } from "@/domain/time";
 import type { Db } from "../db/client";
+import { eveningKitchenFor } from "../evening";
+import { baseThawFor, eveningTasksFor } from "../eveningTasks";
 import { loadPresence } from "../partner";
 import { loadDayPlan } from "../plan";
 import { allergyConflicts, athleteRecipesForDate, oilAdviceFor, recipesForDate } from "../services/menu";
@@ -24,6 +26,9 @@ export function loadContext(db: Db, date: IsoDate, now: LocalNow) {
     oil,
     partnerAtDinner: presence.diner.present,
     allergy: allergy.map((a) => ({ slot: a.slot, title: a.recipe.title })),
+    ...baseThawFor(db, date),
   });
-  return { plan, tomorrowPlan, recipes, tomorrowRecipes, card, presence, oil, allergy };
+  // Tâches de cuisine du soir (Athlète) et temps disponible ; rien en déplacement.
+  const tonight = plan.isTravelDay ? null : { ...eveningTasksFor(db, date), minutes: eveningKitchenFor(db, date, plan).minutes };
+  return { plan, tomorrowPlan, recipes, tomorrowRecipes, card, presence, oil, allergy, tonight };
 }

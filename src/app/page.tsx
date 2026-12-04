@@ -2,7 +2,7 @@ import { getConfig } from "@/server/connections";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { eq } from "drizzle-orm";
-import { buildConjointCard, type ConjointCard } from "@/domain/conjoint";
+import { buildConjointCard, cookLine, type ConjointCard } from "@/domain/conjoint";
 import type { EaTrend } from "@/domain/ea";
 import { dayTotals } from "@/domain/dayTotals";
 import { intakeLogKeys } from "@/domain/dayPlan";
@@ -27,6 +27,9 @@ import { earnedRewards, loadMotivation, mantraFor } from "@/server/services/moti
 import { allergyConflicts, athleteRecipesForDate, oilAdviceFor, recipesForDate } from "@/server/services/menu";
 import { loadPresence } from "@/server/partner";
 import { eveningKitchenFor } from "@/server/evening";
+import { baseThawFor, eveningTasksFor } from "@/server/eveningTasks";
+import type { EveningTask } from "@/domain/eveningTasks";
+
 import type { EveningKitchen } from "@/domain/evening";
 import { AllergyBanner } from "@/components/Partner";
 import { BottomNav } from "@/components/BottomNav";
@@ -35,6 +38,8 @@ import { currentRole, currentView } from "@/server/session";
 import { FlashBanner } from "@/components/FlashBanner";
 import { setViewAction } from "./actions";
 import { commuteAction, officeAction, syncAction } from "./day-actions";
+
+const TASK_ICON: Record<EveningTask["kind"], string> = { decongeler: "🧊", diner: "🍽", boite: "🍱" };
 
 export const dynamic = "force-dynamic";
 
@@ -64,7 +69,7 @@ function ConjointCardView({ card }: { card: ConjointCard }) {
         {card.familyBase.reheat && <p className="mt-1 text-sm">Réchauffage : {card.familyBase.reheat}</p>}
         {card.familyBase.cook && (
           <div className="mt-2 text-sm">
-            <p className="font-medium">🍳 À cuisiner ce soir (≈ {card.familyBase.cook.min} min) : ce plat n&apos;est pas dans les boîtes du batch.</p>
+            <p className="font-medium">{cookLine(card.familyBase.cook)}</p>
             <ul className="mt-1 text-zinc-600 dark:text-zinc-300">{card.familyBase.cook.steps.map((l) => <li key={l}>{l}</li>)}</ul>
           </div>
         )}
@@ -122,7 +127,7 @@ const COOK_LABEL: Record<EveningKitchen["who"], string> = {
   personne: "personne avant le dîner",
 };
 
-function EveningCard({ k }: { k: EveningKitchen & { agendaKnown: boolean } }) {
+function EveningCard({ k, plan }: { k: EveningKitchen & { agendaKnown: boolean }; plan: { tasks: EveningTask[]; totalMin: number } }) {
   return (
     <Card>
       <h2 className="font-semibold">🍳 Ce soir en cuisine : {k.minutes} min</h2>
@@ -133,6 +138,23 @@ function EveningCard({ k }: { k: EveningKitchen & { agendaKnown: boolean } }) {
       <p className="mt-1 text-xs text-zinc-500 tabular-nums">
         {k.freeMin} min libres entre {k.window.from} et le dîner ({k.window.to})
       </p>
+      {plan.tasks.length > 0 && (
+        <>
+          <ul className="mt-2 flex flex-col gap-1 text-sm">
+            {plan.tasks.map((t) => (
+              <li key={t.text} className="flex gap-2">
+                <span aria-hidden>{TASK_ICON[t.kind]}</span>
+                <span>{t.text}</span>
+              </li>
+            ))}
+          </ul>
+          {plan.totalMin > k.minutes && (
+            <p className="mt-1 text-xs font-medium text-amber-700 dark:text-amber-300">
+              ⚠ {plan.totalMin} min prévues pour {k.minutes} min ce soir : avancer la boîte de demain ou échanger le dîner (« Changer » dans Menu)
+            </p>
+          )}
+        </>
+      )}
       {k.reasons.length > 0 && (
         <ul className="mt-2 list-disc pl-5 text-xs text-zinc-600 dark:text-zinc-400">
           {k.reasons.map((r) => <li key={r}>{r}</li>)}
@@ -221,10 +243,11 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
   const conflicts = allergyConflicts(db, date).map((c) => ({ slot: c.slot, date, title: c.recipe.title, reason: c.reason }));
   const card = buildConjointCard({
     plan, dinner: family.diner ?? null, tomorrow: recipesForDate(db, tomorrow), oil,
-    partnerAtDinner: presence.diner.present, allergy: conflicts,
+    partnerAtDinner: presence.diner.present, allergy: conflicts, ...baseThawFor(db, date),
   });
   const ea = date === now.date ? loadEaTrend(db, now.date) : null;
   const evening = plan.isTravelDay ? null : eveningKitchenFor(db, date, plan);
+  const tonight = evening ? eveningTasksFor(db, date) : { tasks: [], totalMin: 0 };
   // Prochaine prise : la première d'aujourd'hui pas encore passée ni validée.
   // Motivation : mantra du jour affiché, séries de réussites sur la journée en cours.
   const mantra = mantraFor(db, plan, "matin");
@@ -419,7 +442,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
             </p>
           </Card>
 
-          {evening && <EveningCard k={evening} />}
+          {evening && <EveningCard k={evening} plan={tonight} />}
 
           <ul className="flex flex-col gap-3">
             {plan.intakes.map((i, k) => (
