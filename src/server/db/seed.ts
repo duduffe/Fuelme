@@ -1,7 +1,8 @@
 import { readFileSync } from "node:fs";
 import { RecipeFileSchema } from "@/domain/recipe.schema";
 import type { Db } from "./client";
-import { countRecipes, recipeToRow } from "./recipes";
+import { baseReferenceIssues, catalogEntry, type CatalogEntry } from "@/domain/bases";
+import { countRecipes, recipeToRow, rowToRecipe } from "./recipes";
 import { recipes } from "./schema";
 import { getSetting, setSetting } from "./settings";
 
@@ -57,7 +58,12 @@ export function addNewCatalogRecipes(db: Db, seedPath: string): CatalogSyncResul
   if (!parsed.success) return { status: "skipped", reason: `catalogue invalide (${parsed.error.issues.length} erreur(s))` };
   const seen = new Set(getSetting(db, "seed_catalog_seen"));
   const have = new Set(db.select({ slug: recipes.slug }).from(recipes).all().map((r) => r.slug));
-  const fresh = parsed.data.filter((r) => !seen.has(r.slug) && !have.has(r.slug));
+  const candidates = parsed.data.filter((r) => !seen.has(r.slug) && !have.has(r.slug));
+  // Références croisées : un plat dont la base manque (supprimée par l'Athlète) ou est devenue « Sans
+  // conjoint » n'est pas ajouté (il reste proposable à l'import, avec le message d'erreur).
+  const catalog = new Map<string, CatalogEntry>(db.select().from(recipes).all().map((row) => [row.slug, catalogEntry(rowToRecipe(row))]));
+  for (const r of candidates) if (r.kind === "base") catalog.set(r.slug, catalogEntry(r));
+  const fresh = candidates.filter((r) => baseReferenceIssues(r, catalog).length === 0);
   const all = [...new Set([...seen, ...parsed.data.map((r) => r.slug)])].sort();
   if (fresh.length === 0 && all.length === seen.size) return { status: "skipped", reason: "catalogue déjà à jour" };
   db.transaction((tx) => {

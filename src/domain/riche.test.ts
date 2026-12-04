@@ -36,6 +36,8 @@ describe("profil digestif d'une recette", () => {
     const plat = (b: string) => r({ slug: "assemblage", appliance: "poele_fonte", ingredients: [{ name: "légumes", base: b }] });
     expect(richeProfile(plat(wok.slug), bases)).toMatchObject({ digestion: "standard", reasons: ["base « Légumes wok croquants »"] });
     expect(richeProfile(plat(vapeur.slug), bases).digestion).toBe("douce");
+    // Sauce réduite au wok : pas de légumes croquants.
+    expect(richeProfile(r({ slug: "teriyaki", kind: "base", base_type: "sauce", appliance: "wok_inox", protein_main: "mixte" })).digestion).toBe("douce");
   });
   it("composition avant une compétition : gluten, caséine de vache, pommes de terre (ingrédients et féculent Lego)", () => {
     const pdj = richeProfile(r({ slug: "porridge", protein_main: "skyr", ingredients: [{ name: "flocons d'avoine" }] }));

@@ -55,6 +55,12 @@ const starchOf = (r: MenuRecipe): Starch | null => (r.starch_included ? null : (
 
 /** Travail ajouté au batch regroupé par paliers de 10 min : en dessous, les autres critères priment. */
 export const BATCH_ADDED_STEP_MIN = 10;
+/**
+ * Une base sert plusieurs plats : dans le classement, son travail est réparti sur les plats du
+ * catalogue qui l'utilisent (au plus 3), pour que le premier plat d'assemblage de la semaine ne paie
+ * pas seul les bases que les suivants réutiliseront. L'objectif du batch, lui, compte tout.
+ */
+export const BASE_SHARE_MAX = 3;
 
 /** Objectif de travail du batch transmis au générateur. */
 export interface BatchBudget {
@@ -145,6 +151,9 @@ function repetitionAllowed(recipe: MenuRecipe, date: IsoDate, slot: MealSlot, us
   // Plat du batch : tout est cuit le même jour → un seul dîner, et les autres repas (boîtes) n'importe
   // quel autre jour de la semaine, dans la limite du rendement et de la conservation (`hardCandidates`).
   if (cookedInBatch(recipe)) return slot !== "diner" || !inWeek.some((u) => u.slot === "diner");
+  // Plat d'assemblage : bases cuites au batch, chaque boîte se finit la veille au soir → comme un plat
+  // du batch, un seul dîner et des boîtes n'importe quel autre jour (fraîcheur portée par les bases).
+  if (isAssembly(recipe)) return slot !== "diner" || !inWeek.some((u) => u.slot === "diner");
   // Cuisson du jour : UNE cuisson par semaine. Un seul dîner ; les autres repas sont des déjeuners
   // de restes dans les jours qui suivent ce dîner (au plus rendement − 1 jours après), ex. la boîte bureau.
   const main = inWeek.filter((u) => u.slot === "dejeuner" || u.slot === "diner");
@@ -395,6 +404,9 @@ export function rankCandidates(input: {
   const starches: Starch[] = [];
   // Bases du batch (une cuisson par base pour la semaine, quel que soit le nombre de plats qui l'utilisent).
   const baseBySlug = new Map(input.recipes.filter((r) => r.kind === "base").map((r) => [r.slug, r]));
+  const baseShare = new Map(
+    [...baseBySlug.keys()].map((b) => [b, Math.max(1, Math.min(BASE_SHARE_MAX, input.recipes.filter((r) => r.kind !== "base" && basesUsed(r).includes(b)).length))]),
+  );
   const newBatchWork = (r: MenuRecipe): (MenuRecipe & BatchRecipe)[] =>
     [r, ...basesUsed(r).map((b) => baseBySlug.get(b))].filter(
       (x): x is MenuRecipe & BatchRecipe => !!x && cookedInBatch(x) && !dishes.some((d) => d.id === x.id),
@@ -460,7 +472,11 @@ export function rankCandidates(input: {
     const ready = inBatch || assembly ? 0 : !main || day.cookFresh ? 0 : 1;
     if (extra.length === 0 && withStarch === starches) return { effort: overEvening ? 3 : ready, addedMin: 0 };
     const load = batchLoad([...dishes, ...extra], withStarch);
-    const addedMin = load.activeMin - base;
+    // Travail ajouté, part des bases partagée avec les autres plats qui les utilisent (classement seulement).
+    const shared = extra
+      .filter((x) => x.kind === "base")
+      .reduce((t, b) => t + (batchLoad([...dishes, b], starches).activeMin - base) * (1 - 1 / (baseShare.get(b.slug) ?? 1)), 0);
+    const addedMin = Math.max(0, load.activeMin - base - shared);
     if (!batchFits(load, budget.maxWorkMin) || overEvening) return { effort: 3, addedMin };
     if (inBatch) return { effort: main && day.cookFresh ? 1 : 0, addedMin };
     return { effort: ready, addedMin };

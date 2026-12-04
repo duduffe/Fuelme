@@ -2499,6 +2499,1786 @@
    }
   },
   {
+   "slug": "base-poulet-roti-nature",
+   "title": "Poulet rôti nature (base)",
+   "kind": "base",
+   "base_type": "proteine",
+   "base_yield_g": 1500,
+   "slots": [],
+   "allowed_colors": [
+    "vert",
+    "jaune",
+    "rouge"
+   ],
+   "protein_main": "poulet",
+   "appliance": "four_180",
+   "prep_active_min": 10,
+   "temps_cuisson_autonome_min": 25,
+   "batch_cooking": true,
+   "servings_famille": 4,
+   "ingredients": [
+    {
+     "name": "filets de poulet",
+     "quantity": 2000,
+     "unit": "g",
+     "store": "ferme_collonges",
+     "scope": "famille"
+    },
+    {
+     "name": "huile d'olive",
+     "quantity": 20,
+     "unit": "ml",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    },
+    {
+     "name": "herbes de Provence",
+     "quantity": 5,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    }
+   ],
+   "macros_athlete": {
+    "protein_g": 30.7,
+    "carbs_g": 0.0,
+    "fat_g": 3.3
+   },
+   "storage": {
+    "mode": "sous_vide",
+    "keeps_days": 5,
+    "thaw_lead_h": 0
+   },
+   "steps_md": "1. Filets entiers sur une plaque, huile, herbes, sel.\n2. Four 180 °C, 22 à 25 min (sonde : 72 °C à cœur), sans dessécher.\n3. Laisser tiédir, effilocher ou trancher.\n4. Peser, mettre sous vide par repas (FoodSaver) ; au-delà de J+3, congélateur.",
+   "oven_temp_c": 180,
+   "kids_task": "Effilocher le poulet à la fourchette"
+  },
+  {
+   "slug": "base-dinde-basse-temperature",
+   "title": "Dinde basse température nature (base)",
+   "kind": "base",
+   "base_type": "proteine",
+   "base_yield_g": 1250,
+   "slots": [],
+   "allowed_colors": [
+    "vert",
+    "jaune",
+    "rouge"
+   ],
+   "protein_main": "dinde",
+   "appliance": "four_basse_temp",
+   "prep_active_min": 5,
+   "temps_cuisson_autonome_min": 105,
+   "batch_cooking": true,
+   "servings_famille": 4,
+   "ingredients": [
+    {
+     "name": "rôti de filet de dinde",
+     "quantity": 1600,
+     "unit": "g",
+     "store": "ferme_collonges",
+     "scope": "famille"
+    },
+    {
+     "name": "huile d'olive",
+     "quantity": 15,
+     "unit": "ml",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    },
+    {
+     "name": "thym",
+     "quantity": 1,
+     "unit": "piece",
+     "store": "grand_frais",
+     "scope": "famille",
+     "pantry": true
+    }
+   ],
+   "macros_athlete": {
+    "protein_g": 30.7,
+    "carbs_g": 0.0,
+    "fat_g": 3.1
+   },
+   "storage": {
+    "mode": "sous_vide",
+    "keeps_days": 5,
+    "thaw_lead_h": 0
+   },
+   "steps_md": "1. Badigeonner le rôti d'huile, thym, sel.\n2. Four 100 °C, 1 h 45 (sonde : 68 °C à cœur), sans surveillance : la chair reste moelleuse au réchauffage.\n3. Reposer 10 min, trancher finement.\n4. Peser, mettre sous vide par repas ; au-delà de J+3, congélateur.",
+   "oven_temp_c": 100,
+   "kids_task": "Badigeonner le rôti au pinceau"
+  },
+  {
+   "slug": "base-porc-effiloche",
+   "title": "Porc effiloché nature, cuisson lente (base)",
+   "kind": "base",
+   "base_type": "proteine",
+   "base_yield_g": 1050,
+   "slots": [],
+   "allowed_colors": [
+    "vert",
+    "jaune",
+    "rouge"
+   ],
+   "protein_main": "porc",
+   "appliance": "cocotte_doufeu",
+   "prep_active_min": 10,
+   "temps_cuisson_autonome_min": 180,
+   "batch_cooking": true,
+   "servings_famille": 4,
+   "ingredients": [
+    {
+     "name": "échine de porc dégraissée",
+     "quantity": 1500,
+     "unit": "g",
+     "store": "ferme_collonges",
+     "scope": "famille"
+    },
+    {
+     "name": "oignons émincés surgelés",
+     "quantity": 150,
+     "unit": "g",
+     "store": "picard",
+     "scope": "famille"
+    },
+    {
+     "name": "bouillon de volaille",
+     "quantity": 300,
+     "unit": "ml",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    }
+   ],
+   "macros_athlete": {
+    "protein_g": 28.9,
+    "carbs_g": 1.1,
+    "fat_g": 10.1
+   },
+   "storage": {
+    "mode": "sous_vide",
+    "keeps_days": 5,
+    "thaw_lead_h": 0
+   },
+   "steps_md": "1. Saisir l'échine 5 min dans la Doufeu.\n2. Oignons encore surgelés, bouillon ; couvercle rempli de glaçons, 3 h à feu doux.\n3. Effilocher, dégraisser le jus.\n4. Peser avec un peu de jus, mettre sous vide par repas ; au-delà de J+3, congélateur.",
+   "kids_task": "Remplir le couvercle de glaçons"
+  },
+  {
+   "slug": "base-legumes-vapeur-fondants",
+   "title": "Légumes vapeur fondants : carottes, courgettes, haricots verts (base)",
+   "kind": "base",
+   "base_type": "legume",
+   "base_yield_g": 2100,
+   "slots": [],
+   "allowed_colors": [
+    "vert",
+    "jaune",
+    "rouge"
+   ],
+   "protein_main": "mixte",
+   "appliance": "monsieur_cuisine",
+   "prep_active_min": 10,
+   "temps_cuisson_autonome_min": 25,
+   "batch_cooking": true,
+   "servings_famille": 4,
+   "ingredients": [
+    {
+     "name": "carottes en rondelles surgelées",
+     "quantity": 800,
+     "unit": "g",
+     "store": "picard",
+     "scope": "famille"
+    },
+    {
+     "name": "courgettes",
+     "quantity": 800,
+     "unit": "g",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "haricots verts extra-fins surgelés",
+     "quantity": 600,
+     "unit": "g",
+     "store": "picard",
+     "scope": "famille"
+    }
+   ],
+   "macros_athlete": {
+    "protein_g": 2.0,
+    "carbs_g": 5.3,
+    "fat_g": 0.3
+   },
+   "storage": {
+    "mode": "sous_vide",
+    "keeps_days": 5,
+    "thaw_lead_h": 0
+   },
+   "steps_md": "1. Courgettes en demi-rondelles épaisses, sans peau si avant une séance dure.\n2. Varoma : carottes et haricots encore surgelés en bas, courgettes en haut, 25 min (légumes bien tendres).\n3. Égoutter, laisser refroidir à découvert.\n4. Peser par repas, sous vide ; se réchauffent 2 min au micro-ondes.",
+   "kids_task": "Couper les courgettes (couteau à bout rond)"
+  },
+  {
+   "slug": "base-legumes-wok-precuits",
+   "title": "Légumes pour le wok, précuits croquants : brocoli, poivrons, pois gourmands (base)",
+   "kind": "base",
+   "base_type": "legume",
+   "base_yield_g": 1750,
+   "slots": [],
+   "allowed_colors": [
+    "vert",
+    "jaune",
+    "rouge"
+   ],
+   "protein_main": "mixte",
+   "appliance": "monsieur_cuisine",
+   "prep_active_min": 15,
+   "temps_cuisson_autonome_min": 6,
+   "batch_cooking": true,
+   "servings_famille": 4,
+   "ingredients": [
+    {
+     "name": "brocoli",
+     "quantity": 600,
+     "unit": "g",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "poivrons",
+     "quantity": 600,
+     "unit": "g",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "pois gourmands",
+     "quantity": 400,
+     "unit": "g",
+     "store": "picard",
+     "scope": "famille"
+    },
+    {
+     "name": "oignons rouges",
+     "quantity": 200,
+     "unit": "g",
+     "store": "grand_frais",
+     "scope": "famille"
+    }
+   ],
+   "macros_athlete": {
+    "protein_g": 2.4,
+    "carbs_g": 4.5,
+    "fat_g": 0.3
+   },
+   "storage": {
+    "mode": "sous_vide",
+    "keeps_days": 4,
+    "thaw_lead_h": 0
+   },
+   "steps_md": "1. Brocoli en petites fleurettes, poivrons et oignons en lanières.\n2. Varoma 6 min seulement : les légumes restent croquants.\n3. Refroidir aussitôt à l'eau froide, bien égoutter.\n4. Sous vide par repas (4 jours) ; le soir, 3 min au wok avec la sauce.",
+   "kids_task": "Détacher les fleurettes de brocoli"
+  },
+  {
+   "slug": "sauce-tomate-basilic",
+   "title": "Sauce tomate-basilic (base)",
+   "kind": "base",
+   "base_type": "sauce",
+   "base_yield_g": 800,
+   "slots": [],
+   "allowed_colors": [
+    "vert",
+    "jaune",
+    "rouge"
+   ],
+   "protein_main": "mixte",
+   "appliance": "monsieur_cuisine",
+   "prep_active_min": 5,
+   "temps_cuisson_autonome_min": 20,
+   "batch_cooking": true,
+   "servings_famille": 4,
+   "ingredients": [
+    {
+     "name": "coulis de tomate",
+     "quantity": 700,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille"
+    },
+    {
+     "name": "oignons",
+     "quantity": 150,
+     "unit": "g",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "ail",
+     "quantity": 2,
+     "unit": "piece",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "basilic",
+     "quantity": 1,
+     "unit": "piece",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "huile d'olive",
+     "quantity": 15,
+     "unit": "ml",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    }
+   ],
+   "macros_athlete": {
+    "protein_g": 1.5,
+    "carbs_g": 6.6,
+    "fat_g": 2.2
+   },
+   "storage": {
+    "mode": "sous_vide",
+    "keeps_days": 5,
+    "thaw_lead_h": 0
+   },
+   "steps_md": "1. Oignons et ail 5 s vitesse 5, puis 3 min à 100 °C avec l'huile.\n2. Coulis, sel : 20 min à 100 °C, vitesse 1, gobelet retiré.\n3. Basilic ciselé en fin de cuisson.\n4. Pots ou sachets de 300 g ; se congèle très bien."
+  },
+  {
+   "slug": "sauce-provencale-olives-capres",
+   "title": "Sauce provençale olives-câpres (base)",
+   "kind": "base",
+   "base_type": "sauce",
+   "base_yield_g": 900,
+   "slots": [],
+   "allowed_colors": [
+    "vert",
+    "jaune",
+    "rouge"
+   ],
+   "protein_main": "mixte",
+   "appliance": "poele_fonte",
+   "prep_active_min": 10,
+   "temps_cuisson_autonome_min": 15,
+   "batch_cooking": true,
+   "servings_famille": 4,
+   "ingredients": [
+    {
+     "name": "tomates concassées",
+     "quantity": 800,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille"
+    },
+    {
+     "name": "olives noires dénoyautées",
+     "quantity": 80,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille"
+    },
+    {
+     "name": "câpres",
+     "quantity": 30,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    },
+    {
+     "name": "oignons",
+     "quantity": 150,
+     "unit": "g",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "herbes de Provence",
+     "quantity": 5,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    },
+    {
+     "name": "huile d'olive",
+     "quantity": 15,
+     "unit": "ml",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    }
+   ],
+   "macros_athlete": {
+    "protein_g": 1.2,
+    "carbs_g": 4.3,
+    "fat_g": 4.1
+   },
+   "storage": {
+    "mode": "sous_vide",
+    "keeps_days": 5,
+    "thaw_lead_h": 0
+   },
+   "steps_md": "1. Faire fondre les oignons 5 min dans l'huile.\n2. Tomates, herbes : mijoter 15 min.\n3. Olives en rondelles et câpres hors du feu.\n4. Pots de 300 g ; se congèle."
+  },
+  {
+   "slug": "sauce-champignons-creme-legere",
+   "title": "Sauce champignons à la crème légère (base)",
+   "kind": "base",
+   "base_type": "sauce",
+   "base_yield_g": 850,
+   "slots": [],
+   "allowed_colors": [
+    "vert",
+    "jaune",
+    "rouge"
+   ],
+   "protein_main": "mixte",
+   "appliance": "poele_fonte",
+   "prep_active_min": 10,
+   "temps_cuisson_autonome_min": 15,
+   "batch_cooking": true,
+   "servings_famille": 4,
+   "ingredients": [
+    {
+     "name": "champignons émincés surgelés",
+     "quantity": 600,
+     "unit": "g",
+     "store": "picard",
+     "scope": "famille"
+    },
+    {
+     "name": "échalotes",
+     "quantity": 3,
+     "unit": "piece",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "crème légère 15 %",
+     "quantity": 200,
+     "unit": "ml",
+     "store": "gms",
+     "scope": "famille"
+    },
+    {
+     "name": "bouillon de volaille",
+     "quantity": 200,
+     "unit": "ml",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    },
+    {
+     "name": "thym",
+     "quantity": 1,
+     "unit": "piece",
+     "store": "grand_frais",
+     "scope": "famille",
+     "pantry": true
+    }
+   ],
+   "macros_athlete": {
+    "protein_g": 3.0,
+    "carbs_g": 2.5,
+    "fat_g": 3.8
+   },
+   "storage": {
+    "mode": "sous_vide",
+    "keeps_days": 5,
+    "thaw_lead_h": 0
+   },
+   "steps_md": "1. Échalotes ciselées 2 min, champignons encore surgelés jusqu'à évaporation (10 min).\n2. Bouillon, thym, réduire de moitié.\n3. Crème légère, 2 min de frémissement.\n4. Pots de 250 g (4 jours au frigo, sinon congélateur)."
+  },
+  {
+   "slug": "sauce-moutarde-ancienne",
+   "title": "Sauce moutarde à l'ancienne (base)",
+   "kind": "base",
+   "base_type": "sauce",
+   "base_yield_g": 650,
+   "slots": [],
+   "allowed_colors": [
+    "vert",
+    "jaune",
+    "rouge"
+   ],
+   "protein_main": "mixte",
+   "appliance": "poele_fonte",
+   "prep_active_min": 10,
+   "temps_cuisson_autonome_min": 10,
+   "batch_cooking": true,
+   "servings_famille": 4,
+   "ingredients": [
+    {
+     "name": "moutarde à l'ancienne",
+     "quantity": 100,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille"
+    },
+    {
+     "name": "crème légère 15 %",
+     "quantity": 300,
+     "unit": "ml",
+     "store": "gms",
+     "scope": "famille"
+    },
+    {
+     "name": "échalotes",
+     "quantity": 2,
+     "unit": "piece",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "vin blanc sec",
+     "quantity": 100,
+     "unit": "ml",
+     "store": "gms",
+     "scope": "famille"
+    },
+    {
+     "name": "bouillon de volaille",
+     "quantity": 200,
+     "unit": "ml",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    }
+   ],
+   "macros_athlete": {
+    "protein_g": 2.3,
+    "carbs_g": 3.3,
+    "fat_g": 8.5
+   },
+   "storage": {
+    "mode": "sous_vide",
+    "keeps_days": 5,
+    "thaw_lead_h": 0
+   },
+   "steps_md": "1. Échalotes ciselées, déglacer au vin blanc, réduire 3 min.\n2. Bouillon, réduire de moitié.\n3. Crème et moutarde hors du feu, sans faire bouillir.\n4. Pots de 200 g (4 jours au frigo, sinon congélateur)."
+  },
+  {
+   "slug": "sauce-teriyaki-maison",
+   "title": "Sauce teriyaki maison (base)",
+   "kind": "base",
+   "base_type": "sauce",
+   "base_yield_g": 500,
+   "slots": [],
+   "allowed_colors": [
+    "vert",
+    "jaune",
+    "rouge"
+   ],
+   "protein_main": "mixte",
+   "appliance": "wok_inox",
+   "prep_active_min": 5,
+   "temps_cuisson_autonome_min": 8,
+   "batch_cooking": true,
+   "servings_famille": 4,
+   "ingredients": [
+    {
+     "name": "sauce soja",
+     "quantity": 150,
+     "unit": "ml",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    },
+    {
+     "name": "miel",
+     "quantity": 80,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    },
+    {
+     "name": "gingembre frais",
+     "quantity": 20,
+     "unit": "g",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "ail",
+     "quantity": 2,
+     "unit": "piece",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "fécule de maïs",
+     "quantity": 20,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    }
+   ],
+   "macros_athlete": {
+    "protein_g": 2.4,
+    "carbs_g": 18.7,
+    "fat_g": 0.0
+   },
+   "storage": {
+    "mode": "frigo",
+    "keeps_days": 10,
+    "thaw_lead_h": 0
+   },
+   "steps_md": "1. Soja, miel, 300 ml d'eau, gingembre et ail râpés : porter à frémissement.\n2. Fécule délayée dans un peu d'eau froide, épaissir 2 min.\n3. Refroidir.\n4. Bocal, 10 jours au frigo (riche en sel et en sucre : petites doses)."
+  },
+  {
+   "slug": "sauce-aigre-douce-ananas",
+   "title": "Sauce aigre-douce à l'ananas (base)",
+   "kind": "base",
+   "base_type": "sauce",
+   "base_yield_g": 650,
+   "slots": [],
+   "allowed_colors": [
+    "vert",
+    "jaune",
+    "rouge"
+   ],
+   "protein_main": "mixte",
+   "appliance": "wok_inox",
+   "prep_active_min": 10,
+   "temps_cuisson_autonome_min": 8,
+   "batch_cooking": true,
+   "servings_famille": 4,
+   "ingredients": [
+    {
+     "name": "ananas au naturel en morceaux",
+     "quantity": 400,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille"
+    },
+    {
+     "name": "concentré de tomate",
+     "quantity": 70,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    },
+    {
+     "name": "vinaigre de cidre",
+     "quantity": 60,
+     "unit": "ml",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    },
+    {
+     "name": "miel",
+     "quantity": 50,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    },
+    {
+     "name": "sauce soja",
+     "quantity": 40,
+     "unit": "ml",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    },
+    {
+     "name": "fécule de maïs",
+     "quantity": 20,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    }
+   ],
+   "macros_athlete": {
+    "protein_g": 1.3,
+    "carbs_g": 18.4,
+    "fat_g": 0.1
+   },
+   "storage": {
+    "mode": "sous_vide",
+    "keeps_days": 5,
+    "thaw_lead_h": 0
+   },
+   "steps_md": "1. Mixer la moitié de l'ananas avec le jus.\n2. Chauffer avec concentré, vinaigre, miel, soja et 150 ml d'eau.\n3. Épaissir à la fécule, ajouter le reste de l'ananas en dés.\n4. Pots de 250 g ; se congèle."
+  },
+  {
+   "slug": "sauce-barbecue-maison",
+   "title": "Sauce barbecue maison (base)",
+   "kind": "base",
+   "base_type": "sauce",
+   "base_yield_g": 600,
+   "slots": [],
+   "allowed_colors": [
+    "vert",
+    "jaune",
+    "rouge"
+   ],
+   "protein_main": "mixte",
+   "appliance": "wok_inox",
+   "prep_active_min": 5,
+   "temps_cuisson_autonome_min": 15,
+   "batch_cooking": true,
+   "servings_famille": 4,
+   "ingredients": [
+    {
+     "name": "coulis de tomate",
+     "quantity": 500,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille"
+    },
+    {
+     "name": "oignons",
+     "quantity": 100,
+     "unit": "g",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "miel",
+     "quantity": 60,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    },
+    {
+     "name": "vinaigre de cidre",
+     "quantity": 50,
+     "unit": "ml",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    },
+    {
+     "name": "moutarde",
+     "quantity": 20,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    },
+    {
+     "name": "paprika fumé",
+     "quantity": 5,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    }
+   ],
+   "macros_athlete": {
+    "protein_g": 1.6,
+    "carbs_g": 14.3,
+    "fat_g": 0.6
+   },
+   "storage": {
+    "mode": "sous_vide",
+    "keeps_days": 5,
+    "thaw_lead_h": 0
+   },
+   "steps_md": "1. Oignons mixés très fin, 3 min à feu moyen.\n2. Coulis, miel, vinaigre, moutarde, paprika fumé.\n3. Réduire 15 min jusqu'à consistance nappante.\n4. Bocal, 7 jours au frigo ; se congèle."
+  },
+  {
+   "slug": "sauce-poivrons-paprika-fume",
+   "title": "Sauce poivrons rouges et paprika fumé (base)",
+   "kind": "base",
+   "base_type": "sauce",
+   "base_yield_g": 900,
+   "slots": [],
+   "allowed_colors": [
+    "vert",
+    "jaune",
+    "rouge"
+   ],
+   "protein_main": "mixte",
+   "appliance": "monsieur_cuisine",
+   "prep_active_min": 5,
+   "temps_cuisson_autonome_min": 25,
+   "batch_cooking": true,
+   "servings_famille": 4,
+   "ingredients": [
+    {
+     "name": "poivrons rouges en lanières surgelés",
+     "quantity": 800,
+     "unit": "g",
+     "store": "picard",
+     "scope": "famille"
+    },
+    {
+     "name": "oignons émincés surgelés",
+     "quantity": 150,
+     "unit": "g",
+     "store": "picard",
+     "scope": "famille"
+    },
+    {
+     "name": "coulis de tomate",
+     "quantity": 200,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille"
+    },
+    {
+     "name": "paprika fumé",
+     "quantity": 5,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    },
+    {
+     "name": "huile d'olive",
+     "quantity": 15,
+     "unit": "ml",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    }
+   ],
+   "macros_athlete": {
+    "protein_g": 2.8,
+    "carbs_g": 6.1,
+    "fat_g": 2.0
+   },
+   "storage": {
+    "mode": "sous_vide",
+    "keeps_days": 5,
+    "thaw_lead_h": 0
+   },
+   "steps_md": "1. Oignons et poivrons encore surgelés, huile : 20 min à 100 °C, sens inverse, vitesse 1.\n2. Coulis, paprika fumé, sel : 5 min.\n3. Mixer 30 s vitesse 8 (sauce lisse, digeste).\n4. Pots de 300 g ; se congèle très bien."
+  },
+  {
+   "slug": "sauce-citron-herbes",
+   "title": "Sauce légère citron-herbes (base)",
+   "kind": "base",
+   "base_type": "sauce",
+   "base_yield_g": 600,
+   "slots": [],
+   "allowed_colors": [
+    "vert",
+    "jaune",
+    "rouge"
+   ],
+   "protein_main": "mixte",
+   "appliance": "monsieur_cuisine",
+   "prep_active_min": 5,
+   "temps_cuisson_autonome_min": 10,
+   "batch_cooking": true,
+   "servings_famille": 4,
+   "ingredients": [
+    {
+     "name": "bouillon de volaille",
+     "quantity": 500,
+     "unit": "ml",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    },
+    {
+     "name": "citrons",
+     "quantity": 3,
+     "unit": "piece",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "fécule de maïs",
+     "quantity": 25,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    },
+    {
+     "name": "persil",
+     "quantity": 1,
+     "unit": "piece",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "ciboulette",
+     "quantity": 1,
+     "unit": "piece",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "huile d'olive",
+     "quantity": 10,
+     "unit": "ml",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    }
+   ],
+   "macros_athlete": {
+    "protein_g": 0.5,
+    "carbs_g": 4.7,
+    "fat_g": 1.9
+   },
+   "storage": {
+    "mode": "sous_vide",
+    "keeps_days": 5,
+    "thaw_lead_h": 0
+   },
+   "steps_md": "1. Bouillon et jus de citron : 5 min à 100 °C.\n2. Fécule délayée, 3 min à 90 °C, vitesse 3 : la sauce nappe.\n3. Herbes ciselées et huile hors du feu.\n4. Pots de 250 g ; très pauvre en graisses : la sauce des veilles de séance dure."
+  },
+  {
+   "slug": "pesto-basilic-amandes-colza",
+   "title": "Pesto basilic-amandes à l'huile de colza, sans fromage (base)",
+   "kind": "base",
+   "base_type": "sauce",
+   "base_yield_g": 280,
+   "slots": [],
+   "allowed_colors": [
+    "vert",
+    "jaune",
+    "rouge"
+   ],
+   "protein_main": "mixte",
+   "appliance": "blender",
+   "prep_active_min": 10,
+   "temps_cuisson_autonome_min": 0,
+   "batch_cooking": true,
+   "servings_famille": 4,
+   "ingredients": [
+    {
+     "name": "basilic",
+     "quantity": 3,
+     "unit": "piece",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "amandes",
+     "quantity": 60,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille"
+    },
+    {
+     "name": "huile de colza",
+     "quantity": 120,
+     "unit": "ml",
+     "store": "gms",
+     "scope": "famille"
+    },
+    {
+     "name": "ail",
+     "quantity": 1,
+     "unit": "piece",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "citron",
+     "quantity": 1,
+     "unit": "piece",
+     "store": "grand_frais",
+     "scope": "famille"
+    }
+   ],
+   "macros_athlete": {
+    "protein_g": 5.4,
+    "carbs_g": 3.0,
+    "fat_g": 54.4
+   },
+   "storage": {
+    "mode": "frigo",
+    "keeps_days": 5,
+    "thaw_lead_h": 0
+   },
+   "steps_md": "1. Mixer basilic, amandes, ail, jus de citron et sel.\n2. Verser l'huile de colza en filet : jamais chauffée (oméga-3).\n3. Petits pots couverts d'un film d'huile, ou bacs à glaçons au congélateur.\n4. Toujours ajouté hors du feu, sur l'assiette."
+  },
+  {
+   "slug": "poulet-tomate-basilic-legumes-vapeur",
+   "title": "Poulet effiloché sauce tomate-basilic, légumes vapeur",
+   "slots": [
+    "diner",
+    "dejeuner"
+   ],
+   "allowed_colors": [
+    "vert",
+    "jaune",
+    "rouge"
+   ],
+   "office_friendly": true,
+   "eaten_cold": false,
+   "protein_main": "poulet",
+   "appliance": "poele_fonte",
+   "prep_active_min": 8,
+   "temps_cuisson_autonome_min": 0,
+   "batch_cooking": false,
+   "servings_famille": 4,
+   "yield_athlete_meals": 3,
+   "ingredients": [
+    {
+     "name": "poulet rôti nature",
+     "quantity": 540,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "base": "base-poulet-roti-nature"
+    },
+    {
+     "name": "poulet rôti nature",
+     "quantity": 75,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete",
+     "base": "base-poulet-roti-nature"
+    },
+    {
+     "name": "légumes vapeur fondants",
+     "quantity": 900,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "base": "base-legumes-vapeur-fondants"
+    },
+    {
+     "name": "sauce tomate-basilic",
+     "quantity": 360,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "base": "sauce-tomate-basilic"
+    }
+   ],
+   "lego": {
+    "starch_options": [
+     "riz_basmati",
+     "pates_semi_completes"
+    ],
+    "instructions": "Féculent pesé à part selon la couleur du jour"
+   },
+   "crudites": false,
+   "macros_athlete": {
+    "protein_g": 39,
+    "carbs_g": 12,
+    "fat_g": 6,
+    "leucine_g": 3.0
+   },
+   "steps_md": "1. Chauffer la sauce tomate 2 min à la sauteuse.\n2. Ajouter le poulet effiloché, 4 min à couvert.\n3. Légumes vapeur 2 min au micro-ondes.\n4. Boîte bureau : tout dans la même boîte, la veille au soir.",
+   "kids_task": "Effilocher le poulet",
+   "storage": {
+    "mode": "frigo",
+    "keeps_days": 3,
+    "thaw_lead_h": 0
+   },
+   "reheat_steps": "2 min 30 au micro-ondes, couvert (sauce comprise)"
+  },
+  {
+   "slug": "poulet-teriyaki-legumes-wok",
+   "title": "Poulet teriyaki et légumes croquants au wok",
+   "slots": [
+    "diner",
+    "dejeuner"
+   ],
+   "allowed_colors": [
+    "vert",
+    "jaune",
+    "rouge"
+   ],
+   "office_friendly": true,
+   "eaten_cold": false,
+   "protein_main": "poulet",
+   "appliance": "wok_inox",
+   "prep_active_min": 8,
+   "temps_cuisson_autonome_min": 0,
+   "batch_cooking": false,
+   "servings_famille": 4,
+   "yield_athlete_meals": 3,
+   "ingredients": [
+    {
+     "name": "poulet rôti nature",
+     "quantity": 540,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "base": "base-poulet-roti-nature"
+    },
+    {
+     "name": "poulet rôti nature",
+     "quantity": 75,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete",
+     "base": "base-poulet-roti-nature"
+    },
+    {
+     "name": "légumes pour le wok",
+     "quantity": 900,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "base": "base-legumes-wok-precuits"
+    },
+    {
+     "name": "sauce teriyaki maison",
+     "quantity": 210,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "base": "sauce-teriyaki-maison"
+    }
+   ],
+   "lego": {
+    "starch_options": [
+     "riz_basmati",
+     "quinoa"
+    ],
+    "instructions": "Féculent pesé à part selon la couleur du jour"
+   },
+   "crudites": false,
+   "macros_athlete": {
+    "protein_g": 40,
+    "carbs_g": 13,
+    "fat_g": 4,
+    "leucine_g": 3.1
+   },
+   "steps_md": "1. Wok très chaud, légumes précuits 3 min.\n2. Poulet tranché et sauce teriyaki, 2 min en remuant.\n3. Graines de sésame (facultatif).\n4. Boîte bureau : assembler la veille au soir.",
+   "kids_task": "Verser la sauce et remuer",
+   "storage": {
+    "mode": "frigo",
+    "keeps_days": 3,
+    "thaw_lead_h": 0
+   },
+   "reheat_steps": "2 min 30 au micro-ondes, couvert (sauce comprise)"
+  },
+  {
+   "slug": "dinde-sauce-champignons-legumes-vapeur",
+   "title": "Dinde fondante sauce champignons, légumes vapeur",
+   "slots": [
+    "diner",
+    "dejeuner"
+   ],
+   "allowed_colors": [
+    "vert",
+    "jaune",
+    "rouge"
+   ],
+   "office_friendly": true,
+   "eaten_cold": false,
+   "protein_main": "dinde",
+   "appliance": "poele_fonte",
+   "prep_active_min": 8,
+   "temps_cuisson_autonome_min": 0,
+   "batch_cooking": false,
+   "servings_famille": 4,
+   "yield_athlete_meals": 3,
+   "ingredients": [
+    {
+     "name": "dinde basse température nature",
+     "quantity": 510,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "base": "base-dinde-basse-temperature"
+    },
+    {
+     "name": "dinde basse température nature",
+     "quantity": 75,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete",
+     "base": "base-dinde-basse-temperature"
+    },
+    {
+     "name": "légumes vapeur fondants",
+     "quantity": 900,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "base": "base-legumes-vapeur-fondants"
+    },
+    {
+     "name": "sauce champignons à la crème légère",
+     "quantity": 360,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "base": "sauce-champignons-creme-legere"
+    }
+   ],
+   "lego": {
+    "starch_options": [
+     "riz_basmati",
+     "pates_semi_completes"
+    ],
+    "instructions": "Féculent pesé à part selon la couleur du jour"
+   },
+   "crudites": false,
+   "macros_athlete": {
+    "protein_g": 39,
+    "carbs_g": 10,
+    "fat_g": 6,
+    "leucine_g": 3.0
+   },
+   "steps_md": "1. Chauffer la sauce champignons 2 min.\n2. Tranches de dinde dans la sauce, 3 min à couvert, sans bouillir.\n3. Légumes vapeur 2 min au micro-ondes.\n4. Boîte bureau : assembler la veille au soir.",
+   "storage": {
+    "mode": "frigo",
+    "keeps_days": 3,
+    "thaw_lead_h": 0
+   },
+   "reheat_steps": "2 min 30 au micro-ondes, couvert (sauce comprise)"
+  },
+  {
+   "slug": "dinde-citron-herbes-legumes-vapeur",
+   "title": "Dinde citron-herbes et légumes vapeur (léger)",
+   "slots": [
+    "diner",
+    "dejeuner"
+   ],
+   "allowed_colors": [
+    "vert",
+    "jaune",
+    "rouge"
+   ],
+   "office_friendly": true,
+   "eaten_cold": false,
+   "protein_main": "dinde",
+   "appliance": "poele_fonte",
+   "prep_active_min": 8,
+   "temps_cuisson_autonome_min": 0,
+   "batch_cooking": false,
+   "servings_famille": 4,
+   "yield_athlete_meals": 3,
+   "ingredients": [
+    {
+     "name": "dinde basse température nature",
+     "quantity": 540,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "base": "base-dinde-basse-temperature"
+    },
+    {
+     "name": "dinde basse température nature",
+     "quantity": 75,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete",
+     "base": "base-dinde-basse-temperature"
+    },
+    {
+     "name": "légumes vapeur fondants",
+     "quantity": 900,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "base": "base-legumes-vapeur-fondants"
+    },
+    {
+     "name": "sauce légère citron-herbes",
+     "quantity": 360,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "base": "sauce-citron-herbes"
+    }
+   ],
+   "lego": {
+    "starch_options": [
+     "riz_basmati",
+     "patate_douce"
+    ],
+    "instructions": "Féculent pesé à part selon la couleur du jour"
+   },
+   "crudites": false,
+   "macros_athlete": {
+    "protein_g": 39,
+    "carbs_g": 11,
+    "fat_g": 5,
+    "leucine_g": 3.0
+   },
+   "steps_md": "1. Chauffer la sauce citron-herbes 2 min.\n2. Tranches de dinde dans la sauce, 3 min à couvert.\n3. Légumes vapeur 2 min au micro-ondes.\n4. Très pauvre en graisses : le plat des veilles de séance dure.",
+   "storage": {
+    "mode": "frigo",
+    "keeps_days": 3,
+    "thaw_lead_h": 0
+   },
+   "reheat_steps": "2 min 30 au micro-ondes, couvert (sauce comprise)",
+   "digestion": "douce"
+  },
+  {
+   "slug": "porc-effiloche-barbecue-legumes-vapeur",
+   "title": "Porc effiloché sauce barbecue, légumes vapeur",
+   "slots": [
+    "diner",
+    "dejeuner"
+   ],
+   "allowed_colors": [
+    "vert",
+    "jaune",
+    "rouge"
+   ],
+   "office_friendly": true,
+   "eaten_cold": false,
+   "protein_main": "porc",
+   "appliance": "poele_fonte",
+   "prep_active_min": 8,
+   "temps_cuisson_autonome_min": 0,
+   "batch_cooking": false,
+   "servings_famille": 4,
+   "yield_athlete_meals": 3,
+   "ingredients": [
+    {
+     "name": "porc effiloché nature",
+     "quantity": 570,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "base": "base-porc-effiloche"
+    },
+    {
+     "name": "porc effiloché nature",
+     "quantity": 75,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete",
+     "base": "base-porc-effiloche"
+    },
+    {
+     "name": "légumes vapeur fondants",
+     "quantity": 900,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "base": "base-legumes-vapeur-fondants"
+    },
+    {
+     "name": "sauce barbecue maison",
+     "quantity": 240,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "base": "sauce-barbecue-maison"
+    }
+   ],
+   "lego": {
+    "starch_options": [
+     "riz_basmati",
+     "patate_douce"
+    ],
+    "instructions": "Féculent pesé à part selon la couleur du jour"
+   },
+   "crudites": false,
+   "macros_athlete": {
+    "protein_g": 38,
+    "carbs_g": 15,
+    "fat_g": 13,
+    "leucine_g": 3.0
+   },
+   "steps_md": "1. Porc effiloché et sauce barbecue à la sauteuse, 5 min.\n2. Légumes vapeur 2 min au micro-ondes.\n3. Version wrap pour les enfants (facultatif).\n4. Boîte bureau : assembler la veille au soir.",
+   "kids_task": "Mélanger le porc et la sauce",
+   "storage": {
+    "mode": "frigo",
+    "keeps_days": 3,
+    "thaw_lead_h": 0
+   },
+   "reheat_steps": "2 min 30 au micro-ondes, couvert (sauce comprise)"
+  },
+  {
+   "slug": "porc-aigre-doux-ananas-legumes-wok",
+   "title": "Porc aigre-doux à l'ananas, légumes croquants au wok",
+   "slots": [
+    "diner",
+    "dejeuner"
+   ],
+   "allowed_colors": [
+    "vert",
+    "jaune",
+    "rouge"
+   ],
+   "office_friendly": true,
+   "eaten_cold": false,
+   "protein_main": "porc",
+   "appliance": "wok_inox",
+   "prep_active_min": 8,
+   "temps_cuisson_autonome_min": 0,
+   "batch_cooking": false,
+   "servings_famille": 4,
+   "yield_athlete_meals": 3,
+   "ingredients": [
+    {
+     "name": "porc effiloché nature",
+     "quantity": 570,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "base": "base-porc-effiloche"
+    },
+    {
+     "name": "porc effiloché nature",
+     "quantity": 75,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete",
+     "base": "base-porc-effiloche"
+    },
+    {
+     "name": "légumes pour le wok",
+     "quantity": 900,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "base": "base-legumes-wok-precuits"
+    },
+    {
+     "name": "sauce aigre-douce à l'ananas",
+     "quantity": 360,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "base": "sauce-aigre-douce-ananas"
+    }
+   ],
+   "lego": {
+    "starch_options": [
+     "riz_basmati"
+    ],
+    "instructions": "Féculent pesé à part selon la couleur du jour"
+   },
+   "crudites": false,
+   "macros_athlete": {
+    "protein_g": 39,
+    "carbs_g": 19,
+    "fat_g": 13,
+    "leucine_g": 3.0
+   },
+   "steps_md": "1. Wok très chaud, légumes précuits 3 min.\n2. Porc effiloché et sauce aigre-douce, 3 min.\n3. Servir aussitôt.\n4. Boîte bureau : assembler la veille au soir.",
+   "storage": {
+    "mode": "frigo",
+    "keeps_days": 3,
+    "thaw_lead_h": 0
+   },
+   "reheat_steps": "2 min 30 au micro-ondes, couvert (sauce comprise)"
+  },
+  {
+   "slug": "poulet-poivrons-paprika-legumes-vapeur",
+   "title": "Poulet basquaise express, sauce poivrons-paprika fumé",
+   "slots": [
+    "diner",
+    "dejeuner"
+   ],
+   "allowed_colors": [
+    "vert",
+    "jaune",
+    "rouge"
+   ],
+   "office_friendly": true,
+   "eaten_cold": false,
+   "protein_main": "poulet",
+   "appliance": "poele_fonte",
+   "prep_active_min": 8,
+   "temps_cuisson_autonome_min": 0,
+   "batch_cooking": false,
+   "servings_famille": 4,
+   "yield_athlete_meals": 3,
+   "ingredients": [
+    {
+     "name": "poulet rôti nature",
+     "quantity": 510,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "base": "base-poulet-roti-nature"
+    },
+    {
+     "name": "poulet rôti nature",
+     "quantity": 75,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete",
+     "base": "base-poulet-roti-nature"
+    },
+    {
+     "name": "légumes vapeur fondants",
+     "quantity": 900,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "base": "base-legumes-vapeur-fondants"
+    },
+    {
+     "name": "sauce poivrons rouges et paprika fumé",
+     "quantity": 420,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "base": "sauce-poivrons-paprika-fume"
+    }
+   ],
+   "lego": {
+    "starch_options": [
+     "riz_basmati",
+     "patate_douce"
+    ],
+    "instructions": "Féculent pesé à part selon la couleur du jour"
+   },
+   "crudites": false,
+   "macros_athlete": {
+    "protein_g": 39,
+    "carbs_g": 12,
+    "fat_g": 5,
+    "leucine_g": 3.0
+   },
+   "steps_md": "1. Chauffer la sauce poivrons 2 min.\n2. Poulet effiloché, 4 min à couvert.\n3. Légumes vapeur 2 min au micro-ondes.\n4. Boîte bureau : assembler la veille au soir.",
+   "storage": {
+    "mode": "frigo",
+    "keeps_days": 3,
+    "thaw_lead_h": 0
+   },
+   "reheat_steps": "2 min 30 au micro-ondes, couvert (sauce comprise)"
+  },
+  {
+   "slug": "dinde-moutarde-ancienne-legumes-vapeur",
+   "title": "Dinde à la moutarde à l'ancienne, légumes vapeur",
+   "slots": [
+    "diner",
+    "dejeuner"
+   ],
+   "allowed_colors": [
+    "vert",
+    "jaune",
+    "rouge"
+   ],
+   "office_friendly": true,
+   "eaten_cold": false,
+   "protein_main": "dinde",
+   "appliance": "poele_fonte",
+   "prep_active_min": 8,
+   "temps_cuisson_autonome_min": 0,
+   "batch_cooking": false,
+   "servings_famille": 4,
+   "yield_athlete_meals": 3,
+   "ingredients": [
+    {
+     "name": "dinde basse température nature",
+     "quantity": 540,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "base": "base-dinde-basse-temperature"
+    },
+    {
+     "name": "dinde basse température nature",
+     "quantity": 75,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete",
+     "base": "base-dinde-basse-temperature"
+    },
+    {
+     "name": "légumes vapeur fondants",
+     "quantity": 900,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "base": "base-legumes-vapeur-fondants"
+    },
+    {
+     "name": "sauce moutarde à l'ancienne",
+     "quantity": 240,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "base": "sauce-moutarde-ancienne"
+    }
+   ],
+   "lego": {
+    "starch_options": [
+     "riz_basmati",
+     "pomme_de_terre",
+     "pates_semi_completes"
+    ],
+    "instructions": "Féculent pesé à part selon la couleur du jour"
+   },
+   "crudites": false,
+   "macros_athlete": {
+    "protein_g": 39,
+    "carbs_g": 9,
+    "fat_g": 7,
+    "leucine_g": 3.0
+   },
+   "steps_md": "1. Tiédir la sauce moutarde 2 min sans bouillir.\n2. Tranches de dinde, 3 min à couvert.\n3. Légumes vapeur 2 min au micro-ondes.\n4. Boîte bureau : assembler la veille au soir.",
+   "storage": {
+    "mode": "frigo",
+    "keeps_days": 3,
+    "thaw_lead_h": 0
+   },
+   "reheat_steps": "2 min 30 au micro-ondes, couvert (sauce comprise)"
+  },
+  {
+   "slug": "poulet-provencale-legumes-vapeur",
+   "title": "Poulet à la provençale, olives et câpres",
+   "slots": [
+    "diner",
+    "dejeuner"
+   ],
+   "allowed_colors": [
+    "vert",
+    "jaune",
+    "rouge"
+   ],
+   "office_friendly": true,
+   "eaten_cold": false,
+   "protein_main": "poulet",
+   "appliance": "poele_fonte",
+   "prep_active_min": 8,
+   "temps_cuisson_autonome_min": 0,
+   "batch_cooking": false,
+   "servings_famille": 4,
+   "yield_athlete_meals": 3,
+   "ingredients": [
+    {
+     "name": "poulet rôti nature",
+     "quantity": 540,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "base": "base-poulet-roti-nature"
+    },
+    {
+     "name": "poulet rôti nature",
+     "quantity": 75,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete",
+     "base": "base-poulet-roti-nature"
+    },
+    {
+     "name": "légumes vapeur fondants",
+     "quantity": 900,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "base": "base-legumes-vapeur-fondants"
+    },
+    {
+     "name": "sauce provençale olives-câpres",
+     "quantity": 360,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "base": "sauce-provencale-olives-capres"
+    }
+   ],
+   "lego": {
+    "starch_options": [
+     "riz_basmati",
+     "semoule"
+    ],
+    "instructions": "Féculent pesé à part selon la couleur du jour"
+   },
+   "crudites": false,
+   "macros_athlete": {
+    "protein_g": 39,
+    "carbs_g": 11,
+    "fat_g": 7,
+    "leucine_g": 3.0
+   },
+   "steps_md": "1. Chauffer la sauce provençale 2 min.\n2. Poulet effiloché, 4 min à couvert.\n3. Légumes vapeur 2 min au micro-ondes.\n4. Boîte bureau : assembler la veille au soir.",
+   "storage": {
+    "mode": "frigo",
+    "keeps_days": 3,
+    "thaw_lead_h": 0
+   },
+   "reheat_steps": "2 min 30 au micro-ondes, couvert (sauce comprise)"
+  },
+  {
+   "slug": "bowl-poulet-pesto-legumes-vapeur",
+   "title": "Bowl tiède poulet, légumes vapeur et pesto basilic-colza",
+   "slots": [
+    "diner",
+    "dejeuner"
+   ],
+   "allowed_colors": [
+    "vert",
+    "jaune",
+    "rouge"
+   ],
+   "office_friendly": true,
+   "eaten_cold": true,
+   "protein_main": "poulet",
+   "appliance": "aucun",
+   "prep_active_min": 5,
+   "temps_cuisson_autonome_min": 0,
+   "batch_cooking": false,
+   "servings_famille": 4,
+   "yield_athlete_meals": 3,
+   "ingredients": [
+    {
+     "name": "poulet rôti nature",
+     "quantity": 540,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "base": "base-poulet-roti-nature"
+    },
+    {
+     "name": "poulet rôti nature",
+     "quantity": 75,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete",
+     "base": "base-poulet-roti-nature"
+    },
+    {
+     "name": "légumes vapeur fondants",
+     "quantity": 900,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "base": "base-legumes-vapeur-fondants"
+    },
+    {
+     "name": "pesto basilic-amandes à l'huile de colza",
+     "quantity": 90,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "base": "pesto-basilic-amandes-colza"
+    }
+   ],
+   "lego": {
+    "starch_options": [
+     "riz_basmati",
+     "quinoa",
+     "pates_semi_completes"
+    ],
+    "instructions": "Féculent pesé à part selon la couleur du jour"
+   },
+   "crudites": false,
+   "macros_athlete": {
+    "protein_g": 39,
+    "carbs_g": 8,
+    "fat_g": 12,
+    "leucine_g": 3.0
+   },
+   "steps_md": "1. Poulet et légumes vapeur 2 min au micro-ondes (ou froids).\n2. Pesto ajouté sur l'assiette, jamais chauffé.\n3. Féculent tiède à côté.\n4. Boîte bureau : pesto dans un petit pot à part.",
+   "storage": {
+    "mode": "frigo",
+    "keeps_days": 3,
+    "thaw_lead_h": 0
+   }
+  },
+  {
    "slug": "skyr-bowl-avoine-fruits-rouges",
    "title": "Skyr bowl avoine et fruits rouges",
    "slots": [

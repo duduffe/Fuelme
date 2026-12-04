@@ -73,6 +73,7 @@ const CASEIN_PROTEINS: ReadonlySet<Recipe["protein_main"]> = new Set(["skyr", "h
 
 export type RicheRecipe = Pick<Recipe, "slug" | "title" | "protein_main"> & {
   kind?: Recipe["kind"];
+  base_type?: Recipe["base_type"];
   appliance?: Recipe["appliance"];
   extra_tasks?: Recipe["extra_tasks"];
   lego?: Recipe["lego"] | null;
@@ -108,7 +109,9 @@ export function richeProfile(r: RicheRecipe, bases: ReadonlyMap<string, RicheRec
 
   const redMeat = r.protein_main === "boeuf" || hit(texts, RED_MEAT_RE) || fromBases.some((x) => x.p.redMeat);
   const raw = hit(texts, RAW_RE, RAW_EXCEPT_RE);
-  const crunchy = r.appliance === "wok_inox" || (r.extra_tasks ?? []).some((t) => t.appliance === "wok_inox") || hit(texts, CRUNCHY_RE);
+  // Une sauce réduite au wok n'a pas de légumes croquants.
+  const sauce = r.kind === "base" && r.base_type === "sauce";
+  const crunchy = (!sauce && (r.appliance === "wok_inox" || (r.extra_tasks ?? []).some((t) => t.appliance === "wok_inox"))) || hit(texts, CRUNCHY_RE);
   const hardCheese = hit(texts, HARD_CHEESE_RE);
   const reasons: string[] = [];
   if (raw) reasons.push("crudités");

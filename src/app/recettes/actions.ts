@@ -53,7 +53,7 @@ export async function duplicateRecipeAction(fd: FormData) {
 }
 
 /**
- * Catalogue de départ livré avec l'application (une trentaine de recettes dans les cibles) : ajoute
+ * Catalogue de départ livré avec l'application (65 recettes dans les cibles, dont les bases du batch) : ajoute
  * celles qui manquent, sans jamais toucher aux recettes déjà présentes.
  */
 export async function importStarterAction(_prev: ImportState, _fd: FormData): Promise<ImportState> {

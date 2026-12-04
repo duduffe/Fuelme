@@ -648,6 +648,29 @@ describe("étape 4 : temps du soir, plats d'assemblage, bases dans le batch", ()
     expect(rank([poulet, legumes, a3, fresh("saute", { protein_main: "dinde", prep_active_min: 10 })], day(2), "diner", usages, tight)).toEqual(["saute", "legumes-sauce"]);
   });
 
+  it("étape 6 : le travail d'une base partagée est réparti entre les plats qui l'utilisent (classement)", () => {
+    // Base lourde (40 min de travail) : seul, le premier plat d'assemblage paierait tout et passerait après un plat du batch de 25 min.
+    const lourde = base("base-lourde", { prep_active_min: 40, temps_cuisson_autonome_min: 0 });
+    const plat = batchDish("plat-batch", { protein_main: "porc", prep_active_min: 25 });
+    const users = (n: number) => Array.from({ length: n }, (_, i) => assembly(`assemblage-${i}`, "base-lourde", { protein_main: "dinde" }));
+    // Une seule recette sur la base : rien à partager, le plat du batch (moins de travail) passe devant.
+    expect(rank([lourde, plat, ...users(1)], day(2), "diner")).toEqual(["plat-batch", "assemblage-0"]);
+    // Trois plats sur la base : son travail compte pour un tiers dans le classement, l'assemblage passe devant.
+    expect(rank([lourde, plat, ...users(3)], day(2), "diner")[0]).toMatch(/^assemblage-/);
+    // L'objectif du batch, lui, compte tout : base trop lourde pour l'objectif → dernier recours.
+    const ranked = rankCandidates({ recipes: [lourde, plat, ...users(3)], day: day(2), slot: "diner", usages: [], seed: WEEK, batch: { maxWorkMin: 45 } });
+    expect(ranked[0]!.recipe.slug).toBe("plat-batch");
+  });
+
+  it("étape 6 : boîte d'un plat d'assemblage n'importe quel jour de la semaine (un seul dîner)", () => {
+    const a = assembly("poulet-tomate", "base-poulet", { yield_athlete_meals: 3 });
+    const lundi = [{ date: addDays(WEEK, 0), slot: "diner" as const, recipeId: a.id }];
+    // Jeudi : boîte assemblée mercredi soir à partir des bases (pas un reste du lundi).
+    expect(rank([poulet, a], day(3), "dejeuner", lundi)).toEqual(["poulet-tomate"]);
+    // Pas un deuxième dîner la même semaine.
+    expect(rank([poulet, a], day(3), "diner", lundi)).toEqual([]);
+  });
+
   it("semaine au bureau, soirs de 15 min : aucune cuisson du jour de 25 min en semaine", () => {
     const catalog = [
       poulet, legumes,
