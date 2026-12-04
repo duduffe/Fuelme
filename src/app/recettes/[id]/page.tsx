@@ -2,8 +2,9 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { RecipeForm } from "@/components/RecipeForm";
 import { lintRecipe } from "@/domain/recipe.lint";
+import { raceIssues, richeProfile } from "@/domain/riche";
 import { getDb } from "@/server/runtime";
-import { baseOptions, deletionBlocker, getRecipe } from "@/server/services/recipes";
+import { baseOptions, deletionBlocker, getRecipe, listRecipes } from "@/server/services/recipes";
 import { currentRole } from "@/server/session";
 import { deleteRecipeAction, duplicateRecipeAction } from "../actions";
 
@@ -17,6 +18,10 @@ export default async function EditRecipePage({ params, searchParams }: { params:
   if (!recipe) notFound();
   const { saved } = await searchParams;
   const warnings = lintRecipe(recipe);
+  // Repères Riché (les plats d'assemblage héritent de leurs bases).
+  const bases = new Map(listRecipes(getDb()).filter((r) => r.kind === "base").map((r) => [r.slug, r]));
+  const riche = richeProfile(recipe, bases);
+  const race = raceIssues(riche);
   const blocker = deletionBlocker(getDb(), recipe.id);
   const { id: _, ...data } = recipe;
 
@@ -33,6 +38,13 @@ export default async function EditRecipePage({ params, searchParams }: { params:
           <ul className="mt-1 list-disc pl-5">{warnings.map((w, i) => <li key={i}>{w.message}</li>)}</ul>
         </div>
       )}
+      <p className="rounded-xl bg-zinc-100 p-3 text-sm dark:bg-zinc-800">
+        <span className="font-semibold">Repères Riché : </span>
+        {riche.digestion === "douce" ? "digestion douce, possible avant une séance dure" : `pas avant une séance dure${riche.reasons.length ? ` (${riche.reasons.join(", ")})` : ""}`}
+        {riche.digestionSet && " — choisi sur la fiche"}
+        {" · "}
+        {race.length ? `avant une compétition : ${race.join(", ")}` : "compatible avant une compétition"}
+      </p>
       {role === "athlete" ? (
         <>
           <RecipeForm initial={data} id={recipe.id} bases={baseOptions(getDb())} />

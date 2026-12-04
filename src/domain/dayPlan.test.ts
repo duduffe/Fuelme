@@ -770,3 +770,38 @@ describe("longue séance du matin : le petit-déjeuner ne tombe jamais sur le d�
     expect(intake(p, "dejeuner")!.notes.join(" ")).toContain("Reculé à 13:00 (prévu à 12:30)");
   });
 });
+
+describe("cadre Riché dans le plan du jour", () => {
+  const notes = (p: DayPlan, kind: string) => intake(p, kind)?.notes ?? [];
+
+  it("jour calme : crudités en entrée au déjeuner et au dîner, rien au petit-déjeuner", () => {
+    const p = computeDayPlan(planInput());
+    expect(notes(p, "dejeuner")).toContain("Entrée : crudités + 1 c. à s. d'huile de colza à cru (Riché)");
+    expect(notes(p, "diner")).toContain("Entrée : crudités + 1 c. à s. d'huile de colza à cru (Riché)");
+    expect(notes(p, "petit_dejeuner").some((n) => n.includes("Riché"))).toBe(false);
+  });
+
+  it("VO2max demain 18h : dîner de ce soir digeste (24 h), déjeuner non concerné", () => {
+    const vo2 = wo({ date: "2026-12-02", startTime: "18:00", title: "Course VMA 10×400", discipline: "run", durationMin: 60, tssPlanned: 70 });
+    const p = computeDayPlan(planInput({ workouts: { yesterday: [], today: [], tomorrow: [vo2] } }));
+    expect(intake(p, "diner")).toMatchObject({ cookedVegInsteadOfRaw: true, riche: { preEffort: "Course VMA 10×400" } });
+    expect(notes(p, "diner")).toContain("Avant « Course VMA 10×400 » (Riché) : légumes très cuits, pelés, fondants (¼ d'assiette) ; ni crudités, ni wok croquant, ni viande rouge");
+    expect(notes(p, "diner").some((n) => n.startsWith("Entrée : crudités"))).toBe(false);
+    expect(intake(p, "dejeuner")?.riche).toBeUndefined();
+  });
+
+  it("VO2max aujourd'hui 17h : déjeuner et collation avant ; dîner après → crudités en entrée", () => {
+    const vo2 = wo({ startTime: "17:00", title: "Vélo VO2max 5×4", discipline: "ride", durationMin: 60, tssPlanned: 70 });
+    const p = computeDayPlan(planInput({ workouts: { yesterday: [], today: [vo2], tomorrow: [] } }));
+    expect(intake(p, "dejeuner")?.riche).toEqual({ preEffort: "Vélo VO2max 5×4" });
+    expect(notes(p, "collation")).toContain("Avant « Vélo VO2max 5×4 » (Riché) : fruit mûr peu acide (banane, kaki) ou compote");
+    expect(notes(p, "diner")).toContain("Entrée : crudités + 1 c. à s. d'huile de colza à cru (Riché)");
+  });
+
+  it("compétition à J+2 : repas dans les 48 h sans gluten, lait de vache ni pommes de terre", () => {
+    const p = computeDayPlan(planInput({ upcomingRaces: [{ date: "2026-12-03", start: "09:00", title: "Triathlon M" }] }));
+    expect(intake(p, "dejeuner")?.riche).toEqual({ raceSoon: "Triathlon M" });
+    expect(notes(p, "diner")).toContain("Approche de « Triathlon M » (Riché) : sans gluten, lait de vache ni pommes de terre (riz basmati)");
+    expect(intake(p, "petit_dejeuner")?.riche).toBeUndefined(); // 07h30 → 49 h 30 avant
+  });
+});

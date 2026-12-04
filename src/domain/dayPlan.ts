@@ -24,6 +24,7 @@ import {
 import { LUTEAL_RULES } from "./luteal";
 import { RECOVERY_RULES, recoveryStatus } from "./recovery";
 import { computeJ1, workoutsForTonightsDinner, type J1Result } from "./j1";
+import { hardEffortsOf, mealWindows, type MealWindow } from "./riche";
 import { hrvIsLow, movementSlotTiming, movementStatus, proposeMovement } from "./movement";
 import { cardioBlocks, evaluateSessions, type EffortBlock, type SessionEval } from "./sessions";
 import { addDays, compareLocal, fromMinutes, toMinutes, type HHMM, type IsoDate, type LocalNow } from "./time";
@@ -70,8 +71,10 @@ export interface Intake {
   starch: (GramTarget & { color: DayColor; bonusG?: number }) | null;
   /** Repas pauvre en graisses (vidange gastrique avant grosse séance en Jour Rouge). */
   lowFat: boolean;
-  /** Règle J-1 : légumes cuits digestes à la place des crudités. */
+  /** Règle J-1, ou séance dure dans les 24 h (cadre Riché) : légumes cuits digestes à la place des crudités. */
   cookedVegInsteadOfRaw: boolean;
+  /** Cadre Riché : séance dure dans les 24 h (`preEffort`), compétition dans les 48 h (`raceSoon`) — titres. */
+  riche?: MealWindow;
   officeFriendlyRequired: boolean;
   /** Ce repas tombe dans la fenêtre post-effort (30–45 min). */
   postEffort: boolean;
@@ -132,11 +135,20 @@ export interface DayPlanInput {
   /** Transport de la veille / du lendemain (détection du vélotaf ces jours-là). */
   commuteAround?: { yesterday?: CommuteMode; tomorrow?: CommuteMode };
   hrvSeries: readonly WellnessPoint[];
+  /** Compétitions des jours suivants non couvertes par `workouts.tomorrow` (J+2), pour la fenêtre Riché de 48 h. */
+  upcomingRaces?: readonly UpcomingRace[];
   tendonStiffness: boolean;
   movementSlot: MovementSlot | null;
   movementManualStatus: MovementStatus;
   schedules?: { office: MealSchedule; remote: MealSchedule };
   options?: DayPlanOptions;
+}
+
+/** Compétition à J+2 (au-delà de « demain ») : fenêtre Riché des 48 h. */
+export interface UpcomingRace {
+  date: IsoDate;
+  start: HHMM;
+  title: string;
 }
 
 export interface DayPlanOptions {
@@ -432,6 +444,35 @@ export function computeDayPlan(rawInput: DayPlanInput): DayPlan {
     if (!MEAL_SLOTS.includes(meal.kind as MealSlot) || !lowFatSlots.has(meal.kind as MealSlot)) continue;
     meal.lowFat = true;
     meal.notes.unshift(`Repas pauvre en graisses (≤ ${FAT.lowFatMealMaxG} g) avant la grosse séance : ni huile ni beurre ajoutés, rattrapés au dîner`);
+  }
+
+  // --- Cadre Riché : séance dure (VO2max, grosse séance d'un Jour Rouge, compétition) dans les 24 h,
+  // compétition dans les 48 h ; ailleurs, crudités en entrée ---
+  const efforts = [
+    ...hardEffortsOf(input.date, sessions, big),
+    ...hardEffortsOf(addDays(input.date, 1), tomorrowForDinner, tomorrowBig),
+    ...(input.upcomingRaces ?? []).map((r) => ({ ...r, kind: "course" as const })),
+  ];
+  const windows = mealWindows(
+    intakes.filter((i) => MEAL_SLOTS.includes(i.kind as MealSlot)).map((i) => ({ date: input.date, slot: i.kind as MealSlot, time: i.time })),
+    efforts,
+  );
+  for (const meal of intakes) {
+    if (!MEAL_SLOTS.includes(meal.kind as MealSlot)) continue;
+    const w = windows.get(`${input.date}#${meal.kind}`);
+    const main = meal.kind === "dejeuner" || meal.kind === "diner";
+    if (w) meal.riche = w;
+    if (w?.preEffort && main) {
+      meal.cookedVegInsteadOfRaw = true;
+      meal.notes = meal.notes.filter((n) => !n.startsWith("Légumes cuits digestes à la place des crudités"));
+      meal.notes.push(`Avant « ${w.preEffort} » (Riché) : légumes très cuits, pelés, fondants (¼ d'assiette) ; ni crudités, ni wok croquant, ni viande rouge`);
+    } else if (w?.preEffort && meal.kind === "collation") {
+      meal.notes.push(`Avant « ${w.preEffort} » (Riché) : fruit mûr peu acide (banane, kaki) ou compote`);
+    }
+    if (w?.raceSoon) meal.notes.push(`Approche de « ${w.raceSoon} » (Riché) : sans gluten, lait de vache ni pommes de terre (riz basmati)`);
+    const movesAfter = meal.kind === "dejeuner" && input.movementSlot === "apres_dejeuner";
+    if (main && !w?.preEffort && !meal.cookedVegInsteadOfRaw && !travel && !movesAfter)
+      meal.notes.push("Entrée : crudités + 1 c. à s. d'huile de colza à cru (Riché)");
   }
 
   // --- Phase lutéale : seulement les jours avec une séance cardio ou de musculation ---
