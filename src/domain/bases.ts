@@ -130,6 +130,28 @@ export const BASE_ROUND_STRETCH = 1.25;
 export const cookingRounds = (base: Pick<Recipe, "base_yield_g">, cookedG: number): number =>
   base.base_yield_g ? Math.max(1, Math.ceil(cookedG / (base.base_yield_g * BASE_ROUND_STRETCH) - 1e-9)) : 1;
 
+/**
+ * Base dont la quantité dépasse une fournée : cuissons supplémentaires ajoutées comme tâches (même
+ * travail, même durée, même appareil). Partagé par le plan du batch et l'estimation du générateur de menu.
+ */
+export function withCookingRounds<T extends { appliance?: Recipe["appliance"]; prep_active_min?: number; temps_cuisson_autonome_min?: number; oven_temp_c?: number | null; extra_tasks?: Recipe["extra_tasks"]; base_yield_g?: number | null }>(
+  base: T,
+  cookedG: number,
+): T {
+  const rounds = cookingRounds({ base_yield_g: base.base_yield_g ?? null }, cookedG);
+  if (rounds <= 1 || base.appliance === undefined) return base;
+  return {
+    ...base,
+    extra_tasks: [
+      ...(base.extra_tasks ?? []),
+      ...Array.from({ length: rounds - 1 }, (_, i) => ({
+        label: `${i + 2}e cuisson (quantité au-delà d'une fournée)`, appliance: base.appliance!,
+        prep_active_min: base.prep_active_min ?? 0, temps_cuisson_autonome_min: base.temps_cuisson_autonome_min ?? 0, oven_temp_c: base.oven_temp_c ?? null,
+      })),
+    ],
+  };
+}
+
 /** Mini-batch : cuisson autonome au plus 2 h (le mercredi soir, après le retour du bureau). */
 export const MIDWEEK_MAX_AUTONOMOUS_MIN = 120;
 

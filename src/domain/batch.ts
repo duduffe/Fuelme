@@ -1,7 +1,7 @@
 import { STARCH_INFO } from "./constants";
 import { PHASE_BY_APPLIANCE, type Appliance, type Recipe } from "./recipe.schema";
 import { formatQuantity, preparationIngredients, roundUp, type Preparation, type Starch } from "./shopping";
-import { batchG, cookingRounds, type BaseNeed } from "./bases";
+import { batchG, cookingRounds, withCookingRounds, type BaseNeed } from "./bases";
 import { isoWeekday, type IsoDate } from "./time";
 
 /** Appareils des tâches féculents (en plus de ceux des recettes). */
@@ -273,16 +273,7 @@ export function scheduleBatch(input: {
     // Une base entièrement cuite au mini-batch n'est pas au batch du dimanche.
     ...bases.filter((n) => batchG(n) > 0).map((n) => ({
       // Quantité au-delà de la capacité de l'appareil : cuissons supplémentaires (même travail, même durée).
-      recipe: {
-        ...n.base, batch_cooking: true,
-        extra_tasks: [
-          ...(n.base.extra_tasks ?? []),
-          ...Array.from({ length: cookingRounds(n.base, batchG(n)) - 1 }, (_, i) => ({
-            label: `${i + 2}e cuisson (quantité au-delà d'une fournée)`, appliance: n.base.appliance,
-            prep_active_min: n.base.prep_active_min, temps_cuisson_autonome_min: n.base.temps_cuisson_autonome_min, oven_temp_c: n.base.oven_temp_c ?? null,
-          })),
-        ],
-      },
+      recipe: { ...withCookingRounds(n.base, batchG(n)), batch_cooking: true },
       preparations: 1,
       label: `${n.base.title} — ${formatQuantity(batchG(n), "g")} cuits ${n.midweekG > 0 ? "jusqu'à mercredi (la suite au mini-batch)" : "pour la semaine"}`,
       assemblyLabel: baseStorageLabel(n),

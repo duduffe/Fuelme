@@ -2222,6 +2222,479 @@
    "reheat_steps": "2 min 30 au micro-ondes, couvert"
   },
   {
+   "slug": "roti-porc-pommes-oignons-four",
+   "title": "Filet mignon de porc rôti aux pommes et aux oignons",
+   "slots": [
+    "diner",
+    "dejeuner"
+   ],
+   "allowed_colors": [
+    "vert",
+    "jaune",
+    "rouge"
+   ],
+   "office_friendly": true,
+   "eaten_cold": false,
+   "protein_main": "porc",
+   "appliance": "four_180",
+   "prep_active_min": 10,
+   "temps_cuisson_autonome_min": 35,
+   "batch_cooking": true,
+   "servings_famille": 4,
+   "yield_athlete_meals": 3,
+   "ingredients": [
+    {
+     "name": "filet mignon de porc",
+     "quantity": 930,
+     "unit": "g",
+     "store": "ferme_collonges",
+     "scope": "famille"
+    },
+    {
+     "name": "filet mignon de porc",
+     "quantity": 75,
+     "unit": "g",
+     "store": "ferme_collonges",
+     "scope": "athlete"
+    },
+    {
+     "name": "pommes",
+     "quantity": 400,
+     "unit": "g",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "oignons rouges",
+     "quantity": 250,
+     "unit": "g",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "moutarde à l'ancienne",
+     "quantity": 20,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    },
+    {
+     "name": "thym",
+     "quantity": 1,
+     "unit": "piece",
+     "store": "grand_frais",
+     "scope": "famille",
+     "pantry": true
+    },
+    {
+     "name": "huile d'olive",
+     "quantity": 15,
+     "unit": "ml",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    }
+   ],
+   "lego": {
+    "starch_options": [
+     "pomme_de_terre",
+     "riz_basmati",
+     "semoule"
+    ],
+    "instructions": "Féculent pesé à part selon la couleur du jour"
+   },
+   "crudites": false,
+   "macros_athlete": {
+    "protein_g": 39,
+    "carbs_g": 10,
+    "fat_g": 9,
+    "leucine_g": 3.1
+   },
+   "steps_md": "1. Pommes et oignons en quartiers dans un plat, huile, thym, sel.\n2. Filets mignons entiers badigeonnés de moutarde, posés par-dessus.\n3. Four 180 °C, 35 min (sonde : 63 °C à cœur), sans y toucher ; reposer 5 min, trancher.\n4. Un dîner + deux boîtes (sous vide, 5 jours).",
+   "oven_temp_c": 180,
+   "kids_task": "Badigeonner le porc de moutarde au pinceau",
+   "storage": {
+    "mode": "sous_vide",
+    "keeps_days": 5,
+    "thaw_lead_h": 0
+   },
+   "reheat_steps": "2 min 30 au micro-ondes, couvert"
+  },
+  {
+   "slug": "plaque-porc-paprika-legumes-rotis",
+   "title": "Porc au paprika et légumes rôtis sur une seule plaque",
+   "slots": [
+    "diner",
+    "dejeuner"
+   ],
+   "allowed_colors": [
+    "vert",
+    "jaune",
+    "rouge"
+   ],
+   "office_friendly": true,
+   "eaten_cold": false,
+   "protein_main": "porc",
+   "appliance": "four_180",
+   "prep_active_min": 10,
+   "temps_cuisson_autonome_min": 25,
+   "batch_cooking": true,
+   "servings_famille": 4,
+   "yield_athlete_meals": 3,
+   "ingredients": [
+    {
+     "name": "filet mignon de porc en médaillons",
+     "quantity": 780,
+     "unit": "g",
+     "store": "ferme_collonges",
+     "scope": "famille"
+    },
+    {
+     "name": "filet mignon de porc en médaillons",
+     "quantity": 75,
+     "unit": "g",
+     "store": "ferme_collonges",
+     "scope": "athlete"
+    },
+    {
+     "name": "courgettes",
+     "quantity": 500,
+     "unit": "g",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "poivrons",
+     "quantity": 400,
+     "unit": "g",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "oignons rouges",
+     "quantity": 150,
+     "unit": "g",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "paprika fumé",
+     "quantity": 5,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    },
+    {
+     "name": "huile d'olive",
+     "quantity": 20,
+     "unit": "ml",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    }
+   ],
+   "lego": {
+    "starch_options": [
+     "riz_basmati",
+     "quinoa",
+     "semoule"
+    ],
+    "instructions": "Féculent pesé à part selon la couleur du jour"
+   },
+   "crudites": false,
+   "macros_athlete": {
+    "protein_g": 39,
+    "carbs_g": 11,
+    "fat_g": 11,
+    "leucine_g": 3.0
+   },
+   "steps_md": "1. Légumes en gros morceaux sur la plaque, huile, sel.\n2. Médaillons de porc roulés dans le paprika, posés par-dessus.\n3. Four 200 °C, 25 min, sans y toucher.\n4. Répartir : un dîner + deux boîtes (frigo 3 jours).",
+   "oven_temp_c": 200,
+   "kids_task": "Rouler le porc dans le paprika",
+   "storage": {
+    "mode": "frigo",
+    "keeps_days": 3,
+    "thaw_lead_h": 0
+   },
+   "reheat_steps": "2 min 30 au micro-ondes, couvert"
+  },
+  {
+   "slug": "mijote-porc-carottes-thym-four",
+   "title": "Mijoté de porc aux carottes et au thym, au four",
+   "slots": [
+    "diner",
+    "dejeuner"
+   ],
+   "allowed_colors": [
+    "vert",
+    "jaune",
+    "rouge"
+   ],
+   "office_friendly": true,
+   "eaten_cold": false,
+   "protein_main": "porc",
+   "appliance": "four_180",
+   "prep_active_min": 10,
+   "temps_cuisson_autonome_min": 60,
+   "batch_cooking": true,
+   "servings_famille": 4,
+   "yield_athlete_meals": 3,
+   "ingredients": [
+    {
+     "name": "sauté de porc maigre en cubes",
+     "quantity": 870,
+     "unit": "g",
+     "store": "ferme_collonges",
+     "scope": "famille"
+    },
+    {
+     "name": "sauté de porc maigre en cubes",
+     "quantity": 75,
+     "unit": "g",
+     "store": "ferme_collonges",
+     "scope": "athlete"
+    },
+    {
+     "name": "carottes en rondelles surgelées",
+     "quantity": 1000,
+     "unit": "g",
+     "store": "picard",
+     "scope": "famille"
+    },
+    {
+     "name": "oignons émincés surgelés",
+     "quantity": 200,
+     "unit": "g",
+     "store": "picard",
+     "scope": "famille"
+    },
+    {
+     "name": "bouillon de volaille",
+     "quantity": 300,
+     "unit": "ml",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    },
+    {
+     "name": "thym",
+     "quantity": 1,
+     "unit": "piece",
+     "store": "grand_frais",
+     "scope": "famille",
+     "pantry": true
+    }
+   ],
+   "lego": {
+    "starch_options": [
+     "pomme_de_terre",
+     "riz_basmati",
+     "pates_semi_completes"
+    ],
+    "instructions": "Féculent pesé à part selon la couleur du jour"
+   },
+   "crudites": false,
+   "macros_athlete": {
+    "protein_g": 39,
+    "carbs_g": 17,
+    "fat_g": 6,
+    "leucine_g": 3.0
+   },
+   "steps_md": "1. Tout mettre dans un plat à four avec couvercle : porc, carottes et oignons encore surgelés, bouillon, thym, sel.\n2. Four 180 °C, 1 h à couvert, sans surveillance.\n3. Rectifier l'assaisonnement.\n4. Un dîner + deux boîtes ; se congèle très bien.",
+   "oven_temp_c": 180,
+   "kids_task": "Verser les carottes dans le plat",
+   "storage": {
+    "mode": "congelateur",
+    "keeps_days": 60,
+    "thaw_lead_h": 12
+   },
+   "reheat_steps": "2 min 30 au micro-ondes, couvert"
+  },
+  {
+   "slug": "boulettes-boeuf-four-sauce-tomate",
+   "title": "Boulettes de bœuf au four, sauce tomate",
+   "slots": [
+    "diner",
+    "dejeuner"
+   ],
+   "allowed_colors": [
+    "vert",
+    "jaune",
+    "rouge"
+   ],
+   "office_friendly": true,
+   "eaten_cold": false,
+   "protein_main": "boeuf",
+   "appliance": "four_180",
+   "prep_active_min": 15,
+   "temps_cuisson_autonome_min": 20,
+   "batch_cooking": true,
+   "servings_famille": 4,
+   "yield_athlete_meals": 3,
+   "ingredients": [
+    {
+     "name": "bœuf haché 5 % MG",
+     "quantity": 870,
+     "unit": "g",
+     "store": "ferme_collonges",
+     "scope": "famille"
+    },
+    {
+     "name": "bœuf haché 5 % MG",
+     "quantity": 75,
+     "unit": "g",
+     "store": "ferme_collonges",
+     "scope": "athlete"
+    },
+    {
+     "name": "coulis de tomate",
+     "quantity": 700,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille"
+    },
+    {
+     "name": "oignons émincés surgelés",
+     "quantity": 150,
+     "unit": "g",
+     "store": "picard",
+     "scope": "famille"
+    },
+    {
+     "name": "flocons d'avoine",
+     "quantity": 40,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    },
+    {
+     "name": "herbes de Provence",
+     "quantity": 5,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    }
+   ],
+   "lego": {
+    "starch_options": [
+     "pates_semi_completes",
+     "riz_basmati",
+     "semoule"
+    ],
+    "instructions": "Féculent pesé à part selon la couleur du jour"
+   },
+   "crudites": false,
+   "macros_athlete": {
+    "protein_g": 39,
+    "carbs_g": 13,
+    "fat_g": 9,
+    "leucine_g": 3.0
+   },
+   "steps_md": "1. Mélanger bœuf, flocons d'avoine, herbes, sel ; former des boulettes (les flocons servent de liant).\n2. Coulis et oignons dans un plat, boulettes par-dessus.\n3. Four 200 °C, 20 min, sans y toucher.\n4. Un dîner + deux boîtes ; se congèle très bien.",
+   "oven_temp_c": 200,
+   "kids_task": "Rouler les boulettes",
+   "storage": {
+    "mode": "congelateur",
+    "keeps_days": 60,
+    "thaw_lead_h": 12
+   },
+   "reheat_steps": "2 min 30 au micro-ondes, couvert"
+  },
+  {
+   "slug": "poelee-boeuf-hache-haricots-verts-tomate",
+   "title": "Poêlée de bœuf haché, haricots verts et tomate",
+   "slots": [
+    "diner",
+    "dejeuner"
+   ],
+   "allowed_colors": [
+    "vert",
+    "jaune",
+    "rouge"
+   ],
+   "office_friendly": true,
+   "eaten_cold": false,
+   "protein_main": "boeuf",
+   "appliance": "poele_fonte",
+   "prep_active_min": 10,
+   "temps_cuisson_autonome_min": 15,
+   "batch_cooking": true,
+   "servings_famille": 4,
+   "yield_athlete_meals": 3,
+   "ingredients": [
+    {
+     "name": "bœuf haché 5 % MG",
+     "quantity": 780,
+     "unit": "g",
+     "store": "ferme_collonges",
+     "scope": "famille"
+    },
+    {
+     "name": "bœuf haché 5 % MG",
+     "quantity": 75,
+     "unit": "g",
+     "store": "ferme_collonges",
+     "scope": "athlete"
+    },
+    {
+     "name": "haricots verts extra-fins surgelés",
+     "quantity": 900,
+     "unit": "g",
+     "store": "picard",
+     "scope": "famille"
+    },
+    {
+     "name": "tomates concassées",
+     "quantity": 400,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille"
+    },
+    {
+     "name": "oignons émincés surgelés",
+     "quantity": 150,
+     "unit": "g",
+     "store": "picard",
+     "scope": "famille"
+    },
+    {
+     "name": "herbes de Provence",
+     "quantity": 5,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    }
+   ],
+   "lego": {
+    "starch_options": [
+     "riz_basmati",
+     "pomme_de_terre",
+     "pates_semi_completes"
+    ],
+    "instructions": "Féculent pesé à part selon la couleur du jour"
+   },
+   "crudites": false,
+   "macros_athlete": {
+    "protein_g": 39,
+    "carbs_g": 12,
+    "fat_g": 9,
+    "leucine_g": 3.0
+   },
+   "steps_md": "1. Sauteuse très chaude, sans matière grasse : bœuf haché 5 min en égrenant.\n2. Ajouter oignons et haricots verts encore surgelés, tomates, herbes, sel.\n3. Couvrir, 15 min à feu doux, sans surveillance.\n4. Un dîner + deux boîtes ; se congèle très bien.",
+   "kids_task": "Verser les haricots verts dans la sauteuse",
+   "storage": {
+    "mode": "congelateur",
+    "keeps_days": 60,
+    "thaw_lead_h": 12
+   },
+   "reheat_steps": "2 min 30 au micro-ondes, couvert"
+  },
+  {
    "slug": "hachis-parmentier-patate-douce",
    "title": "Hachis parmentier léger à la patate douce",
    "slots": [

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { candidatesFor, catalogSize, choosePick, emptySlots, eveningWorkMin, generateWeekMenu, isAssembly, weekBatchLoad, overRepeatedSlots, hardCandidates, keptManualPicks, menuUsages, rankCandidates, swapPick, type MenuDay, type MenuRecipe } from "./menu";
+import { candidatesFor, catalogSize, choosePick, emptySlots, eveningWorkMin, generateWeekMenu, isAssembly, weekBatchLoad, eveningOverflow, overRepeatedSlots, hardCandidates, keptManualPicks, menuUsages, rankCandidates, swapPick, type MenuDay, type MenuRecipe } from "./menu";
 import { batchFits, batchLoad } from "./batch";
 import { addDays } from "./time";
 import type { DayColor, MealSlot } from "./types";
@@ -798,5 +798,62 @@ describe("audit par scénarios : variété, dîner prêt à l'heure, batch réel
     const b = assembly("poulet-pesto", "base-poulet");
     const menu = generateWeekMenu({ weekStart: WEEK, days: week().map((d, i) => ({ ...d, batchAgeDays: i + 1 })), recipes: [poulet, a, b], history: [], batch: { maxWorkMin: 120 } });
     expect(weekBatchLoad(menu, [poulet, a, b])).toEqual(batchLoad([poulet as never], ["riz_basmati"]));
+  });
+});
+
+describe("quantités de bases vues par le générateur (cuissons supplémentaires)", () => {
+  const base = (slug: string, p: Partial<MenuRecipe> = {}): MenuRecipe =>
+    recipe({
+      slug, kind: "base", base_type: "proteine", base_yield_g: 1000, slots: [], batch_cooking: true, appliance: "cocotte_doufeu", prep_active_min: 10,
+      temps_cuisson_autonome_min: 180, extra_tasks: [], storage: { mode: "sous_vide", keeps_days: 5, thaw_lead_h: 0 }, lego: { starch_options: [], instructions: "" }, ...p,
+    });
+  const assembly = (slug: string, baseSlug: string, grams: number): MenuRecipe =>
+    recipe({
+      slug, batch_cooking: false, appliance: "poele_fonte", prep_active_min: 8, temps_cuisson_autonome_min: 0, extra_tasks: [], storage: null,
+      lego: { starch_options: ["riz_basmati"], instructions: "" }, yield_athlete_meals: 3, ingredients: [{ base: baseSlug, quantity: grams }],
+    });
+  const pick = (id: number) => ({ recipeId: id, relaxed: [] });
+  const none = { recipeId: null, relaxed: [] };
+  const menuOf = (dinners: (MenuRecipe | null)[]) =>
+    Object.fromEntries(dinners.map((r, i) => [addDays(WEEK, i), { petit_dejeuner: none, dejeuner: none, collation: none, diner: r ? pick(r.id) : none }]));
+
+  it("une fiche couvre un dîner de famille et ses boîtes : au-delà d'une fournée (+25 %), une cuisson de plus est comptée", () => {
+    const porc = base("base-porc");
+    const [a, b, c] = ["a", "b", "c"].map((s) => assembly(s, "base-porc", 600));
+    const all = [porc, a!, b!, c!];
+    // 2 plats × 600 g × marge 1,1 = 1320 g > 1250 g : 2 cuissons de 3 h à la Doufeu (dernier lancement après 180 min).
+    const one = weekBatchLoad(menuOf([a!]), all);
+    const two = weekBatchLoad(menuOf([a!, b!]), all);
+    expect(one.launchedMin).toBeLessThan(60);
+    expect(two.activeMin).toBe(one.activeMin + 10);
+    expect(two.launchedMin).toBeGreaterThanOrEqual(180);
+    // Le générateur le voit : le 2e plat sur la même base ne tient plus dans l'objectif, il passe après un plat sans base.
+    const sans = recipe({ slug: "sans-base", batch_cooking: false, appliance: "wok_inox", prep_active_min: 10, temps_cuisson_autonome_min: 0, extra_tasks: [], storage: null, lego: { starch_options: ["riz_basmati"], instructions: "" } });
+    const ranked = rankCandidates({
+      recipes: [...all, sans], day: { date: addDays(WEEK, 2), isOffice: false, colors: colors("vert"), batchAgeDays: 3, cookFresh: true }, slot: "diner",
+      usages: [{ date: WEEK, slot: "diner", recipeId: a!.id }], seed: WEEK, batch: { maxWorkMin: 120 },
+    }).map((x) => x.recipe.slug);
+    expect(ranked.indexOf("sans-base")).toBeLessThan(ranked.indexOf("b"));
+  });
+
+  it("mini-batch possible : une base à cuisson courte ne compte au batch que les repas jusqu'au mercredi", () => {
+    const poulet = base("base-poulet", { appliance: "four_180", oven_temp_c: 180, temps_cuisson_autonome_min: 25 });
+    const [a, b] = ["a", "b"].map((s) => assembly(s, "base-poulet", 700));
+    const all = [poulet, a!, b!];
+    // Lundi + vendredi : 2 cuissons sans mini-batch ; avec, la part du vendredi se cuit mercredi.
+    const menu = menuOf([a!, null, null, null, b!]);
+    expect(weekBatchLoad(menu, all).activeMin).toBe(weekBatchLoad(menuOf([a!]), all).activeMin + 10);
+    expect(weekBatchLoad(menu, all, true).activeMin).toBe(weekBatchLoad(menuOf([a!]), all).activeMin);
+    // Une sauce ou une cuisson longue ne passe jamais au mini-batch.
+    const long = [base("base-poulet", { id: poulet.id }), a!, b!];
+    expect(weekBatchLoad(menu, long, true).activeMin).toBe(weekBatchLoad(menu, long).activeMin);
+  });
+
+  it("soirs en trop d'un menu : dîner + boîte du lendemain au-delà du temps du soir, dîner plus long que le temps libre", () => {
+    const f20 = recipe({ slug: "saute-20", batch_cooking: false, appliance: "wok_inox", prep_active_min: 20, temps_cuisson_autonome_min: 0 });
+    const days = week().map((d, i) => ({ ...d, eveningMin: i === 0 ? 15 : 60, eveningFreeMin: i === 1 ? 0 : 150 }));
+    expect(eveningOverflow(menuOf([f20]), days, [f20])).toBe(5);
+    expect(eveningOverflow(menuOf([null, f20]), days, [f20])).toBe(10);
+    expect(eveningOverflow(menuOf([null, null, f20]), days, [f20])).toBe(0);
   });
 });

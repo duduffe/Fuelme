@@ -3,7 +3,7 @@ import { scheduleBatch, type BatchPlan } from "@/domain/batch";
 import { baseNeeds, type MidweekInput } from "@/domain/bases";
 import { eveningTasks } from "@/domain/eveningTasks";
 import { COOKED_STARCH_CARB_RATIO } from "@/domain/constants";
-import { slotCarbTargets, annotateMenu, candidatesFor, choosePick, keptManualPicks, hardCandidates, generateWeekMenu, menuUsages, weekBatchLoad, officeBoxReady, swapPick, ROTATION_WEEKS, type MenuDay, type MenuHistoryEntry, type WeekMenu } from "@/domain/menu";
+import { slotCarbTargets, annotateMenu, candidatesFor, choosePick, keptManualPicks, hardCandidates, generateWeekMenu, menuUsages, weekBatchLoad, eveningOverflow, officeBoxReady, swapPick, ROTATION_WEEKS, type MenuDay, type MenuHistoryEntry, type WeekMenu } from "@/domain/menu";
 import { buildShoppingList, familyLunchDay, starchNeeds, weekPreparations, type ShoppingGroup, type Starch } from "@/domain/shopping";
 import { addDays, isoWeekday, weekStart as mondayOf, type IsoDate, type LocalNow } from "@/domain/time";
 import { MEAL_SLOTS, type MealSlot } from "@/domain/types";
@@ -98,10 +98,14 @@ export function menuDays(db: Db, weekStart: IsoDate, now: LocalNow): MenuDay[] {
 
 /** Objectif de travail du batch (Réglages) : le menu choisit ses plats pour tenir dedans. */
 /** Essais supplémentaires quand le batch réel dépasse l'objectif. */
-const BATCH_RETRIES = 3;
-const BATCH_RETRY_STEP_MIN = 10;
+const BATCH_RETRIES = 4;
+const BATCH_RETRY_STEP_MIN = 5;
 
-export const batchBudget = (db: Db) => ({ maxWorkMin: getSetting(db, "batch_work_max_min") });
+/** Objectif du batch ; mini-batch du mercredi possible (réglage actif, mercredi hors Déplacement). */
+export const batchBudget = (db: Db, weekStart: IsoDate) => ({
+  maxWorkMin: getSetting(db, "batch_work_max_min"),
+  midweek: getSetting(db, "midweek_batch") && !officeDayInfo(db, addDays(weekStart, 2)).travel,
+});
 
 /**
  * Conflits allergie : repas partagé avec le conjoint (présence passée à « avec » après la génération,
@@ -254,7 +258,7 @@ export function generateWeek(db: Db, weekStart: IsoDate, now: LocalNow): StoredW
   const manual = keptManualPicks(previous?.menu ?? {}, days.filter((d) => d.date >= now.date), recipes, pastFixed);
   for (const [date, slots] of Object.entries(manual)) fixed[date] = { ...fixed[date], ...slots };
   const input = { weekStart, days, recipes, history: menuHistory(db, weekStart), fixed };
-  const budget = batchBudget(db);
+  const budget = batchBudget(db, weekStart);
   let generated = generateWeekMenu({ ...input, batch: budget });
   // Batch réel (quantités, fournées, mini-batch) au-delà de l'objectif : un second essai avec un budget
   // réduit du dépassement, gardé s'il allège vraiment le batch sans laisser de repas vide.
@@ -265,12 +269,13 @@ export function generateWeek(db: Db, weekStart: IsoDate, now: LocalNow): StoredW
   const filled = (menu: WeekMenu) => Object.values(menu).reduce((n, slots) => n + MEAL_SLOTS.filter((s) => slots[s]).length, 0);
   // L'estimation du générateur ignore les quantités : on retire le dépassement réel de la charge estimée.
   let best = real(generated);
-  let target = Math.min(budget.maxWorkMin, weekBatchLoad(generated, recipes).activeMin);
+  let target = Math.min(budget.maxWorkMin, weekBatchLoad(generated, recipes, budget.midweek).activeMin);
   for (let attempt = 0; attempt < BATCH_RETRIES && best > budget.maxWorkMin && target > 0; attempt++) {
     target = Math.max(0, target - Math.max(BATCH_RETRY_STEP_MIN, best - budget.maxWorkMin));
-    const retry = generateWeekMenu({ ...input, batch: { maxWorkMin: target } });
+    const retry = generateWeekMenu({ ...input, batch: { ...budget, maxWorkMin: target } });
     const got = real(retry);
-    if (filled(retry) < filled(generated) || got >= best) continue;
+    // Jamais au prix d'un repas vide ni d'un soir qui ne tient plus.
+    if (filled(retry) < filled(generated) || got >= best || eveningOverflow(retry, days, recipes) > eveningOverflow(generated, days, recipes)) continue;
     generated = retry;
     best = got;
   }
@@ -300,7 +305,7 @@ export function swapMeal(db: Db, weekStart: IsoDate, date: IsoDate, slot: MealSl
   if (!week || !week.menu[date]) return null;
   const menu = swapPick({
     menu: week.menu, weekStart, days: menuDays(db, weekStart, now), recipes: listRecipes(db), history: menuHistory(db, weekStart), date, slot,
-    batch: batchBudget(db),
+    batch: batchBudget(db, weekStart),
   });
   return writeWeek(db, weekStart, menu, now, week.shopping);
 }
@@ -313,7 +318,7 @@ export function mealCandidates(db: Db, weekStart: IsoDate, date: IsoDate, slot: 
   const recipes = listRecipes(db);
   return {
     current: week.menu[date]?.[slot] ?? null,
-    candidates: candidatesFor({ menu: week.menu, weekStart, day, recipes, history: menuHistory(db, weekStart), slot, batch: batchBudget(db) }),
+    candidates: candidatesFor({ menu: week.menu, weekStart, day, recipes, history: menuHistory(db, weekStart), slot, batch: batchBudget(db, weekStart) }),
   };
 }
 

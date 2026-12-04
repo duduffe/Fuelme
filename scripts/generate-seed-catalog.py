@@ -201,6 +201,39 @@ main("emince-porc-tomate-poivrons-monsieur-cuisine", "Émincé de porc à la tom
   [("porc_filet", 180), ("legume", 130), ("tomate", 90), ("oignon", 30)],
   "1. Oignons 3 min dans le bol, puis le porc émincé 5 min.\n2. Ajouter poivrons encore surgelés, tomates, paprika : 30 min à 100 °C, sens inverse, vitesse 1.\n3. Rectifier l'assaisonnement.\n4. Un dîner + deux boîtes ; se congèle très bien.",
   active=10, auto=35, yield_=3, storage=("congelateur", 60, 12), kids="Verser les poivrons dans le bol", starch=("riz_basmati", "semoule"))
+# Porc et bœuf « gros batch » (audit par scénarios, décembre 2026) : l'alternance des protéines tient aussi les soirs
+# serrés. Four ou sauteuse à couvert (ni Doufeu ni Monsieur Cuisine, déjà très demandés), réchauffés le soir : 0 min de cuisine.
+main("roti-porc-pommes-oignons-four", "Filet mignon de porc rôti aux pommes et aux oignons", "porc", "four_180",
+  [ing("filet mignon de porc", "FAM", store=FC), ing("filet mignon de porc", "ATH", store=FC, scope="athlete"), ing("pommes", 400), ing("oignons rouges", 250),
+   ing("moutarde à l'ancienne", 20, store=GMS, pantry=True), ing("thym", 1, "piece", pantry=True), ing("huile d'olive", 15, "ml", GMS, pantry=True)],
+  [("porc_filet", 180), ("pomme", 60), ("oignon", 40), ("huile", 3)],
+  "1. Pommes et oignons en quartiers dans un plat, huile, thym, sel.\n2. Filets mignons entiers badigeonnés de moutarde, posés par-dessus.\n3. Four 180 °C, 35 min (sonde : 63 °C à cœur), sans y toucher ; reposer 5 min, trancher.\n4. Un dîner + deux boîtes (sous vide, 5 jours).",
+  oven=180, active=10, auto=35, yield_=3, storage=("sous_vide", 5, 0), kids="Badigeonner le porc de moutarde au pinceau", starch=("pomme_de_terre", "riz_basmati", "semoule"))
+main("plaque-porc-paprika-legumes-rotis", "Porc au paprika et légumes rôtis sur une seule plaque", "porc", "four_180",
+  [ing("filet mignon de porc en médaillons", "FAM", store=FC), ing("filet mignon de porc en médaillons", "ATH", store=FC, scope="athlete"), ing("courgettes", 500),
+   ing("poivrons", 400), ing("oignons rouges", 150), ing("paprika fumé", 5, store=GMS, pantry=True), ing("huile d'olive", 20, "ml", GMS, pantry=True)],
+  [("porc_filet", 180), ("legume", 220), ("oignon", 30), ("huile", 5)],
+  "1. Légumes en gros morceaux sur la plaque, huile, sel.\n2. Médaillons de porc roulés dans le paprika, posés par-dessus.\n3. Four 200 °C, 25 min, sans y toucher.\n4. Répartir : un dîner + deux boîtes (frigo 3 jours).",
+  oven=200, active=10, auto=25, yield_=3, kids="Rouler le porc dans le paprika", starch=("riz_basmati", "quinoa", "semoule"))
+main("mijote-porc-carottes-thym-four", "Mijoté de porc aux carottes et au thym, au four", "porc", "four_180",
+  [ing("sauté de porc maigre en cubes", "FAM", store=FC), ing("sauté de porc maigre en cubes", "ATH", store=FC, scope="athlete"), ing("carottes en rondelles surgelées", 1000, store=PI),
+   ing("oignons émincés surgelés", 200, store=PI), ing("bouillon de volaille", 300, "ml", GMS, pantry=True), ing("thym", 1, "piece", pantry=True)],
+  [("porc_filet", 180), ("carotte", 200), ("oignon", 40)],
+  "1. Tout mettre dans un plat à four avec couvercle : porc, carottes et oignons encore surgelés, bouillon, thym, sel.\n2. Four 180 °C, 1 h à couvert, sans surveillance.\n3. Rectifier l'assaisonnement.\n4. Un dîner + deux boîtes ; se congèle très bien.",
+  oven=180, active=10, auto=60, yield_=3, storage=("congelateur", 60, 12), kids="Verser les carottes dans le plat", starch=("pomme_de_terre", "riz_basmati", "pates_semi_completes"))
+main("boulettes-boeuf-four-sauce-tomate", "Boulettes de bœuf au four, sauce tomate", "boeuf", "four_180",
+  [ing("bœuf haché 5 % MG", "FAM", store=FC), ing("bœuf haché 5 % MG", "ATH", store=FC, scope="athlete"), ing("coulis de tomate", 700, store=GMS),
+   ing("oignons émincés surgelés", 150, store=PI), ing("flocons d'avoine", 40, store=GMS, pantry=True), ing("herbes de Provence", 5, store=GMS, pantry=True)],
+  [("boeuf5", 165), ("coulis", 120), ("oignon", 25), ("avoine", 7)],
+  "1. Mélanger bœuf, flocons d'avoine, herbes, sel ; former des boulettes (les flocons servent de liant).\n2. Coulis et oignons dans un plat, boulettes par-dessus.\n3. Four 200 °C, 20 min, sans y toucher.\n4. Un dîner + deux boîtes ; se congèle très bien.",
+  oven=200, active=15, auto=20, yield_=3, storage=("congelateur", 60, 12), kids="Rouler les boulettes", starch=("pates_semi_completes", "riz_basmati", "semoule"))
+main("poelee-boeuf-hache-haricots-verts-tomate", "Poêlée de bœuf haché, haricots verts et tomate", "boeuf", "poele_fonte",
+  [ing("bœuf haché 5 % MG", "FAM", store=FC), ing("bœuf haché 5 % MG", "ATH", store=FC, scope="athlete"), ing("haricots verts extra-fins surgelés", 900, store=PI),
+   ing("tomates concassées", 400, store=GMS), ing("oignons émincés surgelés", 150, store=PI), ing("herbes de Provence", 5, store=GMS, pantry=True)],
+  [("boeuf5", 165), ("legume", 200), ("tomate", 90), ("oignon", 25)],
+  "1. Sauteuse très chaude, sans matière grasse : bœuf haché 5 min en égrenant.\n2. Ajouter oignons et haricots verts encore surgelés, tomates, herbes, sel.\n3. Couvrir, 15 min à feu doux, sans surveillance.\n4. Un dîner + deux boîtes ; se congèle très bien.",
+  active=10, auto=15, yield_=3, storage=("congelateur", 60, 12), kids="Verser les haricots verts dans la sauteuse", starch=("riz_basmati", "pomme_de_terre", "pates_semi_completes"))
+
 # Plats complets (féculent inclus) — 2 créneaux par semaine au plus
 main("hachis-parmentier-patate-douce", "Hachis parmentier léger à la patate douce", "boeuf", "four_180",
   [ing("steak haché 5 %", "FAM", store=FC), ing("steak haché 5 %", "ATH", store=FC, scope="athlete"), ing("patate douce", 1200), ing("oignons", 150),

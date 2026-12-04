@@ -135,7 +135,11 @@ describe("catalogue de départ : un vrai batch, pas plus de 2 h de travail", () 
     // Au moins 8 plats à lancer en 15 min ou moins, dont 6 qui couvrent 3 repas.
     expect(batch.filter((r) => r.prep_active_min <= 15).length).toBeGreaterThanOrEqual(8);
     expect(batch.filter((r) => r.prep_active_min <= 15 && r.yield_athlete_meals >= 3).length).toBeGreaterThanOrEqual(6);
-    for (const r of plain.filter((x) => (x.appliance === "wok_inox" || x.appliance === "poele_fonte") && x.slots.includes("diner"))) expect(r.batch_cooking, r.slug).toBe(false);
+    // Sauté minute (wok, ou poêle sans cuisson à couvert) : toujours une cuisson du jour ; une poêlée mijotée à couvert se cuit au batch.
+    for (const r of plain.filter((x) => (x.appliance === "wok_inox" || (x.appliance === "poele_fonte" && x.temps_cuisson_autonome_min < 15)) && x.slots.includes("diner")))
+      expect(r.batch_cooking, r.slug).toBe(false);
+    // Alternance des protéines les soirs serrés : au moins 6 « gros batch » (≤ 15 min, 3 repas) au porc ou au bœuf.
+    expect(batch.filter((r) => r.prep_active_min <= 15 && r.yield_athlete_meals >= 3 && ["porc", "boeuf"].includes(r.protein_main)).length).toBeGreaterThanOrEqual(6);
     // Assez de cuissons du jour pour deux week-ends sans répétition.
     expect(plain.filter((r) => !r.batch_cooking && r.slots.includes("diner")).length).toBeGreaterThanOrEqual(6);
   });

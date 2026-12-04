@@ -95,10 +95,7 @@ const SCENARIOS: Scenario[] = [
 ];
 
 /** Cas limites connus et acceptés (voir docs/DECISIONS.md, « Audit par scénarios »). */
-const TOLERATED: Record<string, Record<string, number>> = {
-  // Une semaine sans mini-batch (mercredi en déplacement) : un sauté de 20 min par le conjoint plutôt qu'un batch au-delà de l'objectif.
-  "4.": { DEPLACEMENT_DINER: 1 },
-};
+const TOLERATED: Record<string, Record<string, number>> = {};
 
 /**
  * Audit par scénarios sur le catalogue de départ : menus générés semaine après semaine, puis contrôle de
