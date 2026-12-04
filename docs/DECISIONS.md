@@ -300,6 +300,20 @@ Demande : « le batch ne doit pas me solliciter plus de 2 h, les cuissons peuven
 - Vue Conjoint du tableau de bord : plus de TSS, de phase lutéale, de « Vert entretien » ni de fueling.
 - Accès web : inchangé (Connexions ouvertes aux deux profils, le reste en lecture seule pour le Conjoint) — « peu importe », les deux passent par l'IA locale.
 
+## Bases + assemblages et temps du soir (décision de l'Athlète, décembre 2026)
+Cap validé : le batch du dimanche prépare des **bases** (protéines cuites nature, légumes vapeur / précuits pour le wok, féculents) et des **plats complets à réchauffer** (mijotés) ; chaque soir, au moins 15 min pour finir le dîner et **assembler la veille** la boîte du lendemain ou du surlendemain ; mini-batch du mercredi optionnel. Boîtes et sacs FoodSaver (sous vide) + congélation. Construit par étapes (1 : temps du soir ; 2 : recettes bases / assemblages ; 3 : batch ; 4 : menu ; 5 : cartes et notifications ; 6 : catalogue).
+
+### Étape 1 — temps de cuisine du soir (`src/domain/evening.ts`)
+- Agenda « avec Florence » = agenda Athlète déjà connecté (`ATHLETE_ICAL_URL`) ; le champ **LOCATION** est désormais lu et enregistré (`athlete_events.location`).
+- **Tous** les événements minutés comptent (activités des enfants, rendez-vous…), sauf journées entières, titres annulés / reportés et événements Bureau / Télétravail / Déplacement (déjà traités par le mode du jour).
+- Lieu **hors de la commune** (défaut Fareins) : un adulte part 20 min avant le début et rentre 20 min après la fin, **sans repasser par la maison**. Lieu **dans la commune ou non renseigné** : aucun impact (enfants autonomes).
+- Fenêtre : 17h00 → heure du dîner du plan. Minute par minute : adultes libres = Athlète (hors indisponibilités) + conjoint (s'il dîne à la maison) − trajets en cours (un adulte par trajet) ; la minute est libre s'il reste au moins un adulte.
+- Indisponibilités de l'Athlète : Déplacement = toute la soirée ; Bureau = jusqu'à la fin du vélotaf retour prévu, sinon « Retour du bureau » (défaut 18h30) ; séance cardio / musculation = début → fin + 15 min (douche), natation + 20 min de trajet aller et retour ; séance du soir un jour de Bureau = fin + 45 min (vélotaf retour).
+- Temps du soir = minutes libres, **au moins 15 min** (assemblage, après le dîner s'il le faut) et **au plus 60 min comptées** ; ≥ 30 min → « cuisson du jour possible ». Qui : toi / ton conjoint / l'un ou l'autre.
+- Agenda absent ou périmé (> 6 h) : aucun trajet connu (mention sur la carte).
+- Réglages → Foyer → « Soirs en cuisine » : commune, trajet, minimum, maximum compté, retour du bureau.
+- Affichage : carte « 🍳 Ce soir en cuisine » du tableau de bord (vue Athlète). Utilisé par le menu à l'étape 4.
+
 ## Micronutrition — cadre Denis Riché (EN ATTENTE du cadre complet de l'Athlète)
 - Déjà indiqué par l'Athlète : **volaille Bleu-Blanc-Cœur** ; **attention aux légumes avant les séances** (points de côté, inconfort gastrique : certains sont à proscrire avant), alors qu'ils sont très bien **après** les séances.
 - Rien n'est codé tant que le cadre complet n'est pas fourni (liste des légumes à éviter avant l'effort, délais, autres repères). **Le lui redemander.**

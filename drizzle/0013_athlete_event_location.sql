@@ -1,0 +1,1 @@
+ALTER TABLE `athlete_events` ADD `location` text;

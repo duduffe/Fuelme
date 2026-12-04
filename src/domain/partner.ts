@@ -79,6 +79,8 @@ export interface CalendarEvent {
   start: LocalDateTime;
   /** Fin exclusive (journée entière : lendemain du dernier jour). */
   end: LocalDateTime;
+  /** Lieu (champ LOCATION), absent s'il n'est pas renseigné. */
+  location?: string;
 }
 
 /** Valeur DATE / DATE-TIME brute d'un iCal. */
@@ -98,6 +100,7 @@ export type ToLocal = (v: IcsDate) => LocalDateTime;
 interface RawEvent {
   uid: string;
   summary: string;
+  location: string;
   start: IcsDate;
   end: IcsDate | null;
   durationMin: number | null;
@@ -158,7 +161,7 @@ export function parseIcs(text: string): RawEvent[] {
     }
     if (inAlarm) continue;
     if (line === "BEGIN:VEVENT") {
-      cur = { exdates: [], rrule: null, recurrenceId: null, cancelled: false, end: null, durationMin: null, summary: "" };
+      cur = { exdates: [], rrule: null, recurrenceId: null, cancelled: false, end: null, durationMin: null, summary: "", location: "" };
       continue;
     }
     if (line === "END:VEVENT") {
@@ -172,6 +175,7 @@ export function parseIcs(text: string): RawEvent[] {
     switch (p.name) {
       case "UID": cur.uid = p.value.trim(); break;
       case "SUMMARY": cur.summary = unescapeText(p.value); break;
+      case "LOCATION": cur.location = unescapeText(p.value); break;
       case "DTSTART": cur.start = parseIcsDate(p.value, p.params) ?? undefined; break;
       case "DTEND": cur.end = parseIcsDate(p.value, p.params); break;
       case "DURATION": cur.durationMin = parseDuration(p.value); break;
@@ -231,9 +235,10 @@ export function expandEvents(raw: readonly RawEvent[], from: IsoDate, to: IsoDat
     } else if (e.end) end = toLocal(e.end);
     else if (e.durationMin !== null) end = allDay ? { date: addDays(s.date, Math.max(1, Math.round(e.durationMin / 1440))), time: null } : shiftMinutes(s, e.durationMin);
     else end = allDay ? { date: addDays(s.date, 1), time: null } : s;
+    const where = e.location ? { location: e.location } : {};
     if (allDay) {
-      if (s.date <= to && end.date > from) out.push({ uid: e.uid, summary: e.summary, start: { date: s.date, time: null }, end: { date: end.date, time: null } });
-    } else if (s.date <= to && end.date >= from) out.push({ uid: e.uid, summary: e.summary, start: s, end });
+      if (s.date <= to && end.date > from) out.push({ uid: e.uid, summary: e.summary, start: { date: s.date, time: null }, end: { date: end.date, time: null }, ...where });
+    } else if (s.date <= to && end.date >= from) out.push({ uid: e.uid, summary: e.summary, start: s, end, ...where });
   };
 
   for (const e of raw) {

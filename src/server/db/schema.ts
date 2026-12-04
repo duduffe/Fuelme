@@ -123,6 +123,7 @@ export const athleteEvents = sqliteTable(
     startTime: text("start_time"),
     endDate: text("end_date").notNull(),
     endTime: text("end_time"),
+    location: text("location"),
   },
   (t) => [index("athlete_events_dates_idx").on(t.startDate, t.endDate)],
 );

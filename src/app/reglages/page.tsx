@@ -53,6 +53,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
   const luteal = lutealFor(db, today);
   const forcedAt = getSetting(db, "luteal_forced_at");
   const household = getSetting(db, "household");
+  const evening = getSetting(db, "evening_kitchen");
   // Conversation inconnue proposée seulement tant qu'elle n'est pas déjà enregistrée.
   const cfg = getConfig(db);
   const seen = lastUnknownChat();
@@ -283,6 +284,33 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
             Part famille des recettes ajustée selon les présents (conjoint d'après sa présence, enfants au dîner et les midis cochés, indépendamment de Bureau / Télétravail).
             Supplément athlète et féculents Lego inchangés.
           </p>
+          <h3 className="mt-4 font-semibold">Soirs en cuisine</h3>
+          <p className="text-xs text-zinc-500">
+            Tous les événements minutés de ton agenda comptent. Hors de la commune : un adulte part avant le début et rentre après la fin
+            (trajet ajouté, sans repasser par la maison). Dans la commune ou sans lieu : aucun impact.
+          </p>
+          <div className="mt-2 grid grid-cols-2 gap-3">
+            <label className="flex flex-col gap-1 text-sm">
+              Commune du domicile
+              <input type="text" name="evening_home_town" maxLength={60} defaultValue={evening.homeTown} required className={input} />
+            </label>
+            <label className="flex flex-col gap-1 text-sm">
+              Trajet aller ou retour (min)
+              <input type="number" name="evening_travel_min" min={0} max={90} step={5} defaultValue={evening.travelMin} required className={input} />
+            </label>
+            <label className="flex flex-col gap-1 text-sm">
+              Minimum chaque soir (min)
+              <input type="number" name="evening_base_min" min={5} max={60} step={5} defaultValue={evening.baseMin} required className={input} />
+            </label>
+            <label className="flex flex-col gap-1 text-sm">
+              Maximum compté (min)
+              <input type="number" name="evening_max_min" min={15} max={180} step={5} defaultValue={evening.maxMin} required className={input} />
+            </label>
+            <label className="flex flex-col gap-1 text-sm">
+              Retour du bureau (sans vélotaf prévu)
+              <input type="time" name="evening_office_home_at" defaultValue={evening.officeHomeAt} required className={input} />
+            </label>
+          </div>
         </Card>
 
         <Card id="cycle">

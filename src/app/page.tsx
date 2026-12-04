@@ -26,6 +26,8 @@ import { loadEaTrend } from "@/server/services/ea";
 import { earnedRewards, loadMotivation, mantraFor } from "@/server/services/motivation";
 import { allergyConflicts, athleteRecipesForDate, oilAdviceFor, recipesForDate } from "@/server/services/menu";
 import { loadPresence } from "@/server/partner";
+import { eveningKitchenFor } from "@/server/evening";
+import type { EveningKitchen } from "@/domain/evening";
 import { AllergyBanner } from "@/components/Partner";
 import { BottomNav } from "@/components/BottomNav";
 import { readFlash } from "@/server/flash";
@@ -113,6 +115,34 @@ const EA_LABEL = {
   insuffisant: { text: "Pas assez de jours validés", tone: "muted" },
 } as const;
 
+const COOK_LABEL: Record<EveningKitchen["who"], string> = {
+  athlete: "toi",
+  conjoint: "ton conjoint",
+  les_deux: "toi ou ton conjoint",
+  personne: "personne avant le dîner",
+};
+
+function EveningCard({ k }: { k: EveningKitchen & { agendaKnown: boolean } }) {
+  return (
+    <Card>
+      <h2 className="font-semibold">🍳 Ce soir en cuisine : {k.minutes} min</h2>
+      <p className="mt-1 text-sm">
+        {k.level === "cuisine" ? "Cuisson du jour possible" : "Assemblage : plat prêt à finir + boîte du lendemain"}
+        {k.who !== "personne" && <> · en cuisine : {COOK_LABEL[k.who]}</>}
+      </p>
+      <p className="mt-1 text-xs text-zinc-500 tabular-nums">
+        {k.freeMin} min libres entre {k.window.from} et le dîner ({k.window.to})
+      </p>
+      {k.reasons.length > 0 && (
+        <ul className="mt-2 list-disc pl-5 text-xs text-zinc-600 dark:text-zinc-400">
+          {k.reasons.map((r) => <li key={r}>{r}</li>)}
+        </ul>
+      )}
+      {!k.agendaKnown && <p className="mt-2 text-xs text-zinc-500">Agenda non synchronisé : trajets du soir inconnus.</p>}
+    </Card>
+  );
+}
+
 function EaCard({ trend }: { trend: EaTrend }) {
   const s = EA_LABEL[trend.status];
   const counted = trend.days.filter((d) => d.ea !== null);
@@ -194,6 +224,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
     partnerAtDinner: presence.diner.present, allergy: conflicts,
   });
   const ea = date === now.date ? loadEaTrend(db, now.date) : null;
+  const evening = plan.isTravelDay ? null : eveningKitchenFor(db, date, plan);
   // Prochaine prise : la première d'aujourd'hui pas encore passée ni validée.
   // Motivation : mantra du jour affiché, séries de réussites sur la journée en cours.
   const mantra = mantraFor(db, plan, "matin");
@@ -387,6 +418,8 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
                   : "Première synchro en cours…"}
             </p>
           </Card>
+
+          {evening && <EveningCard k={evening} />}
 
           <ul className="flex flex-col gap-3">
             {plan.intakes.map((i, k) => (

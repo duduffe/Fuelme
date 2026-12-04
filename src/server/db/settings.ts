@@ -4,6 +4,7 @@ import { z } from "zod";
 import { MEAL_SCHEDULE } from "@/domain/constants";
 import { PARTNER_RULES } from "@/domain/partner";
 import { WORK_MODE_RULES } from "@/domain/workMode";
+import { EVENING_RULES } from "@/domain/evening";
 import { DEFAULT_HOUSEHOLD } from "@/domain/shopping";
 import type { Db } from "./client";
 import { settings } from "./schema";
@@ -87,6 +88,26 @@ export const SETTINGS_SCHEMA = {
       childrenLunchWeekdays: z.array(z.number().int().min(1).max(7)),
     })
     .default({ ...DEFAULT_HOUSEHOLD, childrenLunchWeekdays: [...DEFAULT_HOUSEHOLD.childrenLunchWeekdays] }),
+  /**
+   * Soirs en cuisine : commune du domicile (événement de l'agenda ailleurs = trajet), trajet aller ou
+   * retour, minimum garanti chaque soir, plafond compté, retour du bureau sans vélotaf prévu.
+   */
+  evening_kitchen: z
+    .object({
+      homeTown: z.string().trim().min(2).max(60),
+      travelMin: z.number().int().min(0).max(90),
+      baseMin: z.number().int().min(5).max(60),
+      maxMin: z.number().int().min(15).max(180),
+      officeHomeAt: hhmm,
+    })
+    .refine((e) => e.maxMin >= e.baseMin, { message: "Le temps maximal du soir doit dépasser le minimum" })
+    .default({
+      homeTown: EVENING_RULES.homeTown,
+      travelMin: EVENING_RULES.travelMin,
+      baseMin: EVENING_RULES.baseMin,
+      maxMin: EVENING_RULES.maxMin,
+      officeHomeAt: EVENING_RULES.officeHomeAt,
+    }),
   /** Motivation : mantras dans les messages et sur le tableau de bord. */
   mantras_enabled: z.boolean().default(true),
   /** Mantras personnels de l'Athlète (un jour sur deux le matin et avant les séances). */

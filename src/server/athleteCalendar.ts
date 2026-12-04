@@ -33,7 +33,7 @@ export async function syncAthleteCalendar(
       tx.delete(athleteEvents).run();
       for (const e of events)
         tx.insert(athleteEvents)
-          .values({ uid: e.uid, summary: e.summary.slice(0, 300), startDate: e.start.date, startTime: e.start.time, endDate: e.end.date, endTime: e.end.time })
+          .values({ uid: e.uid, summary: e.summary.slice(0, 300), startDate: e.start.date, startTime: e.start.time, endDate: e.end.date, endTime: e.end.time, location: e.location?.slice(0, 300) ?? null })
           .run();
     });
     status = { at, ok: true, message: `${events.length} événement(s) de l'agenda Athlète`, counts: { workouts: 0, wellness: 0, skipped: 0 } };
@@ -57,5 +57,5 @@ export function athleteEventsOn(db: Db, date: IsoDate): CalendarEvent[] {
     .from(athleteEvents)
     .where(and(lte(athleteEvents.startDate, date), gte(athleteEvents.endDate, date)))
     .all()
-    .map((r) => ({ uid: r.uid, summary: r.summary, start: { date: r.startDate, time: r.startTime }, end: { date: r.endDate, time: r.endTime } }));
+    .map((r) => ({ uid: r.uid, summary: r.summary, start: { date: r.startDate, time: r.startTime }, end: { date: r.endDate, time: r.endTime }, ...(r.location ? { location: r.location } : {}) }));
 }
