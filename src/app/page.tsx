@@ -28,7 +28,8 @@ import { allergyConflicts, athleteRecipesForDate, oilAdviceFor, recipesForDate }
 import { loadPresence } from "@/server/partner";
 import { eveningKitchenFor } from "@/server/evening";
 import { baseThawFor, eveningTasksFor } from "@/server/eveningTasks";
-import type { EveningTask } from "@/domain/eveningTasks";
+import { fuelingText } from "@/domain/fuelingText";
+import { eveningHeadline, type EveningTask } from "@/domain/eveningTasks";
 
 import type { EveningKitchen } from "@/domain/evening";
 import { AllergyBanner } from "@/components/Partner";
@@ -128,15 +129,17 @@ const COOK_LABEL: Record<EveningKitchen["who"], string> = {
 };
 
 function EveningCard({ k, plan }: { k: EveningKitchen & { agendaKnown: boolean }; plan: { tasks: EveningTask[]; totalMin: number } }) {
+  const head = eveningHeadline(plan.totalMin, k.minutes, k.level);
   return (
     <Card>
-      <h2 className="font-semibold">🍳 Ce soir en cuisine : {k.minutes} min</h2>
+      <h2 className="font-semibold">🍳 {head.title}</h2>
       <p className="mt-1 text-sm">
-        {k.level === "cuisine" ? "Cuisson du jour possible" : "Assemblage : plat prêt à finir + boîte du lendemain"}
+        {head.available}
         {k.who !== "personne" && <> · en cuisine : {COOK_LABEL[k.who]}</>}
       </p>
       <p className="mt-1 text-xs text-zinc-500 tabular-nums">
         {k.freeMin} min libres entre {k.window.from} et le dîner ({k.window.to})
+        {k.who === "les_deux" && k.athleteFreeMin < k.freeMin && <>, dont {k.athleteFreeMin} min pour toi (le reste : ton conjoint)</>}
       </p>
       {plan.tasks.length > 0 && (
         <>
@@ -278,12 +281,18 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
       </header>
 
       <nav className="flex items-center justify-between">
-        <Link href={`/?d=${addDays(date, -1)}`} className="flex min-h-11 min-w-11 items-center justify-center text-2xl" aria-label="Jour précédent">‹</Link>
+        <div className="flex">
+          <Link href={`/?d=${addDays(date, -7)}`} className="flex min-h-11 min-w-11 items-center justify-center text-2xl" aria-label="Semaine précédente" title="Semaine précédente">«</Link>
+          <Link href={`/?d=${addDays(date, -1)}`} className="flex min-h-11 min-w-11 items-center justify-center text-2xl" aria-label="Jour précédent" title="Jour précédent">‹</Link>
+        </div>
         <div className="text-center">
           <p className="font-semibold">{formatDay(date, isoWeekday(date))}</p>
           {date !== now.date && <Link href="/" className="text-sm text-sky-600">Revenir à aujourd'hui</Link>}
         </div>
-        <Link href={`/?d=${tomorrow}`} className="flex min-h-11 min-w-11 items-center justify-center text-2xl" aria-label="Jour suivant">›</Link>
+        <div className="flex">
+          <Link href={`/?d=${tomorrow}`} className="flex min-h-11 min-w-11 items-center justify-center text-2xl" aria-label="Jour suivant" title="Jour suivant">›</Link>
+          <Link href={`/?d=${addDays(date, 7)}`} className="flex min-h-11 min-w-11 items-center justify-center text-2xl" aria-label="Semaine suivante" title="Semaine suivante">»</Link>
+        </div>
       </nav>
 
       <WeekStrip days={week} selected={date} today={now.date} canEdit={canEdit} />
@@ -336,11 +345,20 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
             <p className="mt-1">{TRAVEL.anchors}</p>
           </div>
         )}
-        {view === "athlete" && plan.intraFueling.map((f) => (
-          <p key={f.workoutId} className="mt-2 text-sm">
-            Fueling « {f.title} » : {f.carbsPerHour.join("–")} g/h glucides ({f.totalCarbsG.join("–")} g) + {f.sodiumMgPerL.join("–")} mg/L sodium
-          </p>
-        ))}
+        {view === "athlete" && plan.intraFueling.map((f) => {
+          const t = fuelingText(f);
+          return (
+            <div key={f.workoutId} className="mt-2 text-sm">
+              <p className="font-medium">⚡ {t.title}</p>
+              <p>{t.carbs}</p>
+              <p>{t.sodium}</p>
+              <details className="text-xs opacity-80">
+                <summary className="cursor-pointer py-1">Comment doser le sodium ?</summary>
+                <p>{t.sodiumHelp}</p>
+              </details>
+            </div>
+          );
+        })}
         {view === "athlete" && (
           <div className="mt-3 grid grid-cols-3 gap-2" aria-label="Cibles du jour">
             <Target label="Protéines" value={`${plan.targets.proteinG.join("–")} g`} extra={plan.targets.effortProteinG > 0 ? `+ ${plan.targets.effortProteinG} g d'effort` : null} />

@@ -71,3 +71,14 @@ export function eveningTasks(input: {
   }
   return { tasks, totalMin: tasks.reduce((s, t) => s + t.min, 0) };
 }
+
+/**
+ * Titre et sous-titre de la carte « Ce soir » : le titre donne le temps de cuisine PRÉVU (tâches du soir),
+ * jamais le temps disponible, qui passe en sous-titre (un « 60 min » en titre se lisait comme une heure de
+ * cuisine un soir où il n'y a qu'un plat à réchauffer).
+ */
+export function eveningHeadline(plannedMin: number, availableMin: number, level: "assemblage" | "cuisine"): { title: string; available: string } {
+  const title = plannedMin > 0 ? `Ce soir en cuisine : ${plannedMin} min` : "Ce soir : rien à cuisiner";
+  const available = `Temps disponible : ${availableMin} min${level === "cuisine" ? " (cuisson du jour possible)" : ""}`;
+  return { title, available };
+}

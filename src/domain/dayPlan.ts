@@ -90,6 +90,8 @@ export interface IntraFueling {
   carbsPerHour: readonly [number, number];
   sodiumMgPerL: readonly [number, number];
   totalCarbsG: [number, number];
+  /** Durée du bloc d'effort (séances enchaînées comprises), en minutes. */
+  durationMin: number;
 }
 
 export interface DayPlan {
@@ -655,6 +657,7 @@ export function computeDayPlan(rawInput: DayPlanInput): DayPlan {
         carbsPerHour: INTRA_FUELING.carbsPerHour,
         sodiumMgPerL: lutealApplied ? LUTEAL_RULES.sodiumMgPerL : INTRA_FUELING.sodiumMgPerL,
         totalCarbsG: [Math.round(h * INTRA_FUELING.carbsPerHour[0]), Math.round(h * INTRA_FUELING.carbsPerHour[1])],
+        durationMin: b.durationMin,
       };
     });
   const effortCarbsG = intraFueling.reduce<[number, number]>(

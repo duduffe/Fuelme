@@ -1,4 +1,5 @@
 import { cookLine, type ConjointCard } from "@/domain/conjoint";
+import { fuelingText } from "@/domain/fuelingText";
 import type { EveningTask } from "@/domain/eveningTasks";
 import { STARCH_INFO, TRAVEL } from "@/domain/constants";
 import { weeklySummaryLines, type WeeklySummary } from "@/domain/weeklySummary";
@@ -102,7 +103,10 @@ export function morningBrief(
   lines.push("", "<b>Prises</b>", ...plan.intakes.map((i) => intakeLine(i, recipes)));
   if (extras.oil) lines.push(`${extras.oil.status === "surplus" ? "⚠️" : "🫒"} ${esc(extras.oil.text)}`);
   for (const f of plan.intraFueling)
-    lines.push(`⚡ Fueling « ${esc(f.title)} » : ${f.carbsPerHour.join("–")} g/h glucides + ${f.sodiumMgPerL.join("–")} mg/L sodium`);
+  {
+    const t = fuelingText({ ...f, title: esc(f.title) });
+    lines.push(`⚡ ${t.title}`, `   ${t.carbs}`, `   ${t.sodium}`);
+  }
   if (plan.isOfficeDay) {
     const bag = [
       ...(["petit_dejeuner", "dejeuner", "collation"] as const).map((s) => {
@@ -203,7 +207,10 @@ export function preparationLines(tomorrow: DayPlan, card: ConjointCard, recipes:
   if (mini) out.push(`🥄 Mini-tampon de ${mini.time} : ${esc(mini.notes[0]?.split(" — ")[0] ?? "")}`);
   const shaker = intake("shaker");
   if (shaker && (tomorrow.isOfficeDay || tomorrow.isTravelDay)) out.push(`🥤 Shaker + ${shaker.protein.value} g de Clear Whey / HiPRO dans le sac`);
-  for (const f of tomorrow.intraFueling) out.push(`⚡ Fueling « ${esc(f.title)} » : ${f.totalCarbsG.join("–")} g de glucides (gels / boisson)`);
+  for (const f of tomorrow.intraFueling) {
+    const t = fuelingText({ ...f, title: esc(f.title) });
+    out.push(`⚡ ${t.title} : ${f.totalCarbsG.join("–")} g de glucides (gels / boisson) ; ${t.sodium.replace("Sodium : ", "sodium ")}`);
+  }
   return out.length ? ["<b>À préparer pour demain</b>", ...out] : ["Rien de particulier à préparer pour demain"];
 }
 
@@ -317,7 +324,10 @@ export function sessionReminderMessage(r: SessionReminder, plan: DayPlan, now: L
   }
   const lines = [`⏰ <b>Dans ${inLabel(inMin)} : ${esc(r.title)}</b>`, when];
   const fuel = plan.intraFueling.find((f) => String(f.workoutId) === r.workoutId);
-  if (fuel) lines.push(`⚡ Fueling : ${fuel.carbsPerHour.join("–")} g/h de glucides + ${fuel.sodiumMgPerL.join("–")} mg/L de sodium`);
+  if (fuel) {
+    const t = fuelingText({ ...fuel, title: esc(fuel.title) });
+    lines.push(`⚡ ${t.carbs}`, `🧂 ${t.sodium}`);
+  }
   const before = plan.intakes.filter((i) => toMinutes(i.time) <= toMinutes(r.start) && toMinutes(i.time) >= toMinutes(now.time)).at(-1);
   if (before) lines.push(`🍽 Avant : ${esc(before.label)} à ${before.time}`);
   if (motivation.length) lines.push("", ...motivation.map(esc));

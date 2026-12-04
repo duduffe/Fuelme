@@ -1,11 +1,12 @@
 import type { Metadata, Viewport } from "next";
+import { withBase } from "@/basePath";
 import "./globals.css";
 
 export const metadata: Metadata = {
   title: "Fuelme",
   description: "Nutrition & logistique triathlon",
   appleWebApp: { capable: true, title: "Fuelme", statusBarStyle: "default" },
-  icons: { icon: "/icon.svg", apple: "/icon.svg" },
+  icons: { icon: withBase("/icon.svg"), apple: withBase("/icon.svg") },
 };
 
 export const viewport: Viewport = {

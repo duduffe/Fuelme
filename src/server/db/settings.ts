@@ -99,6 +99,7 @@ export const SETTINGS_SCHEMA = {
       baseMin: z.number().int().min(5).max(60),
       maxMin: z.number().int().min(15).max(180),
       officeHomeAt: hhmm,
+      noCookWeekdays: z.array(z.number().int().min(1).max(7)).max(7).default([...EVENING_RULES.noCookWeekdays]),
     })
     .refine((e) => e.maxMin >= e.baseMin, { message: "Le temps maximal du soir doit dépasser le minimum" })
     .default({
@@ -107,6 +108,7 @@ export const SETTINGS_SCHEMA = {
       baseMin: EVENING_RULES.baseMin,
       maxMin: EVENING_RULES.maxMin,
       officeHomeAt: EVENING_RULES.officeHomeAt,
+      noCookWeekdays: [...EVENING_RULES.noCookWeekdays],
     }),
   /** Mini-batch du mercredi soir (bases du jeudi au dimanche) quand le temps du soir le permet. */
   midweek_batch: z.boolean().default(true),

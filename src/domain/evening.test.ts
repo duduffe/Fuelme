@@ -74,8 +74,22 @@ describe("temps de cuisine du soir", () => {
   it("Bureau, conjoint à la maison : c'est lui qui peut cuisiner avant le retour", () => {
     const busy = athleteEveningBusy({ isOffice: true, isTravel: false, sessions: [] }, EVENING_RULES);
     const k = home({ athleteBusy: busy });
-    expect(k).toMatchObject({ freeMin: 150, who: "les_deux" });
+    expect(k).toMatchObject({ freeMin: 150, who: "les_deux", athleteFreeMin: 20 }); // retour 19:10, dîner 19:30
     expect(home({ athleteBusy: [{ from: 0, to: 24 * 60, label: "Déplacement" }] }).who).toBe("conjoint");
+  });
+});
+
+describe("soirs sans cuisine (activités)", () => {
+  it("jeudi et vendredi par défaut : rien avant le dîner, minimum garanti pour la boîte", () => {
+    const thu = home({ date: "2026-12-10" });
+    expect(thu).toMatchObject({ reheatOnly: true, freeMin: 0, athleteFreeMin: 0, minutes: 15, level: "assemblage" });
+    expect(thu.reasons).toContain("Soir d'activités : dîner prêt à réchauffer");
+    expect(home({ date: "2026-12-11" }).reheatOnly).toBe(true);
+    expect(home().reheatOnly).toBe(false); // mercredi
+  });
+
+  it("réglable : aucun soir coché → le jeudi redevient un soir normal", () => {
+    expect(home({ date: "2026-12-10", rules: { ...EVENING_RULES, noCookWeekdays: [] } })).toMatchObject({ reheatOnly: false, freeMin: 150 });
   });
 });
 

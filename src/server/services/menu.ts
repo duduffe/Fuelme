@@ -74,6 +74,8 @@ export function menuDays(db: Db, weekStart: IsoDate, now: LocalNow): MenuDay[] {
       eveningMin: evenings[i],
       // Dîner prêt à l'heure : temps réellement libre avant le dîner.
       eveningFreeMin: kitchens[i]!.freeMin,
+      // Soir d'activités (Réglages) : dîner prêt à réchauffer.
+      ...(kitchens[i]!.reheatOnly ? { reheatOnly: true } : {}),
       // Lundi : la veille est le jour du batch (boîte assemblée pendant le batch).
       ...(i > 0 ? { prevEveningMin: evenings[i - 1] } : {}),
       nextDayOffice: nextOffice(i),

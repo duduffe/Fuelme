@@ -66,6 +66,7 @@ export async function saveSettingsAction(fd: FormData) {
         baseMin: Number(fd.get("evening_base_min")),
         maxMin: Number(fd.get("evening_max_min")),
         officeHomeAt: String(fd.get("evening_office_home_at") ?? ""),
+        noCookWeekdays: fd.getAll("evening_no_cook").map(Number).sort(),
       });
       setSetting(db, "midweek_batch", fd.get("midweek_batch") === "on");
       setSetting(db, "shaker_protein_g", Number(fd.get("shaker_protein_g") ?? 40));

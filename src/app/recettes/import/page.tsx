@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { withBase } from "@/basePath";
 import { redirect } from "next/navigation";
 import { readFileSync } from "node:fs";
 import { ImportForm } from "@/components/ImportForm";
@@ -32,7 +33,7 @@ export default async function ImportPage() {
       <p className="text-sm text-zinc-500">
         Charge ton fichier de recettes : chaque recette est vérifiée (allergie œufs, aliments exclus, protéines, boîte bureau…) et tu vois
         un aperçu avant que quoi que ce soit soit enregistré. Format : celui de <code>seed_recipes.json</code>.{" "}
-        <a href="/api/recettes/export" className="text-sky-600 underline">Exporter mon catalogue actuel</a> (modèle à compléter).
+        <a href={withBase("/api/recettes/export")} className="text-sky-600 underline">Exporter mon catalogue actuel</a> (modèle à compléter).
       </p>
       <StarterCatalog missing={starterMissing()} />
       <ImportForm />

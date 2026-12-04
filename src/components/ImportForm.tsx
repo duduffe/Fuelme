@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState, useEffect, useRef, useState } from "react";
 import { importValidRecipesAction, previewImportAction, type ImportState, type PreviewState } from "@/app/recettes/actions";
 import type { ImportItemStatus } from "@/domain/recipeImport";
@@ -165,7 +166,7 @@ export function ImportForm() {
             {result.skipped.length > 0 && `, ${result.skipped.length} déjà présente${result.skipped.length > 1 ? "s" : ""} (inchangée${result.skipped.length > 1 ? "s" : ""})`}.
           </p>
           <p className="mt-1">
-            Prochaine étape : <a href="/menu" className="font-medium underline">Menu → « Régénérer tout le menu »</a> pour en profiter.
+            Prochaine étape : <Link href="/menu" className="font-medium underline">Menu → « Régénérer tout le menu »</Link> pour en profiter.
           </p>
         </div>
       )}

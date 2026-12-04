@@ -102,6 +102,12 @@ const starchOf = (r: MenuRecipe): Starch | null => (r.starch_included ? null : (
 /** Finition express d'un dîner (min) : possible même un soir sans temps libre avant le dîner. */
 export const DINNER_FINISH_MIN = 10;
 
+/** Minutes de préparation possibles avant le dîner (`Infinity` : pas de contrôle). */
+export function dinnerReadyMin(day: Pick<MenuDay, "eveningFreeMin" | "reheatOnly">): number {
+  if (day.reheatOnly) return 0;
+  return day.eveningFreeMin === undefined ? Infinity : Math.max(DINNER_FINISH_MIN, day.eveningFreeMin);
+}
+
 /** Travail ajouté au batch regroupé par paliers de 10 min : en dessous, les autres critères priment. */
 export const BATCH_ADDED_STEP_MIN = 10;
 /**
@@ -268,6 +274,8 @@ export interface MenuDay {
    * Absent : pas de contrôle.
    */
   eveningFreeMin?: number;
+  /** Soir sans cuisine (activités) : le dîner est prêt à réchauffer (0 min de préparation avant le dîner). */
+  reheatOnly?: boolean;
   /** Temps de cuisine de la veille au soir (boîte bureau d'un plat d'assemblage). Absent : pas de contrôle (ex. lundi : veille = batch). */
   prevEveningMin?: number;
   /** Le lendemain est un jour Bureau : sa boîte (plat d'assemblage) s'assemble ce soir. */
@@ -511,7 +519,7 @@ export function rankCandidates(input: {
       const next = addDays(day.date, 1);
       const box = boxWork(r, recipeAt(next, "dejeuner"), day.nextDayOffice ?? false);
       // Dîner prêt à l'heure : sa préparation tient dans le temps libre avant le dîner (finition express toujours possible).
-      const before = day.eveningFreeMin === undefined ? Infinity : Math.max(DINNER_FINISH_MIN, day.eveningFreeMin);
+      const before = dinnerReadyMin(day);
       return Math.max(0, eveningWorkMin(r) + box - day.eveningMin, eveningWorkMin(r) - before);
     }
     if (officeLunch(day, slot) && isAssembly(r) && !leftover && day.prevEveningMin !== undefined) {
@@ -786,7 +794,7 @@ export function eveningOverflow(menu: WeekMenu, days: readonly MenuDay[], recipe
     const work = dinner && !usages.some((u) => u.recipeId === dinner.id && u.slot === "dejeuner" && u.date === day.date) ? eveningWorkMin(dinner) : 0;
     const lunch = at(addDays(day.date, 1), "dejeuner");
     const box = day.nextDayOffice && lunch && isAssembly(lunch) && lunch.id !== dinner?.id ? eveningWorkMin(lunch) : 0;
-    const before = day.eveningFreeMin === undefined ? Infinity : Math.max(DINNER_FINISH_MIN, day.eveningFreeMin);
+    const before = dinnerReadyMin(day);
     over += Math.max(0, work + box - day.eveningMin, work - before);
   }
   return over;
