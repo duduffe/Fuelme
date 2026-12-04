@@ -65,9 +65,9 @@ describe("temps de cuisine du soir", () => {
   it("Bureau sans conjoint, trajet du soir : minimum garanti de 15 min (assemblage)", () => {
     const busy = athleteEveningBusy({ isOffice: true, isTravel: false, sessions: [] }, EVENING_RULES);
     const k = home({ partnerHome: false, athleteBusy: busy, events: [ev("Judo", "18:45", "19:45", "Villefranche")] });
-    // Retour 18:30, départ judo 18:25 → aucune minute libre avant le dîner.
+    // Retour 19:10, départ judo 18:25 → aucune minute libre avant le dîner.
     expect(k).toMatchObject({ freeMin: 0, minutes: 15, level: "assemblage", who: "personne" });
-    expect(k.reasons).toContain("Retour du bureau vers 18:30");
+    expect(k.reasons).toContain("Retour du bureau vers 19:10");
     expect(k.reasons.at(-1)).toMatch(/Soir chargé/);
   });
 

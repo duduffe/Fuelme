@@ -39,7 +39,7 @@ export const EVENING_RULES: EveningRules = {
   maxMin: 60,
   cookMin: 30,
   windowStart: "17:00",
-  officeHomeAt: "18:30",
+  officeHomeAt: "19:10",
 };
 
 /** Après une séance : douche avant de passer en cuisine (min). */
