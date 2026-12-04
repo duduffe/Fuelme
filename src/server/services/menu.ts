@@ -3,13 +3,13 @@ import { scheduleBatch, type BatchPlan } from "@/domain/batch";
 import { baseNeeds, type MidweekInput } from "@/domain/bases";
 import { eveningTasks } from "@/domain/eveningTasks";
 import { COOKED_STARCH_CARB_RATIO } from "@/domain/constants";
-import { slotCarbTargets, annotateMenu, candidatesFor, choosePick, keptManualPicks, hardCandidates, generateWeekMenu, menuUsages, officeBoxReady, swapPick, ANTI_REPEAT_DAYS, type MenuDay, type MenuHistoryEntry, type WeekMenu } from "@/domain/menu";
+import { slotCarbTargets, annotateMenu, candidatesFor, choosePick, keptManualPicks, hardCandidates, generateWeekMenu, menuUsages, weekBatchLoad, officeBoxReady, swapPick, ROTATION_WEEKS, type MenuDay, type MenuHistoryEntry, type WeekMenu } from "@/domain/menu";
 import { buildShoppingList, familyLunchDay, starchNeeds, weekPreparations, type ShoppingGroup, type Starch } from "@/domain/shopping";
 import { addDays, isoWeekday, weekStart as mondayOf, type IsoDate, type LocalNow } from "@/domain/time";
 import { MEAL_SLOTS, type MealSlot } from "@/domain/types";
 import type { Db } from "../db/client";
 import { weeklyMenus } from "../db/schema";
-import { eveningKitchenFor } from "../evening";
+import { eveningKitchenFor, eveningRules } from "../evening";
 import { richeDay } from "../riche";
 import { loadDayPlan, officeDayInfo } from "../plan";
 import { loadPresence } from "../partner";
@@ -54,7 +54,10 @@ export function menuDays(db: Db, weekStart: IsoDate, now: LocalNow): MenuDay[] {
   const dates = weekDates(weekStart);
   const plans = dates.map((date) => loadDayPlan(db, date, now));
   // Temps de cuisine du soir (agenda, séances, Bureau, conjoint) : dîner du jour + boîte bureau du lendemain.
-  const evenings = dates.map((date, i) => eveningKitchenFor(db, date, plans[i]!).minutes);
+  const kitchens = dates.map((date, i) => eveningKitchenFor(db, date, plans[i]!));
+  // Déplacement : le conjoint est seul avec les enfants, le dîner se limite à une finition (minimum du soir).
+  const baseMin = eveningRules(db).baseMin;
+  const evenings = kitchens.map((k, i) => (plans[i]!.isTravelDay ? Math.min(k.minutes, baseMin) : k.minutes));
   // Dimanche : la boîte du lundi se prépare pendant le batch.
   const nextOffice = (i: number) => i + 1 < dates.length && plans[i + 1]!.isOfficeDay;
   return dates.map((date, i) => {
@@ -69,6 +72,8 @@ export function menuDays(db: Db, weekStart: IsoDate, now: LocalNow): MenuDay[] {
       // Week-end : on cuisine volontiers à la minute, les plats du batch couvrent la semaine de travail.
       cookFresh: isoWeekday(date) >= 6,
       eveningMin: evenings[i],
+      // Dîner prêt à l'heure : temps réellement libre avant le dîner.
+      eveningFreeMin: kitchens[i]!.freeMin,
       // Lundi : la veille est le jour du batch (boîte assemblée pendant le batch).
       ...(i > 0 ? { prevEveningMin: evenings[i - 1] } : {}),
       nextDayOffice: nextOffice(i),
@@ -92,6 +97,10 @@ export function menuDays(db: Db, weekStart: IsoDate, now: LocalNow): MenuDay[] {
 }
 
 /** Objectif de travail du batch (Réglages) : le menu choisit ses plats pour tenir dedans. */
+/** Essais supplémentaires quand le batch réel dépasse l'objectif. */
+const BATCH_RETRIES = 3;
+const BATCH_RETRY_STEP_MIN = 10;
+
 export const batchBudget = (db: Db) => ({ maxWorkMin: getSetting(db, "batch_work_max_min") });
 
 /**
@@ -128,9 +137,9 @@ function readWeek(db: Db, weekStart: IsoDate): StoredWeek | null {
 
 export const getWeek = readWeek;
 
-/** Historique des 14 jours précédant la semaine (anti-répétition). */
+/** Historique des 8 semaines précédant la semaine (anti-répétition sur 14 jours, rotation du catalogue au-delà). */
 export function menuHistory(db: Db, weekStart: IsoDate): MenuHistoryEntry[] {
-  const from = addDays(weekStart, -ANTI_REPEAT_DAYS);
+  const from = addDays(weekStart, -7 * ROTATION_WEEKS);
   const rows = db
     .select()
     .from(weeklyMenus)
@@ -199,7 +208,11 @@ function derive(db: Db, menu: WeekMenu, recipes: readonly RecipeWithId[], now: L
     if (!travel.has(date)) travel.set(date, officeDayInfo(db, date).travel);
     return travel.get(date)!;
   };
-  const preparations = weekPreparations(menu, recipes, { household: getSetting(db, "household"), partnerPresent, athleteAway });
+  const preparations = weekPreparations(menu, recipes, {
+    household: getSetting(db, "household"), partnerPresent, athleteAway,
+    // Boîte bureau d'un plat d'assemblage : bases utilisées la veille au soir (fraîcheur, décongélation, mini-batch).
+    officeDay: (date) => officeDayInfo(db, date).office,
+  });
   const starchCookedG = weekStarch(db, menu, recipes, now);
   // Bases du batch : une cuisson par base pour toute la semaine (batch la veille du lundi).
   const dates = Object.keys(menu).sort();
@@ -240,7 +253,27 @@ export function generateWeek(db: Db, weekStart: IsoDate, now: LocalNow): StoredW
   );
   const manual = keptManualPicks(previous?.menu ?? {}, days.filter((d) => d.date >= now.date), recipes, pastFixed);
   for (const [date, slots] of Object.entries(manual)) fixed[date] = { ...fixed[date], ...slots };
-  const generated = generateWeekMenu({ weekStart, days, recipes, history: menuHistory(db, weekStart), fixed, batch: batchBudget(db) });
+  const input = { weekStart, days, recipes, history: menuHistory(db, weekStart), fixed };
+  const budget = batchBudget(db);
+  let generated = generateWeekMenu({ ...input, batch: budget });
+  // Batch réel (quantités, fournées, mini-batch) au-delà de l'objectif : un second essai avec un budget
+  // réduit du dépassement, gardé s'il allège vraiment le batch sans laisser de repas vide.
+  const real = (menu: WeekMenu) => {
+    const plan = derive(db, menu, recipes, now, NO_MARKS).batch;
+    return Math.max(plan.activeMin, plan.launchedMin ?? 0);
+  };
+  const filled = (menu: WeekMenu) => Object.values(menu).reduce((n, slots) => n + MEAL_SLOTS.filter((s) => slots[s]).length, 0);
+  // L'estimation du générateur ignore les quantités : on retire le dépassement réel de la charge estimée.
+  let best = real(generated);
+  let target = Math.min(budget.maxWorkMin, weekBatchLoad(generated, recipes).activeMin);
+  for (let attempt = 0; attempt < BATCH_RETRIES && best > budget.maxWorkMin && target > 0; attempt++) {
+    target = Math.max(0, target - Math.max(BATCH_RETRY_STEP_MIN, best - budget.maxWorkMin));
+    const retry = generateWeekMenu({ ...input, batch: { maxWorkMin: target } });
+    const got = real(retry);
+    if (filled(retry) < filled(generated) || got >= best) continue;
+    generated = retry;
+    best = got;
+  }
   for (const [date, slots] of Object.entries(manual))
     for (const slot of Object.keys(slots ?? {}) as MealSlot[]) if (generated[date]?.[slot]) generated[date]![slot]!.manual = true;
   // Jours passés : le badge « Choix manuel » est conservé.

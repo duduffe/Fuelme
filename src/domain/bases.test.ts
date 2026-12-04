@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { baseChangeIssues, baseNeeds, baseReferenceIssues, catalogEntry, dependentsOf } from "./bases";
+import { baseChangeIssues, baseNeeds, baseReferenceIssues, catalogEntry, cookingRounds, dependentsOf } from "./bases";
 import { baseStorageLabel, scheduleBatch } from "./batch";
 import { buildShoppingList, preparationIngredients, type Preparation } from "./shopping";
 import { previewRecipeImport, emptyCatalog } from "./recipeImport";
@@ -267,6 +267,25 @@ describe("étape 4 bis : mini-batch du mercredi", () => {
     expect(baseNeeds([prep], [gel, plat], WEEK, { availableMin: 60 })[0]!.midweekG).toBe(0);
   });
 
+  it("boîte bureau d'un plat d'assemblage : la base sert la veille au soir (jour d'utilisation)", () => {
+    // Boîtes du jeudi et du samedi, assemblées mercredi et vendredi soir.
+    const boxes: Preparation = {
+      ...prep, occurrences: 2, preparations: 1, familyFactor: 2,
+      meals: [{ date: "2026-12-10", slot: "dejeuner", weight: 1, useDate: "2026-12-09" }, { date: "2026-12-12", slot: "dejeuner", weight: 1, useDate: "2026-12-11" }],
+    };
+    // Mini-batch : la boîte du jeudi s'assemble mercredi soir → elle reste au batch du dimanche ; celle du samedi (vendredi) y passe.
+    expect(baseNeeds([boxes], [base, plat], WEEK, { availableMin: 15 })[0]).toMatchObject({ fridgeG: 450, freezerG: 0, midweekG: 450, midweekDates: ["2026-12-11"] });
+    // Sans mini-batch : vendredi = J+5 du batch, encore au frigo sous vide (samedi serait au congélateur).
+    expect(baseNeeds([boxes], [base, plat], WEEK)[0]).toMatchObject({ fridgeG: 900, freezerG: 0 });
+    // Frigo 3 j : la portion utilisée vendredi sort du congélateur jeudi soir (clé = jour d'utilisation).
+    const court = { ...base, storage: { mode: "frigo" as const, keeps_days: 3, thaw_lead_h: 0 } };
+    expect(baseNeeds([boxes], [court, plat], WEEK)[0]).toMatchObject({ fridgeG: 450, freezerG: 450, frozenByDate: { "2026-12-11": 450 } });
+    // Boîte du lundi assemblée dimanche pendant le batch : jamais congelée, même pour une base « congélateur ».
+    const monday: Preparation = { ...prep, occurrences: 1, preparations: 1, familyFactor: 1, meals: [{ date: "2026-12-07", slot: "dejeuner", weight: 1, useDate: "2026-12-06" }] };
+    const gel = { ...base, storage: { mode: "congelateur" as const, keeps_days: 90, thaw_lead_h: 12 } };
+    expect(baseNeeds([monday], [gel, plat], WEEK)[0]).toMatchObject({ fridgeG: 450, freezerG: 0, frozenDates: [] });
+  });
+
   it("batch et courses : dimanche la part lundi–mercredi, mercredi le reste ; courses pour la semaine entière", () => {
     const needs = baseNeeds([prep], [base, plat], WEEK, { availableMin: 15 });
     const plan = scheduleBatch({ preparations: [prep], starchCookedG: new Map(), bases: needs, midweekDate: "2026-12-09" });
@@ -289,5 +308,22 @@ describe("étape 4 bis : mini-batch du mercredi", () => {
     const p2 = scheduleBatch({ preparations: [thuOnly], starchCookedG: new Map(), bases: baseNeeds([thuOnly], [base, plat], WEEK, { availableMin: 15 }), midweekDate: "2026-12-09" });
     expect(p2.phases.flatMap((ph) => ph.tasks).some((t) => t.recipeSlug === "base-poulet-roti-nature")).toBe(false);
     expect(p2.midweek?.items.map((i) => i.cookedG)).toEqual([450]);
+  });
+
+  it("fournées : une base au-delà d'une fournée (+25 % tolérés) demande une cuisson de plus, au batch comme au mini-batch", () => {
+    expect([900, 1125, 1126, 2250, 2251].map((g) => cookingRounds(base, g))).toEqual([1, 1, 2, 2, 3]);
+    expect(cookingRounds({ base_yield_g: null }, 5000)).toBe(1);
+    // Batch : 1350 g de poulet pour une plaque de 900 g → une 2e cuisson planifiée (même travail, même durée).
+    const plan = scheduleBatch({ preparations: [prep], starchCookedG: new Map(), bases: baseNeeds([prep], [base, plat], WEEK) });
+    const tasks = plan.phases.flatMap((ph) => ph.tasks).filter((t) => t.recipeSlug === base.slug);
+    expect(tasks.map((t) => t.label).filter((l) => /cuisson \(quantité au-delà d'une fournée\)/.test(l))).toHaveLength(1);
+    // Mini-batch : 1800 g = 2 fournées → 2 × 5 min de travail, 2 × 35 min de cuisson ; refusé si le soir ne suffit pas.
+    const four: Preparation = { ...prep, occurrences: 4, preparations: 4, familyFactor: 4, meals: ["2026-12-10", "2026-12-11", "2026-12-12", "2026-12-13"].map((date) => ({ date, slot: "diner" as const, weight: 1 })) };
+    expect(baseNeeds([four], [base, plat], WEEK, { availableMin: 9 })[0]!.midweekG).toBeLessThan(1800);
+    const needs = baseNeeds([four], [base, plat], WEEK, { availableMin: 10 });
+    expect(needs[0]).toMatchObject({ midweekG: 1800 });
+    expect(scheduleBatch({ preparations: [four], starchCookedG: new Map(), bases: needs, midweekDate: "2026-12-09" }).midweek).toMatchObject({
+      activeMin: 10, items: [{ cookedG: 1800, activeMin: 10, autonomousMin: 70, rounds: 2 }],
+    });
   });
 });

@@ -130,7 +130,7 @@ export default async function BatchPage({ searchParams }: { searchParams: Promis
                         <span className="shrink-0 text-xs font-normal text-zinc-500">{formatQuantity(m.cookedG, "g")} cuits</span>
                       </summary>
                       <p className="text-xs text-zinc-600 dark:text-zinc-400">
-                        {APPLIANCE_LABEL[m.appliance]} · actif {m.activeMin} min{m.autonomousMin > 0 && ` · autonome ${m.autonomousMin} min`} · puis{" "}
+                        {APPLIANCE_LABEL[m.appliance]} · actif {m.activeMin} min{m.autonomousMin > 0 && ` · autonome ${m.autonomousMin} min`}{(m.rounds ?? 1) > 1 && ` · en ${m.rounds} fournées`} · puis{" "}
                         {m.vacuum ? "sous vide au frigo" : "en boîtes au frigo"} pour {m.dates.map((x) => formatDay(x, isoWeekday(x))).join(", ")}
                       </p>
                       <ul className="pb-2 text-sm tabular-nums">

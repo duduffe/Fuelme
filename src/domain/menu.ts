@@ -53,6 +53,9 @@ export const eveningWorkMin = (r: MenuRecipe): number =>
 /** Féculent Lego à cuire pour un déjeuner / dîner de cette recette (`null` : plat complet). */
 const starchOf = (r: MenuRecipe): Starch | null => (r.starch_included ? null : (r.lego?.starch_options[0] ?? "riz_basmati"));
 
+/** Finition express d'un dîner (min) : possible même un soir sans temps libre avant le dîner. */
+export const DINNER_FINISH_MIN = 10;
+
 /** Travail ajouté au batch regroupé par paliers de 10 min : en dessous, les autres critères priment. */
 export const BATCH_ADDED_STEP_MIN = 10;
 /**
@@ -207,6 +210,13 @@ export interface MenuDay {
    * du lendemain à assembler. Absent : pas de contrôle.
    */
   eveningMin?: number;
+  /**
+   * Minutes réellement libres AVANT le dîner (au moins un adulte à la maison). Le dîner doit être prêt à
+   * l'heure : sa préparation tient dans ce temps (une finition ≤ `DINNER_FINISH_MIN` reste toujours
+   * possible, le dîner glisse d'autant) ; le minimum garanti du soir sert à la boîte, après le dîner.
+   * Absent : pas de contrôle.
+   */
+  eveningFreeMin?: number;
   /** Temps de cuisine de la veille au soir (boîte bureau d'un plat d'assemblage). Absent : pas de contrôle (ex. lundi : veille = batch). */
   prevEveningMin?: number;
   /** Le lendemain est un jour Bureau : sa boîte (plat d'assemblage) s'assemble ce soir. */
@@ -265,6 +275,10 @@ export interface MenuPick {
 export type WeekMenu = Record<IsoDate, Record<MealSlot, MenuPick>>;
 
 export const ANTI_REPEAT_DAYS = 14;
+/** Rotation du catalogue : l'historique regardé pour préférer le plat servi il y a le plus longtemps (semaines). */
+export const ROTATION_WEEKS = 8;
+/** Équilibre des familles de protéines : au-delà de 3 plats différents de la même famille dans la semaine, les autres familles passent devant. */
+export const FAMILY_WEEK_SOFT_MAX = 3;
 /** L'alternance des protéines s'applique aux repas principaux (déjeuner → dîner → déjeuner…). */
 const ALTERNATION_SLOTS: readonly MealSlot[] = ["dejeuner", "diner"];
 
@@ -314,16 +328,21 @@ function slotIndex(date: IsoDate, slot: MealSlot): string {
 
 const dayDiff = (a: IsoDate, b: IsoDate) => Math.round(Math.abs(Date.parse(`${a}T00:00:00Z`) - Date.parse(`${b}T00:00:00Z`)) / 86_400_000);
 
-/** Familles de protéines du repas principal précédent et suivant le créneau (alternance). */
+/**
+ * Familles de protéines du repas principal précédent et suivant le créneau (alternance).
+ * `recipeId` : les repas de cette même recette (restes, boîtes de la même préparation) sont enjambés —
+ * on compare avec le premier plat DIFFÉRENT de chaque côté.
+ */
 function neighbourFamilies(
   usages: readonly Usage[],
   byId: ReadonlyMap<number, MenuRecipe>,
   date: IsoDate,
   slot: MealSlot,
+  recipeId?: number,
 ): { prev: string | null; next: string | null } {
   const here = slotIndex(date, slot);
   const mains = usages
-    .filter((u) => ALTERNATION_SLOTS.includes(u.slot) && slotIndex(u.date, u.slot) !== here)
+    .filter((u) => ALTERNATION_SLOTS.includes(u.slot) && slotIndex(u.date, u.slot) !== here && u.recipeId !== recipeId)
     .sort((a, b) => slotIndex(a.date, a.slot).localeCompare(slotIndex(b.date, b.slot)));
   const fam = (u: Usage | undefined) => {
     const r = u ? byId.get(u.recipeId) : undefined;
@@ -363,18 +382,17 @@ export function relaxationsFor(
   const twin = (u: Usage) =>
     u.recipeId === recipe.id &&
     ((slot === "dejeuner" && u.slot === "diner" && u.date === addDays(date, -1)) || (slot === "diner" && u.slot === "dejeuner" && u.date === addDays(date, 1)));
-  const isLeftover = others.some(twin);
   // Petit-déjeuner / collation : les autres repas de la MÊME semaine viennent de la même fournée (ex. muffins).
-  // Plat du batch : ses autres déjeuners / dîners de la semaine viennent de la même préparation.
+  // Plat du batch ou d'assemblage : ses autres déjeuners / dîners de la semaine viennent de la même préparation (mêmes bases).
   const from = weekStart(date);
   const sameBatch = (u: Usage) =>
-    u.date >= from && u.date <= addDays(from, 6) && (isMain(slot) ? cookedInBatch(recipe) && isMain(u.slot) : u.slot === slot);
+    u.date >= from && u.date <= addDays(from, 6) && (isMain(slot) ? (cookedInBatch(recipe) || isAssembly(recipe)) && isMain(u.slot) : u.slot === slot);
   let nearest = Infinity;
   for (const u of others)
     if (u.recipeId === recipe.id && slotIndex(u.date, u.slot) !== here && !twin(u) && !sameBatch(u)) nearest = Math.min(nearest, dayDiff(u.date, date));
   const family = PROTEIN_FAMILY[recipe.protein_main];
-  const clash =
-    !isLeftover && ALTERNATION_SLOTS.includes(slot) && family !== "mixte" && (family === neighbours.prev || family === neighbours.next);
+  // Un reste n'excuse pas la monotonie : poulet lundi soir + mardi midi, puis un AUTRE poulet mardi soir = écart.
+  const clash = ALTERNATION_SLOTS.includes(slot) && family !== "mixte" && (family === neighbours.prev || family === neighbours.next);
   const relaxed: Relaxation[] = [];
   if (fatSurplus(recipe, sameDay)) relaxed.push("surplus_lipides");
   if (nearest < ANTI_REPEAT_DAYS) relaxed.push("anti_repetition_14j");
@@ -395,6 +413,8 @@ export function rankCandidates(input: {
   seed: string;
   /** Objectif de travail du batch : absent, le classement ignore la charge du batch. */
   batch?: BatchBudget;
+  /** Semaine trop chargée : le travail ajouté au batch passe avant l'alternance et la rotation. */
+  frugal?: boolean;
 }): { recipe: MenuRecipe; relaxed: Relaxation[] }[] {
   const { day, slot } = input;
   const byId = new Map(input.recipes.map((r) => [r.id, r]));
@@ -436,7 +456,9 @@ export function rankCandidates(input: {
       if (leftover) return 0;
       const next = addDays(day.date, 1);
       const box = boxWork(r, recipeAt(next, "dejeuner"), day.nextDayOffice ?? false);
-      return Math.max(0, eveningWorkMin(r) + box - day.eveningMin);
+      // Dîner prêt à l'heure : sa préparation tient dans le temps libre avant le dîner (finition express toujours possible).
+      const before = day.eveningFreeMin === undefined ? Infinity : Math.max(DINNER_FINISH_MIN, day.eveningFreeMin);
+      return Math.max(0, eveningWorkMin(r) + box - day.eveningMin, eveningWorkMin(r) - before);
     }
     if (officeLunch(day, slot) && isAssembly(r) && !leftover && day.prevEveningMin !== undefined) {
       const dinner = recipeAt(addDays(day.date, -1), "diner");
@@ -457,12 +479,14 @@ export function rankCandidates(input: {
    * `addedMin` : minutes de travail que la recette ajoute au batch (plat, bases, féculent Lego pas encore prévus).
    */
   const base = input.batch ? batchLoad(dishes, starches).activeMin : 0;
-  const effortOf = (r: MenuRecipe, leftover: boolean, extraBox: boolean): { effort: number; addedMin: number } => {
+  const effortOf = (r: MenuRecipe, leftover: boolean, extraBox: boolean): { effort: number; addedMin: number; over: number } => {
     const budget = input.batch;
-    if (extraBox) return { effort: 2, addedMin: 0 };
-    if (leftover) return { effort: 0, addedMin: 0 };
-    const overEvening = eveningOver(r, leftover) > 0;
-    if (!budget || r.batch_cooking === undefined) return { effort: overEvening ? 3 : 0, addedMin: 0 };
+    if (extraBox) return { effort: 2, addedMin: 0, over: 0 };
+    if (leftover) return { effort: 0, addedMin: 0, over: 0 };
+    // Dépassement (minutes) du temps du soir, puis de l'objectif du batch : en dernier recours, le plus petit d'abord.
+    const eveningOverMin = eveningOver(r, leftover);
+    const overEvening = eveningOverMin > 0;
+    if (!budget || r.batch_cooking === undefined) return { effort: overEvening ? 3 : 0, addedMin: 0, over: eveningOverMin };
     const main = isMain(slot);
     const st = main ? starchOf(r) : null;
     const withStarch = st && !starches.includes(st) ? [...starches, st] : starches;
@@ -470,25 +494,41 @@ export function rankCandidates(input: {
     const assembly = isAssembly(r);
     const extra = newBatchWork(r);
     const ready = inBatch || assembly ? 0 : !main || day.cookFresh ? 0 : 1;
-    if (extra.length === 0 && withStarch === starches) return { effort: overEvening ? 3 : ready, addedMin: 0 };
+    if (extra.length === 0 && withStarch === starches) return { effort: overEvening ? 3 : ready, addedMin: 0, over: eveningOverMin };
     const load = batchLoad([...dishes, ...extra], withStarch);
     // Travail ajouté, part des bases partagée avec les autres plats qui les utilisent (classement seulement).
     const shared = extra
       .filter((x) => x.kind === "base")
       .reduce((t, b) => t + (batchLoad([...dishes, b], starches).activeMin - base) * (1 - 1 / (baseShare.get(b.slug) ?? 1)), 0);
     const addedMin = Math.max(0, load.activeMin - base - shared);
-    if (!batchFits(load, budget.maxWorkMin) || overEvening) return { effort: 3, addedMin };
-    if (inBatch) return { effort: main && day.cookFresh ? 1 : 0, addedMin };
-    return { effort: ready, addedMin };
+    if (!batchFits(load, budget.maxWorkMin) || overEvening)
+      return { effort: 3, addedMin, over: eveningOverMin + Math.max(0, load.activeMin - budget.maxWorkMin, load.launchedMin - budget.maxWorkMin) };
+    if (inBatch) return { effort: main && day.cookFresh ? 1 : 0, addedMin, over: 0 };
+    return { effort: ready, addedMin, over: 0 };
   };
-  const neighbours = neighbourFamilies(input.usages, byId, day.date, slot);
   const current = slotIndex(day.date, slot);
+  // Plats différents déjà prévus dans la semaine, par famille de protéines (équilibre des familles).
+  const weekTo = addDays(weekFrom, 6);
+  const familyDishes = new Map<string, Set<number>>();
+  for (const u of input.usages) {
+    if (!isMain(u.slot) || u.date < weekFrom || u.date > weekTo || (u.date === day.date && u.slot === slot)) continue;
+    const r = byId.get(u.recipeId);
+    if (!r) continue;
+    const f = PROTEIN_FAMILY[r.protein_main];
+    familyDishes.set(f, (familyDishes.get(f) ?? new Set<number>()).add(r.id));
+  }
+  const familyOver = (r: MenuRecipe): number => {
+    const f = PROTEIN_FAMILY[r.protein_main];
+    if (!isMain(slot) || f === "mixte") return 0;
+    const others = [...(familyDishes.get(f) ?? [])].filter((id) => id !== r.id).length;
+    return Math.max(0, others + 1 - FAMILY_WEEK_SOFT_MAX);
+  };
   const profileOf = richeProfiler(input.recipes);
   const capped = (slot === "dejeuner" || slot === "diner") && starchIncludedCapReached(day.date, slot, input.usages, byId);
   return hardCandidates(input.recipes, day, slot)
     .filter((r) => !(capped && r.starch_included) && repetitionAllowed(r, day.date, slot, input.usages, officeLunch(day, slot)) && officeBoxReady(r, day, slot, input.usages))
     .map((recipe) => {
-      const base = relaxationsFor(recipe, day.date, slot, input.usages, neighbours, byId);
+      const base = relaxationsFor(recipe, day.date, slot, input.usages, neighbourFamilies(input.usages, byId, day.date, slot, recipe.id), byId);
       const profile = profileOf(recipe);
       const riche = richeRelaxations(profile, day, slot);
       const relaxed = [...riche, ...base.relaxed];
@@ -507,7 +547,7 @@ export function rankCandidates(input: {
       // Midi / soir : une réutilisation qui n'est pas un reste passe après les recettes fraîches.
       const reused = !small && !leftover && !extraBox && weekUses > 0;
       // Petit-déjeuner / collation : la cible de glucides d'abord, puis la recette la moins servie cette semaine.
-      return { recipe, relaxed, nearestDays, leftover, reused, riche: riche.length, redMeatDinner, ...effortOf(recipe, leftover, extraBox), gap: carbGap(recipe, day, slot), weekUses: small ? weekUses : 0, tie: fnv1a(`${input.seed}|${current}|${recipe.slug}`) };
+      return { recipe, relaxed, nearestDays, leftover, reused, riche: riche.length, redMeatDinner, familyOver: familyOver(recipe), rotation: Math.min(ROTATION_WEEKS, Math.floor(nearestDays / 7)), ...effortOf(recipe, leftover, extraBox), gap: carbGap(recipe, day, slot), weekUses: small ? weekUses : 0, tie: fnv1a(`${input.seed}|${current}|${recipe.slug}`) };
     })
     .sort(
       (a, b) =>
@@ -519,12 +559,20 @@ export function rankCandidates(input: {
         Number(b.leftover) - Number(a.leftover) ||
         // Batch tenu dans l'objectif de travail : plats du batch en semaine, cuisson du jour le week-end.
         a.effort - b.effort ||
+        // Dernier recours : le plus petit dépassement (soir + batch), par paliers de 5 min.
+        Math.round(a.over / 5) - Math.round(b.over / 5) ||
         Number(a.reused) - Number(b.reused) ||
         Number(a.relaxed.includes("anti_repetition_14j")) - Number(b.relaxed.includes("anti_repetition_14j")) ||
+        // Semaine trop chargée (2e passe) : le moins de travail ajouté au batch avant l'alternance et la rotation.
+        (input.frugal ? a.addedMin - b.addedMin : 0) ||
         Number(a.relaxed.includes("alternance_proteines")) - Number(b.relaxed.includes("alternance_proteines")) ||
+        // Équilibre des familles : au-delà de 3 plats différents de la même famille dans la semaine, les autres passent devant.
+        a.familyOver - b.familyOver ||
         Number(a.redMeatDinner) - Number(b.redMeatDinner) ||
         // Le moins de travail ajouté au batch (plat rapide à lancer, féculent déjà prévu), par paliers de 10 min.
         Math.round(a.addedMin / BATCH_ADDED_STEP_MIN) - Math.round(b.addedMin / BATCH_ADDED_STEP_MIN) ||
+        // Rotation du catalogue : à travail égal, le plat servi il y a le plus longtemps (en semaines, jusqu'à 8).
+        b.rotation - a.rotation ||
         // À priorités égales : la recette qui rapproche la journée de sa cible de glucides.
         a.gap - b.gap ||
         a.weekUses - b.weekUses ||
@@ -552,7 +600,7 @@ export function annotateMenu(menu: WeekMenu, recipes: readonly MenuRecipe[], his
       const day = dayOf.get(date);
       const riche = r && day ? richeRelaxations(profileOf(r), day, slot) : (slots[slot]?.relaxed ?? []).filter((x) => RICHE_RELAXATIONS.includes(x));
       out[date]![slot] = r
-        ? { recipeId: r.id, relaxed: [...riche, ...relaxationsFor(r, date, slot, usages, neighbourFamilies(usages, byId, date, slot), byId).relaxed], ...manual }
+        ? { recipeId: r.id, relaxed: [...riche, ...relaxationsFor(r, date, slot, usages, neighbourFamilies(usages, byId, date, slot, r.id), byId).relaxed], ...manual }
         : { recipeId: id ?? null, relaxed: [] };
     }
   }
@@ -577,6 +625,48 @@ export function generateWeekMenu(input: {
   /** Objectif de travail du batch (Réglages) : absent, pas de limite. */
   batch?: BatchBudget;
 }): WeekMenu {
+  const first = fillWeek(input, false);
+  if (!input.batch) return first;
+  // Batch au-delà de l'objectif (semaine très contrainte : soirs courts, tout au Bureau) : 2e passe
+  // « économe » (le travail ajouté au batch passe avant la variété), gardée si elle dépasse moins.
+  const over = (menu: WeekMenu) => {
+    const load = weekBatchLoad(menu, input.recipes);
+    return Math.max(0, load.activeMin - input.batch!.maxWorkMin, load.launchedMin - input.batch!.maxWorkMin);
+  };
+  const o1 = over(first);
+  if (o1 === 0) return first;
+  const second = fillWeek(input, true);
+  const empty = (menu: WeekMenu) => Object.values(menu).reduce((n, d) => n + MEAL_SLOTS.filter((sl) => d[sl].recipeId === null).length, 0);
+  return empty(second) <= empty(first) && over(second) < o1 ? second : first;
+}
+
+/** Charge du batch d'un menu : plats cuits au batch, bases utilisées (une fois chacune) et féculents Lego. */
+export function weekBatchLoad(menu: WeekMenu, recipes: readonly MenuRecipe[]): { activeMin: number; launchedMin: number; totalMin: number } {
+  const byId = new Map(recipes.map((r) => [r.id, r]));
+  const bySlug = new Map(recipes.filter((r) => r.kind === "base").map((r) => [r.slug, r]));
+  const dishes = new Map<number, MenuRecipe & BatchRecipe>();
+  const starches = new Set<Starch>();
+  for (const u of menuUsages(menu)) {
+    const r = byId.get(u.recipeId);
+    if (!r) continue;
+    const st = isMain(u.slot) ? starchOf(r) : null;
+    if (st) starches.add(st);
+    for (const x of [r, ...basesUsed(r).map((b) => bySlug.get(b))]) if (x && cookedInBatch(x)) dishes.set(x.id, x);
+  }
+  return batchLoad([...dishes.values()], [...starches]);
+}
+
+function fillWeek(
+  input: {
+    weekStart: IsoDate;
+    days: readonly MenuDay[];
+    recipes: readonly MenuRecipe[];
+    history: readonly MenuHistoryEntry[];
+    fixed?: Partial<Record<IsoDate, Partial<Record<MealSlot, number | null>>>>;
+    batch?: BatchBudget;
+  },
+  frugal: boolean,
+): WeekMenu {
   // Créneaux imposés connus d'avance (plafond des plats complets, anti-répétition avant / après).
   const fixedUsages: Usage[] = Object.entries(input.fixed ?? {}).flatMap(([date, slots]) =>
     Object.entries(slots ?? {}).flatMap(([slot, id]) => (id === null || id === undefined ? [] : [{ date, slot: slot as MealSlot, recipeId: id }])),
@@ -609,7 +699,7 @@ export function generateWeekMenu(input: {
     if (fixedId !== undefined) {
       pick = { recipeId: fixedId, relaxed: [] };
     } else {
-      const best = rankCandidates({ recipes: input.recipes, day, slot, usages, seed: input.weekStart, batch: input.batch })[0];
+      const best = rankCandidates({ recipes: input.recipes, day, slot, usages, seed: input.weekStart, batch: input.batch, frugal })[0];
       pick = best ? { recipeId: best.recipe.id, relaxed: best.relaxed } : { recipeId: null, relaxed: [] };
     }
     menu[day.date]![slot] = pick;

@@ -1,7 +1,7 @@
 import { STARCH_INFO } from "./constants";
 import { PHASE_BY_APPLIANCE, type Appliance, type Recipe } from "./recipe.schema";
 import { formatQuantity, preparationIngredients, roundUp, type Preparation, type Starch } from "./shopping";
-import { batchG, type BaseNeed } from "./bases";
+import { batchG, cookingRounds, type BaseNeed } from "./bases";
 import { isoWeekday, type IsoDate } from "./time";
 
 /** Appareils des tâches féculents (en plus de ceux des recettes). */
@@ -94,6 +94,8 @@ export interface BatchPlan {
     activeMin: number;
     items: {
       slug: string; title: string; cookedG: number; dates: string[]; activeMin: number; autonomousMin: number;
+      /** Cuissons à la suite quand la quantité dépasse la capacité de l'appareil (absent : 1). */
+      rounds?: number;
       appliance: BatchAppliance; protein: boolean; vacuum: boolean;
       ingredients: ReturnType<typeof preparationIngredients>;
     }[];
@@ -270,7 +272,17 @@ export function scheduleBatch(input: {
     ...input.preparations,
     // Une base entièrement cuite au mini-batch n'est pas au batch du dimanche.
     ...bases.filter((n) => batchG(n) > 0).map((n) => ({
-      recipe: { ...n.base, batch_cooking: true },
+      // Quantité au-delà de la capacité de l'appareil : cuissons supplémentaires (même travail, même durée).
+      recipe: {
+        ...n.base, batch_cooking: true,
+        extra_tasks: [
+          ...(n.base.extra_tasks ?? []),
+          ...Array.from({ length: cookingRounds(n.base, batchG(n)) - 1 }, (_, i) => ({
+            label: `${i + 2}e cuisson (quantité au-delà d'une fournée)`, appliance: n.base.appliance,
+            prep_active_min: n.base.prep_active_min, temps_cuisson_autonome_min: n.base.temps_cuisson_autonome_min, oven_temp_c: n.base.oven_temp_c ?? null,
+          })),
+        ],
+      },
       preparations: 1,
       label: `${n.base.title} — ${formatQuantity(batchG(n), "g")} cuits ${n.midweekG > 0 ? "jusqu'à mercredi (la suite au mini-batch)" : "pour la semaine"}`,
       assemblyLabel: baseStorageLabel(n),
@@ -313,10 +325,13 @@ export function scheduleBatch(input: {
       ? {
           midweek: {
             date: input.midweekDate,
-            activeMin: mids.reduce((s, n) => s + n.base.prep_active_min, 0),
+            activeMin: mids.reduce((s, n) => s + n.base.prep_active_min * cookingRounds(n.base, n.midweekG), 0),
             items: mids.map((n) => ({
               slug: n.base.slug, title: n.base.title, cookedG: n.midweekG, dates: n.midweekDates,
-              activeMin: n.base.prep_active_min, autonomousMin: n.base.temps_cuisson_autonome_min, appliance: n.base.appliance,
+              activeMin: n.base.prep_active_min * cookingRounds(n.base, n.midweekG),
+              autonomousMin: n.base.temps_cuisson_autonome_min * cookingRounds(n.base, n.midweekG),
+              ...(cookingRounds(n.base, n.midweekG) > 1 ? { rounds: cookingRounds(n.base, n.midweekG) } : {}),
+              appliance: n.base.appliance,
               protein: n.base.base_type === "proteine", vacuum: n.base.storage?.mode === "sous_vide",
               ingredients: rawFor(n, n.midweekG),
             })),

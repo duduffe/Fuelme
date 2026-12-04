@@ -15,7 +15,7 @@ export function eveningTasksFor(db: Db, date: IsoDate): { tasks: EveningTask[]; 
   const midweek = getWeek(db, weekStart(date))?.batch.midweek;
   const nextMidweek = getWeek(db, weekStart(tomorrow))?.batch.midweek;
   return eveningTasks({
-    midweekTonight: midweek?.date === date ? midweek.items.map((m) => ({ title: m.title, grams: m.cookedG, activeMin: m.activeMin, autonomousMin: m.autonomousMin })) : [],
+    midweekTonight: midweek?.date === date ? midweek.items.map((m) => ({ title: m.title, grams: m.cookedG, activeMin: m.activeMin, autonomousMin: m.autonomousMin, ...(m.rounds ? { rounds: m.rounds } : {}) })) : [],
     midweekTomorrowProteins: nextMidweek?.date === tomorrow ? nextMidweek.items.filter((m) => m.protein).map((m) => m.title) : [],
     dinner: recipesForDate(db, date).diner ?? null,
     tomorrowLunch: athleteRecipesForDate(db, tomorrow).dejeuner ?? null,

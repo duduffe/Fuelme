@@ -32,7 +32,7 @@ export function eveningTasks(input: {
   /** Titres des bases par slug. */
   baseTitles: ReadonlyMap<string, string>;
   /** Mini-batch de ce soir (mercredi) : bases à cuire pour les repas du jeudi au dimanche. */
-  midweekTonight?: readonly { title: string; grams: number; activeMin: number; autonomousMin: number }[];
+  midweekTonight?: readonly { title: string; grams: number; activeMin: number; autonomousMin: number; rounds?: number }[];
   /** Mini-batch demain : bases protéines dont la viande crue doit être au frigo. */
   midweekTomorrowProteins?: readonly string[];
 }): { tasks: EveningTask[]; totalMin: number } {
@@ -51,7 +51,7 @@ export function eveningTasks(input: {
   for (const m of input.midweekTonight ?? [])
     tasks.push({
       kind: "minibatch",
-      text: `Mini-batch : cuire ${formatQuantity(m.grams, "g")} de « ${m.title} » pour jeudi → dimanche (≈ ${m.activeMin} min${m.autonomousMin > 0 ? `, puis ${m.autonomousMin} min de cuisson seule` : ""}), puis peser et mettre sous vide`,
+      text: `Mini-batch : cuire ${formatQuantity(m.grams, "g")} de « ${m.title} » pour jeudi → dimanche (≈ ${m.activeMin} min${m.autonomousMin > 0 ? `, puis ${m.autonomousMin} min de cuisson seule` : ""}${(m.rounds ?? 1) > 1 ? `, en ${m.rounds} fournées` : ""}), puis peser et mettre sous vide`,
       min: m.activeMin,
     });
   if (input.midweekTomorrowProteins?.length)

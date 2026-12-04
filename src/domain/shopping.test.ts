@@ -95,6 +95,19 @@ describe("quantités selon les présents (foyer)", () => {
     expect(familyFactor(Array.from({ length: 4 }, () => ({ slot: "collation" as const, weight: 1 })), H, 4)).toBeCloseTo(1);
     expect(familyFactor([{ slot: "petit_dejeuner", weight: 1 }], H, 1)).toBeCloseTo(1);
   });
+  it("boîte bureau d'un plat d'assemblage : ses bases sont utilisées la veille au soir (jour d'utilisation)", () => {
+    const fm = seed.find((r) => r.slug === "filet-mignon-basse-temp-moutarde")!;
+    const asm = { ...fm, batch_cooking: false, ingredients: fm.ingredients.map((i, k) => (k === 0 ? { ...i, base: "base-porc" } : i)) };
+    const menu: WeekMenu = { "2026-12-02": day({ diner: asm.id }), "2026-12-03": day({ dejeuner: asm.id }) };
+    const opts = { household: H, partnerPresent: () => true, officeDay: (date: string) => date === "2026-12-03" };
+    expect(weekPreparations(menu, [asm], opts)[0]!.meals!.map((m) => [m.date, m.slot, m.useDate])).toEqual([
+      ["2026-12-02", "diner", undefined],
+      ["2026-12-03", "dejeuner", "2026-12-02"],
+    ]);
+    // Télétravail (assemblé le jour même) ou plat du batch (déjà en boîte) : pas de décalage.
+    expect(weekPreparations(menu, [asm], { ...opts, officeDay: () => false })[0]!.meals!.every((m) => m.useDate === undefined)).toBe(true);
+    expect(weekPreparations(menu, [{ ...asm, batch_cooking: true }], opts)[0]!.meals!.every((m) => m.useDate === undefined)).toBe(true);
+  });
   it("portion en plus (boîte bureau au-delà du rendement) : préparation agrandie au prorata, pas doublée", () => {
     const fm = { ...seed.find((r) => r.slug === "filet-mignon-basse-temp-moutarde")!, batch_cooking: true }; // rendement 2
     const menu: WeekMenu = { "2026-11-30": day({ diner: fm.id }), "2026-12-01": day({ dejeuner: fm.id }), "2026-12-03": day({ dejeuner: fm.id }) };

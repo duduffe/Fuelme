@@ -2,7 +2,7 @@ import { OFFICE_EXTRA_BOX, STARCH_INFO } from "./constants";
 import type { WeekMenu } from "./menu";
 import { STORE_LABELS, STORES, type Recipe } from "./recipe.schema";
 import { normalizeText } from "./text";
-import { isoWeekday, type IsoDate } from "./time";
+import { addDays, isoWeekday, type IsoDate } from "./time";
 import { MEAL_SLOTS, type MealSlot } from "./types";
 
 export type Store = (typeof STORES)[number];
@@ -22,8 +22,12 @@ export interface Preparation {
   familyFactor?: number;
   /** Préparations couvrant les repas Athlète à la maison (supplément athlète). Absent : `preparations`. */
   athletePreparations?: number;
-  /** Repas servis (date, créneau, poids des présents) : répartition des bases par jour. */
-  meals?: { date: IsoDate; slot: MealSlot; weight: number }[];
+  /**
+   * Repas servis (date, créneau, poids des présents) : répartition des bases par jour.
+   * `useDate` : jour où le plat est préparé s'il diffère du repas (boîte bureau d'un plat
+   * d'assemblage : assemblée la veille au soir) — les bases doivent être prêtes ce jour-là.
+   */
+  meals?: { date: IsoDate; slot: MealSlot; weight: number; useDate?: IsoDate }[];
 }
 
 /** Foyer (Réglages) : quantités selon les présents à chaque repas. */
@@ -80,6 +84,8 @@ export function weekPreparations(
     partnerPresent: (date: IsoDate, slot: MealSlot) => boolean;
     /** Athlète hors maison (déplacement) : sa part est retirée de ce repas. */
     athleteAway?: (date: IsoDate, slot: MealSlot) => boolean;
+    /** Jour de Bureau : le déjeuner est une boîte, assemblée la veille au soir pour un plat d'assemblage. */
+    officeDay?: (date: IsoDate) => boolean;
   },
 ): Preparation[] {
   const byId = new Map(recipes.map((r) => [r.id, r]));
@@ -102,11 +108,16 @@ export function weekPreparations(
       // au prorata (ex. 4 repas pour un rendement de 3 → × 1,33), on n'en lance pas une deuxième.
       const y = recipe.yield_athlete_meals;
       const enlarged = recipe.batch_cooking && list.every((o) => o.slot === "dejeuner" || o.slot === "diner") && athleteMeals > y && athleteMeals <= y + OFFICE_EXTRA_BOX;
+      // Plat d'assemblage : fini à partir des bases du batch, hors batch.
+      const assembled = recipe.batch_cooking === false && recipe.ingredients.some((i) => !!i.base);
       const athletePreparations = enlarged ? athleteMeals / y : Math.ceil(athleteMeals / y);
       // Batch : au moins une préparation dès qu'un repas est servi (ex. dîner familial pendant un déplacement).
       const p: Preparation = {
         recipe, occurrences: list.length, preparations: Math.ceil(list.length / recipe.yield_athlete_meals),
-        meals: list.map(({ date, slot, weight }) => ({ date, slot, weight })),
+        meals: list.map(({ date, slot, weight }) => ({
+          date, slot, weight,
+          ...(slot === "dejeuner" && assembled && household?.officeDay?.(date) ? { useDate: addDays(date, -1) } : {}),
+        })),
       };
       if (household) {
         p.familyFactor = familyFactor(list, household.household, recipe.yield_athlete_meals);

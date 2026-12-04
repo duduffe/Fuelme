@@ -5,7 +5,7 @@ import { openDb, runMigrations } from "../db/client";
 import { loadSeedIfEmpty } from "../db/seed";
 import { weeklyMenus } from "../db/schema";
 import { setSetting } from "../db/settings";
-import { setOfficeDay } from "./day";
+import { setOfficeDay, setWorkMode } from "./day";
 import { chooseMeal, defaultMenuWeek, generateWeek, mealCandidates, getWeek, liveWeek, menuDays, menuHistory, recipesForDate, staleSlots, swapMeal, toggleShoppingItem } from "./menu";
 import { deleteRecipe, listRecipes, saveRecipe } from "./recipes";
 
@@ -352,5 +352,30 @@ describe("cadre Riché : fenêtres avant séance dure et compétition (SQLite)",
     const days = menuDays(db, WEEK, NOW);
     expect(days.some((d) => Object.keys(d.raceSoon ?? {}).length > 0)).toBe(false);
     expect(days[5]!.preEffort).toMatchObject({ diner: "10 km B" });
+  });
+});
+
+describe("audit par scénarios : déplacement et batch réel", () => {
+  it("déplacement : le soir est compté au minimum (conjoint seul), le dîner se limite à une finition", () => {
+    const db = fresh();
+    const before = menuDays(db, WEEK, NOW)[1]!;
+    setWorkMode(db, addDays(WEEK, 1), "travel");
+    const after = menuDays(db, WEEK, NOW);
+    expect(before.eveningMin).toBeGreaterThan(15);
+    expect(after[1]!.eveningMin).toBe(15);
+    // La boîte du lendemain (assemblée ce soir-là) est contrôlée sur le même minimum.
+    expect(after[2]!.prevEveningMin).toBe(15);
+  });
+
+  it("le batch réel (quantités, fournées) reste dans l'objectif : menu régénéré avec un budget réduit sinon", () => {
+    const h = openDb(":memory:");
+    runMigrations(h, "./drizzle");
+    loadSeedIfEmpty(h.db, "./seed_recipes.json");
+    for (const goal of [120, 90]) {
+      setSetting(h.db, "batch_work_max_min", goal);
+      const week = generateWeek(h.db, WEEK, NOW);
+      expect(Object.values(week.menu).every((d) => d.dejeuner.recipeId !== null && d.diner.recipeId !== null)).toBe(true);
+      expect(Math.max(week.batch.activeMin, week.batch.launchedMin ?? 0), `objectif ${goal}`).toBeLessThanOrEqual(goal);
+    }
   });
 });

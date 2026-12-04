@@ -101,13 +101,16 @@ export interface BaseNeed extends BaseNeedLike {
   fridgeG: number;
   /** Batch : portions servies au-delà (ou base congelée) : au congélateur, à sortir la veille. */
   freezerG: number;
-  /** Jours servis depuis le congélateur (décongélation la veille au soir). */
+  /**
+   * Jours d'utilisation depuis le congélateur (décongélation la veille au soir). Jour d'utilisation =
+   * jour du repas, ou la veille pour une boîte bureau d'un plat d'assemblage (assemblée la veille au soir).
+   */
   frozenDates: IsoDate[];
-  /** Grammes à sortir du congélateur la veille au soir, par jour servi (arrondis à 10 g au-dessus). */
+  /** Grammes à sortir du congélateur la veille au soir, par jour d'utilisation (arrondis à 10 g au-dessus). */
   frozenByDate: Record<IsoDate, number>;
   /** Mini-batch du mercredi soir : grammes cuits pour les repas du jeudi au dimanche (0 : aucun). */
   midweekG: number;
-  /** Jours servis par le mini-batch. */
+  /** Jours d'utilisation servis par le mini-batch (après le mercredi). */
   midweekDates: IsoDate[];
   /** Plats de la semaine qui utilisent la base. */
   users: string[];
@@ -118,6 +121,14 @@ export const batchG = (n: Pick<BaseNeed, "fridgeG" | "freezerG">) => n.fridgeG +
 
 const daysBetween = (from: IsoDate, to: IsoDate) => Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000);
 const up10 = (g: number) => (g > 0 ? Math.ceil(g / 10 - 1e-9) * 10 : 0);
+
+/**
+ * Capacité d'un appareil : la fiche d'une base décrit UNE cuisson (appareil plein, `base_yield_g` cuits).
+ * On peut la charger jusqu'à +25 % ; au-delà, il faut une cuisson de plus (même travail, même durée).
+ */
+export const BASE_ROUND_STRETCH = 1.25;
+export const cookingRounds = (base: Pick<Recipe, "base_yield_g">, cookedG: number): number =>
+  base.base_yield_g ? Math.max(1, Math.ceil(cookedG / (base.base_yield_g * BASE_ROUND_STRETCH) - 1e-9)) : 1;
 
 /** Mini-batch : cuisson autonome au plus 2 h (le mercredi soir, après le retour du bureau). */
 export const MIDWEEK_MAX_AUTONOMOUS_MIN = 120;
@@ -138,9 +149,10 @@ export const midweekEligible = (b: Pick<Recipe, "base_type" | "temps_cuisson_aut
  * (`keepDays` : fiche plafonnée par le cadre Riché, compté depuis le batch) part au congélateur ;
  * base « congélateur » : tout.
  *
- * Mini-batch du mercredi (`midweek`, étape 4 bis) : les portions du jeudi au dimanche des bases
+ * Mini-batch du mercredi (`midweek`, étape 4 bis) : les portions utilisées du jeudi au dimanche (une
+ * boîte bureau du jeudi, assemblée mercredi soir, reste donc au batch du dimanche) des bases
  * protéines et légumes sont cuites le mercredi soir si le temps libre du soir le permet (travail de
- * la base ≤ minutes restantes ; protéines d'abord, puis les bases qui éviteraient le congélateur) ;
+ * la base × nombre de cuissons ≤ minutes restantes ; protéines d'abord, puis les bases qui éviteraient le congélateur) ;
  * seules les portions qui se gardent depuis le mercredi passent au mini-batch, le reste ne change pas.
  */
 export function baseNeeds(
@@ -164,7 +176,9 @@ export function baseNeeds(
       const total = meals.reduce((s, m) => s + m.weight, 0);
       for (const m of meals) {
         const g = grams * (total > 0 ? m.weight / total : 1 / meals.length);
-        if (g > 0) a.portions.set(m.date, (a.portions.get(m.date) ?? 0) + g);
+        // Jour d'utilisation : la veille au soir pour une boîte bureau (la base doit être prête, décongelée).
+        const use = m.useDate ?? m.date;
+        if (g > 0) a.portions.set(use, (a.portions.get(use) ?? 0) + g);
       }
       acc.set(base.slug, a);
     }
@@ -178,9 +192,11 @@ export function baseNeeds(
         const keep = keepDays(base) ?? Infinity;
         const days = [...a.portions.keys()].filter((d) => d > wednesday && daysBetween(wednesday, d) <= keep).sort();
         const avoidsFreezer = days.some((d) => daysBetween(batchDay, d) > keep);
-        return { slug, base, days, avoidsFreezer };
+        // Quantité > une cuisson : autant de cuissons à la suite (travail et durée × n).
+        const rounds = cookingRounds(base, days.reduce((s, d) => s + (a.portions.get(d) ?? 0), 0));
+        return { slug, base, days, avoidsFreezer, rounds };
       })
-      .filter((c) => c.days.length > 0 && midweekEligible(c.base))
+      .filter((c) => c.days.length > 0 && midweekEligible(c.base) && c.base.temps_cuisson_autonome_min * c.rounds <= MIDWEEK_MAX_AUTONOMOUS_MIN)
       .sort(
         (x, y) =>
           Number(y.base.base_type === "proteine") - Number(x.base.base_type === "proteine") ||
@@ -189,8 +205,8 @@ export function baseNeeds(
       );
     let left = midweek.availableMin;
     for (const c of candidates)
-      if (c.base.prep_active_min <= left) {
-        left -= c.base.prep_active_min;
+      if (c.base.prep_active_min * c.rounds <= left) {
+        left -= c.base.prep_active_min * c.rounds;
         midweekDays.set(c.slug, c.days);
       }
   }
@@ -205,7 +221,8 @@ export function baseNeeds(
       const frozen = new Map<IsoDate, number>();
       for (const [date, g] of a.portions) {
         if (mid.has(date)) midG += g;
-        else if (base.storage?.mode === "congelateur" || daysBetween(batchDay, date) > (keepDays(base) ?? Infinity)) {
+        // Utilisée le jour du batch (boîte du lundi assemblée dimanche) : jamais congelée.
+        else if (date > batchDay && (base.storage?.mode === "congelateur" || daysBetween(batchDay, date) > (keepDays(base) ?? Infinity))) {
           freezer += g;
           frozen.set(date, (frozen.get(date) ?? 0) + g);
         } else fridge += g;
