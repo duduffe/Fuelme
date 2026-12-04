@@ -1,5 +1,6 @@
 import { emptyCatalog, previewRecipeImport, type ImportPreview } from "@/domain/recipeImport";
 import { baseChangeIssues, baseReferenceIssues, catalogEntry, dependentsOf, type CatalogEntry } from "@/domain/bases";
+import { applyConversion, conversionSuggestions, type ConversionSuggestion } from "@/domain/conversion";
 import { eq, ne, and } from "drizzle-orm";
 import { lintRecipe, type LintWarning } from "@/domain/recipe.lint";
 import { RecipeFileSchema, RecipeSchema, type Recipe } from "@/domain/recipe.schema";
@@ -24,6 +25,27 @@ export function listRecipes(db: Db): RecipeWithId[] {
 /** Bases du batch proposées dans le formulaire d'un plat. */
 export function baseOptions(db: Db): { slug: string; title: string }[] {
   return listRecipes(db).filter((r) => r.kind === "base").map((r) => ({ slug: r.slug, title: r.title }));
+}
+
+/** Lignes de la recette que l'on peut prendre sur une base du batch (étape 6 bis). */
+export function conversionFor(db: Db, recipe: RecipeWithId): ConversionSuggestion[] {
+  return conversionSuggestions(recipe, listRecipes(db).filter((r) => r.kind === "base"));
+}
+
+/** Recettes du catalogue qui peuvent utiliser au moins une base (filtre « À convertir »). */
+export function convertibleRecipeIds(db: Db): Set<number> {
+  const all = listRecipes(db);
+  const bases = all.filter((r) => r.kind === "base");
+  return new Set(all.filter((r) => conversionSuggestions(r, bases).length > 0).map((r) => r.id));
+}
+
+/** Convertit les lignes choisies (indices encore proposés) ; enregistrement validé comme une modification. */
+export function convertRecipe(db: Db, id: number, indexes: readonly number[]): SaveResult {
+  const recipe = getRecipe(db, id);
+  if (!recipe) return { ok: false, issues: [{ path: "", message: "Recette introuvable" }] };
+  const chosen = conversionFor(db, recipe).filter((s) => indexes.includes(s.index));
+  if (chosen.length === 0) return { ok: false, issues: [{ path: "", message: "Aucune ligne choisie" }] };
+  return saveRecipe(db, applyConversion(recipe, chosen), id);
 }
 
 export function getRecipe(db: Db, id: number): RecipeWithId | null {

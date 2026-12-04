@@ -4,19 +4,21 @@ import { RecipeForm } from "@/components/RecipeForm";
 import { lintRecipe } from "@/domain/recipe.lint";
 import { raceIssues, richeProfile } from "@/domain/riche";
 import { getDb } from "@/server/runtime";
-import { baseOptions, deletionBlocker, getRecipe, listRecipes } from "@/server/services/recipes";
+import { ConvertCard } from "@/components/ConvertCard";
+import { baseOptions, conversionFor, deletionBlocker, getRecipe, listRecipes } from "@/server/services/recipes";
 import { currentRole } from "@/server/session";
 import { deleteRecipeAction, duplicateRecipeAction } from "../actions";
 
 export const dynamic = "force-dynamic";
 
-export default async function EditRecipePage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ saved?: string }> }) {
+export default async function EditRecipePage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ saved?: string; converted?: string }> }) {
   const role = await currentRole();
   if (!role) redirect("/login");
   const id = Number((await params).id);
   const recipe = Number.isInteger(id) ? getRecipe(getDb(), id) : null;
   if (!recipe) notFound();
-  const { saved } = await searchParams;
+  const { saved, converted } = await searchParams;
+  const suggestions = role === "athlete" ? conversionFor(getDb(), recipe) : [];
   const warnings = lintRecipe(recipe);
   // Repères Riché (les plats d'assemblage héritent de leurs bases).
   const bases = new Map(listRecipes(getDb()).filter((r) => r.kind === "base").map((r) => [r.slug, r]));
@@ -32,6 +34,12 @@ export default async function EditRecipePage({ params, searchParams }: { params:
         <h1 className="text-xl font-bold">{recipe.title}</h1>
       </header>
       {saved && <p role="status" className="rounded-xl bg-green-50 p-3 text-sm text-green-800 dark:bg-green-950 dark:text-green-300">Recette enregistrée.</p>}
+      {converted && (
+        <p role="status" className="rounded-xl bg-green-50 p-3 text-sm text-green-800 dark:bg-green-950 dark:text-green-300">
+          Recette convertie en plat d&apos;assemblage : les lignes choisies sont prises sur les bases du batch.
+        </p>
+      )}
+      {suggestions.length > 0 && <ConvertCard id={recipe.id} suggestions={suggestions} />}
       {warnings.length > 0 && (
         <div className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-200">
           <p className="font-semibold">À vérifier (non bloquant) :</p>

@@ -6,7 +6,7 @@ import { z } from "zod";
 import { defaultMenuWeekFor, localNow, requireRole } from "@/server/guard";
 import { getDb } from "@/server/runtime";
 import { refreshWeek } from "@/server/services/menu";
-import { deleteRecipe, duplicateRecipe, importFromPreview, previewImport, saveRecipe, type ImportResult, type Issue } from "@/server/services/recipes";
+import { convertRecipe, deleteRecipe, duplicateRecipe, importFromPreview, previewImport, saveRecipe, type ImportResult, type Issue } from "@/server/services/recipes";
 import { parseRecipeFileText, type ImportPreview } from "@/domain/recipeImport";
 import { readFileSync } from "node:fs";
 import { getEnv } from "@/server/env";
@@ -36,6 +36,17 @@ export async function saveRecipeAction(_prev: RecipeFormState, fd: FormData): Pr
   if (!res.ok) return { issues: res.issues };
   refreshMenus();
   redirect(`/recettes/${res.id}?saved=1`);
+}
+
+/** Étape 6 bis : prendre des lignes de la recette sur les bases du batch (Athlète seulement). */
+export async function convertRecipeAction(_prev: RecipeFormState, fd: FormData): Promise<RecipeFormState> {
+  await requireRole();
+  const id = z.coerce.number().int().positive().parse(fd.get("id"));
+  const indexes = fd.getAll("line").map((v) => z.coerce.number().int().min(0).parse(v));
+  const res = convertRecipe(getDb(), id, indexes);
+  if (!res.ok) return { issues: res.issues };
+  refreshMenus();
+  redirect(`/recettes/${id}?converted=1`);
 }
 
 export async function deleteRecipeAction(fd: FormData) {

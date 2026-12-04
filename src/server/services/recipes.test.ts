@@ -138,3 +138,35 @@ describe("bases du batch", () => {
     expect(importRecipes(fresh(), [plat], false)).toMatchObject({ ok: false });
   });
 });
+
+describe("conversion en plat d'assemblage (étape 6 bis, SQLite)", () => {
+  it("le catalogue complet : une recette au poulet cuit est proposée, convertie, puis sort du filtre « À convertir »", async () => {
+    const { conversionFor, convertRecipe, convertibleRecipeIds } = await import("./recipes");
+    const h = openDb(":memory:");
+    runMigrations(h, "./drizzle");
+    loadSeedIfEmpty(h.db, "./seed_recipes.json");
+    expect(saveRecipe(h.db, {
+      slug: "salade-poulet-cuit", title: "Salade tiède de poulet", slots: ["dejeuner", "diner"], allowed_colors: ["vert"], protein_main: "poulet",
+      appliance: "poele_fonte", prep_active_min: 10, temps_cuisson_autonome_min: 0, batch_cooking: true,
+      ingredients: [
+        { name: "blanc de poulet cuit", quantity: 450, unit: "g", store: "gms", scope: "famille" },
+        { name: "sauce tomate", quantity: 200, unit: "ml", store: "gms", scope: "famille" },
+        { name: "mozzarella", quantity: 125, unit: "g", store: "gms", scope: "famille" },
+      ],
+      lego: { starch_options: ["riz_basmati"], instructions: "" }, macros_athlete: { protein_g: 38, carbs_g: 10, fat_g: 9 },
+    })).toMatchObject({ ok: true });
+    const r = listRecipes(h.db).find((x) => x.slug === "salade-poulet-cuit")!;
+    expect(convertibleRecipeIds(h.db).has(r.id)).toBe(true);
+    expect(conversionFor(h.db, r).map((s) => s.index)).toEqual([0, 1]);
+    // Seule la ligne du poulet est choisie ; un indice qui n'est pas proposé est ignoré.
+    expect(convertRecipe(h.db, r.id, [0, 2])).toMatchObject({ ok: true });
+    const after = getRecipe(h.db, r.id)!;
+    expect(after.batch_cooking).toBe(false);
+    expect(after.ingredients.map((i) => i.base)).toEqual(["base-poulet-roti-nature", null, null]);
+    // La sauce reste proposée ; plus rien choisi → refus explicite.
+    expect(conversionFor(h.db, after).map((s) => s.ingredient)).toEqual(["sauce tomate"]);
+    expect(convertRecipe(h.db, r.id, [])).toMatchObject({ ok: false });
+    // Le catalogue de départ n'a aucune recette à convertir (lignes crues uniquement, hors plats d'assemblage).
+    expect([...convertibleRecipeIds(h.db)].map((id) => getRecipe(h.db, id)!.slug)).toEqual(["salade-poulet-cuit"]);
+  });
+});
