@@ -4,6 +4,7 @@ import { z } from "zod";
 import { MEAL_SCHEDULE } from "@/domain/constants";
 import { PARTNER_RULES } from "@/domain/partner";
 import { WORK_MODE_RULES } from "@/domain/workMode";
+import { EVENING_RULES } from "@/domain/evening";
 import { DEFAULT_HOUSEHOLD } from "@/domain/shopping";
 import type { Db } from "./client";
 import { settings } from "./schema";
@@ -58,6 +59,8 @@ export const SETTINGS_SCHEMA = {
   weekly_summary_time: hhmm.default("14:30"),
   /** Batch-cooking : travail maximal de l'Athlète (min) ; le menu choisit ses plats pour tenir dedans. */
   batch_work_max_min: z.number().int().min(45).max(300).default(120),
+  /** Recettes du catalogue de départ déjà proposées à cette base (slugs) : jamais rajoutées une seconde fois. */
+  seed_catalog_seen: z.array(z.string()).max(5000).default([]),
   intervals_sync_status: SyncStatusSchema.default(null),
   /** Déjeuner ensemble par défaut quand l'Athlète est en télétravail (semaine / week-end). */
   // Ensemble par défaut (fail-safe : un conjoint en postes est souvent à la maison le midi).
@@ -85,6 +88,28 @@ export const SETTINGS_SCHEMA = {
       childrenLunchWeekdays: z.array(z.number().int().min(1).max(7)),
     })
     .default({ ...DEFAULT_HOUSEHOLD, childrenLunchWeekdays: [...DEFAULT_HOUSEHOLD.childrenLunchWeekdays] }),
+  /**
+   * Soirs en cuisine : commune du domicile (événement de l'agenda ailleurs = trajet), trajet aller ou
+   * retour, minimum garanti chaque soir, plafond compté, retour du bureau (vélotaf ou voiture).
+   */
+  evening_kitchen: z
+    .object({
+      homeTown: z.string().trim().min(2).max(60),
+      travelMin: z.number().int().min(0).max(90),
+      baseMin: z.number().int().min(5).max(60),
+      maxMin: z.number().int().min(15).max(180),
+      officeHomeAt: hhmm,
+    })
+    .refine((e) => e.maxMin >= e.baseMin, { message: "Le temps maximal du soir doit dépasser le minimum" })
+    .default({
+      homeTown: EVENING_RULES.homeTown,
+      travelMin: EVENING_RULES.travelMin,
+      baseMin: EVENING_RULES.baseMin,
+      maxMin: EVENING_RULES.maxMin,
+      officeHomeAt: EVENING_RULES.officeHomeAt,
+    }),
+  /** Mini-batch du mercredi soir (bases du jeudi au dimanche) quand le temps du soir le permet. */
+  midweek_batch: z.boolean().default(true),
   /** Motivation : mantras dans les messages et sur le tableau de bord. */
   mantras_enabled: z.boolean().default(true),
   /** Mantras personnels de l'Athlète (un jour sur deux le matin et avant les séances). */

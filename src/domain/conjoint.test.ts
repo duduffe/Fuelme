@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildConjointCard } from "./conjoint";
+import { buildConjointCard, cookLine } from "./conjoint";
 import { computeDayPlan, conjointSignature, dinnerSignature } from "./dayPlan";
 import { planInput, wo } from "./fixtures.test-utils";
 
@@ -77,5 +77,20 @@ describe("plat complet hors-Lego sur la carte Conjoint", () => {
     expect(card.familyBase).toEqual({ dish: "Bœuf sauté au wok", reheat: null, cook: { min: 20, steps: ["1. Émincer.", "2. Saisir 2 min.", "3. Servir."] } });
     // Plat du batch : rien à cuisiner, seulement le réchauffage.
     expect(buildConjointCard({ plan: computeDayPlan(planInput()), dinner: { ...dinner, batch_cooking: true }, tomorrow: {} }).familyBase.cook).toBeNull();
+  });
+
+  it("plat d'assemblage : « à finir ce soir » avec ses bases ; bases congelées à sortir pour demain", () => {
+    const plat = {
+      ...dinner, title: "Poulet sauce tomate", batch_cooking: false, prep_active_min: 10, temps_cuisson_autonome_min: 0, steps_md: "Réchauffer la sauce.",
+      ingredients: [{ base: "base-poulet" }, { base: null }, { base: "base-poulet" }],
+    };
+    const card = buildConjointCard({
+      plan: computeDayPlan(planInput()), dinner: plat, tomorrow: {},
+      baseTitles: new Map([["base-poulet", "Poulet rôti nature"]]),
+      frozenBases: [{ title: "Bœuf mijoté nature", grams: 450 }, { title: "Rien", grams: 0 }],
+    });
+    expect(card.familyBase.cook).toEqual({ min: 10, steps: ["Réchauffer la sauce."], bases: ["Poulet rôti nature"] });
+    expect(cookLine(card.familyBase.cook!)).toBe("🍳 À finir ce soir (≈ 10 min) avec « Poulet rôti nature » préparé au batch.");
+    expect(card.tomorrowMorning).toEqual(["Sortir 450 g de « Bœuf mijoté nature » du congélateur ce soir (base pour demain)"]);
   });
 });

@@ -4,7 +4,9 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { openDb, runMigrations } from "./client";
 import { countRecipes, listSosRecipes } from "./recipes";
-import { loadSeedIfEmpty } from "./seed";
+import { addNewCatalogRecipes, loadSeedIfEmpty } from "./seed";
+import { recipes } from "./schema";
+import { eq } from "drizzle-orm";
 import { getSetting, setSetting } from "./settings";
 
 const fresh = () => {
@@ -61,6 +63,53 @@ describe("chargement du seed", () => {
     const h = fresh();
     expect(() => loadSeedIfEmpty(h.db, bad)).toThrow(/seed_recipes.json invalide/);
     expect(countRecipes(h.db)).toBe(0);
+  });
+});
+
+describe("mise à jour : nouvelles recettes du catalogue de départ", () => {
+  it("base existante (5 recettes du premier démarrage) : le catalogue complet arrive tout seul, sans rien remplacer", () => {
+    const h = fresh();
+    loadSeedIfEmpty(h.db, "./src/test-fixtures/seed-minimal.json");
+    h.db.update(recipes).set({ title: "Mon filet mignon modifié" }).where(eq(recipes.slug, "filet-mignon-basse-temp-moutarde")).run();
+    const res = addNewCatalogRecipes(h.db, "./seed_recipes.json");
+    expect(res.status).toBe("added");
+    expect(countRecipes(h.db)).toBe(70);
+    // Recette déjà présente : jamais remplacée.
+    expect(h.db.select().from(recipes).where(eq(recipes.slug, "filet-mignon-basse-temp-moutarde")).get()!.title).toBe("Mon filet mignon modifié");
+    // Redémarrage : plus rien à faire.
+    expect(addNewCatalogRecipes(h.db, "./seed_recipes.json")).toMatchObject({ status: "skipped" });
+  });
+
+  it("plat d'assemblage dont la base a été supprimée : pas ajouté (référence croisée)", () => {
+    const h = fresh();
+    loadSeedIfEmpty(h.db, "./src/test-fixtures/seed-minimal.json");
+    // La base a déjà été proposée puis supprimée ; le plat qui l'utilise arrive dans une nouvelle version.
+    setSetting(h.db, "seed_catalog_seen", ["sauce-tomate-basilic"]);
+    const res = addNewCatalogRecipes(h.db, "./seed_recipes.json");
+    expect(res.status === "added" && res.slugs.includes("poulet-tomate-basilic-legumes-vapeur")).toBe(false);
+    expect(res.status === "added" && res.slugs.includes("poulet-teriyaki-legumes-wok")).toBe(true);
+  });
+
+  it("une recette du catalogue supprimée par l'Athlète ne revient pas au redémarrage", () => {
+    const h = fresh();
+    loadSeedIfEmpty(h.db, "./seed_recipes.json");
+    expect(addNewCatalogRecipes(h.db, "./seed_recipes.json")).toMatchObject({ status: "skipped" });
+    h.db.delete(recipes).where(eq(recipes.slug, "moules-marinieres-legeres")).run();
+    expect(addNewCatalogRecipes(h.db, "./seed_recipes.json")).toMatchObject({ status: "skipped" });
+    expect(countRecipes(h.db)).toBe(69);
+  });
+
+  it("catalogue plus récent : seules les recettes jamais proposées sont ajoutées ; fichier absent ou invalide → démarrage normal", () => {
+    const h = fresh();
+    loadSeedIfEmpty(h.db, "./src/test-fixtures/seed-minimal.json");
+    expect(addNewCatalogRecipes(h.db, "./src/test-fixtures/seed-minimal.json")).toMatchObject({ status: "skipped" });
+    const res = addNewCatalogRecipes(h.db, "./seed_recipes.json");
+    expect(res.status === "added" && res.slugs.length).toBe(65);
+    expect(addNewCatalogRecipes(h.db, "./absent.json")).toMatchObject({ status: "skipped" });
+    const bad = join(mkdtempSync(join(tmpdir(), "fuelme-")), "bad.json");
+    writeFileSync(bad, "{ pas du json");
+    expect(addNewCatalogRecipes(h.db, bad)).toMatchObject({ status: "skipped" });
+    expect(countRecipes(h.db)).toBe(70);
   });
 });
 

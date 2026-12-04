@@ -2,9 +2,10 @@
 
 import { useActionState, useMemo, useState } from "react";
 import { saveRecipeAction, type RecipeFormState } from "@/app/recettes/actions";
-import { APPLIANCES, EGG_STATUS, PROTEINS, SOS_KINDS, STARCHES, STORES, STORE_LABELS, UNITS } from "@/domain/recipe.schema";
+import { APPLIANCES, BASE_TYPES, EGG_STATUS, PROTEINS, SOS_KINDS, STARCHES, STORES, STORE_LABELS, UNITS } from "@/domain/recipe.schema";
 import { DAY_COLORS, MEAL_SLOTS } from "@/domain/types";
-import { APPLIANCE_LABEL, EGG_LABEL, PROTEIN_LABEL, SLOT_LABEL, SOS_LABEL, STARCH_LABEL } from "./labels";
+import { richeProfile } from "@/domain/riche";
+import { APPLIANCE_LABEL, BASE_TYPE_LABEL, EGG_LABEL, PROTEIN_LABEL, SLOT_LABEL, SOS_LABEL, STARCH_LABEL } from "./labels";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type Draft = Record<string, any>;
@@ -60,8 +61,25 @@ function Toggle({ label, checked, onChange }: { label: string; checked: boolean;
   );
 }
 
-export function RecipeForm({ initial, id }: { initial: Draft; id?: number }) {
-  const [d, setD] = useState<Draft>(initial);
+export interface BaseOption {
+  slug: string;
+  title: string;
+}
+
+export function RecipeForm({ initial, id, bases = [] }: { initial: Draft; id?: number; bases?: readonly BaseOption[] }) {
+  const [d, setD] = useState<Draft>({ kind: "plat", base_type: null, base_yield_g: null, ...initial });
+  const isBase = d.kind === "base";
+  const choices = bases.filter((b) => b.slug !== d.slug);
+  const setKind = (kind: "plat" | "base") =>
+    set(
+      kind === "base"
+        ? { kind, slots: [], is_sos: false, sos_kind: null, office_friendly: false, starch_included: false, batch_cooking: true,
+            base_type: d.base_type ?? "proteine", base_yield_g: d.base_yield_g ?? 800,
+            lego: { starch_options: [], instructions: "" }, storage: d.storage ?? { mode: "sous_vide", keeps_days: 5, thaw_lead_h: 0 },
+            ingredients: d.ingredients.map((i: Draft) => ({ ...i, base: null })) }
+        : { kind, slots: d.slots.length ? d.slots : ["diner"], base_type: null, base_yield_g: null,
+            lego: d.lego.starch_options.length ? d.lego : { ...d.lego, starch_options: ["riz_basmati"] } },
+    );
   const [slugTouched, setSlugTouched] = useState(Boolean(id));
   const [state, action, pending] = useActionState<RecipeFormState, FormData>(saveRecipeAction, null);
   const errors = useMemo(() => {
@@ -71,6 +89,8 @@ export function RecipeForm({ initial, id }: { initial: Draft; id?: number }) {
   }, [state]);
   const err = (path: string) => errors.get(path);
   const set = (patch: Draft) => setD((x) => ({ ...x, ...patch }));
+  // Profil Riché déduit (sans le choix de la fiche) : affiché comme valeur par défaut.
+  const autoDigestion = richeProfile({ slug: d.slug ?? "", title: d.title ?? "", protein_main: d.protein_main, appliance: d.appliance, extra_tasks: d.extra_tasks, ingredients: d.ingredients ?? [] });
   const setIn = (key: string, patch: Draft) => setD((x) => ({ ...x, [key]: { ...(x[key] ?? {}), ...patch } }));
   const setRow = (key: "ingredients" | "extra_tasks", i: number, patch: Draft) =>
     setD((x) => ({ ...x, [key]: x[key].map((r: Draft, k: number) => (k === i ? { ...r, ...patch } : r)) }));
@@ -96,6 +116,30 @@ export function RecipeForm({ initial, id }: { initial: Draft; id?: number }) {
         <Field label="Identifiant (slug)" error={err("slug")} hint="Clé unique pour l'import JSON">
           <input className={input} value={d.slug} onChange={(e) => { setSlugTouched(true); set({ slug: e.target.value }); }} />
         </Field>
+        <div role="group" aria-label="Type de recette" className="flex flex-col gap-1 text-sm">
+          <span className="font-medium">Type</span>
+          <div className="flex gap-1">
+            <button type="button" aria-pressed={!isBase} className={chipCls(!isBase)} onClick={() => setKind("plat")}>Plat</button>
+            <button type="button" aria-pressed={isBase} className={chipCls(isBase)} onClick={() => setKind("base")}>Base du batch</button>
+          </div>
+          <span className="text-xs text-zinc-500">
+            {isBase ? "Préparée au batch (protéine cuite nature, légumes, sauce), jamais servie seule : les plats l'utilisent en grammes cuits." : "Servi sur un créneau du menu."}
+          </span>
+          {err("kind") && <span className="text-xs text-rouge">{err("kind")}</span>}
+        </div>
+        {isBase ? (
+          <div className="grid grid-cols-2 gap-2">
+            <Field label="Type de base" error={err("base_type")}>
+              <select className={input} value={d.base_type ?? "proteine"} onChange={(e) => set({ base_type: e.target.value })}>
+                {BASE_TYPES.map((t) => <option key={t} value={t}>{BASE_TYPE_LABEL[t]}</option>)}
+              </select>
+            </Field>
+            <Field label="Poids cuit obtenu (g)" error={err("base_yield_g")} hint="Pour les ingrédients listés plus bas">
+              <input type="number" inputMode="numeric" className={input} value={d.base_yield_g ?? ""} onChange={(e) => set({ base_yield_g: num(e.target.value) })} />
+            </Field>
+          </div>
+        ) : (
+          <>
         <Field label="Créneaux" error={err("slots")}>
           <Chips options={MEAL_SLOTS} value={d.slots} onChange={(v) => set({ slots: v })} label={(o) => SLOT_LABEL[o]} />
         </Field>
@@ -106,7 +150,9 @@ export function RecipeForm({ initial, id }: { initial: Draft; id?: number }) {
         {err("office_friendly") && <p className="text-xs text-rouge">{err("office_friendly")}</p>}
         <Toggle label="Se mange froid" checked={d.eaten_cold} onChange={(v) => set({ eaten_cold: v })} />
         <Toggle label="Fiche SOS Imprévu" checked={d.is_sos} onChange={(v) => set({ is_sos: v, sos_kind: v ? (d.sos_kind ?? "placard_5min") : null })} />
-        {d.is_sos && (
+          </>
+        )}
+        {!isBase && d.is_sos && (
           <Field label="Type de SOS" error={err("sos_kind")}>
             <select className={input} value={d.sos_kind ?? ""} onChange={(e) => set({ sos_kind: e.target.value })}>
               {SOS_KINDS.map((k) => <option key={k} value={k}>{SOS_LABEL[k]}</option>)}
@@ -126,6 +172,13 @@ export function RecipeForm({ initial, id }: { initial: Draft; id?: number }) {
             {EGG_STATUS.map((s) => <option key={s} value={s}>{EGG_LABEL[s]}</option>)}
           </select>
         </Field>
+        <Field label="Avant une séance dure (cadre Riché)" error={err("digestion")}>
+          <select className={input} value={d.digestion ?? ""} onChange={(e) => set({ digestion: e.target.value || null })}>
+            <option value="">Déduite : {autoDigestion.digestion === "douce" ? "digestion douce" : `standard (${autoDigestion.reasons.join(", ")})`}</option>
+            <option value="douce">Digestion douce (légumes très cuits, pelés)</option>
+            <option value="standard">Standard (pas avant une séance dure)</option>
+          </select>
+        </Field>
         <div className="grid grid-cols-3 gap-2">
           {(["protein_g", "carbs_g", "fat_g"] as const).map((k) => (
             <Field key={k} label={{ protein_g: "Prot. (g)", carbs_g: "Gluc. (g)", fat_g: "Lip. (g)" }[k]} error={err(`macros_athlete.${k}`)}>
@@ -139,7 +192,7 @@ export function RecipeForm({ initial, id }: { initial: Draft; id?: number }) {
             <input type="number" inputMode="decimal" step="0.1" className={input} value={d.macros_athlete.leucine_g ?? ""} onChange={(e) => setIn("macros_athlete", { leucine_g: num(e.target.value) ?? undefined })} />
           </Field>
         </div>
-        <p className="text-xs text-zinc-500">Part athlète, hors féculents Lego (ajoutés selon la couleur du jour).</p>
+        <p className="text-xs text-zinc-500">{isBase ? "Pour 100 g cuits de la base (repère ; les macros d'un plat restent celles de sa fiche)." : "Part athlète, hors féculents Lego (ajoutés selon la couleur du jour)."}</p>
       </Section>
 
       <Section title="Cuisson & batch-cooking">
@@ -186,10 +239,13 @@ export function RecipeForm({ initial, id }: { initial: Draft; id?: number }) {
             <input type="number" min={1} max={7} className={input} value={d.weekly_max ?? ""} onChange={(e) => set({ weekly_max: e.target.value === "" ? null : Number(e.target.value) })} />
           </Field>
         )}
-        <Toggle label="Préparé en batch-cooking" checked={d.batch_cooking} onChange={(v) => set({ batch_cooking: v })} />
+        {!isBase && (
+          <Toggle label="Préparé en batch-cooking (sinon : finition le soir même ou la veille)" checked={d.batch_cooking} onChange={(v) => set({ batch_cooking: v })} />
+        )}
         <Field label="Atelier enfants" error={err("kids_task")}>
           <input className={input} value={d.kids_task ?? ""} onChange={(e) => set({ kids_task: e.target.value || null })} />
         </Field>
+        {!isBase && (
         <div className="grid grid-cols-2 gap-2">
           <Field label="Parts famille" error={err("servings_famille")}>
             <input type="number" className={input} value={d.servings_famille ?? ""} onChange={(e) => set({ servings_famille: num(e.target.value) })} />
@@ -198,39 +254,59 @@ export function RecipeForm({ initial, id }: { initial: Draft; id?: number }) {
             <input type="number" className={input} value={d.yield_athlete_meals ?? ""} onChange={(e) => set({ yield_athlete_meals: num(e.target.value) })} />
           </Field>
         </div>
+        )}
       </Section>
 
       <Section title="Ingrédients (quantités pour une préparation)">
         {err("ingredients") && <p className="text-xs text-rouge">{err("ingredients")}</p>}
         {d.ingredients.map((ing: Draft, i: number) => (
           <div key={i} className="flex flex-col gap-2 rounded-xl bg-zinc-50 p-3 dark:bg-zinc-950">
+            {!isBase && (choices.length > 0 || ing.base) && (
+              <select className={input} aria-label="Tiré d'une base du batch" value={ing.base ?? ""}
+                onChange={(e) => {
+                  const b = choices.find((x) => x.slug === e.target.value);
+                  setRow("ingredients", i, b ? { base: b.slug, name: b.title.replace(/\s*\(base\)$/i, ""), unit: "g", pantry: false } : { base: null });
+                }}>
+                <option value="">Ingrédient à acheter</option>
+                {choices.map((b) => <option key={b.slug} value={b.slug}>Base : {b.title}</option>)}
+              </select>
+            )}
+            {err(`ingredients.${i}.base`) && <p className="text-xs text-rouge">{err(`ingredients.${i}.base`)}</p>}
             <input className={input} placeholder="Nom" aria-label="Nom de l'ingrédient" value={ing.name} onChange={(e) => setRow("ingredients", i, { name: e.target.value })} />
             {err(`ingredients.${i}.name`) && <p className="text-xs text-rouge">{err(`ingredients.${i}.name`)}</p>}
             <div className="grid grid-cols-2 gap-2">
-              <input type="number" inputMode="decimal" step="any" aria-label="Quantité" className={input} value={ing.quantity ?? ""} onChange={(e) => setRow("ingredients", i, { quantity: num(e.target.value) })} />
-              <select className={input} aria-label="Unité" value={ing.unit} onChange={(e) => setRow("ingredients", i, { unit: e.target.value })}>
+              <input type="number" inputMode="decimal" step="any" aria-label={ing.base ? "Grammes cuits" : "Quantité"} placeholder={ing.base ? "g cuits" : ""} className={input} value={ing.quantity ?? ""} onChange={(e) => setRow("ingredients", i, { quantity: num(e.target.value) })} />
+              <select className={input} aria-label="Unité" value={ing.unit} disabled={!!ing.base} onChange={(e) => setRow("ingredients", i, { unit: e.target.value })}>
                 {UNITS.map((u) => <option key={u} value={u}>{u === "piece" ? "pièce(s)" : u}</option>)}
               </select>
+              {!ing.base && (
               <select className={input} aria-label="Enseigne" value={ing.store} onChange={(e) => setRow("ingredients", i, { store: e.target.value })}>
                 {STORES.map((s) => <option key={s} value={s}>{STORE_LABELS[s]}</option>)}
               </select>
+              )}
               <select className={input} aria-label="Part" value={ing.scope} onChange={(e) => setRow("ingredients", i, { scope: e.target.value })}>
                 <option value="famille">Base famille</option>
                 <option value="athlete">Part athlète</option>
               </select>
             </div>
             {err(`ingredients.${i}.scope`) && <p className="text-xs text-rouge">{err(`ingredients.${i}.scope`)}</p>}
+            {err(`ingredients.${i}.unit`) && <p className="text-xs text-rouge">{err(`ingredients.${i}.unit`)}</p>}
             <div className="flex items-center justify-between">
-              <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={ing.pantry} onChange={(e) => setRow("ingredients", i, { pantry: e.target.checked })} /> Fond de placard</label>
+              {ing.base ? (
+                <span className="text-xs text-zinc-500">Grammes cuits, préparés au batch : rien à acheter ici</span>
+              ) : (
+                <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={ing.pantry} onChange={(e) => setRow("ingredients", i, { pantry: e.target.checked })} /> Fond de placard</label>
+              )}
               <button type="button" className="text-sm text-rouge" onClick={() => set({ ingredients: d.ingredients.filter((_: unknown, k: number) => k !== i) })}>Retirer</button>
             </div>
           </div>
         ))}
-        <button type="button" className={chipCls(false)} onClick={() => set({ ingredients: [...d.ingredients, { name: "", quantity: 100, unit: "g", store: "grand_frais", scope: "famille", pantry: false }] })}>
+        <button type="button" className={chipCls(false)} onClick={() => set({ ingredients: [...d.ingredients, { name: "", quantity: 100, unit: "g", store: "grand_frais", scope: "famille", pantry: false, base: null }] })}>
           + Ingrédient
         </button>
       </Section>
 
+      {!isBase && (
       <Section title="Assiette Lego">
         <Toggle label="Plat complet (féculent inclus : pizza, burritos, galettes, wraps…)" checked={d.starch_included} onChange={(v) => set({ starch_included: v })} />
         <Field label={d.starch_included ? "Féculents possibles (facultatif)" : "Féculents possibles"} error={err("lego.starch_options")}>
@@ -246,6 +322,7 @@ export function RecipeForm({ initial, id }: { initial: Draft; id?: number }) {
           </Field>
         )}
       </Section>
+      )}
 
       <Section title="Conservation & Conjoint">
         <Field label="Conservation" error={err("storage")}>

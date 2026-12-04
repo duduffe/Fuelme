@@ -1,9 +1,11 @@
+import { midweekEligible, withCookingRounds } from "./bases";
 import { batchFits, batchLoad, type BatchRecipe } from "./batch";
 import { OFFICE_EXTRA_BOX, OFFICE_SLOTS } from "./constants";
 import { FAT_BUDGET } from "./fatBudget";
 import { fnv1a } from "./hash";
 import { PROTEIN_FAMILY, type Recipe } from "./recipe.schema";
-import { addDays, weekStart, type IsoDate } from "./time";
+import { keepDays, raceIssues, richeProfile, type RicheProfile } from "./riche";
+import { addDays, isoWeekday, weekStart, type IsoDate } from "./time";
 import type { Starch } from "./shopping";
 import { MEAL_SLOTS, type DayColor, type MealSlot } from "./types";
 
@@ -14,11 +16,63 @@ export type MenuRecipe = Pick<
   id: number;
   macros_athlete: Pick<Recipe["macros_athlete"], "fat_g"> & { carbs_g?: number };
   starch_included?: boolean;
+  /** `base` : préparation du batch utilisée par les plats, jamais servie seule sur un créneau. */
+  kind?: "plat" | "base";
   /** Repas Athlète couverts par une préparation (défaut 1) : plafond d'utilisations par semaine. */
   yield_athlete_meals?: number;
   /** Petit-déjeuner / collation : maximum par semaine (défaut : 3 ou le rendement). */
   weekly_max?: number | null;
-} & Partial<Pick<Recipe, "batch_cooking" | "appliance" | "prep_active_min" | "temps_cuisson_autonome_min" | "oven_temp_c" | "extra_tasks" | "storage" | "lego">>;
+} & Partial<Pick<Recipe, "batch_cooking" | "appliance" | "prep_active_min" | "temps_cuisson_autonome_min" | "oven_temp_c" | "extra_tasks" | "storage" | "lego">> & {
+  /** Lignes d'ingrédients : références aux bases du batch (`base`) et noms (profil Riché). */
+  ingredients?: readonly { name?: string; base?: string | null; quantity?: number }[];
+  /** Base : protéine, légume ou sauce (les sauces ne passent jamais au mini-batch). */
+  base_type?: Recipe["base_type"];
+  /** Base : grammes cuits d'une fournée (cuissons supplémentaires au-delà, voir `cookingRounds`). */
+  base_yield_g?: number | null;
+  /** Cadre Riché : digestion avant séance dure choisie sur la fiche (`null` / absent = déduite). */
+  digestion?: Recipe["digestion"];
+};
+
+/** Repas d'un plat dans la semaine (estimation des quantités de bases). */
+interface BaseMeal { recipe: MenuRecipe; date: IsoDate; slot: MealSlot }
+
+/** Marge de l'estimation des quantités de bases (parts réelles du foyer un peu au-dessus de la fiche). */
+const BASE_ESTIMATE_MARGIN = 1.1;
+
+/**
+ * Bases du batch avec leurs cuissons supplémentaires : la quantité demandée par les repas de la semaine
+ * au-delà d'une fournée ajoute une cuisson (travail et durée de l'appareil). La quantité d'une fiche
+ * couvre un dîner de famille (4 parts) et les boîtes (1 part chacune) ; un repas en prend sa part.
+ * Mini-batch possible : une base qu'il peut cuire (protéine ou légumes, cuisson courte) ne compte au
+ * batch du dimanche que les repas jusqu'au mercredi soir (boîte du jeudi comprise, assemblée mercredi).
+ */
+function withBaseRounds<T extends MenuRecipe>(dishes: readonly T[], meals: readonly BaseMeal[], midweek = false): T[] {
+  const bases = new Map(dishes.filter((d) => d.kind === "base").map((d) => [d.slug, d]));
+  if (bases.size === 0 || meals.length === 0) return [...dishes];
+  const wed = addDays(weekStart(meals[0]!.date), 2);
+  const offloaded = (d: T) =>
+    midweek && d.temps_cuisson_autonome_min !== undefined &&
+    midweekEligible({ base_type: d.base_type ?? null, temps_cuisson_autonome_min: d.temps_cuisson_autonome_min, storage: d.storage ?? null });
+  const grams = new Map<string, number>();
+  const add = (recipe: MenuRecipe, parts: number, early: boolean) => {
+    for (const line of recipe.ingredients ?? []) {
+      const b = line.base ? bases.get(line.base) : undefined;
+      if (!b || !line.quantity || (!early && offloaded(b))) continue;
+      grams.set(b.slug, (grams.get(b.slug) ?? 0) + (line.quantity / (3 + (recipe.yield_athlete_meals ?? 1))) * parts);
+    }
+  };
+  const isEarly = (date: IsoDate, slot: MealSlot) => date <= wed || (date === addDays(wed, 1) && slot === "dejeuner");
+  for (const m of meals) add(m.recipe, m.slot === "diner" || isoWeekday(m.date) >= 6 ? 4 : 1, isEarly(m.date, m.slot));
+  // Boîtes à venir : un plat servi au dîner sert encore ses boîtes (rendement), le lendemain au plus tôt.
+  for (const recipe of new Map(meals.map((m) => [m.recipe.id, m.recipe])).values()) {
+    const own = meals.filter((m) => m.recipe.id === recipe.id);
+    const dinner = own.filter((m) => m.slot === "diner").map((m) => m.date).sort()[0];
+    if (!dinner) continue;
+    const boxes = Math.max(0, (recipe.yield_athlete_meals ?? 1) - 1 - own.filter((m) => m.slot === "dejeuner").length);
+    if (boxes > 0) add(recipe, boxes, isEarly(addDays(dinner, 1), "dejeuner"));
+  }
+  return dishes.map((d) => (d.kind === "base" ? withCookingRounds(d, (grams.get(d.slug) ?? 0) * BASE_ESTIMATE_MARGIN) : d));
+}
 
 /** Plat cuisiné pendant le batch (une seule préparation pour tous ses repas de la semaine). */
 const cookedInBatch = (r: MenuRecipe): r is MenuRecipe & BatchRecipe =>
@@ -26,15 +80,45 @@ const cookedInBatch = (r: MenuRecipe): r is MenuRecipe & BatchRecipe =>
 
 const isMain = (slot: MealSlot) => slot === "dejeuner" || slot === "diner";
 
+/** Bases du batch utilisées par un plat (slugs). */
+const basesUsed = (r: MenuRecipe): string[] => [...new Set((r.ingredients ?? []).map((i) => i.base).filter((b): b is string => !!b))];
+
+/**
+ * Plat d'assemblage : finition rapide (hors batch) d'une ou plusieurs bases préparées au batch.
+ * Se finit le soir même (dîner) ou la veille au soir (boîte bureau du lendemain).
+ */
+export const isAssembly = (r: MenuRecipe): boolean => r.kind !== "base" && r.batch_cooking === false && basesUsed(r).length > 0;
+
+/**
+ * Minutes de cuisine qu'un plat demande le soir où il est préparé : cuisson du jour ou finition
+ * d'un assemblage = travail + cuisson ; plat du batch (à réchauffer) : 0.
+ */
+export const eveningWorkMin = (r: MenuRecipe): number =>
+  r.batch_cooking === false ? (r.prep_active_min ?? 0) + (r.temps_cuisson_autonome_min ?? 0) : 0;
+
 /** Féculent Lego à cuire pour un déjeuner / dîner de cette recette (`null` : plat complet). */
 const starchOf = (r: MenuRecipe): Starch | null => (r.starch_included ? null : (r.lego?.starch_options[0] ?? "riz_basmati"));
 
+/** Finition express d'un dîner (min) : possible même un soir sans temps libre avant le dîner. */
+export const DINNER_FINISH_MIN = 10;
+
 /** Travail ajouté au batch regroupé par paliers de 10 min : en dessous, les autres critères priment. */
 export const BATCH_ADDED_STEP_MIN = 10;
+/**
+ * Une base sert plusieurs plats : dans le classement, son travail est réparti sur les plats du
+ * catalogue qui l'utilisent (au plus 3), pour que le premier plat d'assemblage de la semaine ne paie
+ * pas seul les bases que les suivants réutiliseront. L'objectif du batch, lui, compte tout.
+ */
+export const BASE_SHARE_MAX = 3;
 
 /** Objectif de travail du batch transmis au générateur. */
 export interface BatchBudget {
   maxWorkMin: number;
+  /**
+   * Mini-batch du mercredi possible cette semaine : le surplus des bases qu'il peut cuire (protéines et
+   * légumes à cuisson courte) n'est pas compté comme une cuisson de plus au batch du dimanche.
+   */
+  midweek?: boolean;
 }
 
 /** Petit-déjeuner / collation sans réglage : au plus 3 fois par semaine (variété), ou le rendement. */
@@ -89,8 +173,9 @@ export function weekUseCap(r: Pick<MenuRecipe, "yield_athlete_meals" | "weekly_m
  * déjà prête : un plat du batch, ou le reste du dîner de la veille (contrainte dure, jamais relâchée).
  * Recette sans indication de cuisson (`batch_cooking` absent) : pas de contrôle.
  */
-export function officeBoxReady(recipe: Pick<MenuRecipe, "id" | "batch_cooking">, day: Pick<MenuDay, "date" | "isOffice">, slot: MealSlot, usages: readonly Usage[]): boolean {
-  if (!officeLunch(day, slot) || recipe.batch_cooking !== false) return true;
+export function officeBoxReady(recipe: MenuRecipe, day: Pick<MenuDay, "date" | "isOffice">, slot: MealSlot, usages: readonly Usage[]): boolean {
+  // Plat d'assemblage : boîte finie la veille au soir à partir des bases du batch.
+  if (!officeLunch(day, slot) || recipe.batch_cooking !== false || isAssembly(recipe)) return true;
   return leftoverPartner(recipe.id, day.date, slot, usages);
 }
 
@@ -120,6 +205,9 @@ function repetitionAllowed(recipe: MenuRecipe, date: IsoDate, slot: MealSlot, us
   // Plat du batch : tout est cuit le même jour → un seul dîner, et les autres repas (boîtes) n'importe
   // quel autre jour de la semaine, dans la limite du rendement et de la conservation (`hardCandidates`).
   if (cookedInBatch(recipe)) return slot !== "diner" || !inWeek.some((u) => u.slot === "diner");
+  // Plat d'assemblage : bases cuites au batch, chaque boîte se finit la veille au soir → comme un plat
+  // du batch, un seul dîner et des boîtes n'importe quel autre jour (fraîcheur portée par les bases).
+  if (isAssembly(recipe)) return slot !== "diner" || !inWeek.some((u) => u.slot === "diner");
   // Cuisson du jour : UNE cuisson par semaine. Un seul dîner ; les autres repas sont des déjeuners
   // de restes dans les jours qui suivent ce dîner (au plus rendement − 1 jours après), ex. la boîte bureau.
   const main = inWeek.filter((u) => u.slot === "dejeuner" || u.slot === "diner");
@@ -168,6 +256,26 @@ export interface MenuDay {
   batchAgeDays?: number;
   /** Jour où l'on cuisine volontiers à la minute (week-end) : cuisson du jour préférée au batch. */
   cookFresh?: boolean;
+  /**
+   * Temps de cuisine du soir de ce jour (minutes, voir `evening.ts`) : dîner du jour + boîte bureau
+   * du lendemain à assembler. Absent : pas de contrôle.
+   */
+  eveningMin?: number;
+  /**
+   * Minutes réellement libres AVANT le dîner (au moins un adulte à la maison). Le dîner doit être prêt à
+   * l'heure : sa préparation tient dans ce temps (une finition ≤ `DINNER_FINISH_MIN` reste toujours
+   * possible, le dîner glisse d'autant) ; le minimum garanti du soir sert à la boîte, après le dîner.
+   * Absent : pas de contrôle.
+   */
+  eveningFreeMin?: number;
+  /** Temps de cuisine de la veille au soir (boîte bureau d'un plat d'assemblage). Absent : pas de contrôle (ex. lundi : veille = batch). */
+  prevEveningMin?: number;
+  /** Le lendemain est un jour Bureau : sa boîte (plat d'assemblage) s'assemble ce soir. */
+  nextDayOffice?: boolean;
+  /** Cadre Riché : séance dure (VO2max, Jour Rouge, compétition) dans les 24 h → digestion douce (titre de la séance). */
+  preEffort?: Partial<Record<MealSlot, string>>;
+  /** Cadre Riché : compétition dans les 48 h → sans gluten, caséine de vache ni pommes de terre. */
+  raceSoon?: Partial<Record<MealSlot, string>>;
   /** Déplacement : seul le dîner familial (à la maison) est planifié… */
   travel?: boolean;
   /** …et le déjeuner familial les jours où les enfants déjeunent à la maison. */
@@ -180,8 +288,33 @@ export interface MenuHistoryEntry {
   recipeId: number;
 }
 
-/** Contraintes souples relâchées pour remplir un créneau (dans cet ordre, jamais couleur / bureau / allergie / allègement). */
-export type Relaxation = "surplus_lipides" | "anti_repetition_14j" | "alternance_proteines";
+/**
+ * Contraintes souples relâchées pour remplir un créneau (dans cet ordre, jamais couleur / bureau /
+ * allergie / allègement) : repères Riché (digestion douce avant une séance dure, approche d'une
+ * compétition), surplus lipides, anti-répétition, alternance.
+ */
+export type Relaxation = "digestion_avant_effort" | "approche_course" | "surplus_lipides" | "anti_repetition_14j" | "alternance_proteines";
+
+const RICHE_RELAXATIONS: readonly Relaxation[] = ["digestion_avant_effort", "approche_course"];
+
+/** Profils Riché des recettes (les plats d'assemblage héritent de leurs bases), calculés à la demande. */
+function richeProfiler(recipes: readonly MenuRecipe[]): (r: MenuRecipe) => RicheProfile {
+  const bases = new Map(recipes.filter((r) => r.kind === "base").map((r) => [r.slug, r]));
+  const cache = new Map<number, RicheProfile>();
+  return (r) => {
+    let p = cache.get(r.id);
+    if (!p) cache.set(r.id, (p = richeProfile(r, bases)));
+    return p;
+  };
+}
+
+/** Repères Riché non respectés par la recette sur ce créneau. */
+function richeRelaxations(profile: RicheProfile, day: Pick<MenuDay, "preEffort" | "raceSoon">, slot: MealSlot): Relaxation[] {
+  const out: Relaxation[] = [];
+  if (day.preEffort?.[slot] && profile.digestion !== "douce") out.push("digestion_avant_effort");
+  if (day.raceSoon?.[slot] && raceIssues(profile).length > 0) out.push("approche_course");
+  return out;
+}
 
 export interface MenuPick {
   recipeId: number | null;
@@ -193,6 +326,10 @@ export interface MenuPick {
 export type WeekMenu = Record<IsoDate, Record<MealSlot, MenuPick>>;
 
 export const ANTI_REPEAT_DAYS = 14;
+/** Rotation du catalogue : l'historique regardé pour préférer le plat servi il y a le plus longtemps (semaines). */
+export const ROTATION_WEEKS = 8;
+/** Équilibre des familles de protéines : au-delà de 3 plats différents de la même famille dans la semaine, les autres familles passent devant. */
+export const FAMILY_WEEK_SOFT_MAX = 3;
 /** L'alternance des protéines s'applique aux repas principaux (déjeuner → dîner → déjeuner…). */
 const ALTERNATION_SLOTS: readonly MealSlot[] = ["dejeuner", "diner"];
 
@@ -210,6 +347,7 @@ export function hardCandidates(recipes: readonly MenuRecipe[], day: MenuDay, slo
   return recipes.filter(
     (r) =>
       !r.is_sos &&
+      r.kind !== "base" &&
       r.slots.includes(slot) &&
       r.allowed_colors.includes(day.colors[slot]) &&
       (!officeRequired || r.office_friendly) &&
@@ -217,15 +355,16 @@ export function hardCandidates(recipes: readonly MenuRecipe[], day: MenuDay, slo
       (!partner || r.egg_status !== "athlete_seule") &&
       // Fraîcheur : un plat du batch (frigo / sous vide) n'est plus servi au-delà de sa conservation.
       // Conservation non renseignée : pas de contrôle (la fiche recette le signale).
-      (day.batchAgeDays === undefined || r.batch_cooking !== true || !r.storage || r.storage.keeps_days >= day.batchAgeDays),
+      // Cadre Riché : viande cuite ≤ 3 j au frigo, ≤ 5 j sous vide (`keepDays`).
+      (day.batchAgeDays === undefined || r.batch_cooking !== true || !r.storage || (keepDays(r) ?? Infinity) >= day.batchAgeDays),
   );
 }
 
-/** Surplus lipidique d'un jour : plus d'un repas dense (> 14 g) ou plus de 75 g au total. */
+/** Surplus lipidique d'un jour : plus d'un repas dense (> 14 g) ou plats au-delà de 60 g (place pour 2 c. à s. d'huile crue). */
 function fatSurplus(recipe: MenuRecipe, sameDayOthers: readonly MenuRecipe[]): boolean {
   const total = sameDayOthers.reduce((s, r) => s + r.macros_athlete.fat_g, recipe.macros_athlete.fat_g);
   const dense = recipe.macros_athlete.fat_g > FAT_BUDGET.denseAbove && sameDayOthers.some((r) => r.macros_athlete.fat_g > FAT_BUDGET.denseAbove);
-  return dense || total > FAT_BUDGET.dailyCap;
+  return dense || total > FAT_BUDGET.dishesCap;
 }
 
 interface Usage {
@@ -240,16 +379,21 @@ function slotIndex(date: IsoDate, slot: MealSlot): string {
 
 const dayDiff = (a: IsoDate, b: IsoDate) => Math.round(Math.abs(Date.parse(`${a}T00:00:00Z`) - Date.parse(`${b}T00:00:00Z`)) / 86_400_000);
 
-/** Familles de protéines du repas principal précédent et suivant le créneau (alternance). */
+/**
+ * Familles de protéines du repas principal précédent et suivant le créneau (alternance).
+ * `recipeId` : les repas de cette même recette (restes, boîtes de la même préparation) sont enjambés —
+ * on compare avec le premier plat DIFFÉRENT de chaque côté.
+ */
 function neighbourFamilies(
   usages: readonly Usage[],
   byId: ReadonlyMap<number, MenuRecipe>,
   date: IsoDate,
   slot: MealSlot,
+  recipeId?: number,
 ): { prev: string | null; next: string | null } {
   const here = slotIndex(date, slot);
   const mains = usages
-    .filter((u) => ALTERNATION_SLOTS.includes(u.slot) && slotIndex(u.date, u.slot) !== here)
+    .filter((u) => ALTERNATION_SLOTS.includes(u.slot) && slotIndex(u.date, u.slot) !== here && u.recipeId !== recipeId)
     .sort((a, b) => slotIndex(a.date, a.slot).localeCompare(slotIndex(b.date, b.slot)));
   const fam = (u: Usage | undefined) => {
     const r = u ? byId.get(u.recipeId) : undefined;
@@ -289,18 +433,17 @@ export function relaxationsFor(
   const twin = (u: Usage) =>
     u.recipeId === recipe.id &&
     ((slot === "dejeuner" && u.slot === "diner" && u.date === addDays(date, -1)) || (slot === "diner" && u.slot === "dejeuner" && u.date === addDays(date, 1)));
-  const isLeftover = others.some(twin);
   // Petit-déjeuner / collation : les autres repas de la MÊME semaine viennent de la même fournée (ex. muffins).
-  // Plat du batch : ses autres déjeuners / dîners de la semaine viennent de la même préparation.
+  // Plat du batch ou d'assemblage : ses autres déjeuners / dîners de la semaine viennent de la même préparation (mêmes bases).
   const from = weekStart(date);
   const sameBatch = (u: Usage) =>
-    u.date >= from && u.date <= addDays(from, 6) && (isMain(slot) ? cookedInBatch(recipe) && isMain(u.slot) : u.slot === slot);
+    u.date >= from && u.date <= addDays(from, 6) && (isMain(slot) ? (cookedInBatch(recipe) || isAssembly(recipe)) && isMain(u.slot) : u.slot === slot);
   let nearest = Infinity;
   for (const u of others)
     if (u.recipeId === recipe.id && slotIndex(u.date, u.slot) !== here && !twin(u) && !sameBatch(u)) nearest = Math.min(nearest, dayDiff(u.date, date));
   const family = PROTEIN_FAMILY[recipe.protein_main];
-  const clash =
-    !isLeftover && ALTERNATION_SLOTS.includes(slot) && family !== "mixte" && (family === neighbours.prev || family === neighbours.next);
+  // Un reste n'excuse pas la monotonie : poulet lundi soir + mardi midi, puis un AUTRE poulet mardi soir = écart.
+  const clash = ALTERNATION_SLOTS.includes(slot) && family !== "mixte" && (family === neighbours.prev || family === neighbours.next);
   const relaxed: Relaxation[] = [];
   if (fatSurplus(recipe, sameDay)) relaxed.push("surplus_lipides");
   if (nearest < ANTI_REPEAT_DAYS) relaxed.push("anti_repetition_14j");
@@ -321,13 +464,26 @@ export function rankCandidates(input: {
   seed: string;
   /** Objectif de travail du batch : absent, le classement ignore la charge du batch. */
   batch?: BatchBudget;
+  /** Semaine trop chargée : le travail ajouté au batch passe avant l'alternance et la rotation. */
+  frugal?: boolean;
 }): { recipe: MenuRecipe; relaxed: Relaxation[] }[] {
   const { day, slot } = input;
   const byId = new Map(input.recipes.map((r) => [r.id, r]));
   // Batch déjà engagé par les autres créneaux de la semaine : plats à cuire + féculents Lego.
   const weekFrom = weekStart(day.date);
   const dishes: (MenuRecipe & BatchRecipe)[] = [];
+  // Repas de la semaine (hors créneau courant) : quantités prises sur les bases → cuissons supplémentaires.
+  const plates: BaseMeal[] = [];
   const starches: Starch[] = [];
+  // Bases du batch (une cuisson par base pour la semaine, quel que soit le nombre de plats qui l'utilisent).
+  const baseBySlug = new Map(input.recipes.filter((r) => r.kind === "base").map((r) => [r.slug, r]));
+  const baseShare = new Map(
+    [...baseBySlug.keys()].map((b) => [b, Math.max(1, Math.min(BASE_SHARE_MAX, input.recipes.filter((r) => r.kind !== "base" && basesUsed(r).includes(b)).length))]),
+  );
+  const newBatchWork = (r: MenuRecipe): (MenuRecipe & BatchRecipe)[] =>
+    [r, ...basesUsed(r).map((b) => baseBySlug.get(b))].filter(
+      (x): x is MenuRecipe & BatchRecipe => !!x && cookedInBatch(x) && !dishes.some((d) => d.id === x.id),
+    ).filter((x, i, all) => all.findIndex((y) => y.id === x.id) === i);
   if (input.batch)
     for (const u of input.usages) {
       if (u.date < weekFrom || u.date > addDays(weekFrom, 6) || (u.date === day.date && u.slot === slot)) continue;
@@ -335,41 +491,108 @@ export function rankCandidates(input: {
       if (!r) continue;
       const st = isMain(u.slot) ? starchOf(r) : null;
       if (st && !starches.includes(st)) starches.push(st);
-      if (cookedInBatch(r) && !dishes.some((d) => d.id === r.id)) dishes.push(r);
+      dishes.push(...newBatchWork(r));
+      if (isMain(u.slot) && basesUsed(r).length > 0) plates.push({ recipe: r, date: u.date, slot: u.slot });
     }
+  /**
+   * Minutes de cuisine du soir dépassées par la recette (0 = tient) : un dîner se prépare le soir
+   * même, la boîte bureau d'un plat d'assemblage la veille au soir. Le même soir porte aussi l'autre
+   * préparation déjà prévue (boîte du lendemain, ou dîner de la veille) ; un reste ne coûte rien.
+   */
+  const recipeAt = (date: IsoDate, s: MealSlot) => {
+    const u = input.usages.find((x) => x.date === date && x.slot === s);
+    return u ? byId.get(u.recipeId) : undefined;
+  };
+  const boxWork = (dinner: MenuRecipe | undefined, lunch: MenuRecipe | undefined, office: boolean) =>
+    office && lunch && isAssembly(lunch) && lunch.id !== dinner?.id ? eveningWorkMin(lunch) : 0;
+  const eveningOver = (r: MenuRecipe, leftover: boolean): number => {
+    if (slot === "diner" && day.eveningMin !== undefined) {
+      if (leftover) return 0;
+      const next = addDays(day.date, 1);
+      const box = boxWork(r, recipeAt(next, "dejeuner"), day.nextDayOffice ?? false);
+      // Dîner prêt à l'heure : sa préparation tient dans le temps libre avant le dîner (finition express toujours possible).
+      const before = day.eveningFreeMin === undefined ? Infinity : Math.max(DINNER_FINISH_MIN, day.eveningFreeMin);
+      return Math.max(0, eveningWorkMin(r) + box - day.eveningMin, eveningWorkMin(r) - before);
+    }
+    if (officeLunch(day, slot) && isAssembly(r) && !leftover && day.prevEveningMin !== undefined) {
+      const dinner = recipeAt(addDays(day.date, -1), "diner");
+      const dinnerWork = dinner && !leftoverPartner(dinner.id, addDays(day.date, -1), "diner", input.usages) ? eveningWorkMin(dinner) : 0;
+      return Math.max(0, eveningWorkMin(r) + dinnerWork - day.prevEveningMin);
+    }
+    return 0;
+  };
   /**
    * Effort demandé par la recette sur ce créneau (0 = le mieux) :
    * - plat déjà dans le batch de la semaine, ou reste : 0 ;
    * - nouveau plat du batch qui tient dans l'objectif : 0 en semaine, 1 le week-end ;
    * - cuisson du jour : 0 le week-end, 1 en semaine (jamais pour une boîte bureau : `officeBoxReady`) ;
    * - portion en plus d'un plat du batch pour une boîte bureau (au-delà du rendement) : 2 ;
-   * - ce qui ferait dépasser l'objectif du batch (plat ou féculent en plus) : 3, en dernier recours.
-   * `addedMin` : minutes de travail que la recette ajoute au batch (plat + féculent Lego pas encore prévu).
+   * - plat d'assemblage (finition d'une base du batch) qui tient dans le soir : 0 ;
+   * - ce qui ferait dépasser l'objectif du batch (plat, base ou féculent en plus) ou le temps de
+   *   cuisine du soir : 3, en dernier recours.
+   * `addedMin` : minutes de travail que la recette ajoute au batch (plat, bases, féculent Lego pas encore prévus).
    */
-  const base = input.batch ? batchLoad(dishes, starches).activeMin : 0;
-  const effortOf = (r: MenuRecipe, leftover: boolean, extraBox: boolean): { effort: number; addedMin: number } => {
+  const basePlain = input.batch ? batchLoad(dishes, starches).activeMin : 0;
+  const base = input.batch ? batchLoad(withBaseRounds(dishes, plates, input.batch.midweek), starches).activeMin : 0;
+  const effortOf = (r: MenuRecipe, leftover: boolean, extraBox: boolean): { effort: number; addedMin: number; over: number } => {
     const budget = input.batch;
-    if (extraBox) return { effort: 2, addedMin: 0 };
-    if (!budget || r.batch_cooking === undefined || leftover) return { effort: 0, addedMin: 0 };
+    if (extraBox) return { effort: 2, addedMin: 0, over: 0 };
+    // Un reste ne coûte rien, sauf la part de base en plus d'un plat d'assemblage (cuisson de plus au-delà d'une fournée).
+    if (leftover && !(isMain(slot) && basesUsed(r).length > 0)) return { effort: 0, addedMin: 0, over: 0 };
+    // Dépassement (minutes) du temps du soir, puis de l'objectif du batch : en dernier recours, le plus petit d'abord.
+    const eveningOverMin = eveningOver(r, leftover);
+    const overEvening = eveningOverMin > 0;
+    if (!budget || r.batch_cooking === undefined) return { effort: overEvening ? 3 : 0, addedMin: 0, over: eveningOverMin };
     const main = isMain(slot);
     const st = main ? starchOf(r) : null;
     const withStarch = st && !starches.includes(st) ? [...starches, st] : starches;
     const inBatch = cookedInBatch(r);
-    if (inBatch && dishes.some((d) => d.id === r.id)) return { effort: 0, addedMin: 0 };
-    if (!inBatch && withStarch === starches) return { effort: !main || day.cookFresh ? 0 : 1, addedMin: 0 };
-    const load = batchLoad(inBatch ? [...dishes, r] : dishes, withStarch);
-    const addedMin = load.activeMin - base;
-    if (!batchFits(load, budget.maxWorkMin)) return { effort: 3, addedMin };
-    if (inBatch) return { effort: main && day.cookFresh ? 1 : 0, addedMin };
-    return { effort: day.cookFresh ? 0 : 1, addedMin };
+    const assembly = isAssembly(r);
+    const extra = newBatchWork(r);
+    const ready = inBatch || assembly ? 0 : !main || day.cookFresh ? 0 : 1;
+    // Plat sans base : aucune quantité de base en plus.
+    const moreBase = main && basesUsed(r).length > 0;
+    if (extra.length === 0 && withStarch === starches && !moreBase) return { effort: overEvening ? 3 : ready, addedMin: 0, over: eveningOverMin };
+    const load = batchLoad(withBaseRounds([...dishes, ...extra], moreBase ? [...plates, { recipe: r, date: day.date, slot }] : plates, budget.midweek), withStarch);
+    // Travail ajouté, part des bases partagée avec les autres plats qui les utilisent (classement seulement).
+    const shared = extra
+      .filter((x) => x.kind === "base")
+      .reduce((t, b) => t + (batchLoad([...dishes, b], starches).activeMin - basePlain) * (1 - 1 / (baseShare.get(b.slug) ?? 1)), 0);
+    const addedMin = Math.max(0, load.activeMin - base - shared);
+    if (!batchFits(load, budget.maxWorkMin) || overEvening)
+      return { effort: 3, addedMin, over: eveningOverMin + Math.max(0, load.activeMin - budget.maxWorkMin, load.launchedMin - budget.maxWorkMin) };
+    if (inBatch) return { effort: main && day.cookFresh ? 1 : 0, addedMin, over: 0 };
+    return { effort: ready, addedMin, over: 0 };
   };
-  const neighbours = neighbourFamilies(input.usages, byId, day.date, slot);
   const current = slotIndex(day.date, slot);
+  // Plats différents déjà prévus dans la semaine, par famille de protéines (équilibre des familles).
+  const weekTo = addDays(weekFrom, 6);
+  const familyDishes = new Map<string, Set<number>>();
+  for (const u of input.usages) {
+    if (!isMain(u.slot) || u.date < weekFrom || u.date > weekTo || (u.date === day.date && u.slot === slot)) continue;
+    const r = byId.get(u.recipeId);
+    if (!r) continue;
+    const f = PROTEIN_FAMILY[r.protein_main];
+    familyDishes.set(f, (familyDishes.get(f) ?? new Set<number>()).add(r.id));
+  }
+  const familyOver = (r: MenuRecipe): number => {
+    const f = PROTEIN_FAMILY[r.protein_main];
+    if (!isMain(slot) || f === "mixte") return 0;
+    const others = [...(familyDishes.get(f) ?? [])].filter((id) => id !== r.id).length;
+    return Math.max(0, others + 1 - FAMILY_WEEK_SOFT_MAX);
+  };
+  const profileOf = richeProfiler(input.recipes);
   const capped = (slot === "dejeuner" || slot === "diner") && starchIncludedCapReached(day.date, slot, input.usages, byId);
   return hardCandidates(input.recipes, day, slot)
     .filter((r) => !(capped && r.starch_included) && repetitionAllowed(r, day.date, slot, input.usages, officeLunch(day, slot)) && officeBoxReady(r, day, slot, input.usages))
     .map((recipe) => {
-      const { relaxed, nearestDays } = relaxationsFor(recipe, day.date, slot, input.usages, neighbours, byId);
+      const base = relaxationsFor(recipe, day.date, slot, input.usages, neighbourFamilies(input.usages, byId, day.date, slot, recipe.id), byId);
+      const profile = profileOf(recipe);
+      const riche = richeRelaxations(profile, day, slot);
+      const relaxed = [...riche, ...base.relaxed];
+      const nearestDays = base.nearestDays;
+      // Dîner de réparation (Riché) : viande rouge plutôt le midi.
+      const redMeatDinner = slot === "diner" && profile.redMeat;
       // Reste : le repas « jumeau » (dîner J / déjeuner J+1), ou un autre repas d'un plat déjà dans le batch de la semaine.
       const mainUses = isMain(slot) ? weekMainUses(recipe.id, day.date, slot, input.usages) : 0;
       // Portion en plus : le rendement du plat est déjà servi, cette boîte bureau agrandit la préparation.
@@ -382,20 +605,32 @@ export function rankCandidates(input: {
       // Midi / soir : une réutilisation qui n'est pas un reste passe après les recettes fraîches.
       const reused = !small && !leftover && !extraBox && weekUses > 0;
       // Petit-déjeuner / collation : la cible de glucides d'abord, puis la recette la moins servie cette semaine.
-      return { recipe, relaxed, nearestDays, leftover, reused, ...effortOf(recipe, leftover, extraBox), gap: carbGap(recipe, day, slot), weekUses: small ? weekUses : 0, tie: fnv1a(`${input.seed}|${current}|${recipe.slug}`) };
+      return { recipe, relaxed, nearestDays, leftover, reused, riche: riche.length, redMeatDinner, familyOver: familyOver(recipe), rotation: Math.min(ROTATION_WEEKS, Math.floor(nearestDays / 7)), ...effortOf(recipe, leftover, extraBox), gap: carbGap(recipe, day, slot), weekUses: small ? weekUses : 0, tie: fnv1a(`${input.seed}|${current}|${recipe.slug}`) };
     })
     .sort(
       (a, b) =>
+        // Cadre Riché d'abord : digestion douce avant une séance dure, approche d'une compétition.
+        Number(a.relaxed.includes("digestion_avant_effort")) - Number(b.relaxed.includes("digestion_avant_effort")) ||
+        Number(a.relaxed.includes("approche_course")) - Number(b.relaxed.includes("approche_course")) ||
         Number(a.relaxed.includes("surplus_lipides")) - Number(b.relaxed.includes("surplus_lipides")) ||
         // Reste du dîner de la veille pour le déjeuner (une préparation = 2 repas), avant toute autre recette.
         Number(b.leftover) - Number(a.leftover) ||
         // Batch tenu dans l'objectif de travail : plats du batch en semaine, cuisson du jour le week-end.
         a.effort - b.effort ||
+        // Dernier recours : le plus petit dépassement (soir + batch), par paliers de 5 min.
+        Math.round(a.over / 5) - Math.round(b.over / 5) ||
         Number(a.reused) - Number(b.reused) ||
         Number(a.relaxed.includes("anti_repetition_14j")) - Number(b.relaxed.includes("anti_repetition_14j")) ||
+        // Semaine trop chargée (2e passe) : le moins de travail ajouté au batch avant l'alternance et la rotation.
+        (input.frugal ? a.addedMin - b.addedMin : 0) ||
         Number(a.relaxed.includes("alternance_proteines")) - Number(b.relaxed.includes("alternance_proteines")) ||
+        // Équilibre des familles : au-delà de 3 plats différents de la même famille dans la semaine, les autres passent devant.
+        a.familyOver - b.familyOver ||
+        Number(a.redMeatDinner) - Number(b.redMeatDinner) ||
         // Le moins de travail ajouté au batch (plat rapide à lancer, féculent déjà prévu), par paliers de 10 min.
         Math.round(a.addedMin / BATCH_ADDED_STEP_MIN) - Math.round(b.addedMin / BATCH_ADDED_STEP_MIN) ||
+        // Rotation du catalogue : à travail égal, le plat servi il y a le plus longtemps (en semaines, jusqu'à 8).
+        b.rotation - a.rotation ||
         // À priorités égales : la recette qui rapproche la journée de sa cible de glucides.
         a.gap - b.gap ||
         a.weekUses - b.weekUses ||
@@ -407,9 +642,11 @@ export function rankCandidates(input: {
 }
 
 /** Recalcule les badges de contraintes relâchées de toute la semaine (après un « Changer »). */
-export function annotateMenu(menu: WeekMenu, recipes: readonly MenuRecipe[], history: readonly MenuHistoryEntry[]): WeekMenu {
+export function annotateMenu(menu: WeekMenu, recipes: readonly MenuRecipe[], history: readonly MenuHistoryEntry[], days: readonly MenuDay[] = []): WeekMenu {
   const byId = new Map(recipes.map((r) => [r.id, r]));
   const usages = [...history, ...menuUsages(menu)];
+  const dayOf = new Map(days.map((d) => [d.date, d]));
+  const profileOf = richeProfiler(recipes);
   const out: WeekMenu = {};
   for (const [date, slots] of Object.entries(menu)) {
     out[date] = { ...slots };
@@ -417,8 +654,11 @@ export function annotateMenu(menu: WeekMenu, recipes: readonly MenuRecipe[], his
       const id = slots[slot]?.recipeId;
       const r = id !== null && id !== undefined ? byId.get(id) : undefined;
       const manual = slots[slot]?.manual ? { manual: true } : {};
+      // Repères Riché : recalculés si le jour est connu, sinon ceux déjà notés sont conservés.
+      const day = dayOf.get(date);
+      const riche = r && day ? richeRelaxations(profileOf(r), day, slot) : (slots[slot]?.relaxed ?? []).filter((x) => RICHE_RELAXATIONS.includes(x));
       out[date]![slot] = r
-        ? { recipeId: r.id, relaxed: relaxationsFor(r, date, slot, usages, neighbourFamilies(usages, byId, date, slot), byId).relaxed, ...manual }
+        ? { recipeId: r.id, relaxed: [...riche, ...relaxationsFor(r, date, slot, usages, neighbourFamilies(usages, byId, date, slot, r.id), byId).relaxed], ...manual }
         : { recipeId: id ?? null, relaxed: [] };
     }
   }
@@ -443,6 +683,50 @@ export function generateWeekMenu(input: {
   /** Objectif de travail du batch (Réglages) : absent, pas de limite. */
   batch?: BatchBudget;
 }): WeekMenu {
+  const first = fillWeek(input, false);
+  if (!input.batch) return first;
+  // Batch au-delà de l'objectif (semaine très contrainte : soirs courts, tout au Bureau) : 2e passe
+  // « économe » (le travail ajouté au batch passe avant la variété), gardée si elle dépasse moins.
+  const over = (menu: WeekMenu) => {
+    const load = weekBatchLoad(menu, input.recipes, input.batch?.midweek);
+    return Math.max(0, load.activeMin - input.batch!.maxWorkMin, load.launchedMin - input.batch!.maxWorkMin);
+  };
+  const o1 = over(first);
+  if (o1 === 0) return first;
+  const second = fillWeek(input, true);
+  const empty = (menu: WeekMenu) => Object.values(menu).reduce((n, d) => n + MEAL_SLOTS.filter((sl) => d[sl].recipeId === null).length, 0);
+  return empty(second) <= empty(first) && over(second) < o1 ? second : first;
+}
+
+/** Charge du batch d'un menu : plats cuits au batch, bases utilisées (une fois chacune) et féculents Lego. */
+export function weekBatchLoad(menu: WeekMenu, recipes: readonly MenuRecipe[], midweek = false): { activeMin: number; launchedMin: number; totalMin: number } {
+  const byId = new Map(recipes.map((r) => [r.id, r]));
+  const bySlug = new Map(recipes.filter((r) => r.kind === "base").map((r) => [r.slug, r]));
+  const dishes = new Map<number, MenuRecipe & BatchRecipe>();
+  const starches = new Set<Starch>();
+  const plates: BaseMeal[] = [];
+  for (const u of menuUsages(menu)) {
+    const r = byId.get(u.recipeId);
+    if (!r) continue;
+    if (isMain(u.slot) && basesUsed(r).length > 0) plates.push({ recipe: r, date: u.date, slot: u.slot });
+    const st = isMain(u.slot) ? starchOf(r) : null;
+    if (st) starches.add(st);
+    for (const x of [r, ...basesUsed(r).map((b) => bySlug.get(b))]) if (x && cookedInBatch(x)) dishes.set(x.id, x);
+  }
+  return batchLoad(withBaseRounds([...dishes.values()], plates, midweek), [...starches]);
+}
+
+function fillWeek(
+  input: {
+    weekStart: IsoDate;
+    days: readonly MenuDay[];
+    recipes: readonly MenuRecipe[];
+    history: readonly MenuHistoryEntry[];
+    fixed?: Partial<Record<IsoDate, Partial<Record<MealSlot, number | null>>>>;
+    batch?: BatchBudget;
+  },
+  frugal: boolean,
+): WeekMenu {
   // Créneaux imposés connus d'avance (plafond des plats complets, anti-répétition avant / après).
   const fixedUsages: Usage[] = Object.entries(input.fixed ?? {}).flatMap(([date, slots]) =>
     Object.entries(slots ?? {}).flatMap(([slot, id]) => (id === null || id === undefined ? [] : [{ date, slot: slot as MealSlot, recipeId: id }])),
@@ -475,13 +759,37 @@ export function generateWeekMenu(input: {
     if (fixedId !== undefined) {
       pick = { recipeId: fixedId, relaxed: [] };
     } else {
-      const best = rankCandidates({ recipes: input.recipes, day, slot, usages, seed: input.weekStart, batch: input.batch })[0];
+      const best = rankCandidates({ recipes: input.recipes, day, slot, usages, seed: input.weekStart, batch: input.batch, frugal })[0];
       pick = best ? { recipeId: best.recipe.id, relaxed: best.relaxed } : { recipeId: null, relaxed: [] };
     }
     menu[day.date]![slot] = pick;
     if (pick.recipeId !== null && fixedId === undefined) usages.push({ date: day.date, slot, recipeId: pick.recipeId });
   }
-  return annotateMenu(menu, input.recipes, input.history);
+  return annotateMenu(menu, input.recipes, input.history, input.days);
+}
+
+/**
+ * Minutes de cuisine du soir en trop sur la semaine (0 = tous les soirs tiennent) : dîner du soir + boîte
+ * bureau du lendemain au-delà du temps du soir, ou dîner plus long que le temps libre avant le repas.
+ */
+export function eveningOverflow(menu: WeekMenu, days: readonly MenuDay[], recipes: readonly MenuRecipe[]): number {
+  const byId = new Map(recipes.map((r) => [r.id, r]));
+  const usages = menuUsages(menu);
+  const at = (date: IsoDate, slot: MealSlot) => {
+    const id = menu[date]?.[slot]?.recipeId;
+    return id != null ? byId.get(id) : undefined;
+  };
+  let over = 0;
+  for (const day of days) {
+    if (day.eveningMin === undefined) continue;
+    const dinner = at(day.date, "diner");
+    const work = dinner && !usages.some((u) => u.recipeId === dinner.id && u.slot === "dejeuner" && u.date === day.date) ? eveningWorkMin(dinner) : 0;
+    const lunch = at(addDays(day.date, 1), "dejeuner");
+    const box = day.nextDayOffice && lunch && isAssembly(lunch) && lunch.id !== dinner?.id ? eveningWorkMin(lunch) : 0;
+    const before = day.eveningFreeMin === undefined ? Infinity : Math.max(DINNER_FINISH_MIN, day.eveningFreeMin);
+    over += Math.max(0, work + box - day.eveningMin, work - before);
+  }
+  return over;
 }
 
 /** Usages d'un menu (pour l'historique 14 j et les « Changer »). */
@@ -521,7 +829,7 @@ export function swapPick(input: {
     ...input.menu,
     [input.date]: { ...(input.menu[input.date] ?? emptyDay()), [input.slot]: { recipeId: next.recipe.id, relaxed: [] } },
   };
-  return annotateMenu(menu, input.recipes, input.history);
+  return annotateMenu(menu, input.recipes, input.history, input.days);
 }
 
 /** Candidats compatibles d'un créneau (« Choisir un plat précis »), classés comme pour « Changer ». */
@@ -562,7 +870,7 @@ export function choosePick(input: {
     ...input.menu,
     [date]: { ...(input.menu[date] ?? emptyDay()), [input.slot]: { recipeId: input.recipeId, relaxed: [], manual: true } },
   };
-  return annotateMenu(menu, input.recipes, input.history);
+  return annotateMenu(menu, input.recipes, input.history, [input.day]);
 }
 
 /** Choix manuels encore compatibles (contraintes dures du jour) : conservés à la régénération ; les autres sont abandonnés. */

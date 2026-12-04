@@ -2,7 +2,7 @@ import { OFFICE_EXTRA_BOX, STARCH_INFO } from "./constants";
 import type { WeekMenu } from "./menu";
 import { STORE_LABELS, STORES, type Recipe } from "./recipe.schema";
 import { normalizeText } from "./text";
-import { isoWeekday, type IsoDate } from "./time";
+import { addDays, isoWeekday, type IsoDate } from "./time";
 import { MEAL_SLOTS, type MealSlot } from "./types";
 
 export type Store = (typeof STORES)[number];
@@ -22,6 +22,12 @@ export interface Preparation {
   familyFactor?: number;
   /** Préparations couvrant les repas Athlète à la maison (supplément athlète). Absent : `preparations`. */
   athletePreparations?: number;
+  /**
+   * Repas servis (date, créneau, poids des présents) : répartition des bases par jour.
+   * `useDate` : jour où le plat est préparé s'il diffère du repas (boîte bureau d'un plat
+   * d'assemblage : assemblée la veille au soir) — les bases doivent être prêtes ce jour-là.
+   */
+  meals?: { date: IsoDate; slot: MealSlot; weight: number; useDate?: IsoDate }[];
 }
 
 /** Foyer (Réglages) : quantités selon les présents à chaque repas. */
@@ -78,10 +84,12 @@ export function weekPreparations(
     partnerPresent: (date: IsoDate, slot: MealSlot) => boolean;
     /** Athlète hors maison (déplacement) : sa part est retirée de ce repas. */
     athleteAway?: (date: IsoDate, slot: MealSlot) => boolean;
+    /** Jour de Bureau : le déjeuner est une boîte, assemblée la veille au soir pour un plat d'assemblage. */
+    officeDay?: (date: IsoDate) => boolean;
   },
 ): Preparation[] {
   const byId = new Map(recipes.map((r) => [r.id, r]));
-  const occ = new Map<number, { slot: MealSlot; weight: number; athlete: boolean }[]>();
+  const occ = new Map<number, { date: IsoDate; slot: MealSlot; weight: number; athlete: boolean }[]>();
   for (const [date, day] of Object.entries(menu))
     for (const slot of MEAL_SLOTS) {
       const id = day[slot]?.recipeId;
@@ -90,7 +98,7 @@ export function weekPreparations(
       // Déplacement : seuls le dîner familial et le déjeuner des enfants (jours réglés) sont servis à la maison.
       if (away && slot !== "diner" && !(slot === "dejeuner" && familyLunchDay(household!.household, date))) continue;
       const weight = household ? occurrenceWeight(household.household, date, slot, household.partnerPresent(date, slot), !away) : 1;
-      occ.set(id, [...(occ.get(id) ?? []), { slot, weight, athlete: !away }]);
+      occ.set(id, [...(occ.get(id) ?? []), { date, slot, weight, athlete: !away }]);
     }
   return [...occ.entries()]
     .map(([id, list]) => {
@@ -100,9 +108,17 @@ export function weekPreparations(
       // au prorata (ex. 4 repas pour un rendement de 3 → × 1,33), on n'en lance pas une deuxième.
       const y = recipe.yield_athlete_meals;
       const enlarged = recipe.batch_cooking && list.every((o) => o.slot === "dejeuner" || o.slot === "diner") && athleteMeals > y && athleteMeals <= y + OFFICE_EXTRA_BOX;
+      // Plat d'assemblage : fini à partir des bases du batch, hors batch.
+      const assembled = recipe.batch_cooking === false && recipe.ingredients.some((i) => !!i.base);
       const athletePreparations = enlarged ? athleteMeals / y : Math.ceil(athleteMeals / y);
       // Batch : au moins une préparation dès qu'un repas est servi (ex. dîner familial pendant un déplacement).
-      const p: Preparation = { recipe, occurrences: list.length, preparations: Math.ceil(list.length / recipe.yield_athlete_meals) };
+      const p: Preparation = {
+        recipe, occurrences: list.length, preparations: Math.ceil(list.length / recipe.yield_athlete_meals),
+        meals: list.map(({ date, slot, weight }) => ({
+          date, slot, weight,
+          ...(slot === "dejeuner" && assembled && household?.officeDay?.(date) ? { useDate: addDays(date, -1) } : {}),
+        })),
+      };
       if (household) {
         p.familyFactor = familyFactor(list, household.household, recipe.yield_athlete_meals);
         p.athletePreparations = athletePreparations;
@@ -141,7 +157,7 @@ export interface ShoppingGroup {
 }
 
 /** Arrondi d'achat : au-dessus, par 10 g / 10 ml, à la pièce. */
-function roundUp(q: number, unit: ShoppingItem["unit"]): number {
+export function roundUp(q: number, unit: ShoppingItem["unit"]): number {
   return unit === "piece" ? Math.ceil(q - 1e-9) : Math.ceil(q / 10 - 1e-9) * 10;
 }
 
@@ -153,8 +169,22 @@ export function ingredientFactor(p: Preparation, scope: "famille" | "athlete"): 
 /** Quantités à cuire d'un plat (batch) : les mêmes que celles de la liste de courses, arrondies à l'achat. */
 export function preparationIngredients(p: Preparation): { name: string; quantity: number; unit: ShoppingItem["unit"]; scope: "famille" | "athlete" }[] {
   return p.recipe.ingredients
-    .map((ing) => ({ name: ing.name, unit: ing.unit, scope: ing.scope, quantity: roundUp(ing.quantity * ingredientFactor(p, ing.scope), ing.unit) }))
+    .map((ing) => ({
+      // Ligne tirée d'une base : grammes cuits à prélever sur la base préparée au batch.
+      name: ing.base ? `${ing.name} (base cuite)` : ing.name,
+      unit: ing.unit, scope: ing.scope, quantity: roundUp(ing.quantity * ingredientFactor(p, ing.scope), ing.unit),
+    }))
     .filter((i) => i.quantity > 0);
+}
+
+/** Besoin d'une base du batch sur la semaine (voir `baseNeeds` dans `bases.ts`). */
+export interface BaseNeedLike {
+  base: Pick<Recipe, "title" | "ingredients">;
+  /** Multiplicateur des ingrédients de la base (grammes cuits nécessaires ÷ rendement cuit). */
+  factor: number;
+  cookedG: number;
+  /** Dont grammes cuits au mini-batch du mercredi. */
+  midweekG?: number;
 }
 
 /**
@@ -164,6 +194,8 @@ export function preparationIngredients(p: Preparation): { name: string; quantity
 export function buildShoppingList(input: {
   preparations: readonly Preparation[];
   starchCookedG: ReadonlyMap<Starch, number>;
+  /** Bases du batch : leurs ingrédients crus, à la place des lignes « base » des plats. */
+  bases?: readonly BaseNeedLike[];
 }): ShoppingGroup[] {
   const items = new Map<string, ShoppingItem>();
   const add = (name: string, quantity: number, unit: ShoppingItem["unit"], store: Store, pantry: boolean, source: string) => {
@@ -178,9 +210,14 @@ export function buildShoppingList(input: {
 
   for (const p of input.preparations)
     for (const ing of p.recipe.ingredients) {
+      // Ligne tirée d'une base : rien à acheter (les ingrédients de la base sont ajoutés plus bas).
+      if (ing.base) continue;
       // Part famille selon les présents ; supplément athlète inchangé (× préparations).
       add(ing.name, ing.quantity * ingredientFactor(p, ing.scope), ing.unit, ing.store, ing.pantry, p.recipe.title);
     }
+  for (const b of input.bases ?? [])
+    for (const ing of b.base.ingredients)
+      add(ing.name, ing.quantity * b.factor, ing.unit, ing.store, ing.pantry, `Base : ${b.base.title} (${formatQuantity(b.cookedG, "g")} cuits${b.midweekG ? `, dont ${formatQuantity(b.midweekG, "g")} au mini-batch de mercredi` : ""})`);
 
   for (const [starch, cooked] of input.starchCookedG) {
     const info = STARCH_INFO[starch];

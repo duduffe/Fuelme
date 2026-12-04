@@ -32,6 +32,15 @@ describe("lecture iCal", () => {
     ]);
   });
 
+  it("lieu (LOCATION) conservé, échappements retirés ; absent quand il n'est pas renseigné", () => {
+    const e = events(ics(
+      "UID:j\nDTSTART;TZID=Europe/Paris:20261202T173000\nDTEND;TZID=Europe/Paris:20261202T183000\nSUMMARY:Judo\nLOCATION:Dojo\\, 69400 Villefranche-sur-Saône",
+      "UID:k\nDTSTART;TZID=Europe/Paris:20261202T170000\nDTEND;TZID=Europe/Paris:20261202T180000\nSUMMARY:Foot\nLOCATION:",
+    ));
+    expect(e.map((x) => [x.summary, x.location])).toEqual([["Judo", "Dojo, 69400 Villefranche-sur-Saône"], ["Foot", undefined]]);
+    expect("location" in e[1]!).toBe(false);
+  });
+
   it("récurrence hebdomadaire BYDAY + EXDATE + occurrence modifiée + annulée", () => {
     const e = events(ics(
       "UID:r\nDTSTART;TZID=Europe/Paris:20261130T120000\nDTEND;TZID=Europe/Paris:20261130T140000\nRRULE:FREQ=WEEKLY;BYDAY=MO,TH;UNTIL=20261210T230000Z\nEXDATE;TZID=Europe/Paris:20261203T120000\nSUMMARY:Bureau",

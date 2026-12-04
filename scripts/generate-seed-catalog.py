@@ -30,14 +30,15 @@ def tune(portion, target):
     others = sum(C[k][0] * g / 100 for k, g in portion[1:])
     g = max(20, round((target - others) / C[key][0] * 100 / 5) * 5)
     return [(key, g)] + list(portion[1:])
-def ing(name, q, unit="g", store="grand_frais", scope="famille", pantry=False):
+def ing(name, q, unit="g", store="grand_frais", scope="famille", pantry=False, base=None):
     d = {"name": name, "quantity": q, "unit": unit, "store": store, "scope": scope}
     if pantry: d["pantry"] = True
+    if base: d["base"] = base
     return d
 
 def main(slug, title, protein, appliance, ings, portion, steps, *, oven=None, active=15, auto=20, yield_=2, office=True, starch=("riz_basmati",),
          slots=("diner", "dejeuner"), crud=False, swap=None, kids=None, storage=("frigo", 3, 0), reheat="2 min 30 au micro-ondes, couvert",
-         complete=False, lego="Féculent pesé à part selon la couleur du jour", extra=None, cold=False, colors=ALL, batch=True):
+         complete=False, lego="Féculent pesé à part selon la couleur du jour", extra=None, cold=False, colors=ALL, batch=True, digestion=None):
     if slug != "moules-marinieres-legeres": portion = tune(portion, 39)
     m = portion[0][1]
     supp = 25 if not complete else 20
@@ -56,6 +57,7 @@ def main(slug, title, protein, appliance, ings, portion, steps, *, oven=None, ac
     if extra: r["extra_tasks"] = extra
     if storage: r["storage"] = {"mode": storage[0], "keeps_days": storage[1], "thaw_lead_h": storage[2]}
     if reheat and not cold: r["reheat_steps"] = reheat
+    if digestion: r["digestion"] = digestion
     R.append(r)
 
 def solo(slug, title, slot, protein, ings, portion, steps, *, colors=ALL, office=True, appliance="aucun", active=5, auto=0, yield_=1, weekly=3,
@@ -199,6 +201,39 @@ main("emince-porc-tomate-poivrons-monsieur-cuisine", "Émincé de porc à la tom
   [("porc_filet", 180), ("legume", 130), ("tomate", 90), ("oignon", 30)],
   "1. Oignons 3 min dans le bol, puis le porc émincé 5 min.\n2. Ajouter poivrons encore surgelés, tomates, paprika : 30 min à 100 °C, sens inverse, vitesse 1.\n3. Rectifier l'assaisonnement.\n4. Un dîner + deux boîtes ; se congèle très bien.",
   active=10, auto=35, yield_=3, storage=("congelateur", 60, 12), kids="Verser les poivrons dans le bol", starch=("riz_basmati", "semoule"))
+# Porc et bœuf « gros batch » (audit par scénarios, décembre 2026) : l'alternance des protéines tient aussi les soirs
+# serrés. Four ou sauteuse à couvert (ni Doufeu ni Monsieur Cuisine, déjà très demandés), réchauffés le soir : 0 min de cuisine.
+main("roti-porc-pommes-oignons-four", "Filet mignon de porc rôti aux pommes et aux oignons", "porc", "four_180",
+  [ing("filet mignon de porc", "FAM", store=FC), ing("filet mignon de porc", "ATH", store=FC, scope="athlete"), ing("pommes", 400), ing("oignons rouges", 250),
+   ing("moutarde à l'ancienne", 20, store=GMS, pantry=True), ing("thym", 1, "piece", pantry=True), ing("huile d'olive", 15, "ml", GMS, pantry=True)],
+  [("porc_filet", 180), ("pomme", 60), ("oignon", 40), ("huile", 3)],
+  "1. Pommes et oignons en quartiers dans un plat, huile, thym, sel.\n2. Filets mignons entiers badigeonnés de moutarde, posés par-dessus.\n3. Four 180 °C, 35 min (sonde : 63 °C à cœur), sans y toucher ; reposer 5 min, trancher.\n4. Un dîner + deux boîtes (sous vide, 5 jours).",
+  oven=180, active=10, auto=35, yield_=3, storage=("sous_vide", 5, 0), kids="Badigeonner le porc de moutarde au pinceau", starch=("pomme_de_terre", "riz_basmati", "semoule"))
+main("plaque-porc-paprika-legumes-rotis", "Porc au paprika et légumes rôtis sur une seule plaque", "porc", "four_180",
+  [ing("filet mignon de porc en médaillons", "FAM", store=FC), ing("filet mignon de porc en médaillons", "ATH", store=FC, scope="athlete"), ing("courgettes", 500),
+   ing("poivrons", 400), ing("oignons rouges", 150), ing("paprika fumé", 5, store=GMS, pantry=True), ing("huile d'olive", 20, "ml", GMS, pantry=True)],
+  [("porc_filet", 180), ("legume", 220), ("oignon", 30), ("huile", 5)],
+  "1. Légumes en gros morceaux sur la plaque, huile, sel.\n2. Médaillons de porc roulés dans le paprika, posés par-dessus.\n3. Four 200 °C, 25 min, sans y toucher.\n4. Répartir : un dîner + deux boîtes (frigo 3 jours).",
+  oven=200, active=10, auto=25, yield_=3, kids="Rouler le porc dans le paprika", starch=("riz_basmati", "quinoa", "semoule"))
+main("mijote-porc-carottes-thym-four", "Mijoté de porc aux carottes et au thym, au four", "porc", "four_180",
+  [ing("sauté de porc maigre en cubes", "FAM", store=FC), ing("sauté de porc maigre en cubes", "ATH", store=FC, scope="athlete"), ing("carottes en rondelles surgelées", 1000, store=PI),
+   ing("oignons émincés surgelés", 200, store=PI), ing("bouillon de volaille", 300, "ml", GMS, pantry=True), ing("thym", 1, "piece", pantry=True)],
+  [("porc_filet", 180), ("carotte", 200), ("oignon", 40)],
+  "1. Tout mettre dans un plat à four avec couvercle : porc, carottes et oignons encore surgelés, bouillon, thym, sel.\n2. Four 180 °C, 1 h à couvert, sans surveillance.\n3. Rectifier l'assaisonnement.\n4. Un dîner + deux boîtes ; se congèle très bien.",
+  oven=180, active=10, auto=60, yield_=3, storage=("congelateur", 60, 12), kids="Verser les carottes dans le plat", starch=("pomme_de_terre", "riz_basmati", "pates_semi_completes"))
+main("boulettes-boeuf-four-sauce-tomate", "Boulettes de bœuf au four, sauce tomate", "boeuf", "four_180",
+  [ing("bœuf haché 5 % MG", "FAM", store=FC), ing("bœuf haché 5 % MG", "ATH", store=FC, scope="athlete"), ing("coulis de tomate", 700, store=GMS),
+   ing("oignons émincés surgelés", 150, store=PI), ing("flocons d'avoine", 40, store=GMS, pantry=True), ing("herbes de Provence", 5, store=GMS, pantry=True)],
+  [("boeuf5", 165), ("coulis", 120), ("oignon", 25), ("avoine", 7)],
+  "1. Mélanger bœuf, flocons d'avoine, herbes, sel ; former des boulettes (les flocons servent de liant).\n2. Coulis et oignons dans un plat, boulettes par-dessus.\n3. Four 200 °C, 20 min, sans y toucher.\n4. Un dîner + deux boîtes ; se congèle très bien.",
+  oven=200, active=15, auto=20, yield_=3, storage=("congelateur", 60, 12), kids="Rouler les boulettes", starch=("pates_semi_completes", "riz_basmati", "semoule"))
+main("poelee-boeuf-hache-haricots-verts-tomate", "Poêlée de bœuf haché, haricots verts et tomate", "boeuf", "poele_fonte",
+  [ing("bœuf haché 5 % MG", "FAM", store=FC), ing("bœuf haché 5 % MG", "ATH", store=FC, scope="athlete"), ing("haricots verts extra-fins surgelés", 900, store=PI),
+   ing("tomates concassées", 400, store=GMS), ing("oignons émincés surgelés", 150, store=PI), ing("herbes de Provence", 5, store=GMS, pantry=True)],
+  [("boeuf5", 165), ("legume", 200), ("tomate", 90), ("oignon", 25)],
+  "1. Sauteuse très chaude, sans matière grasse : bœuf haché 5 min en égrenant.\n2. Ajouter oignons et haricots verts encore surgelés, tomates, herbes, sel.\n3. Couvrir, 15 min à feu doux, sans surveillance.\n4. Un dîner + deux boîtes ; se congèle très bien.",
+  active=10, auto=15, yield_=3, storage=("congelateur", 60, 12), kids="Verser les haricots verts dans la sauteuse", starch=("riz_basmati", "pomme_de_terre", "pates_semi_completes"))
+
 # Plats complets (féculent inclus) — 2 créneaux par semaine au plus
 main("hachis-parmentier-patate-douce", "Hachis parmentier léger à la patate douce", "boeuf", "four_180",
   [ing("steak haché 5 %", "FAM", store=FC), ing("steak haché 5 %", "ATH", store=FC, scope="athlete"), ing("patate douce", 1200), ing("oignons", 150),
@@ -220,6 +255,150 @@ main("wraps-poulet-crudites", "Wraps de poulet, crudités et sauce skyr", "poule
   "1. Poulet en aiguillettes, Air Fry 200 °C 12 min.\n2. Sauce : skyr, citron, herbes.\n3. Garnir 2 wraps par adulte : crudités, poulet, sauce.\n4. Rouler serré dans du papier : parfait en boîte bureau.",
   oven=200, active=15, auto=12, slots=("dejeuner", "diner"), cold=True, complete=True, crud=True, swap="Courgettes grillées à la place des crudités",
   lego="2 wraps garnis ; Jour Rouge : 3 wraps", storage=("frigo", 2, 0), kids="Garnir et rouler les wraps")
+
+# ---------------- Bases du batch (étape 6) : protéines nature, légumes, sauces ----------------
+# Macros pour 100 g cuits, calculées sur la fournée entière ; chaque base est enregistrée dans C sous
+# son slug pour calculer les plats d'assemblage qui l'utilisent.
+def base(slug, title, btype, appliance, ings, comp, yield_g, steps, *, protein="mixte", oven=None, active=10, auto=20,
+         storage=("sous_vide", 5, 0), extra=None, kids=None):
+    p = sum(C[k][0] * g / 100 for k, g in comp); c = sum(C[k][1] * g / 100 for k, g in comp); f = sum(C[k][2] * g / 100 for k, g in comp)
+    per = (p * 100 / yield_g, c * 100 / yield_g, f * 100 / yield_g)
+    C[slug] = per
+    r = {"slug": slug, "title": title, "kind": "base", "base_type": btype, "base_yield_g": yield_g, "slots": [], "allowed_colors": ALL,
+         "protein_main": protein, "appliance": appliance, "prep_active_min": active, "temps_cuisson_autonome_min": auto, "batch_cooking": True,
+         "servings_famille": 4, "ingredients": ings,
+         "macros_athlete": {"protein_g": round(per[0], 1), "carbs_g": round(per[1], 1), "fat_g": round(per[2], 1)},
+         "storage": {"mode": storage[0], "keeps_days": storage[1], "thaw_lead_h": storage[2]}, "steps_md": steps}
+    if oven: r["oven_temp_c"] = oven
+    if extra: r["extra_tasks"] = extra
+    if kids: r["kids_task"] = kids
+    R.append(r)
+
+C.update({"olives": (1, 3, 25), "capres": (2, 5, 1), "champignon_sec": (3, 1, 0.3), "bouillon": (0.5, 0.5, 0.2), "ananas": (0.5, 12, 0.1),
+          "maizena": (0, 88, 0), "concentre": (4.5, 15, 0.5), "vinaigre": (0, 1, 0), "basilic": (3, 3, 0.6), "ail": (6, 30, 0.5),
+          "huile_colza": (0, 0, 100), "echine": (20, 0, 7)})
+
+base("base-poulet-roti-nature", "Poulet rôti nature (base)", "proteine", "four_180",
+  [ing("filets de poulet", 2000, store=FC), ing("huile d'olive", 20, "ml", GMS, pantry=True), ing("herbes de Provence", 5, store=GMS, pantry=True)],
+  [("poulet", 2000), ("huile", 20)], 1500,
+  "1. Filets entiers sur une plaque, huile, herbes, sel.\n2. Four 180 °C, 22 à 25 min (sonde : 72 °C à cœur), sans dessécher.\n3. Laisser tiédir, effilocher ou trancher.\n4. Peser, mettre sous vide par repas (FoodSaver) ; au-delà de J+3, congélateur.",
+  protein="poulet", oven=180, active=10, auto=25, kids="Effilocher le poulet à la fourchette")
+base("base-dinde-basse-temperature", "Dinde basse température nature (base)", "proteine", "four_basse_temp",
+  [ing("rôti de filet de dinde", 1600, store=FC), ing("huile d'olive", 15, "ml", GMS, pantry=True), ing("thym", 1, "piece", pantry=True)],
+  [("dinde", 1600), ("huile", 15)], 1250,
+  "1. Badigeonner le rôti d'huile, thym, sel.\n2. Four 100 °C, 1 h 45 (sonde : 68 °C à cœur), sans surveillance : la chair reste moelleuse au réchauffage.\n3. Reposer 10 min, trancher finement.\n4. Peser, mettre sous vide par repas ; au-delà de J+3, congélateur.",
+  protein="dinde", oven=100, active=5, auto=105, kids="Badigeonner le rôti au pinceau")
+base("base-porc-effiloche", "Porc effiloché nature, cuisson lente (base)", "proteine", "cocotte_doufeu",
+  [ing("échine de porc dégraissée", 1500, store=FC), ing("oignons émincés surgelés", 150, store=PI), ing("bouillon de volaille", 300, "ml", GMS, pantry=True)],
+  [("echine", 1500), ("oignon", 150), ("bouillon", 300)], 1050,
+  "1. Saisir l'échine 5 min dans la Doufeu.\n2. Oignons encore surgelés, bouillon ; couvercle rempli de glaçons, 3 h à feu doux.\n3. Effilocher, dégraisser le jus.\n4. Peser avec un peu de jus, mettre sous vide par repas ; au-delà de J+3, congélateur.",
+  protein="porc", active=10, auto=180, kids="Remplir le couvercle de glaçons")
+base("base-legumes-vapeur-fondants", "Légumes vapeur fondants : carottes, courgettes, haricots verts (base)", "legume", "monsieur_cuisine",
+  [ing("carottes en rondelles surgelées", 800, store=PI), ing("courgettes", 800), ing("haricots verts extra-fins surgelés", 600, store=PI)],
+  [("carotte", 800), ("legume", 1400)], 2100,
+  "1. Courgettes en demi-rondelles épaisses, sans peau si avant une séance dure.\n2. Varoma : carottes et haricots encore surgelés en bas, courgettes en haut, 25 min (légumes bien tendres).\n3. Égoutter, laisser refroidir à découvert.\n4. Peser par repas, sous vide ; se réchauffent 2 min au micro-ondes.",
+  active=10, auto=25, kids="Couper les courgettes (couteau à bout rond)")
+base("base-legumes-wok-precuits", "Légumes pour le wok, précuits croquants : brocoli, poivrons, pois gourmands (base)", "legume", "monsieur_cuisine",
+  [ing("brocoli", 600), ing("poivrons", 600), ing("pois gourmands", 400, store=PI), ing("oignons rouges", 200)],
+  [("legume", 1600), ("oignon", 200)], 1750,
+  "1. Brocoli en petites fleurettes, poivrons et oignons en lanières.\n2. Varoma 6 min seulement : les légumes restent croquants.\n3. Refroidir aussitôt à l'eau froide, bien égoutter.\n4. Sous vide par repas (4 jours) ; le soir, 3 min au wok avec la sauce.",
+  active=15, auto=6, storage=("sous_vide", 4, 0), kids="Détacher les fleurettes de brocoli")
+
+# Sauces sans œuf ni coco : la sauce porte l'essentiel des lipides du plat (légère avant une séance dure).
+base("sauce-tomate-basilic", "Sauce tomate-basilic (base)", "sauce", "monsieur_cuisine",
+  [ing("coulis de tomate", 700, store=GMS), ing("oignons", 150), ing("ail", 2, "piece"), ing("basilic", 1, "piece"), ing("huile d'olive", 15, "ml", GMS, pantry=True)],
+  [("coulis", 700), ("oignon", 150), ("huile", 15)], 800,
+  "1. Oignons et ail 5 s vitesse 5, puis 3 min à 100 °C avec l'huile.\n2. Coulis, sel : 20 min à 100 °C, vitesse 1, gobelet retiré.\n3. Basilic ciselé en fin de cuisson.\n4. Pots ou sachets de 300 g ; se congèle très bien.", active=5, auto=20)
+base("sauce-provencale-olives-capres", "Sauce provençale olives-câpres (base)", "sauce", "poele_fonte",
+  [ing("tomates concassées", 800, store=GMS), ing("olives noires dénoyautées", 80, store=GMS), ing("câpres", 30, store=GMS, pantry=True), ing("oignons", 150),
+   ing("herbes de Provence", 5, store=GMS, pantry=True), ing("huile d'olive", 15, "ml", GMS, pantry=True)],
+  [("tomate", 800), ("olives", 80), ("capres", 30), ("oignon", 150), ("huile", 15)], 900,
+  "1. Faire fondre les oignons 5 min dans l'huile.\n2. Tomates, herbes : mijoter 15 min.\n3. Olives en rondelles et câpres hors du feu.\n4. Pots de 300 g ; se congèle.", active=10, auto=15)
+base("sauce-champignons-creme-legere", "Sauce champignons à la crème légère (base)", "sauce", "poele_fonte",
+  [ing("champignons émincés surgelés", 600, store=PI), ing("échalotes", 3, "piece"), ing("crème légère 15 %", 200, "ml", GMS), ing("bouillon de volaille", 200, "ml", GMS, pantry=True),
+   ing("thym", 1, "piece", pantry=True)],
+  [("champignon", 600), ("oignon", 90), ("creme15", 200), ("bouillon", 200)], 850,
+  "1. Échalotes ciselées 2 min, champignons encore surgelés jusqu'à évaporation (10 min).\n2. Bouillon, thym, réduire de moitié.\n3. Crème légère, 2 min de frémissement.\n4. Pots de 250 g (4 jours au frigo, sinon congélateur).", active=10, auto=15)
+base("sauce-moutarde-ancienne", "Sauce moutarde à l'ancienne (base)", "sauce", "poele_fonte",
+  [ing("moutarde à l'ancienne", 100, store=GMS), ing("crème légère 15 %", 300, "ml", GMS), ing("échalotes", 2, "piece"), ing("vin blanc sec", 100, "ml", GMS),
+   ing("bouillon de volaille", 200, "ml", GMS, pantry=True)],
+  [("moutarde", 100), ("creme15", 300), ("oignon", 60), ("vin_blanc", 100), ("bouillon", 200)], 650,
+  "1. Échalotes ciselées, déglacer au vin blanc, réduire 3 min.\n2. Bouillon, réduire de moitié.\n3. Crème et moutarde hors du feu, sans faire bouillir.\n4. Pots de 200 g (4 jours au frigo, sinon congélateur).", active=10, auto=10)
+base("sauce-teriyaki-maison", "Sauce teriyaki maison (base)", "sauce", "wok_inox",
+  [ing("sauce soja", 150, "ml", GMS, pantry=True), ing("miel", 80, store=GMS, pantry=True), ing("gingembre frais", 20), ing("ail", 2, "piece"),
+   ing("fécule de maïs", 20, store=GMS, pantry=True)],
+  [("soja", 150), ("miel", 80), ("maizena", 20)], 500,
+  "1. Soja, miel, 300 ml d'eau, gingembre et ail râpés : porter à frémissement.\n2. Fécule délayée dans un peu d'eau froide, épaissir 2 min.\n3. Refroidir.\n4. Bocal, 10 jours au frigo (riche en sel et en sucre : petites doses).", active=5, auto=8,
+  storage=("frigo", 10, 0))
+base("sauce-aigre-douce-ananas", "Sauce aigre-douce à l'ananas (base)", "sauce", "wok_inox",
+  [ing("ananas au naturel en morceaux", 400, store=GMS), ing("concentré de tomate", 70, store=GMS, pantry=True), ing("vinaigre de cidre", 60, "ml", GMS, pantry=True),
+   ing("miel", 50, store=GMS, pantry=True), ing("sauce soja", 40, "ml", GMS, pantry=True), ing("fécule de maïs", 20, store=GMS, pantry=True)],
+  [("ananas", 400), ("concentre", 70), ("miel", 50), ("soja", 40), ("maizena", 20)], 650,
+  "1. Mixer la moitié de l'ananas avec le jus.\n2. Chauffer avec concentré, vinaigre, miel, soja et 150 ml d'eau.\n3. Épaissir à la fécule, ajouter le reste de l'ananas en dés.\n4. Pots de 250 g ; se congèle.", active=10, auto=8)
+base("sauce-barbecue-maison", "Sauce barbecue maison (base)", "sauce", "wok_inox",
+  [ing("coulis de tomate", 500, store=GMS), ing("oignons", 100), ing("miel", 60, store=GMS, pantry=True), ing("vinaigre de cidre", 50, "ml", GMS, pantry=True),
+   ing("moutarde", 20, store=GMS, pantry=True), ing("paprika fumé", 5, store=GMS, pantry=True)],
+  [("coulis", 500), ("oignon", 100), ("miel", 60), ("moutarde", 20)], 600,
+  "1. Oignons mixés très fin, 3 min à feu moyen.\n2. Coulis, miel, vinaigre, moutarde, paprika fumé.\n3. Réduire 15 min jusqu'à consistance nappante.\n4. Bocal, 7 jours au frigo ; se congèle.", active=5, auto=15)
+base("sauce-poivrons-paprika-fume", "Sauce poivrons rouges et paprika fumé (base)", "sauce", "monsieur_cuisine",
+  [ing("poivrons rouges en lanières surgelés", 800, store=PI), ing("oignons émincés surgelés", 150, store=PI), ing("coulis de tomate", 200, store=GMS),
+   ing("paprika fumé", 5, store=GMS, pantry=True), ing("huile d'olive", 15, "ml", GMS, pantry=True)],
+  [("legume", 800), ("oignon", 150), ("coulis", 200), ("huile", 15)], 900,
+  "1. Oignons et poivrons encore surgelés, huile : 20 min à 100 °C, sens inverse, vitesse 1.\n2. Coulis, paprika fumé, sel : 5 min.\n3. Mixer 30 s vitesse 8 (sauce lisse, digeste).\n4. Pots de 300 g ; se congèle très bien.", active=5, auto=25)
+base("sauce-citron-herbes", "Sauce légère citron-herbes (base)", "sauce", "monsieur_cuisine",
+  [ing("bouillon de volaille", 500, "ml", GMS, pantry=True), ing("citrons", 3, "piece"), ing("fécule de maïs", 25, store=GMS, pantry=True), ing("persil", 1, "piece"),
+   ing("ciboulette", 1, "piece"), ing("huile d'olive", 10, "ml", GMS, pantry=True)],
+  [("bouillon", 500), ("citron", 120), ("maizena", 25), ("huile", 10)], 600,
+  "1. Bouillon et jus de citron : 5 min à 100 °C.\n2. Fécule délayée, 3 min à 90 °C, vitesse 3 : la sauce nappe.\n3. Herbes ciselées et huile hors du feu.\n4. Pots de 250 g ; très pauvre en graisses : la sauce des veilles de séance dure.", active=5, auto=10)
+base("pesto-basilic-amandes-colza", "Pesto basilic-amandes à l'huile de colza, sans fromage (base)", "sauce", "blender",
+  [ing("basilic", 3, "piece"), ing("amandes", 60, store=GMS), ing("huile de colza", 120, "ml", GMS), ing("ail", 1, "piece"), ing("citron", 1, "piece")],
+  [("basilic", 80), ("amandes", 60), ("huile_colza", 120), ("citron", 20)], 280,
+  "1. Mixer basilic, amandes, ail, jus de citron et sel.\n2. Verser l'huile de colza en filet : jamais chauffée (oméga-3).\n3. Petits pots couverts d'un film d'huile, ou bacs à glaçons au congélateur.\n4. Toujours ajouté hors du feu, sur l'assiette.", active=10, auto=0,
+  storage=("frigo", 5, 0))
+
+# ---------------- Plats d'assemblage (étape 6) : bases du batch + finition du soir ≤ 10 min ----------------
+# Finition le soir même (dîner) ou la veille au soir (boîte bureau) ; 1 dîner + 2 boîtes dans la semaine.
+def assembly(slug, title, protein, appliance, pbase, veg, sauce, sauce_g, steps, *, active=8, starch=("riz_basmati", "pates_semi_completes"),
+             kids=None, cold=False, digestion=None, extra_portion=(), yield_=3):
+    ings = [ing(TITLES[pbase], "FAM", store=GMS, base=pbase), ing(TITLES[pbase], "ATH", store=GMS, scope="athlete", base=pbase),
+            ing(TITLES[veg], 150 * (3 + yield_), store=GMS, base=veg), ing(TITLES[sauce], sauce_g * (3 + yield_), store=GMS, base=sauce)]
+    main(slug, title, protein, appliance, ings, [(pbase, 110), (veg, 150), (sauce, sauce_g), *extra_portion], steps,
+         active=active, auto=0, batch=False, starch=starch, kids=kids, cold=cold, digestion=digestion, yield_=yield_,
+         reheat="2 min 30 au micro-ondes, couvert (sauce comprise)")
+
+TITLES = {r["slug"]: r["title"].replace(" (base)", "").split(" : ")[0].split(",")[0].lower() for r in R if r.get("kind") == "base"}
+P, D, E = "base-poulet-roti-nature", "base-dinde-basse-temperature", "base-porc-effiloche"
+V, W = "base-legumes-vapeur-fondants", "base-legumes-wok-precuits"
+assembly("poulet-tomate-basilic-legumes-vapeur", "Poulet effiloché sauce tomate-basilic, légumes vapeur", "poulet", "poele_fonte", P, V, "sauce-tomate-basilic", 60,
+  "1. Chauffer la sauce tomate 2 min à la sauteuse.\n2. Ajouter le poulet effiloché, 4 min à couvert.\n3. Légumes vapeur 2 min au micro-ondes.\n4. Boîte bureau : tout dans la même boîte, la veille au soir.",
+  kids="Effilocher le poulet")
+assembly("poulet-teriyaki-legumes-wok", "Poulet teriyaki et légumes croquants au wok", "poulet", "wok_inox", P, W, "sauce-teriyaki-maison", 35,
+  "1. Wok très chaud, légumes précuits 3 min.\n2. Poulet tranché et sauce teriyaki, 2 min en remuant.\n3. Graines de sésame (facultatif).\n4. Boîte bureau : assembler la veille au soir.",
+  starch=("riz_basmati", "quinoa"), kids="Verser la sauce et remuer")
+assembly("dinde-sauce-champignons-legumes-vapeur", "Dinde fondante sauce champignons, légumes vapeur", "dinde", "poele_fonte", D, V, "sauce-champignons-creme-legere", 60,
+  "1. Chauffer la sauce champignons 2 min.\n2. Tranches de dinde dans la sauce, 3 min à couvert, sans bouillir.\n3. Légumes vapeur 2 min au micro-ondes.\n4. Boîte bureau : assembler la veille au soir.",
+  starch=("riz_basmati", "pates_semi_completes"))
+assembly("dinde-citron-herbes-legumes-vapeur", "Dinde citron-herbes et légumes vapeur (léger)", "dinde", "poele_fonte", D, V, "sauce-citron-herbes", 60,
+  "1. Chauffer la sauce citron-herbes 2 min.\n2. Tranches de dinde dans la sauce, 3 min à couvert.\n3. Légumes vapeur 2 min au micro-ondes.\n4. Très pauvre en graisses : le plat des veilles de séance dure.",
+  starch=("riz_basmati", "patate_douce"), digestion="douce")
+assembly("porc-effiloche-barbecue-legumes-vapeur", "Porc effiloché sauce barbecue, légumes vapeur", "porc", "poele_fonte", E, V, "sauce-barbecue-maison", 40,
+  "1. Porc effiloché et sauce barbecue à la sauteuse, 5 min.\n2. Légumes vapeur 2 min au micro-ondes.\n3. Version wrap pour les enfants (facultatif).\n4. Boîte bureau : assembler la veille au soir.",
+  starch=("riz_basmati", "patate_douce"), kids="Mélanger le porc et la sauce")
+assembly("porc-aigre-doux-ananas-legumes-wok", "Porc aigre-doux à l'ananas, légumes croquants au wok", "porc", "wok_inox", E, W, "sauce-aigre-douce-ananas", 60,
+  "1. Wok très chaud, légumes précuits 3 min.\n2. Porc effiloché et sauce aigre-douce, 3 min.\n3. Servir aussitôt.\n4. Boîte bureau : assembler la veille au soir.",
+  starch=("riz_basmati",))
+assembly("poulet-poivrons-paprika-legumes-vapeur", "Poulet basquaise express, sauce poivrons-paprika fumé", "poulet", "poele_fonte", P, V, "sauce-poivrons-paprika-fume", 70,
+  "1. Chauffer la sauce poivrons 2 min.\n2. Poulet effiloché, 4 min à couvert.\n3. Légumes vapeur 2 min au micro-ondes.\n4. Boîte bureau : assembler la veille au soir.",
+  starch=("riz_basmati", "patate_douce"))
+assembly("dinde-moutarde-ancienne-legumes-vapeur", "Dinde à la moutarde à l'ancienne, légumes vapeur", "dinde", "poele_fonte", D, V, "sauce-moutarde-ancienne", 40,
+  "1. Tiédir la sauce moutarde 2 min sans bouillir.\n2. Tranches de dinde, 3 min à couvert.\n3. Légumes vapeur 2 min au micro-ondes.\n4. Boîte bureau : assembler la veille au soir.",
+  starch=("riz_basmati", "pomme_de_terre", "pates_semi_completes"))
+assembly("poulet-provencale-legumes-vapeur", "Poulet à la provençale, olives et câpres", "poulet", "poele_fonte", P, V, "sauce-provencale-olives-capres", 60,
+  "1. Chauffer la sauce provençale 2 min.\n2. Poulet effiloché, 4 min à couvert.\n3. Légumes vapeur 2 min au micro-ondes.\n4. Boîte bureau : assembler la veille au soir.",
+  starch=("riz_basmati", "semoule"))
+assembly("bowl-poulet-pesto-legumes-vapeur", "Bowl tiède poulet, légumes vapeur et pesto basilic-colza", "poulet", "aucun", P, V, "pesto-basilic-amandes-colza", 15,
+  "1. Poulet et légumes vapeur 2 min au micro-ondes (ou froids).\n2. Pesto ajouté sur l'assiette, jamais chauffé.\n3. Féculent tiède à côté.\n4. Boîte bureau : pesto dans un petit pot à part.",
+  active=5, cold=True, starch=("riz_basmati", "quinoa", "pates_semi_completes"))
 
 # ---------------- Petits-déjeuners (Athlète seule, 35–40 g de protéines) ----------------
 solo("skyr-bowl-avoine-fruits-rouges", "Skyr bowl avoine et fruits rouges", "petit_dejeuner", "skyr",
@@ -281,4 +460,7 @@ out = keep + [r for r in R if r["slug"] not in slugs]
 json.dump({"version": 1, "recipes": out}, open(sys.argv[2], "w"), ensure_ascii=False, indent=1)
 for r in R:
     m = r["macros_athlete"]
+    if r.get("kind") == "base":
+        print(f'base  {r["base_type"][:5]:5} /100g P{m["protein_g"]:>5} G{m["carbs_g"]:>5} L{m["fat_g"]:>5}  {r["title"][:60]}')
+        continue
     print(f'{r["slots"][0][:5]:5} {"/".join(c[0] for c in r["allowed_colors"]):5} P{m["protein_g"]:>3} G{m["carbs_g"]:>3} L{m["fat_g"]:>3} leu{m["leucine_g"]:>4}  {r["title"][:60]}')

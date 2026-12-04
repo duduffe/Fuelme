@@ -1,5 +1,6 @@
 import { breadLine, completeDishLine } from "./bread";
 import { STARCH_INFO } from "./constants";
+import { formatQuantity } from "./shopping";
 import type { DayPlan } from "./dayPlan";
 import type { Recipe } from "./recipe.schema";
 import type { MealSlot } from "./types";
@@ -7,7 +8,9 @@ import type { MealSlot } from "./types";
 type R = Pick<Recipe, "title" | "reheat_steps" | "lego" | "cooked_veg_swap" | "crudites" | "storage"> & {
   egg_status?: Recipe["egg_status"];
   starch_included?: boolean;
-} & Partial<Pick<Recipe, "batch_cooking" | "prep_active_min" | "temps_cuisson_autonome_min" | "steps_md">>;
+} & Partial<Pick<Recipe, "batch_cooking" | "prep_active_min" | "temps_cuisson_autonome_min" | "steps_md" | "kind">> & {
+  ingredients?: readonly { base?: string | null }[];
+};
 
 /** Carte Conjoint (17h30) en 3 blocs fixes — affichée sur le tableau de bord et envoyée par Telegram. */
 export interface ConjointCard {
@@ -15,7 +18,7 @@ export interface ConjointCard {
     dish: string | null;
     reheat: string | null;
     /** Cuisson du jour (plat hors batch) : à cuisiner ce soir, durée et étapes. `null` : plat du batch à réchauffer. */
-    cook?: { min: number; steps: string[] } | null;
+    cook?: { min: number; steps: string[]; bases?: string[] } | null;
   };
   /** L'Athlète rentre tard à cause d'une séance : heure de son dîner, séance en cause. */
   lateReturn?: { dinnerTime: string; plannedTime: string; session: string; sessionEnd: string } | null;
@@ -50,6 +53,10 @@ export function buildConjointCard(input: {
   oil?: { text: string } | null;
   partnerAtDinner?: boolean;
   allergy?: readonly { slot: MealSlot; title: string }[];
+  /** Portions de bases servies demain depuis le congélateur (plan de batch de la semaine). */
+  frozenBases?: readonly { title: string; grams: number }[];
+  /** Titres des bases par slug (plat d'assemblage : « à finir avec … »). */
+  baseTitles?: ReadonlyMap<string, string>;
 }): ConjointCard {
   const d = input.plan.intakes.find((i) => i.kind === "diner");
   const starch = input.dinner?.lego.starch_options[0];
@@ -66,8 +73,15 @@ export function buildConjointCard(input: {
       tomorrowMorning.push(`Sortir « ${r.title} » du congélateur ce soir (${{ petit_dejeuner: "petit-déjeuner", dejeuner: "déjeuner", collation: "collation", diner: "dîner" }[slot]})`);
   }
 
+  for (const b of input.frozenBases ?? [])
+    if (b.grams > 0) tomorrowMorning.push(`Sortir ${formatQuantity(b.grams, "g")} de « ${b.title} » du congélateur ce soir (base pour demain)`);
+
   // Cuisson du jour : le plat n'est pas dans les boîtes du batch, il est à cuisiner ce soir.
+  // Plat d'assemblage : à finir ce soir avec les bases préparées au batch.
   const fresh = input.dinner?.batch_cooking === false;
+  const bases = [...new Set((input.dinner?.ingredients ?? []).map((i) => i.base).filter((b): b is string => !!b))].map(
+    (b) => input.baseTitles?.get(b) ?? b,
+  );
   const late = input.plan.lateDinner && !input.plan.isTravelDay ? input.plan.lateDinner : null;
   return {
     familyBase: {
@@ -77,6 +91,7 @@ export function buildConjointCard(input: {
         ? {
             min: (input.dinner?.prep_active_min ?? 0) + (input.dinner?.temps_cuisson_autonome_min ?? 0),
             steps: (input.dinner?.steps_md ?? "").split("\n").map((l) => l.trim()).filter(Boolean).slice(0, 6),
+            ...(bases.length && input.dinner?.kind !== "base" ? { bases } : {}),
           }
         : null,
     },
@@ -99,4 +114,11 @@ export function buildConjointCard(input: {
       (a) => `⚠️ ALLERGIE ŒUFS : « ${a.title} » (contient des œufs) prévu au ${a.slot === "diner" ? "dîner" : "déjeuner"} partagé — changer le plat`,
     ),
   };
+}
+
+/** Consigne de cuisine du dîner : cuisson du jour ou plat d'assemblage à finir avec ses bases. */
+export function cookLine(cook: NonNullable<ConjointCard["familyBase"]["cook"]>): string {
+  return cook.bases?.length
+    ? `🍳 À finir ce soir (≈ ${cook.min} min) avec ${cook.bases.map((b) => `« ${b} »`).join(", ")} préparé${cook.bases.length > 1 ? "s" : ""} au batch.`
+    : `🍳 À cuisiner ce soir (≈ ${cook.min} min) : ce plat n'est pas dans les boîtes du batch.`;
 }

@@ -1,24 +1,27 @@
 import { describe, expect, it } from "vitest";
 import { oilMargin, oilShareG } from "./fatBudget";
 
-describe("Marge Huile Crue", () => {
-  it("marge ≥ 10 g : cuillères d'huile crue arrondies à la demi-cuillère, midi/soir", () => {
+describe("Marge Huile Crue (cadre Riché : 75 g visés, plafond 80 g, 2 c. à s. d'oméga-3)", () => {
+  it("cible 75 g : cuillères d'huile de colza / lin / noix crue, arrondies à la demi-cuillère, midi/soir", () => {
     expect(oilMargin({ petit_dejeuner: 3, dejeuner: 12, collation: 9, diner: 14 }, [])).toMatchObject({
-      sumFatG: 38, marginG: 32, status: "huile", tablespoons: 3,
-      text: "Marge bons lipides : +32 g → ajouter ~3 c. à s. d'huile crue (colza/olive) à répartir midi/soir",
+      sumFatG: 38, marginG: 37, status: "huile", tablespoons: 3.5,
+      text: "Bons lipides : ~3,5 c. à s. d'huile de colza, lin ou noix, à cru (oméga-3), à répartir midi/soir",
     });
-    expect(oilMargin({ dejeuner: 25, diner: 30 }, [])).toMatchObject({ marginG: 15, tablespoons: 1.5, text: expect.stringContaining("~1,5 c. à s.") });
   });
-  it("créneau allégé exclu de la répartition", () => {
-    expect(oilMargin({ dejeuner: 8, diner: 10 }, ["diner"])).toMatchObject({ slots: ["dejeuner"], text: expect.stringContaining("au déjeuner") });
+  it("au moins 2 c. à s. (oméga-3) tant que le plafond de 80 g le permet", () => {
+    expect(oilMargin({ dejeuner: 30, diner: 30 }, [])).toMatchObject({ marginG: 15, tablespoons: 2 });
+    expect(oilMargin({ dejeuner: 35, diner: 31 }, [])).toMatchObject({ tablespoons: 1, text: expect.stringContaining("oméga-3 incomplets") });
+  });
+  it("créneau allégé exclu de la répartition (rattrapage au dîner)", () => {
+    expect(oilMargin({ dejeuner: 8, diner: 10 }, ["dejeuner"])).toMatchObject({ slots: ["diner"], text: expect.stringContaining("au dîner") });
     expect(oilMargin({ dejeuner: 8, diner: 10 }, ["dejeuner", "diner"])).toMatchObject({ status: "quota", text: "Repas allégés aujourd'hui (grosse séance) → pas d'huile ajoutée" });
   });
-  it("marge entre 0 et 9 g, ou 70–75 g : quota atteint", () => {
-    expect(oilMargin({ dejeuner: 30, diner: 31 }, [])).toMatchObject({ marginG: 9, status: "quota", text: "Quota lipides atteint via les plats → pas d'huile ajoutée" });
-    expect(oilMargin({ dejeuner: 40, diner: 35 }, [])).toMatchObject({ status: "quota" });
+  it("moins d'une demi-cuillère sous le plafond : quota atteint", () => {
+    expect(oilMargin({ dejeuner: 40, diner: 36 }, [])).toMatchObject({ status: "quota", text: "Plafond lipides atteint via les plats → pas d'huile ajoutée" });
+    expect(oilMargin({ dejeuner: 40, diner: 40 }, [])).toMatchObject({ status: "quota" });
   });
-  it("au-delà de 75 g : alerte surplus", () => {
-    expect(oilMargin({ dejeuner: 40, diner: 38 }, [])).toMatchObject({ status: "surplus", text: "Surplus lipides (+3 g)" });
+  it("au-delà de 80 g : alerte surplus", () => {
+    expect(oilMargin({ dejeuner: 42, diner: 41 }, [])).toMatchObject({ status: "surplus", text: "Surplus lipides (+3 g)" });
   });
   it("aucun plat, ou menu incomplet (sans déjeuner ou dîner) : pas de consigne", () => {
     expect(oilMargin({}, [])).toBeNull();
@@ -41,7 +44,7 @@ describe("part d'huile par repas (figée à la validation)", () => {
     const a = oilMargin({ petit_dejeuner: 10, dejeuner: 12, collation: 8, diner: 10 }, ["diner"]);
     expect(oilShareG(a, "diner")).toBe(0);
     expect(oilShareG(a, "dejeuner")).toBe(a!.tablespoons! * 10);
-    expect(oilShareG(oilMargin({ dejeuner: 40, diner: 30 }, []), "dejeuner")).toBe(0);
+    expect(oilShareG(oilMargin({ dejeuner: 40, diner: 40 }, []), "dejeuner")).toBe(0);
     expect(oilShareG(null, "dejeuner")).toBe(0);
   });
 });

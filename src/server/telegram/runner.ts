@@ -67,7 +67,7 @@ async function runOnce(db: Db, notifier: Notifier | null, now: LocalNow): Promis
                   const w = loadWeeklySummary(db, now);
                   return weeklySummaryMessage(w.summary, w.nextWeekMenuReady, motivationLines(db, ctx.plan, now, "matin"));
                 })()
-              : eveningBrief(ctx.plan, ctx.tomorrowPlan, ctx.card, ctx.tomorrowRecipes, motivationLines(db, ctx.plan, now, "soir"));
+              : eveningBrief(ctx.plan, ctx.tomorrowPlan, ctx.card, ctx.tomorrowRecipes, motivationLines(db, ctx.plan, now, "soir"), ctx.tonight);
     if (!(await notify(notifier, n.role, msg))) continue;
     const payloadHash = n.type === "conjoint_evening" ? conjointSignature(ctx.plan) : (n.key ?? null);
     const sentAt = new Date().toISOString();

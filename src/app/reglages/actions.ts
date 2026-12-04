@@ -60,6 +60,14 @@ export async function saveSettingsAction(fd: FormData) {
         childPortion: Number(fd.get("household_child_portion")),
         childrenLunchWeekdays: fd.getAll("children_lunch").map(Number).sort(),
       });
+      setSetting(db, "evening_kitchen", {
+        homeTown: String(fd.get("evening_home_town") ?? ""),
+        travelMin: Number(fd.get("evening_travel_min")),
+        baseMin: Number(fd.get("evening_base_min")),
+        maxMin: Number(fd.get("evening_max_min")),
+        officeHomeAt: String(fd.get("evening_office_home_at") ?? ""),
+      });
+      setSetting(db, "midweek_batch", fd.get("midweek_batch") === "on");
       setSetting(db, "shaker_protein_g", Number(fd.get("shaker_protein_g") ?? 40));
       setSetting(db, "mantras_enabled", fd.get("mantras_enabled") === "on");
       setSetting(db, "session_reminder_min", Number(fd.get("session_reminder_min") ?? 60));

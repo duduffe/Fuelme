@@ -1,0 +1,1 @@
+ALTER TABLE `workouts` ADD `race_category` text;

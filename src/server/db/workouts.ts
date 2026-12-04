@@ -28,6 +28,7 @@ export function toDomainWorkout(row: Row, override: OverrideRow | null): Workout
     durationMin: row.durationMin,
     elapsedMin: row.elapsedMin,
     isRace: row.isRace,
+    raceCategory: row.raceCategory ?? null,
     tssPlanned: row.tssPlanned,
     tssActual: row.tssActual,
     status,

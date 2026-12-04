@@ -72,6 +72,15 @@ export default async function ShoppingPage({ searchParams }: { searchParams: Pro
             </div>
             <p className="mt-2 text-xs text-zinc-500">Une ligne par article, préfixée par l&apos;enseigne : prête pour un Raccourci Apple « Rappels ».</p>
           </Card>
+          <details className="rounded-2xl bg-emerald-50 px-4 py-2 text-sm text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200">
+            <summary className="flex min-h-11 cursor-pointer items-center font-medium">Repères d&apos;achat (cadre Riché)</summary>
+            <ul className="list-disc pb-2 pl-5">
+              <li>Viande non Bleu-Blanc-Cœur : coupes maigres seulement (rumsteck, bavette, paleron, filet mignon de porc, blancs de volaille sans peau) ; ni pièces persillées ni saucisses.</li>
+              <li>Surgelés : légumes 100 % bruts, sans sauce ni huile.</li>
+              <li>Huiles : olive vierge extra pour la cuisson douce ; colza, noix ou lin vierges au réfrigérateur, à cru uniquement.</li>
+              <li>Féculents : riz basmati, quinoa, patate douce, pâtes semi-complètes, lentilles (bocaux rincés).</li>
+            </ul>
+          </details>
           <div className="flex items-center justify-between text-sm">
             <span className="text-zinc-500">🏠 = déjà à la maison · ☐ = dans le chariot</span>
             <Link href={`/courses?w=${week}${showPantry ? "" : "&placard=1"}`} className="text-sky-600">

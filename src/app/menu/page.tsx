@@ -1,12 +1,14 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { BottomNav } from "@/components/BottomNav";
+import { RELAX_LABEL } from "@/components/labels";
 import { SLOT_LABEL } from "@/components/labels";
 import { TapButton } from "@/components/TapButton";
 import { Badge, Card, COLOR_DOT, COLOR_LABEL, formatDay } from "@/components/ui";
 import { parseWeek, WeekNav } from "@/components/WeekNav";
 import { addDays, isoWeekday, weekStart } from "@/domain/time";
-import { catalogSize, emptySlots, overRepeatedSlots } from "@/domain/menu";
+import { catalogSize, emptySlots, eveningWorkMin, isAssembly, overRepeatedSlots } from "@/domain/menu";
+import { keepDays } from "@/domain/riche";
 import { MEAL_SLOTS } from "@/domain/types";
 import { localNow } from "@/server/guard";
 import { getSetting } from "@/server/db/settings";
@@ -23,12 +25,6 @@ import { readFlash } from "@/server/flash";
 export const dynamic = "force-dynamic";
 
 const hm = (min: number) => `${Math.floor(min / 60)} h ${String(min % 60).padStart(2, "0")}`;
-
-const RELAX_LABEL = {
-  surplus_lipides: "⚠ Surplus lipides",
-  anti_repetition_14j: "Déjà servi < 14 j",
-  alternance_proteines: "Même protéine qu'au repas voisin",
-} as const;
 
 export default async function MenuPage({ searchParams }: { searchParams: Promise<{ w?: string }> }) {
   const role = await currentRole();
@@ -148,6 +144,9 @@ export default async function MenuPage({ searchParams }: { searchParams: Promise
                 {COLOR_LABEL[day.colors.dejeuner].replace("Jour ", "")}
               </span>
               {day.colors.diner !== day.colors.dejeuner && <span className="text-xs">→ dîner <span className={`inline-block h-2.5 w-2.5 rounded-full align-middle ${COLOR_DOT[day.colors.diner]}`} aria-hidden /> {COLOR_LABEL[day.colors.diner].replace("Jour ", "")}</span>}
+              {day.eveningMin !== undefined && (
+                <span title="Temps de cuisine ce soir (agenda, séances, Bureau)" className="text-xs tabular-nums text-zinc-500">⏱ {day.eveningMin} min</span>
+              )}
               <span title={day.travel ? "Déplacement" : day.isOffice ? "Bureau" : "Maison"}>{day.travel ? "🧳" : day.isOffice ? "🏢" : "🏠"}</span>
             </div>
           </div>
@@ -162,12 +161,15 @@ export default async function MenuPage({ searchParams }: { searchParams: Promise
                       {SLOT_LABEL[slot]}
                       {recipe && (slot === "dejeuner" || slot === "diner") && (() => {
                         const prev = stored?.menu[addDays(day.date, -1)]?.diner.recipeId;
+                        const assembly = isAssembly(recipe);
                         const label = recipe.batch_cooking
                           ? extraBox.has(`${day.date}#${slot}`) ? "Batch · portion en plus" : "Batch"
                           : slot === "dejeuner" && prev === recipe.id
                             ? "Reste d'hier soir"
-                            : `Cuisson du jour · ${recipe.prep_active_min + recipe.temps_cuisson_autonome_min} min`;
-                        return <span className={`ml-1.5 rounded-full px-1.5 py-0.5 text-[11px] font-medium ${recipe.batch_cooking ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-900 dark:text-emerald-200" : "bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300"}`}>{label}</span>;
+                            : assembly
+                              ? `Assemblage${slot === "dejeuner" && day.isOffice ? " la veille" : ""} · ${eveningWorkMin(recipe)} min`
+                              : `Cuisson du jour · ${recipe.prep_active_min + recipe.temps_cuisson_autonome_min} min`;
+                        return <span className={`ml-1.5 rounded-full px-1.5 py-0.5 text-[11px] font-medium ${recipe.batch_cooking || assembly ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-900 dark:text-emerald-200" : "bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300"}`}>{label}</span>;
                       })()}
                     </p>
                     {canEdit && stored ? (
@@ -191,9 +193,9 @@ export default async function MenuPage({ searchParams }: { searchParams: Promise
                             ? "⚠ Allergie : œufs avec conjoint"
                             : day.travel && slot !== "diner" && !(slot === "dejeuner" && day.familyLunch)
                               ? "Déplacement : hors maison"
-                              : recipe?.batch_cooking && recipe.storage && day.batchAgeDays !== undefined && recipe.storage.keeps_days < day.batchAgeDays
-                                ? `⚠ Se garde ${recipe.storage.keeps_days} j : trop tard dans la semaine`
-                                : day.isOffice && slot === "dejeuner" && recipe?.batch_cooking === false && recipe.office_friendly
+                              : recipe?.batch_cooking && recipe.storage && day.batchAgeDays !== undefined && (keepDays(recipe) ?? Infinity) < day.batchAgeDays
+                                ? `⚠ Se garde ${keepDays(recipe)} j : trop tard dans la semaine`
+                                : day.isOffice && slot === "dejeuner" && recipe?.batch_cooking === false && recipe.office_friendly && !isAssembly(recipe)
                                   ? "⚠ Bureau : pas de boîte prête (à cuire la veille)"
                                   : "⚠ Incompatible"}
                         </Badge>

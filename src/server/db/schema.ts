@@ -36,6 +36,8 @@ export const workouts = sqliteTable(
     /** Durée écoulée (arrêts compris) : sert à la chronologie (fin de séance, transition de Brick). */
     elapsedMin: integer("elapsed_min"),
     isRace: integer("is_race", { mode: "boolean" }).notNull().default(false),
+    /** Priorité de la compétition (RACE_A / B / C dans intervals.icu) ; `null` = inconnue ou pas une course. */
+    raceCategory: text("race_category", { enum: ["A", "B", "C"] }),
     tssPlanned: real("tss_planned"),
     tssActual: real("tss_actual"),
     kcalActive: real("kcal_active"),
@@ -123,6 +125,7 @@ export const athleteEvents = sqliteTable(
     startTime: text("start_time"),
     endDate: text("end_date").notNull(),
     endTime: text("end_time"),
+    location: text("location"),
   },
   (t) => [index("athlete_events_dates_idx").on(t.startDate, t.endDate)],
 );
@@ -159,6 +162,10 @@ export const recipes = sqliteTable("recipes", {
   id: integer("id").primaryKey({ autoIncrement: true }),
   slug: text("slug").notNull().unique(),
   title: text("title").notNull(),
+  /** `plat` (au menu) ou `base` (préparation de base du batch, utilisée par les plats). */
+  kind: text("kind").$type<Recipe["kind"]>().notNull().default("plat"),
+  baseType: text("base_type").$type<Recipe["base_type"]>(),
+  baseYieldG: integer("base_yield_g"),
   slots: text("slots_json", { mode: "json" }).$type<Recipe["slots"]>().notNull(),
   allowedColors: text("allowed_colors_json", { mode: "json" }).$type<Recipe["allowed_colors"]>().notNull(),
   officeFriendly: integer("office_friendly", { mode: "boolean" }).notNull(),
@@ -167,6 +174,8 @@ export const recipes = sqliteTable("recipes", {
   sosKind: text("sos_kind").$type<Recipe["sos_kind"]>(),
   proteinMain: text("protein_main").$type<Recipe["protein_main"]>().notNull(),
   eggStatus: text("egg_status").$type<Recipe["egg_status"]>().notNull(),
+  /** Cadre Riché : digestion avant séance dure choisie sur la fiche (`null` = déduite). */
+  digestion: text("digestion").$type<Recipe["digestion"]>(),
   appliance: text("appliance").$type<Recipe["appliance"]>().notNull(),
   ovenTempC: integer("oven_temp_c"),
   prepActiveMin: integer("prep_active_min").notNull(),

@@ -2,10 +2,14 @@ import type { MealSlot } from "./types";
 
 /** Budget lipidique quotidien des plats planifiés (part athlète). */
 export const FAT_BUDGET = {
-  /** Cible pour la marge « huile crue ». */
-  target: 70,
-  /** Plafond journalier des plats planifiés. */
-  dailyCap: 75,
+  /** Cible journalière (cadre Riché : total stable 70–80 g, milieu de fourchette). */
+  target: 75,
+  /** Plafond journalier, huile crue comprise (cadre Riché, décision de l'Athlète). */
+  dailyCap: 80,
+  /** Oméga-3 sans poisson gras : au moins 2 c. à s. d'huile de colza / lin / noix crue par jour. */
+  omega3MinG: 20,
+  /** Plats planifiés : au plus plafond − oméga-3 (place pour les 2 c. à s. d'huile crue). */
+  dishesCap: 60,
   /** Repas « dense en lipides » : au plus un par jour. */
   denseAbove: 14,
   /** Créneau « lipides allégés » (avant grosse séance en Jour Rouge, dîner J-1). */
@@ -28,9 +32,11 @@ export interface OilAdvice {
 const fmt = (n: number) => String(n).replace(".", ",");
 
 /**
- * « Marge Huile Crue » : 70 g − lipides des plats planifiés du jour, traduite en cuillères à soupe
- * d'huile crue (arrondi à la demi-cuillère inférieure), à répartir sur les repas non allégés.
- * `null` si aucun plat n'est planifié ce jour-là.
+ * « Marge Huile Crue » (cadre Riché) : huile de colza / lin / noix, à cru uniquement (oméga-3), à
+ * ajouter aux plats planifiés du jour pour viser 75 g de lipides, au moins 2 c. à s. (20 g) tant que
+ * le plafond de 80 g n'est pas atteint ; arrondi à la demi-cuillère inférieure, réparti sur les
+ * repas non allégés (rattrapage au dîner quand le déjeuner précède la séance).
+ * `null` si le déjeuner ou le dîner n'est pas planifié.
  */
 export function oilMargin(fatBySlot: Partial<Record<MealSlot, number>>, lowFatSlots: Iterable<MealSlot>): OilAdvice | null {
   const values = Object.values(fatBySlot).filter((v): v is number => typeof v === "number");
@@ -44,14 +50,19 @@ export function oilMargin(fatBySlot: Partial<Record<MealSlot, number>>, lowFatSl
 
   if (sum > FAT_BUDGET.dailyCap)
     return { ...base, status: "surplus", tablespoons: null, slots: [], text: `Surplus lipides (+${fmt(Math.round((sum - FAT_BUDGET.dailyCap) * 10) / 10)} g)` };
-  if (margin >= FAT_BUDGET.tablespoonG && slots.length === 0)
+  if (slots.length === 0)
     return { ...base, status: "quota", tablespoons: null, slots: [], text: "Repas allégés aujourd'hui (grosse séance) → pas d'huile ajoutée" };
-  if (margin >= FAT_BUDGET.tablespoonG) {
-    const tbsp = Math.floor((margin / FAT_BUDGET.tablespoonG) * 2) / 2;
+  const grams = Math.min(Math.max(margin, FAT_BUDGET.omega3MinG), FAT_BUDGET.dailyCap - sum);
+  const tbsp = Math.floor((grams / FAT_BUDGET.tablespoonG) * 2) / 2;
+  if (tbsp >= 0.5) {
     const where = slots.length === 2 ? "à répartir midi/soir" : slots[0] === "dejeuner" ? "au déjeuner" : "au dîner";
-    return { ...base, status: "huile", tablespoons: tbsp, text: `Marge bons lipides : +${fmt(margin)} g → ajouter ~${fmt(tbsp)} c. à s. d'huile crue (colza/olive) ${where}` };
+    const short = tbsp * FAT_BUDGET.tablespoonG < FAT_BUDGET.omega3MinG ? " (plats déjà riches : oméga-3 incomplets)" : "";
+    return {
+      ...base, status: "huile", tablespoons: tbsp,
+      text: `Bons lipides : ~${fmt(tbsp)} c. à s. d'huile de colza, lin ou noix, à cru (oméga-3), ${where}${short}`,
+    };
   }
-  return { ...base, status: "quota", tablespoons: null, slots: [], text: "Quota lipides atteint via les plats → pas d'huile ajoutée" };
+  return { ...base, status: "quota", tablespoons: null, slots: [], text: "Plafond lipides atteint via les plats → pas d'huile ajoutée" };
 }
 
 /**
