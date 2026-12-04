@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState } from "react";
 import { importStarterAction, type ImportState } from "@/app/recettes/actions";
 
@@ -10,7 +11,7 @@ export function StarterCatalog({ missing }: { missing: number }) {
     return (
       <div role="status" className="rounded-2xl bg-green-50 p-4 text-sm text-green-800 dark:bg-green-950 dark:text-green-300">
         <p className="font-semibold">{result.created.length} recette{result.created.length > 1 ? "s" : ""} ajoutée{result.created.length > 1 ? "s" : ""} au catalogue.</p>
-        <p className="mt-1">Prochaine étape : <a href="/menu" className="font-medium underline">Menu → « Régénérer tout le menu »</a>.</p>
+        <p className="mt-1">Prochaine étape : <Link href="/menu" className="font-medium underline">Menu → « Régénérer tout le menu »</Link>.</p>
       </div>
     );
   if (missing === 0) return null;
