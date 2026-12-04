@@ -70,6 +70,8 @@ export interface EveningKitchen {
   level: "assemblage" | "cuisine";
   /** Qui peut être en cuisine avant le dîner. */
   who: EveningCook;
+  /** Dont minutes où l'Athlète elle-même est libre (le reste repose sur le conjoint). */
+  athleteFreeMin: number;
   window: { from: HHMM; to: HHMM };
   trips: EveningTrip[];
   reasons: string[];
@@ -194,6 +196,7 @@ export function eveningKitchen(input: {
   return {
     minutes,
     freeMin: free,
+    athleteFreeMin,
     level: minutes >= rules.cookMin ? "cuisine" : "assemblage",
     who,
     window: { from: fromMinutes(from), to: fromMinutes(to) },

@@ -28,7 +28,7 @@ import { allergyConflicts, athleteRecipesForDate, oilAdviceFor, recipesForDate }
 import { loadPresence } from "@/server/partner";
 import { eveningKitchenFor } from "@/server/evening";
 import { baseThawFor, eveningTasksFor } from "@/server/eveningTasks";
-import type { EveningTask } from "@/domain/eveningTasks";
+import { eveningHeadline, type EveningTask } from "@/domain/eveningTasks";
 
 import type { EveningKitchen } from "@/domain/evening";
 import { AllergyBanner } from "@/components/Partner";
@@ -128,15 +128,17 @@ const COOK_LABEL: Record<EveningKitchen["who"], string> = {
 };
 
 function EveningCard({ k, plan }: { k: EveningKitchen & { agendaKnown: boolean }; plan: { tasks: EveningTask[]; totalMin: number } }) {
+  const head = eveningHeadline(plan.totalMin, k.minutes, k.level);
   return (
     <Card>
-      <h2 className="font-semibold">🍳 Ce soir en cuisine : {k.minutes} min</h2>
+      <h2 className="font-semibold">🍳 {head.title}</h2>
       <p className="mt-1 text-sm">
-        {k.level === "cuisine" ? "Cuisson du jour possible" : "Assemblage : plat prêt à finir + boîte du lendemain"}
+        {head.available}
         {k.who !== "personne" && <> · en cuisine : {COOK_LABEL[k.who]}</>}
       </p>
       <p className="mt-1 text-xs text-zinc-500 tabular-nums">
         {k.freeMin} min libres entre {k.window.from} et le dîner ({k.window.to})
+        {k.who === "les_deux" && k.athleteFreeMin < k.freeMin && <>, dont {k.athleteFreeMin} min pour toi (le reste : ton conjoint)</>}
       </p>
       {plan.tasks.length > 0 && (
         <>

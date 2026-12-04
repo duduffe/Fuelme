@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { eveningTasks } from "./eveningTasks";
+import { eveningHeadline, eveningTasks } from "./eveningTasks";
 
 const titles = new Map([["base-poulet", "Poulet rôti nature"], ["base-legumes", "Légumes vapeur"]]);
 const assembly = (id: number, title: string, min = 10) => ({
@@ -50,5 +50,15 @@ describe("tâches du soir", () => {
 
   it("demain hors bureau : pas de boîte à assembler ce soir", () => {
     expect(eveningTasks({ dinner: null, tomorrowLunch: assembly(2, "Bowl"), tomorrowOffice: false, frozenBases: [], baseTitles: titles }).tasks).toEqual([]);
+  });
+});
+
+describe("carte « Ce soir » : temps prévu en titre, temps disponible en sous-titre", () => {
+  it("plat d'assemblage un soir libre : 8 min en titre, pas les 60 min disponibles", () => {
+    expect(eveningHeadline(8, 60, "cuisine")).toEqual({ title: "Ce soir en cuisine : 8 min", available: "Temps disponible : 60 min (cuisson du jour possible)" });
+  });
+  it("plat du batch à réchauffer : rien à cuisiner", () => {
+    expect(eveningHeadline(0, 60, "cuisine").title).toBe("Ce soir : rien à cuisiner");
+    expect(eveningHeadline(0, 15, "assemblage").available).toBe("Temps disponible : 15 min");
   });
 });

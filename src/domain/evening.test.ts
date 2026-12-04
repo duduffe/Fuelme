@@ -74,7 +74,7 @@ describe("temps de cuisine du soir", () => {
   it("Bureau, conjoint à la maison : c'est lui qui peut cuisiner avant le retour", () => {
     const busy = athleteEveningBusy({ isOffice: true, isTravel: false, sessions: [] }, EVENING_RULES);
     const k = home({ athleteBusy: busy });
-    expect(k).toMatchObject({ freeMin: 150, who: "les_deux" });
+    expect(k).toMatchObject({ freeMin: 150, who: "les_deux", athleteFreeMin: 20 }); // retour 19:10, dîner 19:30
     expect(home({ athleteBusy: [{ from: 0, to: 24 * 60, label: "Déplacement" }] }).who).toBe("conjoint");
   });
 });
