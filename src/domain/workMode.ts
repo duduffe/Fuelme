@@ -19,9 +19,26 @@ export const WORK_MODE_RULES = {
 const clean = (s: string) => normalizeText(s).replace(/[-_–—/]/g, " ").replace(/\s+/g, " ").trim();
 const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
-function matcher(keywords: readonly string[]): { word: RegExp | null; exact: Set<string> } {
+function matcher(keywords: readonly string[]): { word: RegExp | null; prefix: RegExp | null; exact: Set<string> } {
   const words = keywords.map(clean).filter(Boolean);
-  return { word: words.length ? new RegExp(`(?<![a-z0-9])(${words.map(escape).join("|")})(?![a-z0-9])`) : null, exact: new Set(words) };
+  const alt = words.map(escape).join("|");
+  return {
+    word: words.length ? new RegExp(`(?<![a-z0-9])(${alt})(?![a-z0-9])`) : null,
+    prefix: words.length ? new RegExp(`^(${alt})(?![a-z0-9])`) : null,
+    exact: new Set(words),
+  };
+}
+
+/** Titre qui COMMENCE par un mot-clé de déplacement (« Déplacement Client X », « Voyage Lyon »). */
+export function isTravelTitle(summary: string, travelKeywords: readonly string[] = WORK_MODE_RULES.travelKeywords): boolean {
+  const t = clean(summary);
+  return !!t && !WORK_MODE_RULES.cancelledRe.test(t) && !!matcher(travelKeywords).prefix?.test(t);
+}
+
+/** Un événement minuté couvre `date` s'il la touche (fin à 00:00 exclue : rien le jour de fin). */
+function timedCovers(e: CalendarEvent, date: IsoDate): boolean {
+  if (e.start.date > date || e.end.date < date) return false;
+  return e.end.date > date || (e.end.time ?? "00:00") > "00:00" || e.start.date === date;
 }
 
 export interface WorkModeSignal {
@@ -32,7 +49,8 @@ export interface WorkModeSignal {
 
 /**
  * Télétravail : événement journée entière dont le titre contient le mot-clé (mot entier), ou événement
- * minuté commençant ce jour dont le TITRE ENTIER est le mot-clé. Bureau : titre entier uniquement
+ * minuté commençant ce jour dont le TITRE ENTIER est le mot-clé. Déplacement : comme Télétravail en
+ * journée entière ; minuté, titre qui COMMENCE par le mot-clé, sur chaque jour couvert. Bureau : titre entier uniquement
  * (journée entière ou minuté) — fail-safe allergie. « Point TT équipe », « Bureau de vote » ignorés.
  * Les deux types le même jour → Télétravail (dans le doute, à la maison : verrou allergie actif).
  */
@@ -53,6 +71,8 @@ export function workModeFromAgenda(
     const t = clean(e.summary);
     if (!t || WORK_MODE_RULES.cancelledRe.test(t)) continue;
     const allDay = e.start.time === null;
+    // Déplacement minuté : chaque jour couvert, titre qui commence par le mot-clé (« Déplacement Client X », mer. 06:00 → jeu. 20:40).
+    if (!travelHit && !allDay && timedCovers(e, date) && !!travel.prefix?.test(t)) travelHit = e.summary;
     if (allDay ? !(e.start.date <= date && e.end.date > date) : e.start.date !== date) continue;
     // Télétravail : mot entier sur une journée entière. Bureau : TOUJOURS le titre entier (« Bureau de
     // vote », « Pas de bureau », « Visite site client » ne doivent jamais retirer le conjoint du déjeuner).

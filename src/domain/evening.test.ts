@@ -31,6 +31,10 @@ describe("lieu des événements", () => {
     const t = eveningTrips(D, [allDay, ev("Judo annulé", "17:30", "18:30", "Villefranche"), ev("Bureau", "08:00", "18:00", "Lyon")], EVENING_RULES, WORK);
     expect(t).toEqual([]);
   });
+
+  it("un déplacement de l'Athlète (titre qui commence par le mot-clé) n'est pas un trajet du soir", () => {
+    expect(eveningTrips(D, [ev("Déplacement Client X", "06:00", "20:40", "Paris")], EVENING_RULES, WORK)).toEqual([]);
+  });
 });
 
 describe("temps de cuisine du soir", () => {

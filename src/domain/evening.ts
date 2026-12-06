@@ -3,7 +3,7 @@ import type { CalendarEvent } from "./partner";
 import type { SessionEval } from "./sessions";
 import { normalizeText } from "./text";
 import { fromMinutes, isoWeekday, toMinutes, type HHMM, type IsoDate } from "./time";
-import { WORK_MODE_RULES } from "./workMode";
+import { isTravelTitle, WORK_MODE_RULES } from "./workMode";
 
 /**
  * Temps de cuisine du soir : minutes où au moins un adulte est à la maison et libre entre le début
@@ -109,19 +109,21 @@ function spanOn(e: CalendarEvent, date: IsoDate): { from: number; to: number } |
 /**
  * Trajets du soir : événements minutés de l'agenda hors de la commune, trajets compris.
  * Ignorés : journées entières, titres annulés / reportés, et les événements Bureau / Télétravail /
- * Déplacement (titre entier = mot-clé), déjà traités par le mode du jour.
+ * Déplacement (titre entier = mot-clé ; Déplacement : titre qui commence par le mot-clé), déjà
+ * traités par le mode du jour.
  */
 export function eveningTrips(
   date: IsoDate,
   events: readonly CalendarEvent[],
   rules: Pick<EveningRules, "homeTown" | "travelMin">,
   workKeywords: readonly string[] = [],
+  travelKeywords: readonly string[] = WORK_MODE_RULES.travelKeywords,
 ): (EveningTrip & { fromMin: number; toMin: number })[] {
   const work = new Set(workKeywords.map(clean));
   const out: (EveningTrip & { fromMin: number; toMin: number })[] = [];
   for (const e of events) {
     const title = clean(e.summary);
-    if (WORK_MODE_RULES.cancelledRe.test(title) || work.has(title)) continue;
+    if (WORK_MODE_RULES.cancelledRe.test(title) || work.has(title) || isTravelTitle(e.summary, travelKeywords)) continue;
     if (isHomeTown(e.location, rules.homeTown)) continue;
     const span = spanOn(e, date);
     if (!span) continue;
@@ -176,12 +178,14 @@ export function eveningKitchen(input: {
   athleteBusy: readonly BusySpan[];
   partnerHome: boolean;
   workKeywords?: readonly string[];
+  /** Mots-clés Déplacement : un événement dont le titre commence par l'un d'eux n'est pas un trajet du soir. */
+  travelKeywords?: readonly string[];
   rules?: EveningRules;
 }): EveningKitchen {
   const rules = input.rules ?? EVENING_RULES;
   const from = toMinutes(rules.windowStart);
   const to = Math.max(from, toMinutes(input.dinnerTime));
-  const trips = eveningTrips(input.date, input.events, rules, input.workKeywords).filter((t) => t.toMin > from && t.fromMin < to);
+  const trips = eveningTrips(input.date, input.events, rules, input.workKeywords, input.travelKeywords).filter((t) => t.toMin > from && t.fromMin < to);
   let free = 0;
   let athleteFreeMin = 0;
   const reheatOnly = rules.noCookWeekdays.includes(isoWeekday(input.date));
