@@ -264,7 +264,7 @@ describe("bases du batch dans les courses et le batch (SQLite)", () => {
     for (const date of ["2026-12-08", "2026-12-09", "2026-12-10", "2026-12-11"]) if (!dinnerDate()) chooseMeal(db, WEEK, date, "diner", plat.id, NOW);
     const date = dinnerDate()!;
     const { tasks } = eveningTasksFor(db, date);
-    expect(tasks).toContainEqual({ kind: "diner", text: "Dîner : finir « Poulet sauce tomate-basilic » avec « Poulet rôti nature (base) » (≈ 10 min)", min: 10 });
+    expect(tasks).toContainEqual(expect.objectContaining({ kind: "diner", text: "Dîner : finir « Poulet sauce tomate-basilic » avec « Poulet rôti nature (base) » (≈ 10 min)", min: 10 }));
     // Portions servies depuis le congélateur : annoncées la veille, au gramme près du plan de batch.
     const frozen = getWeek(db, WEEK)!.batch.dishes?.find((d) => d.slug === "base-poulet-roti-nature")?.base?.frozenByDate ?? {};
     // Base sous vide 5 j : la portion du samedi part au congélateur.

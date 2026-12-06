@@ -147,7 +147,7 @@ function EveningCard({ k, plan }: { k: EveningKitchen & { agendaKnown: boolean }
             {plan.tasks.map((t) => (
               <li key={t.text} className="flex gap-2">
                 <span aria-hidden>{TASK_ICON[t.kind]}</span>
-                <span>{t.text}</span>
+                {t.recipeId ? <Link href={`/recettes/${t.recipeId}`} className="text-sky-700 dark:text-sky-400">{t.text} ›</Link> : <span>{t.text}</span>}
               </li>
             ))}
           </ul>

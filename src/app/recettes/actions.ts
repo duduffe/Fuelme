@@ -46,7 +46,7 @@ export async function convertRecipeAction(_prev: RecipeFormState, fd: FormData):
   const res = convertRecipe(getDb(), id, indexes);
   if (!res.ok) return { issues: res.issues };
   refreshMenus();
-  redirect(`/recettes/${id}?converted=1`);
+  redirect(`/recettes/${id}/modifier?converted=1`);
 }
 
 export async function deleteRecipeAction(fd: FormData) {
@@ -60,7 +60,7 @@ export async function duplicateRecipeAction(fd: FormData) {
   await requireRole();
   const copy = duplicateRecipe(getDb(), z.coerce.number().int().positive().parse(fd.get("id")));
   revalidatePath("/recettes");
-  redirect(copy ? `/recettes/${copy}` : "/recettes");
+  redirect(copy ? `/recettes/${copy}/modifier` : "/recettes");
 }
 
 /**

@@ -64,7 +64,7 @@ export const PROTEIN_FAMILY: Record<Protein, string> = {
   oeuf: "oeuf", mixte: "mixte",
 };
 
-const OVEN_APPLIANCES: readonly Appliance[] = ["four_basse_temp", "four_180", "air_fry"];
+export const OVEN_APPLIANCES: readonly Appliance[] = ["four_basse_temp", "four_180", "air_fry"];
 
 const CookingTask = z.object({
   label: z.string().trim().min(2).max(80),
@@ -243,6 +243,33 @@ const HARD_BOILED_RE = /(?<![a-z])oeufs? durs?(?![a-z])/g;
 const GENERIC_EGG_RE = /^(oeufs?|eggs?)$/;
 
 /** Terme d'œuf qui impose « Sans conjoint », ou `null` si la recette est partageable. */
+/** Champs texte d'une recette (même incomplète : brouillon du formulaire) où chercher les œufs. */
+export interface EggSearchable {
+  title?: string | null;
+  steps_md?: string | null;
+  lego?: { instructions?: string | null } | null;
+  cooked_veg_swap?: string | null;
+  reheat_steps?: string | null;
+  kids_task?: string | null;
+  extra_tasks?: readonly { label?: string | null }[] | null;
+  ingredients?: readonly { name?: string | null }[] | null;
+  protein_main?: string | null;
+}
+
+/**
+ * Terme qui impose « Sans conjoint », cherché partout : titre, étapes, instructions Lego, remplacement J-1,
+ * réchauffage, atelier enfants, tâches secondaires, ingrédients. Utilisé par la validation et, en direct,
+ * par le formulaire (qui ne fait que passer en « Sans conjoint », jamais l'inverse).
+ */
+export function eggTermInRecipe(r: EggSearchable): string | null {
+  const eggText = (t: string | null | undefined) => normalizeText(t ?? "").replace(/[_\-/]+/g, " ");
+  const texts = [
+    r.title, r.steps_md, r.lego?.instructions, r.cooked_veg_swap, r.reheat_steps, r.kids_task,
+    ...(r.extra_tasks ?? []).map((t) => t.label), ...(r.ingredients ?? []).map((i) => i.name),
+  ].map(eggText);
+  return eggBlockingTerm(texts, r.protein_main === "oeuf");
+}
+
 export function eggBlockingTerm(texts: readonly string[], proteinIsEgg: boolean): string | null {
   const tolerated = texts.some((t) => TOLERATED_EGG_CONTEXT_RE.test(t));
   let generic: string | null = proteinIsEgg ? "protéine principale : œuf" : null;
@@ -267,16 +294,11 @@ function checkRecipe(r: Recipe, ctx: z.RefinementCtx): void {
   // Œuf cherché partout : titre, étapes, instructions Lego, remplacement J-1, réchauffage, atelier
   // enfants, tâches secondaires, ingrédients. Seuls crêpes, pancakes et œufs durs sont partageables ;
   // tout autre plat avec des œufs (quiche, clafoutis, omelette, mayo, gâteau…) impose « Sans conjoint ».
-  const eggText = (t: string) => normalizeText(t).replace(/[_\-/]+/g, " ");
   r.ingredients.forEach((ing, idx) => {
     const excluded = excludedTerm(ing.name, r);
     if (excluded) err(["ingredients", idx, "name"], `Aliment exclu : « ${excluded} »${COCO_RE.test(excluded) ? " (plat salé ; coco autorisée en dessert, petit-déjeuner, collation)" : ""}`);
   });
-  const texts = [
-    r.title, r.steps_md, r.lego.instructions, r.cooked_veg_swap ?? "", r.reheat_steps ?? "", r.kids_task ?? "",
-    ...r.extra_tasks.map((t) => t.label), ...r.ingredients.map((i) => i.name),
-  ].map(eggText);
-  const blocking = eggBlockingTerm(texts, r.protein_main === "oeuf");
+  const blocking = eggTermInRecipe(r);
   if (blocking !== null && r.egg_status !== "athlete_seule")
     err(
       ["egg_status"],

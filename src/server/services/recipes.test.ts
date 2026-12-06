@@ -29,6 +29,11 @@ describe("CRUD recettes", () => {
     expect(saveRecipe(db, { ...base, slug: "sos-secours-bureau" })).toMatchObject({ ok: false, issues: [{ path: "slug" }] });
   });
 
+  it("champ laissé vide dans le formulaire : « À remplir » (macros jamais préremplies)", () => {
+    const res = saveRecipe(fresh(), { ...base, macros_athlete: { protein_g: null, carbs_g: 5, fat_g: 10 } });
+    expect(res).toMatchObject({ ok: false, issues: [{ path: "macros_athlete.protein_g", message: "À remplir" }] });
+  });
+
   it("modification : garde son propre slug, refuse celui d'une autre", () => {
     const db = fresh();
     const r = listRecipes(db).find((x) => x.slug === "filet-mignon-basse-temp-moutarde")!;

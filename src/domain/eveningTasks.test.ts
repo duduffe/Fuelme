@@ -21,15 +21,17 @@ describe("tâches du soir", () => {
       "Assembler la boîte de demain : « Bowl poulet-légumes » avec « Poulet rôti nature », « Légumes vapeur » (≈ 5 min)",
     ]);
     expect(r.totalMin).toBe(15);
+    // Dîner et boîte ouvrent la vue « Cuisiner » de leur recette.
+    expect(r.tasks.map((t) => t.recipeId)).toEqual([undefined, 1, 2]);
   });
 
   it("plat du batch : réchauffer (0 min) ; cuisson du jour : durée ; même plat demain : portion de côté", () => {
     expect(eveningTasks({ dinner: batchDish, tomorrowLunch: batchDish, tomorrowOffice: true, frozenBases: [], baseTitles: titles }).tasks).toEqual([
-      { kind: "diner", text: "Dîner : réchauffer « Chili doux » (plat du batch)", min: 0 },
+      { kind: "diner", text: "Dîner : réchauffer « Chili doux » (plat du batch)", min: 0, recipeId: 3 },
       { kind: "boite", text: "Boîte de demain : mettre une portion de « Chili doux » de côté ce soir", min: 0 },
     ]);
     expect(eveningTasks({ dinner: fresh, tomorrowLunch: null, tomorrowOffice: false, frozenBases: [], baseTitles: titles })).toEqual({
-      tasks: [{ kind: "diner", text: "Dîner : cuisiner « Sauté de porc » (≈ 25 min)", min: 25 }], totalMin: 25,
+      tasks: [{ kind: "diner", text: "Dîner : cuisiner « Sauté de porc » (≈ 25 min)", min: 25, recipeId: 4 }], totalMin: 25,
     });
   });
 

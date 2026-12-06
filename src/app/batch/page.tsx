@@ -10,6 +10,7 @@ import { localNow } from "@/server/guard";
 import { getSetting } from "@/server/db/settings";
 import { getDb } from "@/server/runtime";
 import { defaultMenuWeek, liveWeek } from "@/server/services/menu";
+import { listRecipes } from "@/server/services/recipes";
 import { currentRole } from "@/server/session";
 
 export const dynamic = "force-dynamic";
@@ -21,6 +22,9 @@ export default async function BatchPage({ searchParams }: { searchParams: Promis
   const week = parseWeek((await searchParams).w, defaultMenuWeek(localNow().date), weekStart);
   const plan = liveWeek(getDb(), week, localNow())?.batch;
   const goal = getSetting(getDb(), "batch_work_max_min");
+  // Vue « Cuisiner » de chaque recette (étapes, minuteurs).
+  const idBySlug = new Map(listRecipes(getDb()).map((r) => [r.slug, r.id]));
+  const cookHref = (slug: string | null) => (slug && idBySlug.has(slug) ? `/recettes/${idBySlug.get(slug)}` : null);
 
   return (
     <div className="flex flex-col gap-4 pb-24">
@@ -151,7 +155,7 @@ export default async function BatchPage({ searchParams }: { searchParams: Promis
               <ul className="mt-2 flex flex-col gap-1 text-sm">
                 {plan.dishes.filter((d) => d.batch === false && d.assembly).map((d) => (
                   <li key={d.slug} className="flex justify-between gap-2">
-                    <span>{d.title}</span>
+                    {cookHref(d.slug) ? <Link href={cookHref(d.slug)!} className="text-sky-700 dark:text-sky-400">{d.title} ›</Link> : <span>{d.title}</span>}
                     <span className="shrink-0 tabular-nums text-zinc-500">≈ {d.cookMin} min</span>
                   </li>
                 ))}
@@ -165,7 +169,7 @@ export default async function BatchPage({ searchParams }: { searchParams: Promis
               <ul className="mt-2 flex flex-col gap-1 text-sm">
                 {plan.dishes.filter((d) => d.batch === false && !d.assembly && (d.cookMin ?? 0) > 5).map((d) => (
                   <li key={d.slug} className="flex justify-between gap-2">
-                    <span>{d.title}</span>
+                    {cookHref(d.slug) ? <Link href={cookHref(d.slug)!} className="text-sky-700 dark:text-sky-400">{d.title} ›</Link> : <span>{d.title}</span>}
                     <span className="shrink-0 tabular-nums text-zinc-500">≈ {d.cookMin} min</span>
                   </li>
                 ))}
@@ -184,7 +188,9 @@ export default async function BatchPage({ searchParams }: { searchParams: Promis
                     <li key={t.id} className="flex gap-3">
                       <span className="w-14 shrink-0 pt-0.5 text-sm font-semibold tabular-nums">{formatT(t.start)}</span>
                       <div className="min-w-0">
-                        <p className="font-medium">{t.label}</p>
+                        <p className="font-medium">
+                          {cookHref(t.recipeSlug) ? <Link href={cookHref(t.recipeSlug)!} className="text-sky-700 dark:text-sky-400">{t.label} ›</Link> : t.label}
+                        </p>
                         <p className="text-xs text-zinc-500">
                           {APPLIANCE_LABEL[t.appliance]}{t.ovenTempC && !APPLIANCE_LABEL[t.appliance].includes("°C") ? ` ${t.ovenTempC} °C` : ""} · actif {t.activeMin} min
                           {t.autonomousMin > 0 && ` · autonome ${t.autonomousMin} min`} · fin {formatT(t.end)}
