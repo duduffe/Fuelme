@@ -224,6 +224,15 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
             </label>
           ))}
           <label className="mt-4 flex flex-col gap-1 text-sm">
+            <span className="font-semibold">Minuteur de cuisine : nom du raccourci iPhone (facultatif)</span>
+            <input type="text" name="iphone_timer_shortcut" maxLength={60} defaultValue={getSetting(db, "iphone_timer_shortcut")} placeholder="Minuteur FuelMe" className={input} />
+          </label>
+          <p className="mt-1 text-xs text-zinc-500">
+            Une page web ne peut pas lancer seule le minuteur de l&apos;iPhone. À faire une fois : app Raccourcis → « + » → action
+            « Démarrer le minuteur » → durée : « Entrée du raccourci », en minutes → nomme-le comme ci-dessus. Ensuite, le bouton ⏱ d&apos;une
+            étape lance le vrai minuteur. Sans raccourci : message Telegram à la fin du minuteur, même écran verrouillé.
+          </p>
+          <label className="mt-4 flex flex-col gap-1 text-sm">
             <span className="font-semibold">Mes plaisirs à gagner (une ligne par palier : « jours : plaisir »)</span>
             <textarea name="streak_rewards" rows={5} defaultValue={formatRewards(getSetting(db, "streak_rewards"))}
               placeholder="7 : Une soirée film" className={`${input} py-2`} />

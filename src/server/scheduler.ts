@@ -1,4 +1,5 @@
 import cron, { type ScheduledTask } from "node-cron";
+import { fireDueCookTimers } from "./services/cookTimers";
 import { toLocalNow } from "./clock";
 import { getConfig } from "./connections";
 import { getEnv } from "./env";
@@ -150,6 +151,8 @@ export function startScheduler(): void {
   if (env.TELEGRAM_ATHLETE_CHAT_ID) {
     const tick = async () => {
       await runNotifications(getDb(), notifierRef, now());
+      // Minuteurs de cuisine : rattrapage (l'envoi à l'heure exacte est programmé au lancement du minuteur).
+      await fireDueCookTimers(getDb(), notifierRef, Date.now());
     };
     g.__fuelmeTasks.push(cron.schedule("* * * * *", tick, { timezone: env.APP_TIMEZONE, name: "telegram-notifications", noOverlap: true }));
     later(() => void tick(), 10_000);

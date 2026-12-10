@@ -76,3 +76,31 @@ export function formatClock(s: number): string {
   const mm = String(m).padStart(h ? 2 : 1, "0");
   return `${h ? `${h}:` : ""}${mm}:${String(sec).padStart(2, "0")}`;
 }
+
+/** Minuteur de cuisine suivi par le serveur (message à l'heure de fin). */
+export interface CookTimer {
+  /** `${recipeId}:${étape}:${minutes}` : un seul minuteur par durée d'étape. */
+  key: string;
+  label: string;
+  endsAt: number;
+}
+
+export const COOK_TIMER_MAX = 20;
+
+/** Ajoute ou relance un minuteur (même clé = remplacé) ; les plus anciens sautent au-delà du plafond. */
+export function withTimer(timers: readonly CookTimer[], t: CookTimer): CookTimer[] {
+  return [...timers.filter((x) => x.key !== t.key), t].slice(-COOK_TIMER_MAX);
+}
+
+/** Minuteurs échus à `nowMs` et ceux qui restent. Un minuteur échu depuis plus de `staleMs` est abandonné sans message. */
+export function splitDueTimers(timers: readonly CookTimer[], nowMs: number, staleMs = 30 * 60_000): { due: CookTimer[]; rest: CookTimer[] } {
+  const due = timers.filter((t) => t.endsAt <= nowMs && nowMs - t.endsAt <= staleMs);
+  const rest = timers.filter((t) => t.endsAt > nowMs);
+  return { due, rest };
+}
+
+/** Lien qui lance un raccourci iPhone avec la durée en minutes (app Raccourcis) ; `null` si aucun raccourci réglé. */
+export function shortcutTimerUrl(shortcutName: string, minutes: number): string | null {
+  const name = shortcutName.trim();
+  return name ? `shortcuts://run-shortcut?name=${encodeURIComponent(name)}&input=text&text=${minutes}` : null;
+}

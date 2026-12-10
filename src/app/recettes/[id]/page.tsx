@@ -3,6 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { CookSteps } from "@/components/CookSteps";
 import { APPLIANCE_LABEL, STARCH_LABEL } from "@/components/labels";
 import { COOK_FACTORS, formatQuantity, parseFactor, parseSteps, scaleQuantity } from "@/domain/cookView";
+import { getSetting } from "@/server/db/settings";
 import { getDb } from "@/server/runtime";
 import { getRecipe, listRecipes } from "@/server/services/recipes";
 import { currentRole } from "@/server/session";
@@ -117,7 +118,7 @@ export default async function CookRecipePage({ params, searchParams }: { params:
 
       <section>
         <h2 className="mb-2 font-semibold">Étapes</h2>
-        <CookSteps recipeId={recipe.id} steps={steps} fallback={recipe.steps_md} />
+        <CookSteps recipeId={recipe.id} steps={steps} fallback={recipe.steps_md} serverTimers={role === "athlete"} shortcut={getSetting(getDb(), "iphone_timer_shortcut")} />
       </section>
 
       {(recipe.storage || recipe.reheat_steps) && (

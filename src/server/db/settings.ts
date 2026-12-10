@@ -120,6 +120,10 @@ export const SETTINGS_SCHEMA = {
   session_reminder_min: z.number().int().min(0).max(180).default(60),
   /** Rappel « c'est l'heure, en route » juste avant la séance (minutes ; 0 = pas de rappel). */
   session_go_min: z.number().int().min(0).max(30).default(5),
+  /** Minuteurs de cuisine en cours (vue « Cuisiner ») : message Telegram à l'heure de fin, même écran verrouillé. */
+  cook_timers: z.array(z.object({ key: z.string().max(80), label: z.string().max(300), endsAt: z.number().int() })).max(20).default([]),
+  /** Nom du raccourci iPhone (app Raccourcis) qui lance le minuteur de l'Horloge ; vide = désactivé. */
+  iphone_timer_shortcut: z.string().trim().max(60).default(""),
   /** Rappel « quoi manger » avant une prise liée à une séance (minutes ; 0 = pas de rappel). */
   intake_reminder_min: z.number().int().min(0).max(60).default(15),
   /** Plaisirs gagnés par palier de la série « Journées complètes ». */

@@ -53,7 +53,10 @@ export function isCommute(w: Workout, isOfficeDay: boolean): boolean {
   if (w.discipline !== "ride") return false;
   if (w.commuteFlag) return true;
   if (COMMUTE_RULES.titleRe.test(normalizeText(w.title))) return true;
-  if (!isOfficeDay || w.durationMin > COMMUTE_RULES.maxDurationMin || w.startTime === null) return false;
+  if (w.durationMin > COMMUTE_RULES.maxDurationMin || w.startTime === null) return false;
+  // Hors jour de Bureau (Déplacement, Télétravail modifié après coup…) : seul un trajet réalisé SANS séance
+  // planifiée est un vélotaf ; une sortie courte planifiée reste une séance.
+  if (!isOfficeDay && !(w.unplanned && w.status === "completed")) return false;
   // Un Home-Trainer court et intense au même créneau n'est pas un vélotaf.
   if (hasIntensity(w)) return false;
   return (

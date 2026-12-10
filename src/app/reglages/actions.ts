@@ -73,6 +73,7 @@ export async function saveSettingsAction(fd: FormData) {
       setSetting(db, "mantras_enabled", fd.get("mantras_enabled") === "on");
       setSetting(db, "session_reminder_min", Number(fd.get("session_reminder_min") ?? 60));
       setSetting(db, "session_go_min", Number(fd.get("session_go_min") ?? 5));
+      setSetting(db, "iphone_timer_shortcut", String(fd.get("iphone_timer_shortcut") ?? ""));
       setSetting(db, "intake_reminder_min", Number(fd.get("intake_reminder_min") ?? 15));
       setSetting(db, "streak_rewards", parseRewards(String(fd.get("streak_rewards") ?? "")));
       setSetting(db, "custom_mantras", parseCustomMantras(String(fd.get("custom_mantras") ?? "")));

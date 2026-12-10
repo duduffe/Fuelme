@@ -40,6 +40,8 @@ export interface Workout {
   skippedAt?: { date: IsoDate; time: HHMM } | null;
   /** Flag `commute` éventuellement fourni par l'API. */
   commuteFlag?: boolean;
+  /** Activité réalisée sans séance planifiée correspondante (ex. trajet enregistré par la montre). */
+  unplanned?: boolean;
 }
 
 export const MEAL_SLOTS = ["petit_dejeuner", "dejeuner", "collation", "diner"] as const;

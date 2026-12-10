@@ -49,6 +49,16 @@ describe("vélotaf", () => {
     expect(isCommute(wo({ discipline: "ride", durationMin: 20, startTime: "12:30" }), true)).toBe(false);
     expect(isCommute(wo({ discipline: "ride", durationMin: 50, startTime: "07:15" }), true)).toBe(false);
   });
+  it("hors jour de Bureau (Déplacement…) : un trajet réalisé sans séance planifiée reste un vélotaf, pas une séance", () => {
+    const trip = wo({ discipline: "ride", durationMin: 22, startTime: "07:25", title: "Villefranche-sur-Saône Cyclisme", status: "completed", unplanned: true });
+    expect(isCommute(trip, false)).toBe(true);
+    expect(categorize(trip, false)).toBe("commute");
+    // Sortie courte planifiée puis réalisée un jour de télétravail : c'est une séance.
+    expect(categorize(wo({ discipline: "ride", durationMin: 30, startTime: "18:00", title: "Récup vélo", status: "completed" }), false)).toBe("cardio");
+    // Sortie non planifiée hors créneau ou longue : une séance.
+    expect(categorize({ ...trip, startTime: "11:00" }, false)).toBe("cardio");
+    expect(categorize({ ...trip, durationMin: 60 }, false)).toBe("cardio");
+  });
   it("ne concerne que le vélo", () => {
     expect(isCommute(wo({ discipline: "run", durationMin: 20, startTime: "07:15", title: "commute" }), true)).toBe(false);
   });

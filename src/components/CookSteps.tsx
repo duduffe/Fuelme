@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { formatClock, timerRemainingS, type CookStep } from "@/domain/cookView";
+import { startCookTimerAction, stopCookTimerAction } from "@/app/recettes/actions";
+import { formatClock, shortcutTimerUrl, timerRemainingS, type CookStep } from "@/domain/cookView";
 
 const KEY = (recipeId: number) => `fuelme.cook.${recipeId}`;
 
@@ -37,7 +38,15 @@ function ring() {
  * Étapes à suivre en cuisine : gros texte, « Fait » pour passer à la suivante, minuteurs (heure de fin
  * gardée sur l'appareil : ils survivent à l'écran verrouillé), écran maintenu allumé si possible.
  */
-export function CookSteps({ recipeId, steps, fallback }: { recipeId: number; steps: CookStep[]; fallback: string }) {
+export function CookSteps({ recipeId, steps, fallback, serverTimers = false, shortcut = "" }: {
+  recipeId: number; steps: CookStep[]; fallback: string;
+  /** Athlète : le serveur prévient par Telegram à la fin (écran verrouillé compris). */
+  serverTimers?: boolean;
+  /** Nom du raccourci iPhone qui lance le minuteur de l'Horloge (Réglages) ; vide = aucun. */
+  shortcut?: string;
+}) {
+  /** `true` : Telegram préviendra ; `false` : pas configuré ; `null` : aucun minuteur lancé. */
+  const [telegram, setTelegram] = useState<boolean | null>(null);
   const [s, setS] = useState<Saved>({ done: [], timers: {} });
   const [now, setNow] = useState(() => Date.now());
   const [awake, setAwake] = useState(false);
@@ -78,8 +87,15 @@ export function CookSteps({ recipeId, steps, fallback }: { recipeId: number; ste
   if (!steps.length) return <p className="whitespace-pre-line text-lg leading-relaxed">{fallback || "Pas d'étapes sur cette fiche."}</p>;
   const current = steps.find((x) => !s.done.includes(x.n))?.n ?? null;
   const toggle = (n: number) => setS((x) => ({ ...x, done: x.done.includes(n) ? x.done.filter((d) => d !== n) : [...x.done, n] }));
-  const start = (key: string, min: number) => setS((x) => ({ ...x, timers: { ...x.timers, [key]: Date.now() + min * 60_000 } }));
-  const stop = (key: string) => setS((x) => ({ ...x, timers: Object.fromEntries(Object.entries(x.timers).filter(([k]) => k !== key)) }));
+  const start = (key: string, n: number, min: number) => {
+    setNow(Date.now());
+    setS((x) => ({ ...x, timers: { ...x.timers, [key]: Date.now() + min * 60_000 } }));
+    if (serverTimers) void startCookTimerAction(recipeId, n, min).then(setTelegram).catch(() => setTelegram(false));
+  };
+  const stop = (key: string, n: number, min: number) => {
+    setS((x) => ({ ...x, timers: Object.fromEntries(Object.entries(x.timers).filter(([k]) => k !== key)) }));
+    if (serverTimers) void stopCookTimerAction(recipeId, n, min).catch(() => undefined);
+  };
 
   return (
     <div className="flex flex-col gap-3">
@@ -97,14 +113,19 @@ export function CookSteps({ recipeId, steps, fallback }: { recipeId: number; ste
                 {st.timers.map((min) => {
                   const key = `${st.n}-${min}`;
                   const end = s.timers[key];
-                  return end ? (
-                    <button key={key} type="button" onClick={() => stop(key)} className="min-h-11 rounded-full bg-amber-500 px-4 font-mono font-semibold text-white" aria-label="Arrêter le minuteur">
-                      ⏱ {formatClock(timerRemainingS(end, now))}
-                    </button>
+                  const url = shortcutTimerUrl(shortcut, min);
+                  const idle = "flex min-h-11 items-center rounded-full bg-zinc-100 px-4 font-medium dark:bg-zinc-800";
+                  if (end)
+                    return (
+                      <button key={key} type="button" onClick={() => stop(key, st.n, min)} className="min-h-11 rounded-full bg-amber-500 px-4 font-mono font-semibold text-white" aria-label="Arrêter le minuteur">
+                        ⏱ {formatClock(timerRemainingS(end, now))}
+                      </button>
+                    );
+                  // Raccourci iPhone réglé : le même geste lance aussi le minuteur de l'Horloge.
+                  return url ? (
+                    <a key={key} href={url} onClick={() => start(key, st.n, min)} className={idle}>⏱ {min} min</a>
                   ) : (
-                    <button key={key} type="button" onClick={() => { setNow(Date.now()); start(key, min); }} className="min-h-11 rounded-full bg-zinc-100 px-4 font-medium dark:bg-zinc-800">
-                      ⏱ {min} min
-                    </button>
+                    <button key={key} type="button" onClick={() => start(key, st.n, min)} className={idle}>⏱ {min} min</button>
                   );
                 })}
                 <button type="button" onClick={() => toggle(st.n)} className={`ml-auto min-h-11 rounded-full px-4 font-medium ${done ? "bg-zinc-100 dark:bg-zinc-800" : "bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900"}`}>
@@ -121,7 +142,17 @@ export function CookSteps({ recipeId, steps, fallback }: { recipeId: number; ste
           <button type="button" className="min-h-11 px-2 text-sm underline" onClick={() => setS({ done: [], timers: {} })}>Recommencer</button>
         </div>
       )}
-      <p className="text-xs text-zinc-500">Les minuteurs sonnent tant que la page est ouverte ; écran verrouillé, ils reprennent à l&apos;heure exacte au retour.</p>
+      {steps.some((x) => x.timers.length > 0) && (
+        <p className="text-xs text-zinc-500">
+          {shortcut ? "⏱ lance aussi le minuteur de ton iPhone. " : ""}
+          {telegram === true || (telegram === null && serverTimers)
+            ? "À la fin d'un minuteur, tu reçois un message Telegram, même écran verrouillé."
+            : telegram === false
+              ? "Telegram n'est pas connecté : le minuteur ne sonne que si cette page reste ouverte."
+              : "Le minuteur sonne tant que cette page reste ouverte."}
+          {!shortcut && serverTimers ? " Pour lancer le minuteur de l'iPhone d'un geste : Réglages → Minuteur de cuisine." : ""}
+        </p>
+      )}
     </div>
   );
 }

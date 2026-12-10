@@ -51,3 +51,16 @@ describe("vue cuisine : quantités et minuteur", () => {
     expect([formatClock(65), formatClock(3725), formatClock(0)]).toEqual(["1:05", "1:02:05", "0:00"]);
   });
 });
+
+describe("minuteurs suivis par le serveur", () => {
+  const t = (key: string, endsAt: number) => ({ key, label: key, endsAt });
+  it("même étape relancée : remplacée ; échus envoyés une fois, trop vieux abandonnés", async () => {
+    const { withTimer, splitDueTimers, shortcutTimerUrl } = await import("./cookView");
+    expect(withTimer([t("a", 10), t("b", 20)], t("a", 30)).map((x) => [x.key, x.endsAt])).toEqual([["b", 20], ["a", 30]]);
+    const r = splitDueTimers([t("vieux", 0), t("du", 3_600_000 - 5_000), t("futur", 3_700_000)], 3_600_000);
+    expect(r.due.map((x) => x.key)).toEqual(["du"]);
+    expect(r.rest.map((x) => x.key)).toEqual(["futur"]);
+    expect(shortcutTimerUrl(" Minuteur FuelMe ", 20)).toBe("shortcuts://run-shortcut?name=Minuteur%20FuelMe&input=text&text=20");
+    expect(shortcutTimerUrl("", 20)).toBeNull();
+  });
+});
