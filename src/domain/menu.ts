@@ -129,6 +129,8 @@ export interface BatchBudget {
 
 /** Petit-déjeuner / collation sans réglage : au plus 3 fois par semaine (variété), ou le rendement. */
 export const DEFAULT_SMALL_MEAL_WEEKLY_MAX = 3;
+/** Petit-déjeuner / collation : écart à la cible de glucides regroupé par paliers (g) avant de départager par la variété. */
+const SMALL_MEAL_GAP_STEP_G = 15;
 
 /** Répartition des glucides HORS féculents Lego entre les prises (petit-déjeuner et collation portent l'écart entre couleurs). */
 export const CARB_SHARE: Record<MealSlot, number> = { petit_dejeuner: 0.45, dejeuner: 0.15, collation: 0.25, diner: 0.15 };
@@ -613,7 +615,7 @@ export function rankCandidates(input: {
       // Midi / soir : une réutilisation qui n'est pas un reste passe après les recettes fraîches.
       const reused = !small && !leftover && !extraBox && weekUses > 0;
       // Petit-déjeuner / collation : la cible de glucides d'abord, puis la recette la moins servie cette semaine.
-      return { recipe, relaxed, nearestDays, leftover, reused, riche: riche.length, redMeatDinner, familyOver: familyOver(recipe), rotation: Math.min(ROTATION_WEEKS, Math.floor(nearestDays / 7)), ...effortOf(recipe, leftover, extraBox), gap: carbGap(recipe, day, slot), weekUses: small ? weekUses : 0, tie: fnv1a(`${input.seed}|${current}|${recipe.slug}`) };
+      return { recipe, relaxed, nearestDays, leftover, reused, riche: riche.length, redMeatDinner, familyOver: familyOver(recipe), rotation: Math.min(ROTATION_WEEKS, Math.floor(nearestDays / 7)), ...effortOf(recipe, leftover, extraBox), gap: carbGap(recipe, day, slot), small, weekUses: small ? weekUses : 0, tie: fnv1a(`${input.seed}|${current}|${recipe.slug}`) };
     })
     .sort(
       (a, b) =>
@@ -628,6 +630,9 @@ export function rankCandidates(input: {
         // Dernier recours : le plus petit dépassement (soir + batch), par paliers de 5 min.
         Math.round(a.over / 5) - Math.round(b.over / 5) ||
         Number(a.reused) - Number(b.reused) ||
+        // Petit-déjeuner / collation : varier dans la semaine d'abord. À écart de glucides voisin (paliers de 15 g),
+        // la recette la moins servie cette semaine passe avant celle servie la semaine précédente.
+        (a.small ? Math.round(a.gap / SMALL_MEAL_GAP_STEP_G) - Math.round(b.gap / SMALL_MEAL_GAP_STEP_G) || a.weekUses - b.weekUses : 0) ||
         Number(a.relaxed.includes("anti_repetition_14j")) - Number(b.relaxed.includes("anti_repetition_14j")) ||
         // Semaine trop chargée (2e passe) : le moins de travail ajouté au batch avant l'alternance et la rotation.
         (input.frugal ? a.addedMin - b.addedMin : 0) ||

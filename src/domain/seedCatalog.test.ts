@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { COOKED_STARCH_CARB_RATIO, DAILY_PLATE_CARBS, FAT, PROTEIN, STARCH_PER_MEAL } from "./constants";
 import { BATCH_WORK_MAX_MIN, batchLoad } from "./batch";
 import { baseReferenceIssues, catalogEntry } from "./bases";
+import { FAT_BUDGET } from "./fatBudget";
 import { generateWeekMenu, emptySlots, isAssembly, menuUsages, slotCarbTargets, type MenuDay } from "./menu";
 import { raceIssues, richeProfile } from "./riche";
 import { lintRecipe } from "./recipe.lint";
@@ -39,6 +40,42 @@ describe("catalogue de départ (seed_recipes.json)", () => {
       expect(plain.filter((r) => r.slots.includes("collation") && r.allowed_colors.includes(c)).length, c).toBeGreaterThanOrEqual(3);
     }
     expect(plain.filter((r) => r.slots.includes("diner") && r.macros_athlete.fat_g <= FAT.lowFatMealMaxG).length).toBeGreaterThanOrEqual(8);
+  });
+
+  it("petits-déjeuners aux œufs : Athlète seule, protéines, leucine et lipides dans les cibles, dont des boîtes bureau", () => {
+    const eggs = plain.filter((r) => r.slots.includes("petit_dejeuner") && r.protein_main === "oeuf");
+    expect(eggs.length).toBeGreaterThanOrEqual(6);
+    expect(eggs.filter((r) => /omelette/i.test(r.title)).length).toBeGreaterThanOrEqual(3);
+    for (const r of eggs) {
+      expect(r.egg_status, r.slug).toBe("athlete_seule");
+      expect(r.slots, r.slug).toEqual(["petit_dejeuner"]);
+      expect(lintRecipe(r).map((w) => w.message), r.slug).toEqual([]);
+      // Jamais un repas « dense » : il n'empêche aucun plat du déjeuner ou du dîner.
+      expect(r.macros_athlete.fat_g, r.slug).toBeLessThanOrEqual(FAT_BUDGET.denseAbove);
+      expect(richeProfile(r).digestion, r.slug).toBe("douce");
+    }
+    expect(eggs.filter((r) => r.office_friendly && r.allowed_colors.includes("vert")).length).toBeGreaterThanOrEqual(3);
+    // Cadre Riché, 48 h avant une course A : au moins un petit-déjeuner et une collation sans gluten ni lait de vache par couleur utile.
+    const raceOk = (slot: MealSlot, c: DayColor) => plain.filter((r) => r.slots.includes(slot) && r.allowed_colors.includes(c) && raceIssues(richeProfile(r)).length === 0);
+    for (const c of ["jaune", "rouge"] as const) {
+      expect(raceOk("petit_dejeuner", c).length, c).toBeGreaterThanOrEqual(1);
+      expect(raceOk("collation", c).length, c).toBeGreaterThanOrEqual(1);
+    }
+  });
+
+  it("petits-déjeuners variés : 7 recettes différentes par semaine, trois semaines de suite, dont des œufs", () => {
+    for (const cs of [["vert", "vert", "vert", "vert", "vert", "vert", "vert"], ["vert", "jaune", "vert", "jaune", "vert", "rouge", "jaune"]] as DayColor[][]) {
+      let history: { date: string; slot: MealSlot; recipeId: number }[] = [];
+      for (let w = 0; w < 3; w++) {
+        const start = addDays(WEEK, 7 * w);
+        const days = week(cs).map((d, i) => ({ ...d, date: addDays(start, i) }));
+        const menu = generateWeekMenu({ weekStart: start, days, recipes: plain, history });
+        const breakfasts = days.map((d) => byId.get(menu[d.date]!.petit_dejeuner.recipeId!)!);
+        expect(new Set(breakfasts.map((r) => r.slug)).size, `semaine ${w + 1}`).toBe(7);
+        expect(breakfasts.filter((r) => r.protein_main === "oeuf").length, `semaine ${w + 1}`).toBeGreaterThanOrEqual(2);
+        history = [...history, ...menuUsages(menu)];
+      }
+    }
   });
 
   it("tous les plats de midi / soir sont partageables avec le conjoint (aucun œuf hors exceptions)", () => {
