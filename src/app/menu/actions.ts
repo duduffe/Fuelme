@@ -8,7 +8,7 @@ import { weekStart as mondayOf } from "@/domain/time";
 import { setFlash } from "@/server/flash";
 import { localNow, requireRole } from "@/server/guard";
 import { getDb } from "@/server/runtime";
-import { chooseMeal, generateWeek, getWeek, swapMeal, toggleShoppingItem } from "@/server/services/menu";
+import { chooseMeal, generateWeek, getWeek, swapMeal, toggleNotCooked, toggleShoppingItem } from "@/server/services/menu";
 import { sendShoppingTelegram, sendShoppingTodoist, shoppingLines } from "@/server/services/shoppingExport";
 import { getNotifier } from "@/server/telegram/notifier";
 import { getEnv } from "@/server/env";
@@ -28,19 +28,22 @@ export async function swapMealAction(fd: FormData) {
   const week = monday.parse(fd.get("week"));
   const day = date.parse(fd.get("date"));
   const slot = z.enum(MEAL_SLOTS).parse(fd.get("slot"));
+  // « Remplacer » un repas touché (« Pas trouvé », « Pas cuisiné ») : remplaçant sans le même problème.
+  const fix = fd.get("fix") === "1";
   const before = getWeek(getDb(), week)?.menu[day]?.[slot]?.recipeId ?? null;
-  const res = swapMeal(getDb(), week, day, slot, localNow());
+  const res = swapMeal(getDb(), week, day, slot, localNow(), fix);
   if (!res) await setFlash("Menu introuvable : génère d'abord la semaine");
   // Aucun autre plat disponible (tous déjà cuisinés cette semaine ou incompatibles) : on le dit.
-  else if ((res.menu[day]?.[slot]?.recipeId ?? null) === before) await setFlash("Aucun autre plat disponible pour ce repas cette semaine : ajoute des recettes");
+  else if ((res.menu[day]?.[slot]?.recipeId ?? null) === before)
+    await setFlash(fix ? "Aucun remplaçant sans ce problème pour ce repas : choisis un plat à la main ou ajoute des recettes" : "Aucun autre plat disponible pour ce repas cette semaine : ajoute des recettes");
   revalidatePath("/", "layout");
 }
 
 export async function toggleItemAction(fd: FormData) {
   await requireRole();
-  const list = z.enum(["cart", "home"]).catch("cart").parse(fd.get("list"));
+  const list = z.enum(["cart", "home", "missing"]).catch("cart").parse(fd.get("list"));
   toggleShoppingItem(getDb(), monday.parse(fd.get("week")), z.string().max(200).parse(fd.get("key")), list);
-  revalidatePath("/courses");
+  revalidatePath("/", "layout");
 }
 
 /** Envoi de la liste restante sur Telegram (Athlète ou Conjoint). */
@@ -77,4 +80,11 @@ export async function setMealAction(fd: FormData) {
   else if (res === "incompatible") await setFlash("Ce plat n'est pas compatible avec ce repas (couleur, bureau, allègement, allergie du conjoint, déjà prévu ce jour-là ou déjà une préparation cette semaine, ou 2 plats complets atteints)");
   revalidatePath("/", "layout");
   redirect(`/menu?w=${week}`);
+}
+
+/** Batch : « Pas cuisiné » sur un plat ou une base de la semaine (bascule). */
+export async function toggleNotCookedAction(fd: FormData) {
+  await requireRole();
+  toggleNotCooked(getDb(), monday.parse(fd.get("week")), z.coerce.number().int().positive().parse(fd.get("recipe")));
+  revalidatePath("/", "layout");
 }

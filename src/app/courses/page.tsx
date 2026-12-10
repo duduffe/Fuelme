@@ -8,7 +8,8 @@ import { parseWeek, WeekNav } from "@/components/WeekNav";
 import { weekStart } from "@/domain/time";
 import { localNow } from "@/server/guard";
 import { getDb } from "@/server/runtime";
-import { defaultMenuWeek, liveWeek } from "@/server/services/menu";
+import { defaultMenuWeek, liveWeek, weekAffectedMeals } from "@/server/services/menu";
+import { WeekFixes } from "@/components/WeekFixes";
 import { currentRole } from "@/server/session";
 import { sendShoppingTelegramAction, sendShoppingTodoistAction, toggleItemAction } from "../menu/actions";
 import { CopyButton } from "@/components/CopyButton";
@@ -29,6 +30,8 @@ export default async function ShoppingPage({ searchParams }: { searchParams: Pro
   const showPantry = sp.placard === "1";
   const checked = new Set(stored?.shopping.checked ?? []);
   const home = new Set(stored?.shopping.home ?? []);
+  const missing = new Set(stored?.shopping.missing ?? []);
+  const affected = stored ? weekAffectedMeals(getDb(), stored, localNow()) : [];
   const toBuy = stored ? shoppingExport(stored.shopping.groups, stored.shopping) : [];
   const canEdit = role === "athlete";
   const env = getConfig(getDb(), getEnv());
@@ -48,7 +51,7 @@ export default async function ShoppingPage({ searchParams }: { searchParams: Pro
       ) : (
         <>
           <Card>
-            <p className="text-sm"><strong>{toBuy.length}</strong> article{toBuy.length > 1 ? "s" : ""} à acheter (hors placard, « Déjà à la maison » et chariot)</p>
+            <p className="text-sm"><strong>{toBuy.length}</strong> article{toBuy.length > 1 ? "s" : ""} à acheter (hors placard, « Déjà à la maison », chariot et « Pas trouvé »)</p>
             <div className="mt-2 grid grid-cols-2 gap-2">
               <CopyButton text={toBuy.join("\n")} label="📋 Copier la liste" className="bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900" />
               {canEdit && (
@@ -81,15 +84,17 @@ export default async function ShoppingPage({ searchParams }: { searchParams: Pro
               <li>Féculents : riz basmati, quinoa, patate douce, pâtes semi-complètes, lentilles (bocaux rincés).</li>
             </ul>
           </details>
+          <WeekFixes week={week} meals={affected} canEdit={canEdit} />
           <div className="flex items-center justify-between text-sm">
-            <span className="text-zinc-500">🏠 = déjà à la maison · ☐ = dans le chariot</span>
+            <span className="text-zinc-500">☐ chariot · 🏠 déjà à la maison · ❌ pas trouvé</span>
             <Link href={`/courses?w=${week}${showPantry ? "" : "&placard=1"}`} className="text-sky-600">
               {showPantry ? "Masquer le placard" : "Afficher le placard"}
             </Link>
           </div>
           {stored.shopping.groups.map((g) => {
-            // « Déjà à la maison » rangé en bas de son enseigne.
-            const visible = g.items.filter((i) => showPantry || !i.pantry).sort((a, b) => Number(home.has(a.key)) - Number(home.has(b.key)));
+            // « Déjà à la maison » et « Pas trouvé » rangés en bas de leur enseigne.
+            const done = (k: string) => Number(home.has(k) || missing.has(k));
+            const visible = g.items.filter((i) => showPantry || !i.pantry).sort((a, b) => done(a.key) - done(b.key));
             if (!visible.length) return null;
             return (
               <Card key={g.store}>
@@ -98,7 +103,8 @@ export default async function ShoppingPage({ searchParams }: { searchParams: Pro
                   {visible.map((i) => {
                     const inCart = checked.has(i.key);
                     const atHome = home.has(i.key);
-                    const dim = inCart || atHome;
+                    const notFound = missing.has(i.key);
+                    const dim = inCart || atHome || notFound;
                     return (
                       <li key={i.key} className={`flex items-center gap-1 border-t border-zinc-100 first:border-t-0 dark:border-zinc-800 ${atHome ? "opacity-50" : ""}`}>
                         <form action={toggleItemAction} className="min-w-0 flex-1">
@@ -112,6 +118,7 @@ export default async function ShoppingPage({ searchParams }: { searchParams: Pro
                               {i.pantry && <span className="ml-1 text-xs text-zinc-500">(placard)</span>}
                             </span>
                             {atHome && <span className="shrink-0 text-xs text-zinc-500">à la maison</span>}
+                            {notFound && <span className="shrink-0 text-xs font-medium text-rose-600">pas trouvé</span>}
                             <span className={`shrink-0 tabular-nums ${dim ? "text-zinc-400" : "font-semibold"}`}>{formatQuantity(i.quantity, i.unit)}</span>
                           </TapButton>
                         </form>
@@ -121,6 +128,14 @@ export default async function ShoppingPage({ searchParams }: { searchParams: Pro
                           <input type="hidden" name="list" value="home" />
                           <TapButton pressed={atHome} ariaLabel={`${i.name} : déjà à la maison`} className={`min-w-11 px-2 text-lg ${atHome ? "bg-amber-100 dark:bg-amber-950" : "bg-transparent"} ${canEdit ? "" : "pointer-events-none"}`}>
                             🏠
+                          </TapButton>
+                        </form>
+                        <form action={toggleItemAction}>
+                          <input type="hidden" name="week" value={week} />
+                          <input type="hidden" name="key" value={i.key} />
+                          <input type="hidden" name="list" value="missing" />
+                          <TapButton pressed={notFound} ariaLabel={`${i.name} : pas trouvé`} className={`min-w-11 px-2 text-lg ${notFound ? "bg-rose-100 dark:bg-rose-950" : "bg-transparent opacity-60"} ${canEdit ? "" : "pointer-events-none"}`}>
+                            ❌
                           </TapButton>
                         </form>
                       </li>

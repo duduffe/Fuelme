@@ -9,7 +9,10 @@ import { isoWeekday, weekStart } from "@/domain/time";
 import { localNow } from "@/server/guard";
 import { getSetting } from "@/server/db/settings";
 import { getDb } from "@/server/runtime";
-import { defaultMenuWeek, liveWeek } from "@/server/services/menu";
+import { defaultMenuWeek, liveWeek, weekAffectedMeals } from "@/server/services/menu";
+import { WeekFixes } from "@/components/WeekFixes";
+import { TapButton } from "@/components/TapButton";
+import { toggleNotCookedAction } from "../menu/actions";
 import { listRecipes } from "@/server/services/recipes";
 import { BatchRunbook } from "@/components/BatchRunbook";
 import { batchRunbook } from "@/domain/batchRunbook";
@@ -23,7 +26,11 @@ export default async function BatchPage({ searchParams }: { searchParams: Promis
   const role = await currentRole();
   if (!role) redirect("/login");
   const week = parseWeek((await searchParams).w, defaultMenuWeek(localNow().date), weekStart);
-  const plan = liveWeek(getDb(), week, localNow())?.batch;
+  const live = liveWeek(getDb(), week, localNow());
+  const plan = live?.batch;
+  const notCooked = new Set(live?.shopping.notCooked ?? []);
+  const affected = live ? weekAffectedMeals(getDb(), live, localNow()) : [];
+  const canEdit = role === "athlete";
   const goal = getSetting(getDb(), "batch_work_max_min");
   // Vue « Cuisiner » de chaque recette (étapes, minuteurs).
   const recipes = listRecipes(getDb());
@@ -79,16 +86,23 @@ export default async function BatchPage({ searchParams }: { searchParams: Promis
               </Card>
             );
           })()}
+          <WeekFixes week={week} meals={affected} canEdit={canEdit} />
           {plan.dishes && plan.dishes.length > 0 && (
             <Card>
               <h2 className="font-semibold">Quantités à cuire pendant le batch</h2>
-              <p className="text-xs text-zinc-500">Ajustées aux présents de la semaine (avec le mini-batch du mercredi : mêmes quantités que la liste de courses). Touche un plat pour voir ses pesées.</p>
+              <p className="text-xs text-zinc-500">
+                Ajustées aux présents de la semaine (avec le mini-batch du mercredi : mêmes quantités que la liste de courses). Touche un plat pour voir ses pesées.
+                {canEdit && " Un plat n'a pas pu être fait ? « Pas cuisiné » signale ses repas pour les remplacer."}
+              </p>
               <ul className="mt-2 flex flex-col divide-y divide-zinc-100 dark:divide-zinc-800">
-                {plan.dishes.filter((d) => d.batch !== false && (!d.base || d.base.cookedG > 0)).map((d) => (
-                  <li key={d.slug}>
-                    <details>
+                {plan.dishes.filter((d) => d.batch !== false && (!d.base || d.base.cookedG > 0)).map((d) => {
+                  const rid = idBySlug.get(d.slug);
+                  const skipped = rid !== undefined && notCooked.has(rid);
+                  return (
+                  <li key={d.slug} className="flex items-start gap-2">
+                    <details className="min-w-0 flex-1">
                     <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 font-medium">
-                      <span>{d.base && <Badge tone="ok">Base</Badge>} {d.title}</span>
+                      <span className={skipped ? "text-zinc-400 line-through" : ""}>{d.base && <Badge tone="ok">Base</Badge>} {d.title}</span>
                       <span className="shrink-0 text-xs font-normal text-zinc-500">
                         {d.base ? `${formatQuantity(d.base.cookedG, "g")} cuits` : `${d.ingredients.length} ingrédients`}
                       </span>
@@ -117,8 +131,19 @@ export default async function BatchPage({ searchParams }: { searchParams: Promis
                       ))}
                     </ul>
                     </details>
+                    {canEdit && rid !== undefined && (
+                      <form action={toggleNotCookedAction}>
+                        <input type="hidden" name="week" value={week} />
+                        <input type="hidden" name="recipe" value={rid} />
+                        <TapButton pressed={skipped} ariaLabel={`${d.title} : pas cuisiné`} className={`shrink-0 px-2 text-xs ${skipped ? "bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-200" : "bg-zinc-100 dark:bg-zinc-800"}`}>
+                          {skipped ? "✕ Pas cuisiné" : "Pas cuisiné"}
+                        </TapButton>
+                      </form>
+                    )}
+                    {!canEdit && skipped && <span className="shrink-0 pt-3 text-xs text-rose-600">pas cuisiné</span>}
                   </li>
-                ))}
+                  );
+                })}
               </ul>
             </Card>
           )}

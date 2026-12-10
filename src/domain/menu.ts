@@ -824,11 +824,14 @@ export function swapPick(input: {
   date: IsoDate;
   slot: MealSlot;
   batch?: BatchBudget;
+  /** Plats écartés (« Pas trouvé », « Pas cuisiné » : voir `replacementExclusions`). */
+  exclude?: ReadonlySet<number>;
 }): WeekMenu {
   const day = input.days.find((d) => d.date === input.date);
   if (!day) return input.menu;
   const others = [...input.history, ...menuUsages(input.menu)].filter((u) => !(u.date === input.date && u.slot === input.slot));
-  const ranked = rankCandidates({ recipes: input.recipes, day, slot: input.slot, usages: others, seed: input.weekStart, batch: input.batch });
+  const ranked = rankCandidates({ recipes: input.recipes, day, slot: input.slot, usages: others, seed: input.weekStart, batch: input.batch })
+    .filter((c) => !input.exclude?.has(c.recipe.id));
   if (ranked.length === 0) return input.menu;
   const current = input.menu[input.date]?.[input.slot]?.recipeId ?? null;
   const i = ranked.findIndex((c) => c.recipe.id === current);
@@ -849,9 +852,12 @@ export function candidatesFor(input: {
   history: readonly MenuHistoryEntry[];
   slot: MealSlot;
   batch?: BatchBudget;
+  /** Plats écartés (« Pas trouvé », « Pas cuisiné »). */
+  exclude?: ReadonlySet<number>;
 }): { recipe: MenuRecipe; relaxed: Relaxation[] }[] {
   const others = [...input.history, ...menuUsages(input.menu)].filter((u) => !(u.date === input.day.date && u.slot === input.slot));
-  return rankCandidates({ recipes: input.recipes, day: input.day, slot: input.slot, usages: others, seed: input.weekStart, batch: input.batch });
+  return rankCandidates({ recipes: input.recipes, day: input.day, slot: input.slot, usages: others, seed: input.weekStart, batch: input.batch })
+    .filter((c) => !input.exclude?.has(c.recipe.id));
 }
 
 /**
