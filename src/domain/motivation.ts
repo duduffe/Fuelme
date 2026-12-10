@@ -122,7 +122,7 @@ export interface StreakDay {
   /** Séances cardio / musculation prévues ou réalisées ce jour (hors vélotaf et mouvement). */
   sessionsPlanned: number;
   sessionsDone: number;
-  /** Mouvement du jour fait (ou couvert par une séance). */
+  /** Mouvement du jour fait. Une séance CAP / Brick ne le couvre qu'une fois réalisée. */
   movementDone: boolean;
 }
 
@@ -210,7 +210,7 @@ export const dayComplete = (d: StreakDay) => d.mealsOnPlan >= STREAK_MEALS_PER_D
  * - Prises : les 4 prises principales validées en suivant le plan.
  * - Séances : toutes les séances prévues du jour réalisées (aucune zappée ni manquée) ; un jour
  *   sans séance est neutre (il ne casse rien et ne compte pas). Compté en séances.
- * - Mouvement : mouvement du jour fait ou couvert.
+ * - Mouvement : mouvement du jour fait (séance CAP / Brick réalisée comprise ; seulement prévue : non).
  * Un palier n'est signalé que le jour où la réussite du jour le fait franchir : on félicite une
  * série **complétée**, jamais à l'avance.
  */

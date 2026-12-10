@@ -41,7 +41,7 @@ export function loadWeeklySummary(db: Db, now: LocalNow): { summary: WeeklySumma
       mealProteinG: Math.round(mealProteinG),
       postEffortPlanned: post.length > 0,
       postEffortHeld: post.length > 0 && post.every((x) => logged.has(x.key)),
-      movementDone: plan.movement.status === "done" || plan.movement.mode === "covered",
+      movementDone: plan.movement.status === "done",
       zapped: plan.sessions.filter((e) => e.category === "skipped").length,
     });
   }

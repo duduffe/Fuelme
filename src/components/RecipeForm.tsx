@@ -4,9 +4,10 @@ import { useActionState, useEffect, useMemo, useRef, useState } from "react";
 import { saveRecipeAction, type RecipeFormState } from "@/app/recettes/actions";
 import { APPLIANCES, BASE_TYPES, EGG_STATUS, eggTermInRecipe, OVEN_APPLIANCES, PROTEINS, SOS_KINDS, STARCHES, STORES, STORE_LABELS, UNITS } from "@/domain/recipe.schema";
 import { readablePath } from "@/domain/recipeImport";
+import { quickRecipe, type KnownIngredients, type QuickRecipeGuess } from "@/domain/quickRecipe";
 import { DAY_COLORS, MEAL_SLOTS } from "@/domain/types";
 import { richeProfile } from "@/domain/riche";
-import { APPLIANCE_LABEL, BASE_TYPE_LABEL, EGG_LABEL, PROTEIN_LABEL, SLOT_LABEL, SOS_LABEL, STARCH_LABEL } from "./labels";
+import { APPLIANCE_LABEL, applianceWithTemp, BASE_TYPE_LABEL, EGG_LABEL, PROTEIN_LABEL, SLOT_LABEL, SOS_LABEL, STARCH_LABEL } from "./labels";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type Draft = Record<string, any>;
@@ -84,8 +85,70 @@ export interface BaseOption {
   title: string;
 }
 
-export function RecipeForm({ initial, id, bases = [] }: { initial: Draft; id?: number; bases?: readonly BaseOption[] }) {
+const fmtDraftDate = (ms: number) =>
+  new Date(ms).toLocaleString("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+
+/** Saisie rapide : ingrédients et étapes en texte libre, la fiche est remplie par des règles fixes puis relue. */
+function QuickFill({ known, startOpen, onFill }: { known: KnownIngredients; startOpen: boolean; onFill: (g: QuickRecipeGuess, steps: string) => void }) {
+  const [ingredients, setIngredients] = useState("");
+  const [steps, setSteps] = useState("");
+  const [done, setDone] = useState<QuickRecipeGuess | null>(null);
+  const [open, setOpen] = useState(startOpen);
+  const c = done?.cooking;
+  return (
+    <details open={open} onToggle={(e) => setOpen(e.currentTarget.open)} className="rounded-2xl border-2 border-sky-300 bg-sky-50 dark:border-sky-800 dark:bg-sky-950">
+      <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-2 px-4 font-semibold">
+        <span>
+          ⚡ Saisie rapide
+          <span className="block text-xs font-normal text-zinc-600 dark:text-zinc-400">Tape ou colle la recette : la fiche se remplit toute seule, tu vérifies.</span>
+        </span>
+        <span aria-hidden className="text-zinc-400">{open ? "▾" : "›"}</span>
+      </summary>
+      <div className="flex flex-col gap-3 px-4 pb-4">
+        <Field label="Ingrédients, un par ligne" hint="Quantités pour toute la famille. Sel et épices : sans quantité.">
+          <textarea rows={6} className={`${input} py-2`} placeholder={"600 g de filets de poulet\n2 courgettes\n1 c. à soupe d'huile d'olive\nsel, poivre"} value={ingredients} onChange={(e) => setIngredients(e.target.value)} />
+        </Field>
+        <Field label="Étapes, une par ligne" hint="Avec les durées et l'appareil : « Four 200 °C, 25 min ».">
+          <textarea rows={5} className={`${input} py-2`} placeholder={"Couper les courgettes.\nFour 200 °C, 25 min.\nServir avec le riz."} value={steps} onChange={(e) => setSteps(e.target.value)} />
+        </Field>
+        <button type="button" disabled={!ingredients.trim() && !steps.trim()}
+          className="min-h-12 rounded-2xl bg-sky-700 font-semibold text-white active:scale-[0.98] disabled:opacity-50"
+          onClick={() => { const g = quickRecipe(ingredients, steps, known); setDone(g); onFill(g, steps); }}>
+          Remplir la fiche
+        </button>
+        {done && (
+          <div role="status" className="rounded-xl bg-white p-3 text-sm dark:bg-zinc-900">
+            <p className="font-semibold">Fiche remplie, à vérifier ci-dessous :</p>
+            <ul className="mt-1 list-disc pl-5">
+              <li>{done.ingredients.length} ingrédient{done.ingredients.length > 1 ? "s" : ""}, magasin choisi d'après tes habitudes</li>
+              {c && <li>{applianceWithTemp(c.appliance, c.oven_temp_c)} · je m'en occupe {c.prep_active_min} min{c.temps_cuisson_autonome_min ? ` · cuit tout seul ${c.temps_cuisson_autonome_min} min` : ""}</li>}
+              {done.protein_main && <li>Protéine principale : {PROTEIN_LABEL[done.protein_main]}</li>}
+            </ul>
+            {done.unsure.length > 0 && <p className="mt-2 text-amber-800 dark:text-amber-300">Quantité à préciser : {done.unsure.join(", ")}.</p>}
+            <p className="mt-2 text-zinc-600 dark:text-zinc-400">Il reste à donner le titre et les protéines, glucides et lipides de ta part.</p>
+          </div>
+        )}
+      </div>
+    </details>
+  );
+}
+
+export function RecipeForm({ initial, id, bases = [], known }: { initial: Draft; id?: number; bases?: readonly BaseOption[]; known?: KnownIngredients }) {
   const [d, setD] = useState<Draft>({ kind: "plat", base_type: null, base_yield_g: null, ...initial });
+  // Brouillon gardé sur l'appareil (jamais appliqué sans accord) : effacé à l'enregistrement.
+  const draftKey = `fuelme:recette:${id ?? "nouvelle"}`;
+  const firstDraft = useRef(d);
+  const [saved, setSaved] = useState<{ at: number; d: Draft } | null>(null);
+  useEffect(() => {
+    try {
+      const raw = JSON.parse(localStorage.getItem(draftKey) ?? "null");
+      if (raw && typeof raw.at === "number" && raw.d && Array.isArray(raw.d.ingredients) && raw.d.macros_athlete && raw.d.lego) setSaved(raw);
+    } catch { /* stockage indisponible ou brouillon illisible */ }
+  }, [draftKey]);
+  const dropDraft = () => {
+    setSaved(null);
+    try { localStorage.removeItem(draftKey); } catch { /* rien */ }
+  };
   const isBase = d.kind === "base";
   const choices = bases.filter((b) => b.slug !== d.slug);
   const setKind = (kind: "plat" | "base") =>
@@ -118,6 +181,10 @@ export function RecipeForm({ initial, id, bases = [] }: { initial: Draft; id?: n
   useEffect(() => {
     if (eggTerm && d.egg_status !== "athlete_seule") set({ egg_status: "athlete_seule" });
   }, [eggTerm, d.egg_status]);
+  useEffect(() => {
+    if (d === firstDraft.current) return;
+    try { localStorage.setItem(draftKey, JSON.stringify({ at: Date.now(), d })); } catch { /* rien */ }
+  }, [d, state, draftKey]);
   const errorBox = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (state?.issues.length) errorBox.current?.scrollIntoView({ behavior: "smooth", block: "center" });
@@ -127,9 +194,32 @@ export function RecipeForm({ initial, id, bases = [] }: { initial: Draft; id?: n
   const lastStore = (d.ingredients.findLast?.((i: Draft) => !i.base)?.store as string | undefined) ?? "grand_frais";
 
   return (
-    <form action={action} className="flex flex-col gap-4">
+    <form action={action} className="flex flex-col gap-4" onSubmit={() => { try { localStorage.removeItem(draftKey); } catch { /* rien */ } }}>
       <input type="hidden" name="payload" value={JSON.stringify(d)} />
       {id && <input type="hidden" name="id" value={id} />}
+
+      {saved && (
+        <div role="status" className="flex flex-col gap-2 rounded-2xl border border-amber-300 bg-amber-50 p-3 text-sm dark:border-amber-800 dark:bg-amber-950">
+          <p>Brouillon non enregistré du {fmtDraftDate(saved.at)}{saved.d.title ? ` : « ${saved.d.title} »` : ""}.</p>
+          <div className="flex gap-2">
+            <button type="button" className={chipCls(true)} onClick={() => { setD(saved.d); setSlugTouched(true); setSaved(null); }}>Reprendre</button>
+            <button type="button" className={chipCls(false)} onClick={dropDraft}>Effacer</button>
+          </div>
+        </div>
+      )}
+
+      {!id && (
+        <QuickFill known={known ?? {}} startOpen={!d.title && !d.steps_md}
+          onFill={(g, steps) => {
+            setSaved(null);
+            set({
+              ...(g.ingredients.length ? { ingredients: g.ingredients.map((i) => ({ ...i, scope: "famille", base: null })) } : {}),
+              ...(steps.trim() ? { steps_md: steps.trim() } : {}),
+              ...(g.protein_main ? { protein_main: g.protein_main } : {}),
+              ...(g.cooking ?? {}),
+            });
+          }} />
+      )}
 
       <Section title="La recette">
         <Field label="Titre" error={err("title")}>
@@ -174,7 +264,19 @@ export function RecipeForm({ initial, id, bases = [] }: { initial: Draft; id?: n
           return (
             <div key={i} className="flex flex-col gap-1 rounded-xl bg-zinc-50 p-2 dark:bg-zinc-950">
               <div className="grid grid-cols-[1fr_2.75rem] items-center gap-1">
-                <input className={`${input} px-2`} placeholder="Ingrédient (ex. carottes)" aria-label="Nom de l'ingrédient" value={ing.name} onChange={(e) => setRow("ingredients", i, { name: e.target.value })} />
+                {ing.base ? (
+                  <select className={`${input} px-2`} aria-label="Base du batch" value={ing.base}
+                    onChange={(e) => {
+                      const b = choices.find((x) => x.slug === e.target.value);
+                      setRow("ingredients", i, b ? { base: b.slug, name: b.title.replace(/\s*\(base\)$/i, ""), unit: "g", pantry: false } : { base: null });
+                    }}>
+                    {!choices.some((b) => b.slug === ing.base) && <option value={ing.base}>{ing.base}</option>}
+                    {choices.map((b) => <option key={b.slug} value={b.slug}>🥡 {b.title}</option>)}
+                    <option value="">À acheter (pas une base)</option>
+                  </select>
+                ) : (
+                  <input className={`${input} px-2`} placeholder="Ingrédient (ex. carottes)" aria-label="Nom de l'ingrédient" value={ing.name} onChange={(e) => setRow("ingredients", i, { name: e.target.value })} />
+                )}
                 <button type="button" aria-label={`Retirer ${ing.name || "l'ingrédient"}`} className="min-h-11 text-xl text-rouge" onClick={() => set({ ingredients: d.ingredients.filter((_: unknown, k: number) => k !== i) })}>×</button>
               </div>
               <div className="grid grid-cols-[6rem_7rem] gap-1">
@@ -187,7 +289,7 @@ export function RecipeForm({ initial, id, bases = [] }: { initial: Draft; id?: n
               <details open={detailErr || undefined}>
                 <summary className="flex min-h-9 cursor-pointer items-center text-xs text-zinc-500">{summary} · modifier</summary>
                 <div className="mt-1 flex flex-col gap-2">
-                  {!isBase && (choices.length > 0 || ing.base) && (
+                  {!isBase && choices.length > 0 && !ing.base && (
                     <select className={input} aria-label="Acheté ou pris sur une base du batch" value={ing.base ?? ""}
                       onChange={(e) => {
                         const b = choices.find((x) => x.slug === e.target.value);
@@ -222,6 +324,13 @@ export function RecipeForm({ initial, id, bases = [] }: { initial: Draft; id?: n
         <button type="button" className={chipCls(false)} onClick={() => set({ ingredients: [...d.ingredients, { name: "", quantity: null, unit: "g", store: lastStore, scope: "famille", pantry: false, base: null }] })}>
           + Ingrédient
         </button>
+        {!isBase && choices.length > 0 && (
+          <button type="button" className={chipCls(false)}
+            onClick={() => { const b = choices[0]!; set({ ingredients: [...d.ingredients, { name: b.title.replace(/\s*\(base\)$/i, ""), quantity: null, unit: "g", store: lastStore, scope: "famille", pantry: false, base: b.slug }] }); }}>
+            🥡 Utiliser une base du batch
+          </button>
+        )}
+        {!isBase && choices.length > 0 && <p className="text-xs text-zinc-500">Une base = déjà cuite le dimanche (poulet nature, légumes, sauce) : indique les grammes cuits, rien à racheter.</p>}
       </Section>
 
       <Section title="Étapes">

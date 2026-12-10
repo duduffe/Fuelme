@@ -33,7 +33,7 @@ export default async function RecipesPage({ searchParams }: { searchParams: Prom
         {canEdit && (
           <div className="flex gap-2">
             <Link href="/recettes/import" className="flex min-h-11 items-center rounded-xl bg-zinc-100 px-3 text-sm dark:bg-zinc-800">📄 Importer mon fichier</Link>
-            <Link href="/recettes/nouvelle" className="flex min-h-11 items-center rounded-xl bg-zinc-900 px-3 text-sm font-semibold text-white dark:bg-zinc-100 dark:text-zinc-900">+ Nouvelle</Link>
+            <Link href={slot === "base" ? "/recettes/nouvelle?type=base" : "/recettes/nouvelle"} className="flex min-h-11 items-center rounded-xl bg-zinc-900 px-3 text-sm font-semibold text-white dark:bg-zinc-100 dark:text-zinc-900">{slot === "base" ? "+ Nouvelle base" : "+ Nouvelle"}</Link>
           </div>
         )}
       </header>
