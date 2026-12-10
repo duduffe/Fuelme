@@ -17,7 +17,10 @@ const TABS = [
 ] as const;
 
 /** Barre d'onglets fixe en bas : navigation au pouce sur iPhone. */
-export function BottomNav({ active }: { active: (typeof TABS)[number]["href"] }) {
+const WEEK_TABS: readonly string[] = ["/menu", "/courses", "/batch"];
+
+/** `week` : semaine affichée, gardée en passant de Menu à Courses ou Batch. */
+export function BottomNav({ active, week }: { active: (typeof TABS)[number]["href"]; week?: string }) {
   return (
     <nav
       aria-label="Navigation principale"
@@ -30,7 +33,7 @@ export function BottomNav({ active }: { active: (typeof TABS)[number]["href"] })
           return (
             <li key={t.href}>
               <Link
-                href={t.href}
+                href={week && WEEK_TABS.includes(t.href) ? `${t.href}?w=${week}` : t.href}
                 aria-current={on ? "page" : undefined}
                 className={`flex min-h-14 flex-col items-center justify-center gap-0.5 text-[11px] ${on ? "font-semibold text-zinc-900 dark:text-white" : "text-zinc-500"}`}
               >

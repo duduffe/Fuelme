@@ -4,9 +4,10 @@ import { baseNeeds, type MidweekInput } from "@/domain/bases";
 import { eveningTasks } from "@/domain/eveningTasks";
 import { COOKED_STARCH_CARB_RATIO } from "@/domain/constants";
 import { slotCarbTargets, annotateMenu, candidatesFor, choosePick, keptManualPicks, hardCandidates, generateWeekMenu, menuUsages, weekBatchLoad, eveningOverflow, officeBoxReady, swapPick, ROTATION_WEEKS, type MenuDay, type MenuHistoryEntry, type WeekMenu } from "@/domain/menu";
-import { buildShoppingList, familyLunchDay, starchNeeds, weekPreparations, type ShoppingGroup, type Starch } from "@/domain/shopping";
+import { shoppingExport, buildShoppingList, familyLunchDay, starchNeeds, weekPreparations, type ShoppingGroup, type Starch } from "@/domain/shopping";
 import { addDays, isoWeekday, weekStart as mondayOf, type IsoDate, type LocalNow } from "@/domain/time";
 import { MEAL_SLOTS, type MealSlot } from "@/domain/types";
+import type { WeekProgress } from "@/domain/weekNav";
 import { affectedMeals, replacementExclusions, type AffectedMeal, type WeekMarks } from "@/domain/weekFixes";
 import type { Db } from "../db/client";
 import { weeklyMenus } from "../db/schema";
@@ -308,6 +309,16 @@ export function liveWeek(db: Db, weekStart: IsoDate, now: LocalNow): StoredWeek 
   const recipes = listRecipes(db);
   const menu = annotateMenu(week.menu, recipes, menuHistory(db, weekStart), menuDays(db, weekStart, now));
   return { weekStart, menu, ...derive(db, menu, recipes, now, week.shopping) };
+}
+
+/** Avancement de la semaine pour l'en-tête des pages Menu, Courses et Batch (`weekSteps`). */
+export function weekProgress(week: StoredWeek | null): WeekProgress {
+  if (!week) return { hasMenu: false, toBuy: 0 };
+  return {
+    hasMenu: true,
+    toBuy: shoppingExport(week.shopping.groups, week.shopping).length,
+    batchEmpty: week.batch.phases.every((p) => p.tasks.length === 0),
+  };
 }
 
 /** Marques « Pas trouvé » / « Pas cuisiné » de la semaine. */

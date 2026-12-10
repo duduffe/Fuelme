@@ -4,12 +4,13 @@ import { BottomNav } from "@/components/BottomNav";
 import { APPLIANCE_LABEL, formatT } from "@/components/labels";
 import { Badge, Card, formatDay } from "@/components/ui";
 import { formatQuantity } from "@/domain/shopping";
-import { parseWeek, WeekNav } from "@/components/WeekNav";
+import { parseWeek, WeekHeader } from "@/components/WeekNav";
+import { weekSteps } from "@/domain/weekNav";
 import { isoWeekday, weekStart } from "@/domain/time";
 import { localNow } from "@/server/guard";
 import { getSetting } from "@/server/db/settings";
 import { getDb } from "@/server/runtime";
-import { defaultMenuWeek, liveWeek, weekAffectedMeals } from "@/server/services/menu";
+import { defaultMenuWeek, liveWeek, weekAffectedMeals, weekProgress } from "@/server/services/menu";
 import { WeekFixes } from "@/components/WeekFixes";
 import { TapButton } from "@/components/TapButton";
 import { toggleNotCookedAction } from "../menu/actions";
@@ -42,11 +43,11 @@ export default async function BatchPage({ searchParams }: { searchParams: Promis
   return (
     <div className="flex flex-col gap-4 pb-24">
       <h1 className="text-2xl font-bold">Batch-cooking</h1>
-      <WeekNav base="/batch" week={week} />
+      <WeekHeader base="/batch" week={week} today={localNow().date} {...weekSteps(weekProgress(live), week, localNow().date)} />
       {!plan ? (
         <Card>
-          <p>Pas encore de menu pour cette semaine.</p>
-          <Link href={`/menu?w=${week}`} className="mt-2 inline-block text-sky-600 underline">Générer le menu</Link>
+          <p>Le batch se calcule à partir du menu, et cette semaine n&apos;en a pas encore.</p>
+          <Link href={`/menu?w=${week}`} className="mt-3 flex min-h-11 items-center justify-center rounded-xl bg-zinc-900 font-medium text-white dark:bg-zinc-100 dark:text-zinc-900">Étape 1 : aller au menu</Link>
         </Card>
       ) : (
         <>
@@ -247,7 +248,7 @@ export default async function BatchPage({ searchParams }: { searchParams: Promis
           </details>
         </>
       )}
-      <BottomNav active="/batch" />
+      <BottomNav active="/batch" week={week} />
     </div>
   );
 }
