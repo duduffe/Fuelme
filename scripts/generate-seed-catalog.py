@@ -83,7 +83,7 @@ main("poulet-airfry-paprika-citron", "Poulet Air Fry paprika-citron, brocoli vap
   [ing("filets de poulet", "FAM", store=FC), ing("filets de poulet", "ATH", store=FC, scope="athlete"), ing("brocoli", 800), ing("citron", 1, "piece"),
    ing("paprika doux", 5, store=GMS, pantry=True), ing("huile d'olive", 20, "ml", GMS, pantry=True)],
   [("poulet", 170), ("legume", 200), ("huile", 5)],
-  "1. Mariner le poulet 10 min : paprika, jus de citron, huile, sel.\n2. Air Fry 200 °C, 16 à 18 min en retournant à mi-cuisson.\n3. Brocoli au Varoma 15 min.\n4. Trancher, répartir, mettre en boîtes.",
+  "1. Mariner le poulet 10 min : paprika, jus de citron, huile, sel.\n2. Air Fry 200 °C, 16 à 18 min en retournant à mi-cuisson.\n3. Pendant ce temps, brocoli au Varoma 20 min.\n4. Trancher, répartir, mettre en boîtes.",
   oven=200, auto=18, extra=varoma("Brocoli vapeur (Varoma)"), kids="Presser le citron et badigeonner la marinade", starch=("riz_basmati", "quinoa"))
 main("boeuf-saute-wok-poivrons", "Bœuf sauté au wok, poivrons et oignons", "boeuf", "wok_inox",
   [ing("rumsteck en lanières", "FAM", store=FC), ing("rumsteck en lanières", "ATH", store=FC, scope="athlete"), ing("poivrons", 600), ing("oignons", 200),

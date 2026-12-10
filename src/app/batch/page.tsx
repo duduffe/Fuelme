@@ -11,6 +11,8 @@ import { getSetting } from "@/server/db/settings";
 import { getDb } from "@/server/runtime";
 import { defaultMenuWeek, liveWeek } from "@/server/services/menu";
 import { listRecipes } from "@/server/services/recipes";
+import { BatchRunbook } from "@/components/BatchRunbook";
+import { batchRunbook } from "@/domain/batchRunbook";
 import { currentRole } from "@/server/session";
 
 export const dynamic = "force-dynamic";
@@ -18,12 +20,16 @@ export const dynamic = "force-dynamic";
 const hm = (min: number) => `${Math.floor(min / 60)} h ${String(min % 60).padStart(2, "0")}`;
 
 export default async function BatchPage({ searchParams }: { searchParams: Promise<{ w?: string }> }) {
-  if (!(await currentRole())) redirect("/login");
+  const role = await currentRole();
+  if (!role) redirect("/login");
   const week = parseWeek((await searchParams).w, defaultMenuWeek(localNow().date), weekStart);
   const plan = liveWeek(getDb(), week, localNow())?.batch;
   const goal = getSetting(getDb(), "batch_work_max_min");
   // Vue « Cuisiner » de chaque recette (étapes, minuteurs).
-  const idBySlug = new Map(listRecipes(getDb()).map((r) => [r.slug, r.id]));
+  const recipes = listRecipes(getDb());
+  const idBySlug = new Map(recipes.map((r) => [r.slug, r.id]));
+  // Déroulé pas à pas : tâches dans l'ordre réel avec les étapes de chaque fiche.
+  const runbook = plan ? batchRunbook(plan, new Map(recipes.map((r) => [r.slug, r]))) : [];
   const cookHref = (slug: string | null) => (slug && idBySlug.has(slug) ? `/recettes/${idBySlug.get(slug)}` : null);
 
   return (
@@ -176,6 +182,15 @@ export default async function BatchPage({ searchParams }: { searchParams: Promis
               </ul>
             </Card>
           )}
+          {runbook.length > 0 && (
+            <section>
+              <h2 className="mb-2 font-semibold">Déroulé pas à pas</h2>
+              <BatchRunbook week={week} items={runbook} hrefs={Object.fromEntries([...idBySlug].map(([slug, id]) => [slug, `/recettes/${id}`]))} serverTimers={role === "athlete"} shortcut={getSetting(getDb(), "iphone_timer_shortcut")} />
+            </section>
+          )}
+          <details>
+            <summary className="min-h-11 cursor-pointer text-sm font-medium text-zinc-600 dark:text-zinc-400">Vue par appareil (4 phases)</summary>
+            <div className="mt-2 flex flex-col gap-4">
           {plan.phases.map((ph) => (
             <Card key={ph.phase}>
               <h2 className="font-semibold">Phase {ph.phase}{ph.tasks.length > 0 ? ` — ${formatT(ph.offsetMin)}` : ""} · {ph.title}</h2>
@@ -203,6 +218,8 @@ export default async function BatchPage({ searchParams }: { searchParams: Promis
               )}
             </Card>
           ))}
+            </div>
+          </details>
         </>
       )}
       <BottomNav active="/batch" />

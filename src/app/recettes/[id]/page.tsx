@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { CookSteps } from "@/components/CookSteps";
-import { APPLIANCE_LABEL, STARCH_LABEL } from "@/components/labels";
+import { APPLIANCE_LABEL, applianceWithTemp, STARCH_LABEL } from "@/components/labels";
 import { COOK_FACTORS, formatQuantity, parseFactor, parseSteps, scaleQuantity } from "@/domain/cookView";
 import { getSetting } from "@/server/db/settings";
 import { getDb } from "@/server/runtime";
@@ -25,7 +25,6 @@ export default async function CookRecipePage({ params, searchParams }: { params:
   const bases = new Map(listRecipes(getDb()).filter((r) => r.kind === "base").map((r) => [r.slug, r]));
   const isBase = recipe.kind === "base";
   const steps = parseSteps(recipe.steps_md);
-  const oven = recipe.oven_temp_c ? ` · ${recipe.oven_temp_c} °C` : "";
   const toBuy = recipe.ingredients.filter((i) => !i.base);
   const fromBases = recipe.ingredients.filter((i) => i.base);
 
@@ -43,7 +42,7 @@ export default async function CookRecipePage({ params, searchParams }: { params:
       <section className="flex flex-wrap gap-2 text-sm">
         <span className="rounded-full bg-zinc-100 px-3 py-1 dark:bg-zinc-800">🔪 {recipe.prep_active_min} min de préparation</span>
         {recipe.temps_cuisson_autonome_min > 0 && <span className="rounded-full bg-zinc-100 px-3 py-1 dark:bg-zinc-800">⏳ {recipe.temps_cuisson_autonome_min} min de cuisson seule</span>}
-        <span className="rounded-full bg-zinc-100 px-3 py-1 dark:bg-zinc-800">🍳 {APPLIANCE_LABEL[recipe.appliance]}{oven}</span>
+        <span className="rounded-full bg-zinc-100 px-3 py-1 dark:bg-zinc-800">🍳 {applianceWithTemp(recipe.appliance, recipe.oven_temp_c)}</span>
         {isBase && recipe.base_yield_g && <span className="rounded-full bg-zinc-100 px-3 py-1 dark:bg-zinc-800">⚖️ ≈ {formatQuantity(scaleQuantity(recipe.base_yield_g, "g", factor), "g")} cuits</span>}
       </section>
 
