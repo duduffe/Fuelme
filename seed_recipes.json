@@ -486,7 +486,7 @@
      "label": "Brocoli vapeur (Varoma)",
      "appliance": "monsieur_cuisine",
      "prep_active_min": 5,
-     "temps_cuisson_autonome_min": 20
+     "temps_cuisson_autonome_min": 30
     }
    ],
    "storage": {
@@ -672,7 +672,7 @@
      "label": "Haricots verts vapeur (Varoma)",
      "appliance": "monsieur_cuisine",
      "prep_active_min": 5,
-     "temps_cuisson_autonome_min": 20
+     "temps_cuisson_autonome_min": 30
     }
    ],
    "storage": {
@@ -3138,7 +3138,7 @@
    "title": "Légumes vapeur fondants : carottes, courgettes, haricots verts (base)",
    "kind": "base",
    "base_type": "legume",
-   "base_yield_g": 2100,
+   "base_yield_g": 1050,
    "slots": [],
    "allowed_colors": [
     "vert",
@@ -3148,27 +3148,27 @@
    "protein_main": "mixte",
    "appliance": "monsieur_cuisine",
    "prep_active_min": 10,
-   "temps_cuisson_autonome_min": 25,
+   "temps_cuisson_autonome_min": 35,
    "batch_cooking": true,
    "servings_famille": 4,
    "ingredients": [
     {
      "name": "carottes en rondelles surgelées",
-     "quantity": 800,
+     "quantity": 400,
      "unit": "g",
      "store": "picard",
      "scope": "famille"
     },
     {
      "name": "courgettes",
-     "quantity": 800,
+     "quantity": 400,
      "unit": "g",
      "store": "grand_frais",
      "scope": "famille"
     },
     {
      "name": "haricots verts extra-fins surgelés",
-     "quantity": 600,
+     "quantity": 300,
      "unit": "g",
      "store": "picard",
      "scope": "famille"
@@ -3184,7 +3184,7 @@
     "keeps_days": 5,
     "thaw_lead_h": 0
    },
-   "steps_md": "1. Courgettes en demi-rondelles épaisses, sans peau si avant une séance dure.\n2. Varoma : carottes et haricots encore surgelés en bas, courgettes en haut, 25 min (légumes bien tendres).\n3. Égoutter, laisser refroidir à découvert.\n4. Peser par repas, sous vide ; se réchauffent 2 min au micro-ondes.",
+   "steps_md": "1. Courgettes en demi-rondelles épaisses, sans peau si avant une séance dure.\n2. 1 L d'eau chaude (bouilloire) dans le bol ; Varoma : carottes et haricots encore surgelés dans le panier profond, courgettes sur le plateau. Compter 10 min de montée en vapeur puis 25 min (légumes bien tendres). Une fournée = 1,1 kg de légumes au plus, sans tasser.\n3. Égoutter, laisser refroidir à découvert.\n4. Peser par repas, sous vide ; se réchauffent 2 min au micro-ondes.",
    "kids_task": "Couper les courgettes (couteau à bout rond)"
   },
   {
@@ -3192,7 +3192,7 @@
    "title": "Légumes pour le wok, précuits croquants : brocoli, poivrons, pois gourmands (base)",
    "kind": "base",
    "base_type": "legume",
-   "base_yield_g": 1750,
+   "base_yield_g": 875,
    "slots": [],
    "allowed_colors": [
     "vert",
@@ -3202,34 +3202,34 @@
    "protein_main": "mixte",
    "appliance": "monsieur_cuisine",
    "prep_active_min": 15,
-   "temps_cuisson_autonome_min": 6,
+   "temps_cuisson_autonome_min": 16,
    "batch_cooking": true,
    "servings_famille": 4,
    "ingredients": [
     {
      "name": "brocoli",
-     "quantity": 600,
+     "quantity": 300,
      "unit": "g",
      "store": "grand_frais",
      "scope": "famille"
     },
     {
      "name": "poivrons",
-     "quantity": 600,
+     "quantity": 300,
      "unit": "g",
      "store": "grand_frais",
      "scope": "famille"
     },
     {
      "name": "pois gourmands",
-     "quantity": 400,
+     "quantity": 200,
      "unit": "g",
      "store": "picard",
      "scope": "famille"
     },
     {
      "name": "oignons rouges",
-     "quantity": 200,
+     "quantity": 100,
      "unit": "g",
      "store": "grand_frais",
      "scope": "famille"
@@ -3245,7 +3245,7 @@
     "keeps_days": 4,
     "thaw_lead_h": 0
    },
-   "steps_md": "1. Brocoli en petites fleurettes, poivrons et oignons en lanières.\n2. Varoma 6 min seulement : les légumes restent croquants.\n3. Refroidir aussitôt à l'eau froide, bien égoutter.\n4. Sous vide par repas (4 jours) ; le soir, 3 min au wok avec la sauce.",
+   "steps_md": "1. Brocoli en petites fleurettes, poivrons et oignons en lanières.\n2. 1 L d'eau chaude (bouilloire) dans le bol ; compter 10 min de montée en vapeur, puis Varoma 6 à 8 min seulement : les légumes restent croquants. Une fournée = 900 g de légumes au plus (panier profond + plateau).\n3. Refroidir aussitôt à l'eau froide, bien égoutter.\n4. Sous vide par repas (4 jours) ; le soir, 3 min au wok avec la sauce.",
    "kids_task": "Détacher les fleurettes de brocoli"
   },
   {
@@ -8979,7 +8979,7 @@
      "label": "Haricots verts vapeur (Varoma)",
      "appliance": "monsieur_cuisine",
      "prep_active_min": 5,
-     "temps_cuisson_autonome_min": 20
+     "temps_cuisson_autonome_min": 30
     }
    ],
    "storage": {
@@ -9079,7 +9079,7 @@
      "label": "Brocoli vapeur (Varoma)",
      "appliance": "monsieur_cuisine",
      "prep_active_min": 5,
-     "temps_cuisson_autonome_min": 20
+     "temps_cuisson_autonome_min": 30
     }
    ],
    "storage": {
@@ -9402,8 +9402,8 @@
    "eaten_cold": true,
    "protein_main": "oeuf",
    "appliance": "monsieur_cuisine",
-   "prep_active_min": 15,
-   "temps_cuisson_autonome_min": 25,
+   "prep_active_min": 20,
+   "temps_cuisson_autonome_min": 30,
    "batch_cooking": true,
    "servings_famille": 4,
    "yield_athlete_meals": 2,
@@ -9464,7 +9464,7 @@
     "fat_g": 17,
     "leucine_g": 3.2
    },
-   "steps_md": "1. Lentilles rincées : 25 min à 100 °C dans 1 L d'eau, sens inverse, vitesse 1 ; les œufs durs cuisent 10 min dans le panier vapeur en même temps.\n2. Égoutter, refroidir ; écaler les œufs durs.\n3. Sauce : skyr, moutarde, ciboulette, sel.\n4. Boîtes : lentilles, œufs durs coupés en deux, tomates cerises ; sauce à part. 3 jours au frais.",
+   "steps_md": "1. Lentilles rincées dans 1 L d'eau chaude : 30 min à 100 °C, sens inverse, vitesse 1. Pendant ce temps, œufs durs 10 min à l'eau bouillante (casserole).\n2. Égoutter, refroidir ; écaler les œufs durs.\n3. Sauce : skyr, moutarde, ciboulette, sel.\n4. Boîtes : lentilles, œufs durs coupés en deux, tomates cerises ; sauce à part. 3 jours au frais.",
    "starch_included": true,
    "cooked_veg_swap": "Carottes en rondelles vapeur à la place des tomates cerises",
    "kids_task": "Écaler les œufs durs",
@@ -9489,7 +9489,7 @@
    "eaten_cold": false,
    "protein_main": "oeuf",
    "appliance": "four_180",
-   "prep_active_min": 15,
+   "prep_active_min": 20,
    "temps_cuisson_autonome_min": 20,
    "batch_cooking": true,
    "servings_famille": 4,
@@ -9544,10 +9544,18 @@
     "fat_g": 24,
     "leucine_g": 3.1
    },
-   "steps_md": "1. Œufs durs : 10 min à l'eau bouillante, écaler. Lentilles : 25 min au Monsieur Cuisine.\n2. Plat à gratin : lentilles, brocoli encore surgelé, œufs durs coupés en deux.\n3. Crème légère et moutarde mélangées par-dessus.\n4. Four 180 °C, 20 min. Un dîner + une boîte (3 jours au frais).",
+   "steps_md": "1. Œufs durs : 10 min à l'eau bouillante, écaler. Lentilles : 30 min au Monsieur Cuisine (1 L d'eau chaude, 100 °C, sens inverse).\n2. Plat à gratin : lentilles, brocoli encore surgelé, œufs durs coupés en deux.\n3. Crème légère et moutarde mélangées par-dessus.\n4. Four 180 °C, 20 min. Un dîner + une boîte (3 jours au frais).",
    "oven_temp_c": 180,
    "starch_included": true,
    "kids_task": "Écaler les œufs durs",
+   "extra_tasks": [
+    {
+     "label": "Lentilles vertes (Monsieur Cuisine)",
+     "appliance": "monsieur_cuisine",
+     "prep_active_min": 5,
+     "temps_cuisson_autonome_min": 30
+    }
+   ],
    "storage": {
     "mode": "frigo",
     "keeps_days": 3,
@@ -9570,7 +9578,7 @@
    "eaten_cold": false,
    "protein_main": "oeuf",
    "appliance": "monsieur_cuisine",
-   "prep_active_min": 15,
+   "prep_active_min": 20,
    "temps_cuisson_autonome_min": 25,
    "batch_cooking": true,
    "servings_famille": 4,
@@ -9903,7 +9911,7 @@
      "label": "Lentilles vertes (Monsieur Cuisine)",
      "appliance": "monsieur_cuisine",
      "prep_active_min": 5,
-     "temps_cuisson_autonome_min": 25
+     "temps_cuisson_autonome_min": 30
     }
    ],
    "storage": {
@@ -10106,7 +10114,7 @@
      "label": "Haricots verts vapeur (Varoma)",
      "appliance": "monsieur_cuisine",
      "prep_active_min": 5,
-     "temps_cuisson_autonome_min": 20
+     "temps_cuisson_autonome_min": 30
     }
    ],
    "storage": {
@@ -10202,7 +10210,7 @@
      "label": "Haricots verts vapeur (Varoma)",
      "appliance": "monsieur_cuisine",
      "prep_active_min": 5,
-     "temps_cuisson_autonome_min": 20
+     "temps_cuisson_autonome_min": 30
     }
    ],
    "storage": {

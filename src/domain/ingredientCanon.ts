@@ -16,6 +16,8 @@ type Store = (typeof STORES)[number];
  */
 interface CanonRule {
   re: RegExp; name: string; store?: Store;
+  /** Regroupement sur la liste de courses seulement : en cuisine, la fiche garde son libellé (« courgette pelée »). */
+  listOnly?: boolean;
   /** Produit vendu au poids alors que la fiche compte en pièces (gousse, échalote) : grammes par pièce. */
   perPieceG?: number;
   /**
@@ -27,6 +29,8 @@ interface CanonRule {
 }
 
 const RULES: readonly CanonRule[] = [
+  // Courgette « pelée » (avant une séance dure) : le même légume à l'achat.
+  { re: /^courgettes?( pelees?)?$/, name: "courgettes", store: "grand_frais", listOnly: true },
   // Légumes à cuire : surgelés bruts, une seule forme.
   { re: /^haricots? verts?( extra fins)?( surgeles)?$/, name: "haricots verts extra-fins surgelés", store: "picard" },
   { re: /^oignons?( jaunes?| rouges?)?( eminces)?( surgeles)?$/, name: "oignons émincés surgelés", store: "picard" },
@@ -90,7 +94,7 @@ export function canonicalUnit(name: string, unit: Unit): Unit {
  */
 export function canonicalLine(name: string, quantity: number, unit: Unit, cooking = false): { name: string; quantity: number; unit: Unit } {
   const rule = ruleFor(name);
-  if (!rule) return { name, quantity, unit };
+  if (!rule || (rule.listOnly && cooking)) return { name, quantity, unit };
   if (rule.gPerPiece) return cooking || unit === "piece" ? { name, quantity, unit } : { name: rule.name, quantity: Math.ceil(quantity / rule.gPerPiece - 1e-9), unit: "piece" };
   return unit === "piece" && rule.perPieceG ? { name: rule.name, quantity: quantity * rule.perPieceG, unit: "g" } : { name: rule.name, quantity, unit };
 }

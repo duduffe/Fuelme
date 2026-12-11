@@ -201,12 +201,16 @@ export const OFFICE_EXTRA_BOX = 1;
  * Pommes de terre et patate douce : poids cuit ≈ poids cru.
  */
 export const STARCH_INFO = {
-  riz_basmati: { label: "Riz basmati", cookedPerRaw: 2.5, appliance: "monsieur_cuisine", cookMin: 20, store: "gms", kcalPer100Cooked: 130 },
-  pates_semi_completes: { label: "Pâtes semi-complètes", cookedPerRaw: 2.3, appliance: "plaque_induction", cookMin: 12, store: "gms", kcalPer100Cooked: 150 },
-  quinoa: { label: "Quinoa", cookedPerRaw: 2.7, appliance: "monsieur_cuisine", cookMin: 15, store: "gms", kcalPer100Cooked: 120 },
-  lentilles: { label: "Lentilles", cookedPerRaw: 2.5, appliance: "monsieur_cuisine", cookMin: 25, store: "gms", kcalPer100Cooked: 115 },
-  semoule: { label: "Semoule", cookedPerRaw: 2.5, appliance: "plaque_induction", cookMin: 5, store: "gms", kcalPer100Cooked: 112 },
-  pomme_de_terre: { label: "Pommes de terre (vapeur)", cookedPerRaw: 1, appliance: "monsieur_cuisine_varoma", cookMin: 30, store: "grand_frais", kcalPer100Cooked: 86 },
+  // Durées « tout compris » : mise à ébullition de l'eau ou montée en vapeur + cuisson (vérifié en décembre 2026 :
+  // la recette officielle du riz au Monsieur Cuisine cuit 200 g à la fois dans le panier, en 2 × 15 min ; le riz
+  // de la semaine (souvent 600 à 800 g crus) se cuit donc en une fois à la casserole).
+  riz_basmati: { label: "Riz basmati", cookedPerRaw: 2.5, appliance: "plaque_induction", cookMin: 25, store: "gms", kcalPer100Cooked: 130 },
+  pates_semi_completes: { label: "Pâtes semi-complètes", cookedPerRaw: 2.3, appliance: "plaque_induction", cookMin: 20, store: "gms", kcalPer100Cooked: 150 },
+  quinoa: { label: "Quinoa", cookedPerRaw: 2.7, appliance: "monsieur_cuisine", cookMin: 25, store: "gms", kcalPer100Cooked: 120 },
+  lentilles: { label: "Lentilles", cookedPerRaw: 2.5, appliance: "monsieur_cuisine", cookMin: 35, store: "gms", kcalPer100Cooked: 115 },
+  semoule: { label: "Semoule", cookedPerRaw: 2.5, appliance: "plaque_induction", cookMin: 10, store: "gms", kcalPer100Cooked: 112 },
+  // Varoma : 800 g de pommes de terre en quartiers par fournée (tableau vapeur du robot), ~10 min de montée en vapeur + 20 min.
+  pomme_de_terre: { label: "Pommes de terre (vapeur)", cookedPerRaw: 1, appliance: "monsieur_cuisine_varoma", cookMin: 30, roundCookedG: 800, store: "grand_frais", kcalPer100Cooked: 86 },
   patate_douce: { label: "Patate douce (rôtie)", cookedPerRaw: 1, appliance: "air_fry", cookMin: 25, store: "grand_frais", kcalPer100Cooked: 90 },
 } as const;
 

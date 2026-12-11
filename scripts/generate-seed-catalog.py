@@ -83,7 +83,8 @@ def solo(slug, title, slot, protein, ings, portion, steps, *, colors=ALL, office
 
 FC, GF, PI, GMS = "ferme_collonges", "grand_frais", "picard", "gms"
 WEB = "en_ligne"  # introuvable en grande surface (whey)
-varoma = lambda label: [{"label": label, "appliance": "monsieur_cuisine", "prep_active_min": 5, "temps_cuisson_autonome_min": 20}]
+# Vapeur au Monsieur Cuisine : ~10 min de montée en vapeur (1 L d'eau) + 20 min pour 600 à 800 g.
+varoma = lambda label: [{"label": label, "appliance": "monsieur_cuisine", "prep_active_min": 5, "temps_cuisson_autonome_min": 30}]
 
 # ---------------- Déjeuners / dîners (famille + supplément athlète ; dîner J → boîte J+1) ----------------
 main("poulet-airfry-paprika-citron", "Poulet Air Fry paprika-citron, brocoli vapeur", "poulet", "air_fry",
@@ -301,15 +302,15 @@ base("base-porc-effiloche", "Porc effiloché nature, cuisson lente (base)", "pro
   "1. Saisir l'échine 5 min dans la Doufeu.\n2. Oignons encore surgelés, bouillon ; couvercle rempli de glaçons, 3 h à feu doux.\n3. Effilocher, dégraisser le jus.\n4. Peser avec un peu de jus, mettre sous vide par repas ; au-delà de J+3, congélateur.",
   protein="porc", active=10, auto=180, kids="Remplir le couvercle de glaçons")
 base("base-legumes-vapeur-fondants", "Légumes vapeur fondants : carottes, courgettes, haricots verts (base)", "legume", "monsieur_cuisine",
-  [ing("carottes en rondelles surgelées", 800, store=PI), ing("courgettes", 800), ing("haricots verts extra-fins surgelés", 600, store=PI)],
-  [("carotte", 800), ("legume", 1400)], 2100,
-  "1. Courgettes en demi-rondelles épaisses, sans peau si avant une séance dure.\n2. Varoma : carottes et haricots encore surgelés en bas, courgettes en haut, 25 min (légumes bien tendres).\n3. Égoutter, laisser refroidir à découvert.\n4. Peser par repas, sous vide ; se réchauffent 2 min au micro-ondes.",
-  active=10, auto=25, kids="Couper les courgettes (couteau à bout rond)")
+  [ing("carottes en rondelles surgelées", 400, store=PI), ing("courgettes", 400), ing("haricots verts extra-fins surgelés", 300, store=PI)],
+  [("carotte", 400), ("legume", 700)], 1050,
+  "1. Courgettes en demi-rondelles épaisses, sans peau si avant une séance dure.\n2. 1 L d'eau chaude (bouilloire) dans le bol ; Varoma : carottes et haricots encore surgelés dans le panier profond, courgettes sur le plateau. Compter 10 min de montée en vapeur puis 25 min (légumes bien tendres). Une fournée = 1,1 kg de légumes au plus, sans tasser.\n3. Égoutter, laisser refroidir à découvert.\n4. Peser par repas, sous vide ; se réchauffent 2 min au micro-ondes.",
+  active=10, auto=35, kids="Couper les courgettes (couteau à bout rond)")
 base("base-legumes-wok-precuits", "Légumes pour le wok, précuits croquants : brocoli, poivrons, pois gourmands (base)", "legume", "monsieur_cuisine",
-  [ing("brocoli", 600), ing("poivrons", 600), ing("pois gourmands", 400, store=PI), ing("oignons rouges", 200)],
-  [("legume", 1600), ("oignon", 200)], 1750,
-  "1. Brocoli en petites fleurettes, poivrons et oignons en lanières.\n2. Varoma 6 min seulement : les légumes restent croquants.\n3. Refroidir aussitôt à l'eau froide, bien égoutter.\n4. Sous vide par repas (4 jours) ; le soir, 3 min au wok avec la sauce.",
-  active=15, auto=6, storage=("sous_vide", 4, 0), kids="Détacher les fleurettes de brocoli")
+  [ing("brocoli", 300), ing("poivrons", 300), ing("pois gourmands", 200, store=PI), ing("oignons rouges", 100)],
+  [("legume", 800), ("oignon", 100)], 875,
+  "1. Brocoli en petites fleurettes, poivrons et oignons en lanières.\n2. 1 L d'eau chaude (bouilloire) dans le bol ; compter 10 min de montée en vapeur, puis Varoma 6 à 8 min seulement : les légumes restent croquants. Une fournée = 900 g de légumes au plus (panier profond + plateau).\n3. Refroidir aussitôt à l'eau froide, bien égoutter.\n4. Sous vide par repas (4 jours) ; le soir, 3 min au wok avec la sauce.",
+  active=15, auto=16, storage=("sous_vide", 4, 0), kids="Détacher les fleurettes de brocoli")
 
 # Sauces sans œuf ni coco : la sauce porte l'essentiel des lipides du plat (légère avant une séance dure).
 base("sauce-tomate-basilic", "Sauce tomate-basilic (base)", "sauce", "monsieur_cuisine",
@@ -700,20 +701,20 @@ main("salade-lentilles-oeufs-durs-skyr", "Salade de lentilles aux œufs durs, sa
   [ing("œufs", 15, "piece", GMS), ing("lentilles vertes", 260, store=GMS, pantry=True), ing("skyr 0 %", 300, store=GMS), ing("tomates cerises", 400),
    ing("moutarde", 20, store=GMS, pantry=True), ing("ciboulette", 1, "piece")],
   [("oeuf", 165), ("lentilles_cuites", 130), ("skyr", 60), ("tomate", 80)],
-  "1. Lentilles rincées : 25 min à 100 °C dans 1 L d'eau, sens inverse, vitesse 1 ; les œufs durs cuisent 10 min dans le panier vapeur en même temps.\n2. Égoutter, refroidir ; écaler les œufs durs.\n3. Sauce : skyr, moutarde, ciboulette, sel.\n4. Boîtes : lentilles, œufs durs coupés en deux, tomates cerises ; sauce à part. 3 jours au frais.",
-  active=15, auto=25, yield_=2, fixed=True, cold=True, crud=True, swap="Carottes en rondelles vapeur à la place des tomates cerises", kids="Écaler les œufs durs", colors=("vert", "jaune"), complete=True)
+  "1. Lentilles rincées dans 1 L d'eau chaude : 30 min à 100 °C, sens inverse, vitesse 1. Pendant ce temps, œufs durs 10 min à l'eau bouillante (casserole).\n2. Égoutter, refroidir ; écaler les œufs durs.\n3. Sauce : skyr, moutarde, ciboulette, sel.\n4. Boîtes : lentilles, œufs durs coupés en deux, tomates cerises ; sauce à part. 3 jours au frais.",
+  active=20, auto=30, yield_=2, fixed=True, cold=True, crud=True, swap="Carottes en rondelles vapeur à la place des tomates cerises", kids="Écaler les œufs durs", colors=("vert", "jaune"), complete=True)
 main("gratin-oeufs-durs-brocoli-lentilles", "Gratin d'œufs durs au brocoli et aux lentilles", "oeuf", "four_180",
   [ing("œufs", 15, "piece", GMS), ing("brocoli", 1000), ing("lentilles vertes", 280, store=GMS, pantry=True), ing("crème légère 15 %", 200, "ml", GMS),
    ing("moutarde", 15, store=GMS, pantry=True)],
   [("oeuf", 165), ("brocoli", 200), ("lentilles_cuites", 140), ("creme15", 40)],
-  "1. Œufs durs : 10 min à l'eau bouillante, écaler. Lentilles : 25 min au Monsieur Cuisine.\n2. Plat à gratin : lentilles, brocoli encore surgelé, œufs durs coupés en deux.\n3. Crème légère et moutarde mélangées par-dessus.\n4. Four 180 °C, 20 min. Un dîner + une boîte (3 jours au frais).",
-  oven=180, active=15, auto=20, yield_=2, fixed=True, kids="Écaler les œufs durs", starch=("pomme_de_terre", "riz_basmati"), colors=("vert", "jaune"), complete=True)
+  "1. Œufs durs : 10 min à l'eau bouillante, écaler. Lentilles : 30 min au Monsieur Cuisine (1 L d'eau chaude, 100 °C, sens inverse).\n2. Plat à gratin : lentilles, brocoli encore surgelé, œufs durs coupés en deux.\n3. Crème légère et moutarde mélangées par-dessus.\n4. Four 180 °C, 20 min. Un dîner + une boîte (3 jours au frais).",
+  oven=180, active=20, auto=20, yield_=2, fixed=True, extra=[{"label": "Lentilles vertes (Monsieur Cuisine)", "appliance": "monsieur_cuisine", "prep_active_min": 5, "temps_cuisson_autonome_min": 30}], kids="Écaler les œufs durs", starch=("pomme_de_terre", "riz_basmati"), colors=("vert", "jaune"), complete=True)
 main("oeufs-durs-provencale-haricots-blancs", "Œufs durs à la provençale, haricots blancs et poivrons", "oeuf", "monsieur_cuisine",
   [ing("œufs", 15, "piece", GMS), ing("haricots blancs cuits", 900, store=GMS), ing("tomates concassées", 700, store=GMS), ing("poivrons en lanières surgelés", 350, store=PI),
    ing("oignons émincés surgelés", 150, store=PI), ing("emmental râpé", 50, store=GMS), ing("herbes de Provence", 5, store=GMS, pantry=True)],
   [("oeuf", 165), ("haricots_blancs", 180), ("tomate", 135), ("legume", 65), ("oignon", 25), ("emmental", 10)],
   "1. Œufs durs : 10 min à l'eau bouillante, écaler.\n2. Oignons et poivrons encore surgelés 5 min dans le bol, tomates, herbes : 15 min à 100 °C, sens inverse.\n3. Haricots blancs rincés, 5 min.\n4. Œufs durs coupés en deux posés dans la sauce, emmental. Un dîner + une boîte (3 jours au frais).",
-  active=15, auto=25, yield_=2, fixed=True, kids="Écaler les œufs durs", starch=("riz_basmati", "semoule"), colors=("vert", "jaune"), complete=True)
+  active=20, auto=25, yield_=2, fixed=True, kids="Écaler les œufs durs", starch=("riz_basmati", "semoule"), colors=("vert", "jaune"), complete=True)
 main("shakshuka-haricots-blancs", "Shakshuka aux haricots blancs (œufs pochés dans la sauce tomate-poivrons)", "oeuf", "poele_fonte",
   [ing("œufs", 12, "piece", GMS), ing("haricots blancs cuits", 600, store=GMS), ing("tomates concassées", 800, store=GMS), ing("poivrons en lanières surgelés", 400, store=PI),
    ing("oignons émincés surgelés", 150, store=PI), ing("emmental râpé", 40, store=GMS), ing("paprika doux", 5, store=GMS, pantry=True), ing("cumin", 3, store=GMS, pantry=True)],
@@ -730,7 +731,7 @@ main("omelette-champignons-lentilles", "Omelette aux champignons, lentilles tiè
    ing("huile d'olive", 10, "ml", GMS, pantry=True)],
   [("oeuf", 165), ("champignon", 150), ("lentilles_cuites", 150), ("huile", 2)],
   "1. Lentilles : 25 min au Monsieur Cuisine (ou reste du batch).\n2. Champignons encore surgelés à la poêle fonte jusqu'à évaporation, 8 min.\n3. Œufs battus par-dessus, 3 min, plier.\n4. Persil ; lentilles tièdes à côté.",
-  active=15, auto=5, yield_=1, batch=False, office=False, fixed=True, egg=ALONE, extra=[{"label": "Lentilles vertes (Monsieur Cuisine)", "appliance": "monsieur_cuisine", "prep_active_min": 5, "temps_cuisson_autonome_min": 25}],
+  active=15, auto=5, yield_=1, batch=False, office=False, fixed=True, egg=ALONE, extra=[{"label": "Lentilles vertes (Monsieur Cuisine)", "appliance": "monsieur_cuisine", "prep_active_min": 5, "temps_cuisson_autonome_min": 30}],
   kids="Battre les œufs", starch=("riz_basmati", "pomme_de_terre"), colors=("vert", "jaune"), complete=True)
 
 # Colin d'Alaska (poisson blanc à chair neutre, peu exposé au méthylmercure) : toujours en sauce, cuisson du jour.

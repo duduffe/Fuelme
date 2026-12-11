@@ -94,6 +94,16 @@ export const CATALOG_FIXES: readonly { id: string; slugs: readonly string[]; for
     // encore des blancs d'œufs en brique est remplacée même si elle a été modifiée.
     forceIfIngredient: /blancs? d.(oe|œ)ufs?/i,
   },
+  {
+    // Décembre 2026 : durées recoupées avec les temps du Monsieur Cuisine Connect (montée en vapeur comprise),
+    // bases vapeur ramenées à une fournée de Varoma, lentilles et œufs durs comptés dans les plats aux œufs.
+    id: "2026-12-durees-vapeur-fournees",
+    slugs: [
+      "base-legumes-vapeur-fondants", "base-legumes-wok-precuits", "poulet-airfry-paprika-citron", "emince-dinde-moutarde-champignons",
+      "escalopes-dinde-citron-capres", "aiguillettes-poulet-miel-moutarde-brocoli", "colin-gratine-moutarde-champignons", "colin-beurre-citron-persil",
+      "salade-lentilles-oeufs-durs-skyr", "gratin-oeufs-durs-brocoli-lentilles", "oeufs-durs-provencale-haricots-blancs", "omelette-champignons-lentilles",
+    ],
+  },
 ];
 
 export type CatalogFixResult = { updated: string[]; kept: string[] };

@@ -15,8 +15,13 @@ describe("forme d'achat unique d'un ingrédient", () => {
     expect(canonicalIngredient("petits pois", "gms")).toEqual({ name: "petits pois doux extra-fins surgelés", store: "picard" });
   });
   it("crudités et légumes qui restent frais : inchangés", () => {
-    for (const n of ["carottes râpées", "oignon rouge cru", "courgettes", "courgette pelée", "tomates cerises", "patate douce", "poivre", "ail des ours", "oignons nouveaux"])
+    for (const n of ["carottes râpées", "oignon rouge cru", "courgettes", "tomates cerises", "patate douce", "poivre", "ail des ours", "oignons nouveaux"])
       expect(canonicalIngredient(n, "grand_frais")).toEqual({ name: n, store: "grand_frais" });
+  });
+  it("courgette pelée : une seule ligne « courgettes » sur la liste, libellé gardé en cuisine", () => {
+    expect(canonicalIngredient("courgette pelée", "grand_frais")).toEqual({ name: "courgettes", store: "grand_frais" });
+    expect(canonicalLine("courgette pelée", 100, "g")).toEqual({ name: "courgettes", quantity: 100, unit: "g" });
+    expect(canonicalLine("courgette pelée", 100, "g", true)).toEqual({ name: "courgette pelée", quantity: 100, unit: "g" });
   });
   it("ail et échalotes : coupés surgelés chez Picard, comptés en grammes", () => {
     expect(canonicalIngredient("ail", "grand_frais")).toEqual({ name: "ail coupé surgelé", store: "picard" });
