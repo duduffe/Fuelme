@@ -54,11 +54,12 @@ export interface Household {
 }
 
 /**
- * Viande : l'assiette Athlète (≈ 40 g de protéines) n'est pas celle du reste du foyer. Par défaut un
- * autre adulte reçoit 0,7 assiette (≈ 110–130 g de viande crue, 90–100 g cuite) et un enfant 0,4
- * (≈ 60–75 g crue). Réglable (Réglages → Foyer).
+ * Viande : portion de chacun en fraction de l'assiette Athlète (≈ 40 g de protéines, ~170 g de viande crue).
+ * Autre adulte : 1 (le conjoint, sportif, a les mêmes besoins que l'Athlète). Enfant de 10 ans : 0,5, soit
+ * ≈ 85 g crus (65–70 g cuits, ~18 g de protéines) par repas ; l'OMS situe son besoin total à 0,91 g/kg/jour
+ * (~29 g pour 32 kg), et le repère français va de 50 g à 4–6 ans à ~100 g vers 11 ans. Réglable (Réglages → Foyer).
  */
-export const DEFAULT_MEAT_PORTIONS = { adult: 0.7, child: 0.4 } as const;
+export const DEFAULT_MEAT_PORTIONS = { adult: 1, child: 0.5 } as const;
 
 export const DEFAULT_HOUSEHOLD = {
   adults: 2, children: 2, childPortion: 0.8, childrenLunchWeekdays: [3, 6, 7],

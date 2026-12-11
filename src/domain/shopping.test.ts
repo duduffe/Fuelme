@@ -130,12 +130,12 @@ describe("quantités selon les présents (foyer)", () => {
     const away = weekPreparations(menu, seed, { household: H, partnerPresent: () => false });
     const filet = (p: typeof away) =>
       buildShoppingList({ preparations: p, starchCookedG: new Map() }).flatMap((g) => g.items).find((i) => i.name.startsWith("filet mignon"))!.quantity;
-    // Viande : (1 + 2 × 0,4) × 2 repas ÷ (4 assiettes + 1 reste) × 900 + 120 = 768 → 770 g
-    expect(filet(away)).toBe(770);
+    // Viande (conjoint absent) : (1 + 2 × 0,5) × 2 repas ÷ (4 assiettes + 1 reste) × 900 + 120 = 840 g
+    expect(filet(away)).toBe(840);
     expect(filet(weekPreparations(menu, seed))).toBe(1020);
-    // Dîner en famille + boîte bureau seule (jeudi) : viande (2,5 + 1) ÷ 5 × 900 + 120 = 750 g.
+    // Dîner en famille + boîte bureau seule (jeudi) : viande (3 + 1) ÷ 5 × 900 + 120 = 840 g.
     const office = (date: string, slot: string) => !(date === "2026-12-03" && slot === "dejeuner");
-    expect(filet(weekPreparations({ "2026-12-01": day({ diner: fm }), "2026-12-03": day({ dejeuner: fm }) }, seed, { household: H, partnerPresent: office }))).toBe(750);
+    expect(filet(weekPreparations({ "2026-12-01": day({ diner: fm }), "2026-12-03": day({ dejeuner: fm }) }, seed, { household: H, partnerPresent: office }))).toBe(840);
   });
 });
 
@@ -148,7 +148,7 @@ describe("courses en mode Déplacement", () => {
     expect(away[0]).toMatchObject({ preparations: 1, athletePreparations: 0 });
     expect(away[0]!.familyFactor).toBeCloseTo(2.6 / 4.6);
     const filet = buildShoppingList({ preparations: away, starchCookedG: new Map() }).flatMap((g) => g.items).find((i) => i.name.startsWith("filet mignon"))!;
-    expect(filet.quantity).toBe(270); // viande : 900 × (0,7 + 2 × 0,4) ÷ 5 = 270, sans les 120 g athlète
+    expect(filet.quantity).toBe(360); // viande : 900 × (1 + 2 × 0,5) ÷ 5 = 360, sans les 120 g athlète
   });
   it("petit-déjeuner / collation hors maison : rien n'est acheté", () => {
     const muffins = id("muffins-sales-jambon-brocoli");
@@ -168,10 +168,10 @@ describe("batch : quantités à cuire = liste de courses", () => {
     const dish = batch.dishes!.find((d) => d.slug === "filet-mignon-basse-temp-moutarde")!;
     const fam = dish.ingredients.find((i) => i.name.startsWith("filet mignon") && i.scope === "famille")!;
     const ath = dish.ingredients.find((i) => i.name.startsWith("filet mignon") && i.scope === "athlete")!;
-    expect(fam.quantity).toBe(650); // viande : (1,8 + 1,8) ÷ 5 × 900 = 648 → 650
+    expect(fam.quantity).toBe(720); // viande : (2 + 2) ÷ 5 × 900 = 720
     expect(ath.quantity).toBe(120);
     const shop = buildShoppingList({ preparations: preps, starchCookedG: new Map() }).flatMap((g) => g.items).find((i) => i.name.startsWith("filet mignon"))!;
-    expect(shop.quantity).toBe(770);
+    expect(shop.quantity).toBe(840);
   });
 });
 
@@ -260,11 +260,14 @@ describe("viande : portion de chacun, pas quatre assiettes Athlète", () => {
   const list = (h: typeof H2 & { adultMeatPortion?: number; childMeatPortion?: number }) =>
     buildShoppingList({ preparations: weekPreparations(menu, [recipe], { household: h, partnerPresent: (_d, slot) => slot === "diner" }), starchCookedG: new Map() }).flatMap((g) => g.items);
 
-  it("dîner à 4 + 2 boîtes bureau : 145 g par assiette Athlète, 0,7 pour le conjoint, 0,4 par enfant", () => {
-    // Assiette de la fiche : 870 ÷ (4 + 2) = 145 g. Dîner : 1 + 0,7 + 2 × 0,4 = 2,5 assiettes ; + 2 boîtes = 4,5 → 652,5 + 75 = 727,5 → 730 g.
-    expect(list(H2).find((i) => i.name === "bœuf à braiser")!.quantity).toBe(730);
+  it("dîner à 4 + 2 boîtes bureau : 145 g par assiette, la même pour le conjoint, 0,5 par enfant", () => {
+    // Assiette de la fiche : 870 ÷ (4 + 2) = 145 g. Dîner : 1 + 1 + 2 × 0,5 = 3 assiettes ; + 2 boîtes = 5 → 725 + 75 = 800 g.
+    expect(list(H2).find((i) => i.name === "bœuf à braiser")!.quantity).toBe(800);
     // Les légumes gardent la part famille entière (fiche écrite pour le foyer complet).
     expect(list(H2).find((i) => i.name === "carottes râpées")!.quantity).toBe(1000);
+  });
+  it("réglable : conjoint à 0,7 et enfants à 0,4", () => {
+    expect(list({ ...H2, adultMeatPortion: 0.7, childMeatPortion: 0.4 }).find((i) => i.name === "bœuf à braiser")!.quantity).toBe(730); // 4,5 × 145 + 75 = 727,5
   });
   it("réglable : tout le monde à 1 = les 4 assiettes de la fiche", () => {
     expect(list({ ...H2, adultMeatPortion: 1, childMeatPortion: 1 }).find((i) => i.name === "bœuf à braiser")!.quantity).toBe(950); // 870 + 75 = 945 → 950

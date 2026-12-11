@@ -223,8 +223,8 @@ function repetitionAllowed(recipe: MenuRecipe, date: IsoDate, slot: MealSlot, us
   const leftoverOf = (dinner: IsoDate, lunch: IsoDate) => lunch > dinner && lunch <= addDays(dinner, reach);
   if (slot === "diner") return main.every((u) => u.slot === "dejeuner" && leftoverOf(date, u.date));
   const dinner = main.find((u) => u.slot === "diner");
-  // Sans dîner : série de déjeuners (boîtes) préparée en une fois.
-  return dinner ? leftoverOf(dinner.date, date) : true;
+  // Sans dîner : une cuisson du jour n'est pas resservie à un autre déjeuner (un reste suit le dîner où le plat est cuisiné).
+  return dinner ? leftoverOf(dinner.date, date) : main.length === 0;
 }
 
 /** Plats complets hors-Lego (féculent inclus) : au plus 2 créneaux par semaine (contrainte dure). */
@@ -303,7 +303,7 @@ export interface MenuHistoryEntry {
  * allergie / allègement) : repères Riché (digestion douce avant une séance dure, approche d'une
  * compétition), surplus lipides, anti-répétition, alternance.
  */
-export type Relaxation = "digestion_avant_effort" | "approche_course" | "surplus_lipides" | "anti_repetition_14j" | "alternance_proteines";
+export type Relaxation = "digestion_avant_effort" | "approche_course" | "surplus_lipides" | "anti_repetition_14j" | "alternance_proteines" | "viande_rouge_2x";
 
 const RICHE_RELAXATIONS: readonly Relaxation[] = ["digestion_avant_effort", "approche_course"];
 
@@ -340,6 +340,9 @@ export const ANTI_REPEAT_DAYS = 14;
 export const ROTATION_WEEKS = 8;
 /** Équilibre des familles de protéines : au-delà de 3 plats différents de la même famille dans la semaine, les autres familles passent devant. */
 export const FAMILY_WEEK_SOFT_MAX = 3;
+/** Viande rouge (bœuf) : au plus 2 repas principaux par semaine (demande de l'Athlète, décembre 2026). */
+export const RED_MEAT_WEEK_MAX = 2;
+export const isRedMeat = (r: Pick<MenuRecipe, "protein_main"> | undefined) => r?.protein_main === "boeuf";
 /** L'alternance des protéines s'applique aux repas principaux (déjeuner → dîner → déjeuner…). */
 const ALTERNATION_SLOTS: readonly MealSlot[] = ["dejeuner", "diner"];
 
@@ -458,6 +461,11 @@ export function relaxationsFor(
   if (fatSurplus(recipe, sameDay)) relaxed.push("surplus_lipides");
   if (nearest < ANTI_REPEAT_DAYS) relaxed.push("anti_repetition_14j");
   if (clash) relaxed.push("alternance_proteines");
+  // Viande rouge : ce repas serait le 3e (ou plus) de la semaine, restes compris.
+  if (isMain(slot) && isRedMeat(recipe)) {
+    const red = others.filter((u) => isMain(u.slot) && u.date >= from && u.date <= addDays(from, 6) && !(u.date === date && u.slot === slot) && isRedMeat(byId.get(u.recipeId))).length;
+    if (red >= RED_MEAT_WEEK_MAX) relaxed.push("viande_rouge_2x");
+  }
   return { relaxed, nearestDays: nearest };
 }
 
@@ -617,12 +625,17 @@ export function rankCandidates(input: {
       // Petit-déjeuner / collation : la cible de glucides d'abord, puis la recette la moins servie cette semaine.
       return { recipe, relaxed, nearestDays, leftover, reused, riche: riche.length, redMeatDinner, familyOver: familyOver(recipe), rotation: Math.min(ROTATION_WEEKS, Math.floor(nearestDays / 7)), ...effortOf(recipe, leftover, extraBox), gap: carbGap(recipe, day, slot), small, weekUses: small ? weekUses : 0, tie: fnv1a(`${input.seed}|${current}|${recipe.slug}`) };
     })
+    // Viande rouge : un 3e repas de bœuf passe après tout plat qui tient dans le temps de cuisine (soir + batch).
+    // S'il n'en existe aucun (semaine très chargée), le reste de bœuf redevient possible, signalé sur le menu.
+    .map((c, _i, all) => ({ ...c, redOver: c.relaxed.includes("viande_rouge_2x") && all.some((o) => !o.relaxed.includes("viande_rouge_2x") && o.over === 0) }))
     .sort(
       (a, b) =>
         // Cadre Riché d'abord : digestion douce avant une séance dure, approche d'une compétition.
         Number(a.relaxed.includes("digestion_avant_effort")) - Number(b.relaxed.includes("digestion_avant_effort")) ||
         Number(a.relaxed.includes("approche_course")) - Number(b.relaxed.includes("approche_course")) ||
         Number(a.relaxed.includes("surplus_lipides")) - Number(b.relaxed.includes("surplus_lipides")) ||
+        // Viande rouge : pas de 3e repas de bœuf tant qu'un autre plat tient dans le temps de cuisine, même face à un reste.
+        Number(a.redOver) - Number(b.redOver) ||
         // Reste du dîner de la veille pour le déjeuner (une préparation = 2 repas), avant toute autre recette.
         Number(b.leftover) - Number(a.leftover) ||
         // Batch tenu dans l'objectif de travail : plats du batch en semaine, cuisson du jour le week-end.

@@ -117,7 +117,9 @@ describe("audit par scénarios (catalogue de départ)", () => {
       expect(issues.map((i) => `${i.code} ${i.week} ${i.date ?? ""} : ${i.detail}`)).toEqual([]);
       // Diversité : au moins 4 plats principaux différents par semaine en moyenne, jamais le même plat presque chaque semaine.
       expect(a.diversity.distinctMains).toBeGreaterThanOrEqual(Math.min(26, 4 * s.weeks.length));
-      if (s.weeks.length >= 8) expect(a.diversity.mostCooked.weeks).toBeLessThanOrEqual(s.weeks.length - 2);
+      // Depuis le plafond « viande rouge 2 repas par semaine » (décembre 2026), les cuissons du jour du week-end
+      // tournent sur moins de plats (bœuf au wok et burger bowl sortent souvent) : tolérance d'une semaine de plus.
+      if (s.weeks.length >= 8) expect(a.diversity.mostCooked.weeks).toBeLessThanOrEqual(s.weeks.length - 1);
     }, 120_000);
 
   afterAll(() => {

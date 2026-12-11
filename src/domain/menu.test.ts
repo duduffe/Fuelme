@@ -872,3 +872,36 @@ describe("quantités de bases vues par le générateur (cuissons supplémentaire
     expect(eveningOverflow(menuOf([null, null, f20]), days, [f20])).toBe(0);
   });
 });
+
+describe("viande rouge : 2 repas par semaine au maximum", () => {
+  it("catalogue complet : jamais plus de 2 déjeuners + dîners au bœuf sur 4 semaines, sans créneau vide en plus", async () => {
+    const { readFileSync } = await import("node:fs");
+    const { RecipeFileSchema } = await import("./recipe.schema");
+    const catalog = RecipeFileSchema.parse(JSON.parse(readFileSync("seed_recipes.json", "utf8"))).map((r, i) => ({ ...r, id: i + 1 })) as unknown as MenuRecipe[];
+    const byId = new Map(catalog.map((r) => [r.id, r]));
+    let history: { date: string; slot: MealSlot; recipeId: number }[] = [];
+    for (let w = 0; w < 4; w++) {
+      const start = addDays(WEEK, 7 * w);
+      const days = week().map((d, i) => ({ ...d, date: addDays(start, i) }));
+      const menu = generateWeekMenu({ weekStart: start, days, recipes: catalog, history });
+      const uses = menuUsages(menu);
+      const red = uses.filter((u) => (u.slot === "dejeuner" || u.slot === "diner") && byId.get(u.recipeId)?.protein_main === "boeuf");
+      expect(red.length, `semaine ${start}`).toBeLessThanOrEqual(2);
+      expect(Object.values(menu).flatMap((d) => [d.dejeuner, d.diner]).every((p) => p.recipeId !== null && !p.relaxed.includes("viande_rouge_2x"))).toBe(true);
+      history = [...history, ...uses];
+    }
+  });
+  it("3e repas de bœuf choisi à la main : signalé sur le menu", () => {
+    const b1 = recipe({ slug: "boeuf-1", protein_main: "boeuf" }), b2 = recipe({ slug: "boeuf-2", protein_main: "boeuf" }), b3 = recipe({ slug: "boeuf-3", protein_main: "boeuf" });
+    const p = recipe({ slug: "poulet-1", protein_main: "poulet" });
+    const all = [b1, b2, b3, p];
+    const days = week();
+    const ranked = (usages: { date: string; slot: MealSlot; recipeId: number }[]) => rankCandidates({ recipes: all, day: days[4]!, slot: "diner", usages, seed: WEEK });
+    const two = [{ date: WEEK, slot: "diner" as const, recipeId: b1.id }, { date: addDays(WEEK, 2), slot: "diner" as const, recipeId: b2.id }];
+    const r = ranked(two);
+    expect(r[0]!.recipe.slug).toBe("poulet-1");
+    expect(r.find((c) => c.recipe.slug === "boeuf-3")!.relaxed).toContain("viande_rouge_2x");
+    // Un seul repas de bœuf déjà prévu : le 2e n'est pas signalé.
+    expect(ranked(two.slice(0, 1)).find((c) => c.recipe.slug === "boeuf-3")!.relaxed).not.toContain("viande_rouge_2x");
+  });
+});

@@ -291,7 +291,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
             </label>
           </div>
           <p className="mt-1 text-xs text-zinc-500">
-            En fraction de ton assiette (environ 170 g de viande crue pour 40 g de protéines) : 0,7 ≈ 120 g crus pour un adulte, 0,4 ≈ 70 g crus pour un enfant.
+            En fraction de ton assiette (environ 170 g de viande crue pour 40 g de protéines) : 1 = la même portion que toi, 0,5 ≈ 85 g crus (65 à 70 g cuits) pour un enfant de 10 ans.
           </p>
           <p className="mt-3 text-sm">Enfants à la maison le midi</p>
           <div className="mt-1 grid grid-cols-7 gap-1">

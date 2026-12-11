@@ -62,6 +62,7 @@ export const RELAX_LABEL = {
   surplus_lipides: "⚠ Surplus lipides",
   anti_repetition_14j: "Déjà servi < 14 j",
   alternance_proteines: "Même protéine qu'au repas voisin",
+  viande_rouge_2x: "Viande rouge plus de 2 fois",
 } as const;
 
 /** « Four 200 °C » : la température réelle de la fiche remplace celle du nom de l'appareil. */
