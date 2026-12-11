@@ -29,7 +29,7 @@ export const APPLIANCE_LABEL: Record<BatchAppliance, string> = {
 
 export const PROTEIN_LABEL: Record<(typeof PROTEINS)[number], string> = {
   boeuf: "Bœuf", porc: "Porc", poulet: "Poulet", dinde: "Dinde", jambon: "Jambon", crevettes: "Crevettes",
-  moules: "Moules", bulots: "Bulots", skyr: "Skyr", hipro: "HiPRO", whey: "Whey", oeuf: "Œuf", mixte: "Mixte",
+  moules: "Moules", bulots: "Bulots", poisson: "Poisson blanc", skyr: "Skyr", hipro: "HiPRO", whey: "Whey", oeuf: "Œuf", mixte: "Mixte",
 };
 
 export const EGG_LABEL: Record<(typeof EGG_STATUS)[number], string> = {
@@ -64,6 +64,7 @@ export const RELAX_LABEL = {
   alternance_proteines: "Même protéine qu'au repas voisin",
   viande_rouge_2x: "Viande rouge plus de 2 fois",
   charcuterie_1x: "Charcuterie plus d'une fois",
+  poisson_1x: "Poisson plus d'une fois",
 } as const;
 
 /** « Four 200 °C » : la température réelle de la fiche remplace celle du nom de l'appareil. */

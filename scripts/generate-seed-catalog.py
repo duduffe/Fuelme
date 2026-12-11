@@ -39,8 +39,8 @@ def ing(name, q, unit="g", store="grand_frais", scope="famille", pantry=False, b
 
 def main(slug, title, protein, appliance, ings, portion, steps, *, oven=None, active=15, auto=20, yield_=2, office=True, starch=("riz_basmati",),
          slots=("diner", "dejeuner"), crud=False, swap=None, kids=None, storage=("frigo", 3, 0), reheat="2 min 30 au micro-ondes, couvert",
-         complete=False, lego="Féculent pesé à part selon la couleur du jour", extra=None, cold=False, colors=ALL, batch=True, digestion=None):
-    if slug != "moules-marinieres-legeres":
+         complete=False, lego="Féculent pesé à part selon la couleur du jour", extra=None, cold=False, colors=ALL, batch=True, digestion=None, fixed=False, egg=None):
+    if slug != "moules-marinieres-legeres" and not fixed:
         portion = tune(portion, 39)
         # Leucine ≥ 3 g par assiette (légumineuses moins riches que la viande) : un peu plus de la protéine principale, sans dépasser 41 g.
         while macros(portion)["leucine_g"] < 3.0 and macros([(portion[0][0], portion[0][1] + 5)] + list(portion[1:]))["protein_g"] <= 40:
@@ -63,6 +63,7 @@ def main(slug, title, protein, appliance, ings, portion, steps, *, oven=None, ac
     if storage: r["storage"] = {"mode": storage[0], "keeps_days": storage[1], "thaw_lead_h": storage[2]}
     if reheat and not cold: r["reheat_steps"] = reheat
     if digestion: r["digestion"] = digestion
+    if egg: r["egg_status"] = egg
     R.append(r)
 
 def solo(slug, title, slot, protein, ings, portion, steps, *, colors=ALL, office=True, appliance="aucun", active=5, auto=0, yield_=1, weekly=3,
@@ -527,9 +528,9 @@ C.update({"lentilles_seches": (25, 48, 1.5), "lentilles_cuites": (9, 16, 0.5), "
           "cuisse_poulet": (20, 0, 5), "cornichon": (1, 2, 0.2)})
 
 base("base-boulettes-dinde-four", "Boulettes de dinde au four, nature (base)", "proteine", "four_180",
-  [ing("dinde hachée", 1800, store=FC), ing("flocons d'avoine", 120, store=GMS, pantry=True), ing("oignons émincés surgelés", 150, store=PI),
+  [ing("dinde hachée", 1800, store=FC), ing("flocons d'avoine", 60, store=GMS, pantry=True), ing("oignons émincés surgelés", 150, store=PI),
    ing("herbes de Provence", 5, store=GMS, pantry=True)],
-  [("dinde", 1800), ("avoine", 120), ("oignon", 150)], 1650,
+  [("dinde", 1800), ("avoine", 60), ("oignon", 150)], 1600,
   "1. Mixer les flocons d'avoine ; mélanger avec la dinde hachée, les oignons décongelés et pressés, les herbes, sel : l'avoine sert de liant.\n2. Former environ 50 petites boulettes sur deux plaques.\n3. Four 180 °C, 16 à 18 min (Dual Cook : les deux plaques ensemble).\n4. Refroidir, peser par repas, sous vide ; au-delà de J+3, congélateur (se réchauffent dans la sauce).",
   protein="dinde", oven=180, active=15, auto=18, kids="Rouler les boulettes")
 base("base-legumes-rotis-four", "Légumes rôtis au four : courgettes, poivrons, carottes (base)", "legume", "four_180",
@@ -577,8 +578,8 @@ def asm(slug, title, pbase, veg, sauce, sauce_g, *, style=HOT, **kw):
 # Lentilles en féculent Lego (seconde option, au choix) : légumineuse + volaille, protéines complètes, sans base en plus au batch.
 LR = ("riz_basmati", "lentilles"); LP = ("pomme_de_terre", "lentilles")
 RP = ("riz_basmati", "pates_semi_completes"); RQ = ("riz_basmati", "quinoa"); RD = ("riz_basmati", "patate_douce"); RS = ("riz_basmati", "semoule")
-asm("boulettes-dinde-tomate-basilic-legumes-vapeur", "Boulettes de dinde sauce tomate-basilic, légumes vapeur", B, V, "sauce-tomate-basilic", 70, starch=("pates_semi_completes", "riz_basmati"), kids="Compter les boulettes par assiette")
-asm("boulettes-dinde-poivrons-paprika-ratatouille", "Boulettes de dinde, ratatouille et sauce poivrons-paprika", B, T, "sauce-poivrons-paprika-fume", 60, starch=RS)
+asm("boulettes-dinde-tomate-basilic-legumes-vapeur", "Boulettes de dinde sauce tomate-basilic, légumes vapeur", B, V, "sauce-tomate-basilic", 50, starch=("pates_semi_completes", "riz_basmati"), kids="Compter les boulettes par assiette")
+asm("boulettes-dinde-poivrons-paprika-ratatouille", "Boulettes de dinde, ratatouille et sauce poivrons-paprika", B, T, "sauce-poivrons-paprika-fume", 40, starch=RS)
 asm("boulettes-dinde-champignons-legumes-vapeur", "Boulettes de dinde sauce champignons, légumes vapeur", B, V, "sauce-champignons-creme-legere", 60, starch=RP)
 asm("boulettes-dinde-provencale-legumes-rotis", "Boulettes de dinde à la provençale, légumes rôtis", B, RO, "sauce-provencale-olives-capres", 60, starch=("semoule", "lentilles"))
 asm("boulettes-dinde-teriyaki-legumes-wok", "Boulettes de dinde teriyaki, légumes croquants au wok", B, W, "sauce-teriyaki-maison", 35, style=WOK, starch=RQ)
@@ -611,13 +612,13 @@ main("poulet-lentilles-carottes-doufeu", "Poulet aux lentilles et aux carottes (
    ing("carottes en rondelles surgelées", 800, store=PI), ing("oignons émincés surgelés", 150, store=PI), ing("bouillon de volaille", 700, "ml", GMS, pantry=True), ing("thym", 1, "piece", pantry=True)],
   [("cuisse_poulet", 150), ("lentilles_cuites", 125), ("carotte", 135), ("oignon", 25)],
   "1. Dorer le poulet 5 min dans la Doufeu.\n2. Lentilles rincées, carottes et oignons encore surgelés, bouillon, thym.\n3. Couvercle rempli de glaçons, 45 min à feu doux, sans surveillance.\n4. Un dîner + deux boîtes ; se congèle très bien.",
-  active=10, auto=45, colors=("vert", "jaune"), yield_=3, storage=FREEZE, kids="Remplir le couvercle de glaçons", starch=("riz_basmati", "pomme_de_terre"))
+  active=10, auto=45, colors=("jaune",), yield_=3, storage=FREEZE, kids="Remplir le couvercle de glaçons", starch=("riz_basmati", "pomme_de_terre"))
 main("bolognaise-dinde-lentilles-corail", "Bolognaise de dinde aux lentilles corail", "mixte", "monsieur_cuisine",
   [ing("dinde hachée", "FAM", store=FC), ing("dinde hachée", "ATH", store=FC, scope="athlete"), ing("lentilles corail", 200, store=GMS, pantry=True), ing("coulis de tomate", 700, store=GMS),
    ing("carottes en rondelles surgelées", 300, store=PI), ing("oignons émincés surgelés", 150, store=PI), ing("herbes de Provence", 5, store=GMS, pantry=True)],
   [("dinde", 145), ("lentilles_cuites", 85), ("coulis", 115), ("carotte", 50), ("oignon", 25)],
   "1. Oignons et carottes encore surgelés mixés 5 s, puis 3 min à 100 °C.\n2. Dinde hachée 5 min, puis coulis, lentilles corail rincées, 300 ml d'eau, herbes.\n3. 25 min à 100 °C, sens inverse, vitesse 1 : les lentilles fondent dans la sauce.\n4. Un dîner + deux boîtes ; se congèle très bien.",
-  active=10, auto=35, colors=("vert", "jaune"), yield_=3, storage=FREEZE, kids="Verser les lentilles corail", starch=("pates_semi_completes", "riz_basmati"))
+  active=10, auto=35, colors=("jaune",), yield_=3, storage=FREEZE, kids="Verser les lentilles corail", starch=("pates_semi_completes", "riz_basmati"))
 main("blanquette-dinde-legere", "Blanquette de dinde légère aux carottes et champignons", "dinde", "cocotte_doufeu",
   [ing("sauté de dinde en cubes", "FAM", store=FC), ing("sauté de dinde en cubes", "ATH", store=FC, scope="athlete"), ing("carottes en rondelles surgelées", 600, store=PI),
    ing("champignons émincés surgelés", 500, store=PI), ing("oignons émincés surgelés", 150, store=PI), ing("crème légère 15 %", 150, "ml", GMS),
@@ -687,6 +688,70 @@ main("poelee-dinde-courgettes-tomates-cerises", "Poêlée de dinde, courgettes e
   [("dinde", 165), ("legume", 150), ("tomate", 65), ("huile", 4)],
   "1. Dinde en lanières, 5 min à la poêle fonte, réserver.\n2. Courgettes en demi-lunes, 6 min ; tomates cerises et ail, 2 min.\n3. Remettre la dinde, 1 min.\n4. Basilic hors du feu.",
   active=20, auto=0, batch=False, kids="Effeuiller le basilic", starch=("pates_semi_completes", "semoule"))
+
+
+# ======================= Décembre 2026 : repas végétariens (œufs + légumineuses) et colin en sauce =======================
+# Œufs durs : contexte toléré par le conjoint → plats partageables. Omelette, frittata, œufs pochés : « Sans conjoint »
+# (placés seulement sur un repas où il n'est pas là). Les plats aux légumineuses sont « complets » : la lentille ou le
+# haricot EST le féculent (pas de Lego en plus), donc au plus 2 créneaux par semaine : un dîner + une boîte. 3 œufs + légumineuse + laitage = 38–40 g de protéines, ≥ 3 g de leucine.
+C.update({"colin": (17, 0, 0.8), "beurre": (0.7, 0.5, 82), "brocoli": (2.8, 2, 0.4)})
+ALONE = "athlete_seule"
+main("salade-lentilles-oeufs-durs-skyr", "Salade de lentilles aux œufs durs, sauce skyr-moutarde", "oeuf", "monsieur_cuisine",
+  [ing("œufs", 15, "piece", GMS), ing("lentilles vertes", 260, store=GMS, pantry=True), ing("skyr 0 %", 300, store=GMS), ing("tomates cerises", 400),
+   ing("moutarde", 20, store=GMS, pantry=True), ing("ciboulette", 1, "piece")],
+  [("oeuf", 165), ("lentilles_cuites", 130), ("skyr", 60), ("tomate", 80)],
+  "1. Lentilles rincées : 25 min à 100 °C dans 1 L d'eau, sens inverse, vitesse 1 ; les œufs durs cuisent 10 min dans le panier vapeur en même temps.\n2. Égoutter, refroidir ; écaler les œufs durs.\n3. Sauce : skyr, moutarde, ciboulette, sel.\n4. Boîtes : lentilles, œufs durs coupés en deux, tomates cerises ; sauce à part. 3 jours au frais.",
+  active=15, auto=25, yield_=2, fixed=True, cold=True, crud=True, swap="Carottes en rondelles vapeur à la place des tomates cerises", kids="Écaler les œufs durs", colors=("vert", "jaune"), complete=True)
+main("gratin-oeufs-durs-brocoli-lentilles", "Gratin d'œufs durs au brocoli et aux lentilles", "oeuf", "four_180",
+  [ing("œufs", 15, "piece", GMS), ing("brocoli", 1000), ing("lentilles vertes", 280, store=GMS, pantry=True), ing("crème légère 15 %", 200, "ml", GMS),
+   ing("moutarde", 15, store=GMS, pantry=True)],
+  [("oeuf", 165), ("brocoli", 200), ("lentilles_cuites", 140), ("creme15", 40)],
+  "1. Œufs durs : 10 min à l'eau bouillante, écaler. Lentilles : 25 min au Monsieur Cuisine.\n2. Plat à gratin : lentilles, brocoli encore surgelé, œufs durs coupés en deux.\n3. Crème légère et moutarde mélangées par-dessus.\n4. Four 180 °C, 20 min. Un dîner + une boîte (3 jours au frais).",
+  oven=180, active=15, auto=20, yield_=2, fixed=True, kids="Écaler les œufs durs", starch=("pomme_de_terre", "riz_basmati"), colors=("vert", "jaune"), complete=True)
+main("oeufs-durs-provencale-haricots-blancs", "Œufs durs à la provençale, haricots blancs et poivrons", "oeuf", "monsieur_cuisine",
+  [ing("œufs", 15, "piece", GMS), ing("haricots blancs cuits", 900, store=GMS), ing("tomates concassées", 700, store=GMS), ing("poivrons en lanières surgelés", 350, store=PI),
+   ing("oignons émincés surgelés", 150, store=PI), ing("emmental râpé", 50, store=GMS), ing("herbes de Provence", 5, store=GMS, pantry=True)],
+  [("oeuf", 165), ("haricots_blancs", 180), ("tomate", 135), ("legume", 65), ("oignon", 25), ("emmental", 10)],
+  "1. Œufs durs : 10 min à l'eau bouillante, écaler.\n2. Oignons et poivrons encore surgelés 5 min dans le bol, tomates, herbes : 15 min à 100 °C, sens inverse.\n3. Haricots blancs rincés, 5 min.\n4. Œufs durs coupés en deux posés dans la sauce, emmental. Un dîner + une boîte (3 jours au frais).",
+  active=15, auto=25, yield_=2, fixed=True, kids="Écaler les œufs durs", starch=("riz_basmati", "semoule"), colors=("vert", "jaune"), complete=True)
+main("shakshuka-haricots-blancs", "Shakshuka aux haricots blancs (œufs pochés dans la sauce tomate-poivrons)", "oeuf", "poele_fonte",
+  [ing("œufs", 12, "piece", GMS), ing("haricots blancs cuits", 600, store=GMS), ing("tomates concassées", 800, store=GMS), ing("poivrons en lanières surgelés", 400, store=PI),
+   ing("oignons émincés surgelés", 150, store=PI), ing("emmental râpé", 40, store=GMS), ing("paprika doux", 5, store=GMS, pantry=True), ing("cumin", 3, store=GMS, pantry=True)],
+  [("oeuf", 165), ("haricots_blancs", 150), ("tomate", 160), ("legume", 80), ("oignon", 30), ("emmental", 10)],
+  "1. Oignons et poivrons encore surgelés 6 min à la poêle fonte.\n2. Tomates, épices, haricots blancs rincés : 8 min.\n3. Creuser des puits, casser les œufs, couvrir 6 min (blancs pris).\n4. Emmental, servir aussitôt. Ne se garde pas.",
+  active=20, auto=6, yield_=1, batch=False, office=False, fixed=True, egg=ALONE, kids="Rincer les haricots blancs", colors=("vert", "jaune"), complete=True)
+main("frittata-courgettes-cottage", "Frittata au four, courgettes et cottage cheese", "oeuf", "four_180",
+  [ing("œufs", 15, "piece", GMS), ing("courgettes", 1000), ing("cottage cheese", 550, store=GMS), ing("ciboulette", 1, "piece")],
+  [("oeuf", 165), ("legume", 200), ("cottage", 110)],
+  "1. Courgettes en dés 6 min à la poêle, bien égoutter.\n2. Battre les œufs avec le cottage cheese, la ciboulette, sel.\n3. Tout dans un plat chemisé, four 180 °C, 25 min.\n4. Couper en parts : un repas + une boîte, froide ou tiède (3 jours au frais).",
+  oven=180, active=15, auto=25, yield_=2, fixed=True, cold=True, egg=ALONE, kids="Battre les œufs", starch=("patate_douce", "riz_basmati"))
+main("omelette-champignons-lentilles", "Omelette aux champignons, lentilles tièdes", "oeuf", "poele_fonte",
+  [ing("œufs", 12, "piece", GMS), ing("champignons émincés surgelés", 600, store=PI), ing("lentilles vertes", 240, store=GMS, pantry=True), ing("persil", 1, "piece"),
+   ing("huile d'olive", 10, "ml", GMS, pantry=True)],
+  [("oeuf", 165), ("champignon", 150), ("lentilles_cuites", 150), ("huile", 2)],
+  "1. Lentilles : 25 min au Monsieur Cuisine (ou reste du batch).\n2. Champignons encore surgelés à la poêle fonte jusqu'à évaporation, 8 min.\n3. Œufs battus par-dessus, 3 min, plier.\n4. Persil ; lentilles tièdes à côté.",
+  active=15, auto=5, yield_=1, batch=False, office=False, fixed=True, egg=ALONE, extra=[{"label": "Lentilles vertes (Monsieur Cuisine)", "appliance": "monsieur_cuisine", "prep_active_min": 5, "temps_cuisson_autonome_min": 25}],
+  kids="Battre les œufs", starch=("riz_basmati", "pomme_de_terre"), colors=("vert", "jaune"), complete=True)
+
+# Colin d'Alaska (poisson blanc à chair neutre, peu exposé au méthylmercure) : toujours en sauce, cuisson du jour.
+main("colin-provencale-tomate-olives", "Colin d'Alaska à la provençale, tomate, olives et câpres", "poisson", "four_180",
+  [ing("filets de colin d'Alaska", "FAM", store=PI), ing("filets de colin d'Alaska", "ATH", store=PI, scope="athlete"), ing("tomates concassées", 600, store=GMS),
+   ing("olives noires dénoyautées", 60, store=GMS), ing("câpres", 30, store=GMS, pantry=True), ing("courgettes", 600), ing("herbes de Provence", 5, store=GMS, pantry=True)],
+  [("colin", 220), ("tomate", 120), ("olives", 12), ("capres", 6), ("legume", 120)],
+  "1. Courgettes en rondelles au fond d'un plat, filets de colin encore surgelés par-dessus.\n2. Couvrir de tomates concassées, olives, câpres, herbes.\n3. Four 180 °C, 25 min : le colin cuit dans la sauce et en prend le goût.\n4. Servir bien nappé.",
+  oven=180, active=10, auto=25, batch=False, storage=("frigo", 2, 0), reheat="2 min au micro-ondes, couvert", kids="Répartir les olives", starch=RS)
+main("colin-gratine-moutarde-champignons", "Colin d'Alaska gratiné, sauce moutarde à l'ancienne et champignons", "poisson", "four_180",
+  [ing("filets de colin d'Alaska", "FAM", store=PI), ing("filets de colin d'Alaska", "ATH", store=PI, scope="athlete"), ing("champignons émincés surgelés", 500, store=PI),
+   ing("crème légère 15 %", 200, "ml", GMS), ing("moutarde à l'ancienne", 40, store=GMS), ing("emmental râpé", 50, store=GMS), ing("haricots verts extra-fins surgelés", 600, store=PI)],
+  [("colin", 205), ("champignon", 100), ("creme15", 40), ("moutarde", 8), ("emmental", 10), ("legume", 120)],
+  "1. Champignons encore surgelés au fond du plat, filets de colin par-dessus.\n2. Crème et moutarde mélangées, emmental.\n3. Four 180 °C, 25 min, jusqu'à ce que le dessus soit doré.\n4. Haricots verts au Varoma 20 min.",
+  oven=180, active=10, auto=25, batch=False, storage=("frigo", 2, 0), reheat="2 min au micro-ondes, couvert", extra=varoma("Haricots verts vapeur (Varoma)"), kids="Parsemer l'emmental", starch=("pomme_de_terre", "riz_basmati"))
+main("colin-beurre-citron-persil", "Colin d'Alaska au beurre citronné et persil, haricots verts", "poisson", "poele_fonte",
+  [ing("filets de colin d'Alaska", "FAM", store=PI), ing("filets de colin d'Alaska", "ATH", store=PI, scope="athlete"), ing("beurre", 40, store=GMS), ing("citron", 2, "piece"),
+   ing("persil", 1, "piece"), ing("haricots verts extra-fins surgelés", 700, store=PI)],
+  [("colin", 225), ("beurre", 8), ("citron", 15), ("legume", 175)],
+  "1. Haricots verts au Varoma 20 min.\n2. Filets de colin décongelés et bien séchés, 3 min par face à la poêle fonte.\n3. Beurre, jus de citron et persil : arroser 1 min (beurre mousseux).\n4. Napper et servir aussitôt.",
+  active=15, auto=5, batch=False, storage=("frigo", 2, 12), reheat="1 min 30 au micro-ondes", extra=varoma("Haricots verts vapeur (Varoma)"), kids="Presser les citrons", starch=("pomme_de_terre", "riz_basmati"))
 
 seed = json.load(open(sys.argv[1]))
 keep = [r for r in seed["recipes"]]

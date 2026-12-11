@@ -889,7 +889,7 @@ describe("viande rouge : 2 repas par semaine au maximum", () => {
       // OMS : viande rouge (bœuf et porc) 2 repas au plus, charcuterie (jambon) 1 au plus, volaille / mer / légumineuses majoritaires.
       expect(mainsOf(["boeuf", "porc"]).length, `semaine ${start} : viande rouge`).toBeLessThanOrEqual(2);
       expect(mainsOf(["jambon"]).length, `semaine ${start} : charcuterie`).toBeLessThanOrEqual(1);
-      expect(mainsOf(["poulet", "dinde", "crevettes", "moules", "mixte"]).length, `semaine ${start} : volaille, mer, légumineuses`).toBeGreaterThanOrEqual(10);
+      expect(mainsOf(["poulet", "dinde", "crevettes", "moules", "mixte", "oeuf", "poisson"]).length, `semaine ${start} : volaille, mer, œufs, légumineuses, colin`).toBeGreaterThanOrEqual(10);
       expect(Object.values(menu).flatMap((d) => [d.dejeuner, d.diner]).every((p) => p.recipeId !== null && !p.relaxed.includes("viande_rouge_2x") && !p.relaxed.includes("charcuterie_1x"))).toBe(true);
       history = [...history, ...uses];
     }

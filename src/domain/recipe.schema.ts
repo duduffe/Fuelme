@@ -27,7 +27,7 @@ export const STARCHES = [
   "semoule",
 ] as const;
 export const PROTEINS = [
-  "boeuf", "porc", "poulet", "dinde", "jambon", "crevettes", "moules", "bulots",
+  "boeuf", "porc", "poulet", "dinde", "jambon", "crevettes", "moules", "bulots", "poisson",
   "skyr", "hipro", "whey", "oeuf", "mixte",
 ] as const;
 export const APPLIANCES = [
@@ -62,7 +62,7 @@ export const PHASE_BY_APPLIANCE: Record<Appliance, 1 | 2 | 3 | 4> = {
 /** Famille de protéine pour l'alternance (déduite, jamais stockée). */
 export const PROTEIN_FAMILY: Record<Protein, string> = {
   boeuf: "viande_rouge", porc: "porc", jambon: "porc", poulet: "volaille", dinde: "volaille",
-  crevettes: "mer", moules: "mer", bulots: "mer", skyr: "laitier", hipro: "laitier", whey: "laitier",
+  crevettes: "mer", moules: "mer", bulots: "mer", poisson: "poisson", skyr: "laitier", hipro: "laitier", whey: "laitier",
   oeuf: "oeuf", mixte: "mixte",
 };
 
@@ -170,8 +170,9 @@ export type Recipe = z.output<typeof RecipeObject>;
 // --- Règles bloquantes ---------------------------------------------------------------
 
 const EXCLUDED_TERMS = [
-  // Poissons (tous)
-  "poissons?", "saumons?", "thon", "cabillaud", "colin", "merlu", "lieu( jaune| noir)?", "eglefin", "haddock",
+  // Poissons : tous, sauf les poissons blancs à chair neutre (colin, cabillaud, merlu, lieu), acceptés de temps en
+  // temps en sauce depuis décembre 2026 (protéine principale « poisson », au plus 1 repas par semaine).
+  "poissons?", "saumons?", "thon", "eglefin", "haddock",
   "sardines?", "maquereaux?", "truites?", "dorades?", "bar", "soles?", "anchois", "surimi", "harengs?", "lottes?",
   "merlans?", "fletan", "turbot", "espadon", "rougets?", "limandes?", "carrelets?", "brochet", "perches?", "julienne",
   "saint[- ]pierre", "tilapia", "pangas(ius)?", "fish", "rillettes de (thon|saumon|sardines?|maquereaux?)",

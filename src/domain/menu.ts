@@ -231,13 +231,15 @@ function repetitionAllowed(recipe: MenuRecipe, date: IsoDate, slot: MealSlot, us
 export const STARCH_INCLUDED_WEEK_MAX = 2;
 
 /** Le plafond hebdomadaire des plats complets est-il atteint par les AUTRES créneaux de la semaine ? */
-function starchIncludedCapReached(date: IsoDate, slot: MealSlot, usages: readonly Usage[], byId: ReadonlyMap<number, MenuRecipe>): boolean {
+function starchIncludedCapReached(date: IsoDate, slot: MealSlot, usages: readonly Usage[], byId: ReadonlyMap<number, MenuRecipe>, veg = false): boolean {
   const from = weekStart(date);
   const to = addDays(from, 6);
   const n = usages.filter(
     (u) =>
       (u.slot === "dejeuner" || u.slot === "diner") &&
-      u.date >= from && u.date <= to && !(u.date === date && u.slot === slot) && byId.get(u.recipeId)?.starch_included,
+      u.date >= from && u.date <= to && !(u.date === date && u.slot === slot) && byId.get(u.recipeId)?.starch_included &&
+      // Plats complets végétariens (la légumineuse est le féculent) : comptés à part, 2 créneaux eux aussi.
+      (byId.get(u.recipeId)?.protein_main === "oeuf") === veg,
   ).length;
   return n >= STARCH_INCLUDED_WEEK_MAX;
 }
@@ -303,7 +305,7 @@ export interface MenuHistoryEntry {
  * allergie / allègement) : repères Riché (digestion douce avant une séance dure, approche d'une
  * compétition), surplus lipides, anti-répétition, alternance.
  */
-export type Relaxation = "digestion_avant_effort" | "approche_course" | "surplus_lipides" | "anti_repetition_14j" | "alternance_proteines" | "viande_rouge_2x" | "charcuterie_1x";
+export type Relaxation = "digestion_avant_effort" | "approche_course" | "surplus_lipides" | "anti_repetition_14j" | "alternance_proteines" | "viande_rouge_2x" | "charcuterie_1x" | "poisson_1x";
 
 const RICHE_RELAXATIONS: readonly Relaxation[] = ["digestion_avant_effort", "approche_course"];
 
@@ -346,8 +348,17 @@ export const FAMILY_WEEK_SOFT_MAX = 3;
  */
 export const RED_MEAT_WEEK_MAX = 2;
 export const PROCESSED_MEAT_WEEK_MAX = 1;
+/** Poisson blanc en sauce : « de temps en temps », au plus 1 repas principal par semaine. */
+export const FISH_WEEK_MAX = 1;
+export const isFish = (r: Pick<MenuRecipe, "protein_main"> | undefined) => r?.protein_main === "poisson";
+/**
+ * Repas végétariens (œufs + légumineuses + laitages) : le menu en vise 2 par semaine (repère français : des
+ * légumes secs au moins 2 fois par semaine), sans jamais forcer un plat aux œufs sur un repas partagé.
+ */
+export const VEGETARIAN_WEEK_TARGET = 2;
+export const isVegetarianMain = (r: Pick<MenuRecipe, "protein_main"> | undefined) => r?.protein_main === "oeuf";
 export const isRedMeat = (r: Pick<MenuRecipe, "protein_main"> | undefined) => r?.protein_main === "boeuf" || r?.protein_main === "porc";
-const overCap = (relaxed: readonly Relaxation[]) => relaxed.includes("viande_rouge_2x") || relaxed.includes("charcuterie_1x");
+const overCap = (relaxed: readonly Relaxation[]) => relaxed.includes("viande_rouge_2x") || relaxed.includes("charcuterie_1x") || relaxed.includes("poisson_1x");
 export const isProcessedMeat = (r: Pick<MenuRecipe, "protein_main"> | undefined) => r?.protein_main === "jambon";
 /** L'alternance des protéines s'applique aux repas principaux (déjeuner → dîner → déjeuner…). */
 const ALTERNATION_SLOTS: readonly MealSlot[] = ["dejeuner", "diner"];
@@ -472,6 +483,7 @@ export function relaxationsFor(
     others.filter((u) => isMain(u.slot) && u.date >= from && u.date <= addDays(from, 6) && !(u.date === date && u.slot === slot) && is(byId.get(u.recipeId))).length;
   if (isMain(slot) && isRedMeat(recipe) && weekCount(isRedMeat) >= RED_MEAT_WEEK_MAX) relaxed.push("viande_rouge_2x");
   if (isMain(slot) && isProcessedMeat(recipe) && weekCount(isProcessedMeat) >= PROCESSED_MEAT_WEEK_MAX) relaxed.push("charcuterie_1x");
+  if (isMain(slot) && isFish(recipe) && weekCount(isFish) >= FISH_WEEK_MAX) relaxed.push("poisson_1x");
   return { relaxed, nearestDays: nearest };
 }
 
@@ -606,9 +618,11 @@ export function rankCandidates(input: {
     return Math.max(0, others + 1 - FAMILY_WEEK_SOFT_MAX);
   };
   const profileOf = richeProfiler(input.recipes);
-  const capped = (slot === "dejeuner" || slot === "diner") && starchIncludedCapReached(day.date, slot, input.usages, byId);
+  const cappedFor = (veg: boolean) => (slot === "dejeuner" || slot === "diner") && starchIncludedCapReached(day.date, slot, input.usages, byId, veg);
+  const cappedBy = { true: cappedFor(true), false: cappedFor(false) };
+  const capped = (r: MenuRecipe) => cappedBy[String(r.protein_main === "oeuf") as "true" | "false"];
   return hardCandidates(input.recipes, day, slot)
-    .filter((r) => !(capped && r.starch_included) && repetitionAllowed(r, day.date, slot, input.usages, officeLunch(day, slot)) && officeBoxReady(r, day, slot, input.usages))
+    .filter((r) => !(r.starch_included && capped(r)) && repetitionAllowed(r, day.date, slot, input.usages, officeLunch(day, slot)) && officeBoxReady(r, day, slot, input.usages))
     .map((recipe) => {
       const base = relaxationsFor(recipe, day.date, slot, input.usages, neighbourFamilies(input.usages, byId, day.date, slot, recipe.id), byId);
       const profile = profileOf(recipe);
@@ -633,7 +647,11 @@ export function rankCandidates(input: {
       // de deux plats du batch servis une fois chacun.
       const redNew = isMain(slot) && isRedMeat(recipe) && weekUses === 0 &&
         input.usages.some((u) => isMain(u.slot) && u.date >= from && u.date <= addDays(from, 6) && !(u.date === day.date && u.slot === slot) && u.recipeId !== recipe.id && isRedMeat(byId.get(u.recipeId)));
-      return { recipe, relaxed, nearestDays, leftover, reused, redNew, riche: riche.length, redMeatDinner, familyOver: familyOver(recipe), rotation: Math.min(ROTATION_WEEKS, Math.floor(nearestDays / 7)), ...effortOf(recipe, leftover, extraBox), gap: carbGap(recipe, day, slot), small, weekUses: small ? weekUses : 0, tie: fnv1a(`${input.seed}|${current}|${recipe.slug}`) };
+      // Végétarien : tant que la semaine n'a aucun repas principal végétarien, un plat végétarien passe devant ; ses
+      // restes (dîner + boîtes) amènent la semaine à 2 ou 3 repas végétariens, la cible (`VEGETARIAN_WEEK_TARGET`).
+      const vegCount = input.usages.filter((u) => isMain(u.slot) && u.date >= from && u.date <= addDays(from, 6) && !(u.date === day.date && u.slot === slot) && isVegetarianMain(byId.get(u.recipeId))).length;
+      const vegNeed = isMain(slot) && isVegetarianMain(recipe) && vegCount === 0;
+      return { recipe, relaxed, nearestDays, leftover, reused, redNew, vegNeed, riche: riche.length, redMeatDinner, familyOver: familyOver(recipe), rotation: Math.min(ROTATION_WEEKS, Math.floor(nearestDays / 7)), ...effortOf(recipe, leftover, extraBox), gap: carbGap(recipe, day, slot), small, weekUses: small ? weekUses : 0, tie: fnv1a(`${input.seed}|${current}|${recipe.slug}`) };
     })
     // Viande rouge / charcuterie au-delà du plafond de la semaine : le plat passe après tout plat qui tient dans le temps de cuisine (soir + batch).
     // S'il n'en existe aucun (semaine très chargée), le reste de bœuf redevient possible, signalé sur le menu.
@@ -653,6 +671,7 @@ export function rankCandidates(input: {
         // Dernier recours : le plus petit dépassement (soir + batch), par paliers de 5 min.
         Math.round(a.over / 5) - Math.round(b.over / 5) ||
         Number(a.redNew) - Number(b.redNew) ||
+        Number(b.vegNeed) - Number(a.vegNeed) ||
         Number(a.reused) - Number(b.reused) ||
         // Petit-déjeuner / collation : varier dans la semaine d'abord. À écart de glucides voisin (paliers de 15 g),
         // la recette la moins servie cette semaine passe avant celle servie la semaine précédente.
@@ -905,7 +924,7 @@ export function choosePick(input: {
   const date = input.day.date;
   const byId = new Map(input.recipes.map((r) => [r.id, r]));
   const main = input.slot === "dejeuner" || input.slot === "diner";
-  if (main && byId.get(input.recipeId)?.starch_included && starchIncludedCapReached(date, input.slot, menuUsages(input.menu), byId)) return null;
+  if (main && byId.get(input.recipeId)?.starch_included && starchIncludedCapReached(date, input.slot, menuUsages(input.menu), byId, byId.get(input.recipeId)?.protein_main === "oeuf")) return null;
   const chosen = byId.get(input.recipeId);
   const all = [...input.history, ...menuUsages(input.menu)];
   if (chosen && (!repetitionAllowed(chosen, date, input.slot, all, officeLunch(input.day, input.slot)) || !officeBoxReady(chosen, input.day, input.slot, all))) return null;
@@ -932,7 +951,7 @@ export function keptManualPicks(
       const p = menu[day.date]?.[slot];
       if (!p?.manual || p.recipeId === null) continue;
       if (!hardCandidates(recipes, day, slot).some((r) => r.id === p.recipeId)) continue;
-      if ((slot === "dejeuner" || slot === "diner") && byId.get(p.recipeId)?.starch_included && starchIncludedCapReached(day.date, slot, kept, byId)) continue;
+      if ((slot === "dejeuner" || slot === "diner") && byId.get(p.recipeId)?.starch_included && starchIncludedCapReached(day.date, slot, kept, byId, byId.get(p.recipeId)?.protein_main === "oeuf")) continue;
       const r = byId.get(p.recipeId);
       if (r && (!repetitionAllowed(r, day.date, slot, kept, officeLunch(day, slot)) || !officeBoxReady(r, day, slot, kept))) continue;
       (out[day.date] ??= {})[slot] = p.recipeId;

@@ -19,7 +19,7 @@ import type { MealSlot } from "./types";
 /** Viande et produits de la mer cuits : 3 jours au frigo, 5 jours sous vide (histamine). */
 export const RICHE_KEEP = { fridgeMaxDays: 3, vacuumMaxDays: 5 } as const;
 
-const ANIMAL_PROTEINS: ReadonlySet<Recipe["protein_main"]> = new Set(["boeuf", "porc", "poulet", "dinde", "jambon", "crevettes", "moules", "bulots"]);
+const ANIMAL_PROTEINS: ReadonlySet<Recipe["protein_main"]> = new Set(["boeuf", "porc", "poulet", "dinde", "jambon", "crevettes", "moules", "bulots", "poisson"]);
 
 /** Le plat (ou la base) contient-il de la viande ou des produits de la mer cuits ? */
 export const containsCookedMeat = (r: Pick<Recipe, "protein_main"> & { kind?: Recipe["kind"]; base_type?: Recipe["base_type"] }): boolean =>

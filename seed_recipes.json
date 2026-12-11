@@ -6040,7 +6040,7 @@
    "title": "Boulettes de dinde au four, nature (base)",
    "kind": "base",
    "base_type": "proteine",
-   "base_yield_g": 1650,
+   "base_yield_g": 1600,
    "slots": [],
    "allowed_colors": [
     "vert",
@@ -6063,7 +6063,7 @@
     },
     {
      "name": "flocons d'avoine",
-     "quantity": 120,
+     "quantity": 60,
      "unit": "g",
      "store": "gms",
      "scope": "famille",
@@ -6086,9 +6086,9 @@
     }
    ],
    "macros_athlete": {
-    "protein_g": 27.2,
-    "carbs_g": 4.9,
-    "fat_g": 2.2
+    "protein_g": 27.6,
+    "carbs_g": 2.9,
+    "fat_g": 2.0
    },
    "storage": {
     "mode": "sous_vide",
@@ -6513,7 +6513,7 @@
     },
     {
      "name": "sauce tomate-basilic",
-     "quantity": 420,
+     "quantity": 300,
      "unit": "g",
      "store": "gms",
      "scope": "famille",
@@ -6529,10 +6529,10 @@
    },
    "crudites": false,
    "macros_athlete": {
-    "protein_g": 39,
-    "carbs_g": 19,
-    "fat_g": 5,
-    "leucine_g": 3.0
+    "protein_g": 40,
+    "carbs_g": 15,
+    "fat_g": 4,
+    "leucine_g": 3.1
    },
    "steps_md": "1. Chauffer la sauce 2 min à la sauteuse.\n2. Ajouter les boulettes, 3 à 4 min à couvert, sans bouillir.\n3. Légumes vapeur 2 min au micro-ondes.\n4. Boîte bureau : assembler la veille au soir.",
    "kids_task": "Compter les boulettes par assiette",
@@ -6591,7 +6591,7 @@
     },
     {
      "name": "sauce poivrons rouges et paprika fumé",
-     "quantity": 360,
+     "quantity": 240,
      "unit": "g",
      "store": "gms",
      "scope": "famille",
@@ -6608,7 +6608,7 @@
    "crudites": false,
    "macros_athlete": {
     "protein_g": 39,
-    "carbs_g": 17,
+    "carbs_g": 13,
     "fat_g": 5,
     "leucine_g": 3.0
    },
@@ -6685,7 +6685,7 @@
    "crudites": false,
    "macros_athlete": {
     "protein_g": 39,
-    "carbs_g": 16,
+    "carbs_g": 13,
     "fat_g": 5,
     "leucine_g": 3.0
    },
@@ -6762,7 +6762,7 @@
    "crudites": false,
    "macros_athlete": {
     "protein_g": 39,
-    "carbs_g": 19,
+    "carbs_g": 16,
     "fat_g": 7,
     "leucine_g": 3.0
    },
@@ -6839,7 +6839,7 @@
    "crudites": false,
    "macros_athlete": {
     "protein_g": 39,
-    "carbs_g": 19,
+    "carbs_g": 17,
     "fat_g": 3,
     "leucine_g": 3.0
    },
@@ -7952,7 +7952,7 @@
    "ingredients": [
     {
      "name": "boulettes de dinde au four",
-     "quantity": 630,
+     "quantity": 600,
      "unit": "g",
      "store": "gms",
      "scope": "famille",
@@ -7993,7 +7993,7 @@
    "crudites": false,
    "macros_athlete": {
     "protein_g": 39,
-    "carbs_g": 16,
+    "carbs_g": 14,
     "fat_g": 5,
     "leucine_g": 3.0
    },
@@ -8116,7 +8116,6 @@
     "dejeuner"
    ],
    "allowed_colors": [
-    "vert",
     "jaune"
    ],
    "office_friendly": true,
@@ -8213,7 +8212,6 @@
     "dejeuner"
    ],
    "allowed_colors": [
-    "vert",
     "jaune"
    ],
    "office_friendly": true,
@@ -9388,6 +9386,831 @@
     "thaw_lead_h": 0
    },
    "reheat_steps": "2 min 30 au micro-ondes, couvert"
+  },
+  {
+   "slug": "salade-lentilles-oeufs-durs-skyr",
+   "title": "Salade de lentilles aux œufs durs, sauce skyr-moutarde",
+   "slots": [
+    "diner",
+    "dejeuner"
+   ],
+   "allowed_colors": [
+    "vert",
+    "jaune"
+   ],
+   "office_friendly": true,
+   "eaten_cold": true,
+   "protein_main": "oeuf",
+   "appliance": "monsieur_cuisine",
+   "prep_active_min": 15,
+   "temps_cuisson_autonome_min": 25,
+   "batch_cooking": true,
+   "servings_famille": 4,
+   "yield_athlete_meals": 2,
+   "ingredients": [
+    {
+     "name": "œufs",
+     "quantity": 15,
+     "unit": "piece",
+     "store": "gms",
+     "scope": "famille"
+    },
+    {
+     "name": "lentilles vertes",
+     "quantity": 260,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    },
+    {
+     "name": "skyr 0 %",
+     "quantity": 300,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille"
+    },
+    {
+     "name": "tomates cerises",
+     "quantity": 400,
+     "unit": "g",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "moutarde",
+     "quantity": 20,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    },
+    {
+     "name": "ciboulette",
+     "quantity": 1,
+     "unit": "piece",
+     "store": "grand_frais",
+     "scope": "famille"
+    }
+   ],
+   "lego": {
+    "starch_options": [],
+    "instructions": "Féculent pesé à part selon la couleur du jour"
+   },
+   "crudites": true,
+   "macros_athlete": {
+    "protein_g": 39,
+    "carbs_g": 27,
+    "fat_g": 17,
+    "leucine_g": 3.2
+   },
+   "steps_md": "1. Lentilles rincées : 25 min à 100 °C dans 1 L d'eau, sens inverse, vitesse 1 ; les œufs durs cuisent 10 min dans le panier vapeur en même temps.\n2. Égoutter, refroidir ; écaler les œufs durs.\n3. Sauce : skyr, moutarde, ciboulette, sel.\n4. Boîtes : lentilles, œufs durs coupés en deux, tomates cerises ; sauce à part. 3 jours au frais.",
+   "starch_included": true,
+   "cooked_veg_swap": "Carottes en rondelles vapeur à la place des tomates cerises",
+   "kids_task": "Écaler les œufs durs",
+   "storage": {
+    "mode": "frigo",
+    "keeps_days": 3,
+    "thaw_lead_h": 0
+   }
+  },
+  {
+   "slug": "gratin-oeufs-durs-brocoli-lentilles",
+   "title": "Gratin d'œufs durs au brocoli et aux lentilles",
+   "slots": [
+    "diner",
+    "dejeuner"
+   ],
+   "allowed_colors": [
+    "vert",
+    "jaune"
+   ],
+   "office_friendly": true,
+   "eaten_cold": false,
+   "protein_main": "oeuf",
+   "appliance": "four_180",
+   "prep_active_min": 15,
+   "temps_cuisson_autonome_min": 20,
+   "batch_cooking": true,
+   "servings_famille": 4,
+   "yield_athlete_meals": 2,
+   "ingredients": [
+    {
+     "name": "œufs",
+     "quantity": 15,
+     "unit": "piece",
+     "store": "gms",
+     "scope": "famille"
+    },
+    {
+     "name": "brocoli",
+     "quantity": 1000,
+     "unit": "g",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "lentilles vertes",
+     "quantity": 280,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    },
+    {
+     "name": "crème légère 15 %",
+     "quantity": 200,
+     "unit": "ml",
+     "store": "gms",
+     "scope": "famille"
+    },
+    {
+     "name": "moutarde",
+     "quantity": 15,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    }
+   ],
+   "lego": {
+    "starch_options": [],
+    "instructions": "Féculent pesé à part selon la couleur du jour"
+   },
+   "crudites": false,
+   "macros_athlete": {
+    "protein_g": 40,
+    "carbs_g": 29,
+    "fat_g": 24,
+    "leucine_g": 3.1
+   },
+   "steps_md": "1. Œufs durs : 10 min à l'eau bouillante, écaler. Lentilles : 25 min au Monsieur Cuisine.\n2. Plat à gratin : lentilles, brocoli encore surgelé, œufs durs coupés en deux.\n3. Crème légère et moutarde mélangées par-dessus.\n4. Four 180 °C, 20 min. Un dîner + une boîte (3 jours au frais).",
+   "oven_temp_c": 180,
+   "starch_included": true,
+   "kids_task": "Écaler les œufs durs",
+   "storage": {
+    "mode": "frigo",
+    "keeps_days": 3,
+    "thaw_lead_h": 0
+   },
+   "reheat_steps": "2 min 30 au micro-ondes, couvert"
+  },
+  {
+   "slug": "oeufs-durs-provencale-haricots-blancs",
+   "title": "Œufs durs à la provençale, haricots blancs et poivrons",
+   "slots": [
+    "diner",
+    "dejeuner"
+   ],
+   "allowed_colors": [
+    "vert",
+    "jaune"
+   ],
+   "office_friendly": true,
+   "eaten_cold": false,
+   "protein_main": "oeuf",
+   "appliance": "monsieur_cuisine",
+   "prep_active_min": 15,
+   "temps_cuisson_autonome_min": 25,
+   "batch_cooking": true,
+   "servings_famille": 4,
+   "yield_athlete_meals": 2,
+   "ingredients": [
+    {
+     "name": "œufs",
+     "quantity": 15,
+     "unit": "piece",
+     "store": "gms",
+     "scope": "famille"
+    },
+    {
+     "name": "haricots blancs cuits",
+     "quantity": 900,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille"
+    },
+    {
+     "name": "tomates concassées",
+     "quantity": 700,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille"
+    },
+    {
+     "name": "poivrons en lanières surgelés",
+     "quantity": 350,
+     "unit": "g",
+     "store": "picard",
+     "scope": "famille"
+    },
+    {
+     "name": "oignons émincés surgelés",
+     "quantity": 150,
+     "unit": "g",
+     "store": "picard",
+     "scope": "famille"
+    },
+    {
+     "name": "emmental râpé",
+     "quantity": 50,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille"
+    },
+    {
+     "name": "herbes de Provence",
+     "quantity": 5,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    }
+   ],
+   "lego": {
+    "starch_options": [],
+    "instructions": "Féculent pesé à part selon la couleur du jour"
+   },
+   "crudites": false,
+   "macros_athlete": {
+    "protein_g": 39,
+    "carbs_g": 33,
+    "fat_g": 21,
+    "leucine_g": 3.1
+   },
+   "steps_md": "1. Œufs durs : 10 min à l'eau bouillante, écaler.\n2. Oignons et poivrons encore surgelés 5 min dans le bol, tomates, herbes : 15 min à 100 °C, sens inverse.\n3. Haricots blancs rincés, 5 min.\n4. Œufs durs coupés en deux posés dans la sauce, emmental. Un dîner + une boîte (3 jours au frais).",
+   "starch_included": true,
+   "kids_task": "Écaler les œufs durs",
+   "storage": {
+    "mode": "frigo",
+    "keeps_days": 3,
+    "thaw_lead_h": 0
+   },
+   "reheat_steps": "2 min 30 au micro-ondes, couvert"
+  },
+  {
+   "slug": "shakshuka-haricots-blancs",
+   "title": "Shakshuka aux haricots blancs (œufs pochés dans la sauce tomate-poivrons)",
+   "slots": [
+    "diner",
+    "dejeuner"
+   ],
+   "allowed_colors": [
+    "vert",
+    "jaune"
+   ],
+   "office_friendly": false,
+   "eaten_cold": false,
+   "protein_main": "oeuf",
+   "appliance": "poele_fonte",
+   "prep_active_min": 20,
+   "temps_cuisson_autonome_min": 6,
+   "batch_cooking": false,
+   "servings_famille": 4,
+   "yield_athlete_meals": 1,
+   "ingredients": [
+    {
+     "name": "œufs",
+     "quantity": 12,
+     "unit": "piece",
+     "store": "gms",
+     "scope": "famille"
+    },
+    {
+     "name": "haricots blancs cuits",
+     "quantity": 600,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille"
+    },
+    {
+     "name": "tomates concassées",
+     "quantity": 800,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille"
+    },
+    {
+     "name": "poivrons en lanières surgelés",
+     "quantity": 400,
+     "unit": "g",
+     "store": "picard",
+     "scope": "famille"
+    },
+    {
+     "name": "oignons émincés surgelés",
+     "quantity": 150,
+     "unit": "g",
+     "store": "picard",
+     "scope": "famille"
+    },
+    {
+     "name": "emmental râpé",
+     "quantity": 40,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille"
+    },
+    {
+     "name": "paprika doux",
+     "quantity": 5,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    },
+    {
+     "name": "cumin",
+     "quantity": 3,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    }
+   ],
+   "lego": {
+    "starch_options": [],
+    "instructions": "Féculent pesé à part selon la couleur du jour"
+   },
+   "crudites": false,
+   "macros_athlete": {
+    "protein_g": 38,
+    "carbs_g": 31,
+    "fat_g": 21,
+    "leucine_g": 3.0
+   },
+   "steps_md": "1. Oignons et poivrons encore surgelés 6 min à la poêle fonte.\n2. Tomates, épices, haricots blancs rincés : 8 min.\n3. Creuser des puits, casser les œufs, couvrir 6 min (blancs pris).\n4. Emmental, servir aussitôt. Ne se garde pas.",
+   "starch_included": true,
+   "kids_task": "Rincer les haricots blancs",
+   "storage": {
+    "mode": "frigo",
+    "keeps_days": 3,
+    "thaw_lead_h": 0
+   },
+   "reheat_steps": "2 min 30 au micro-ondes, couvert",
+   "egg_status": "athlete_seule"
+  },
+  {
+   "slug": "frittata-courgettes-cottage",
+   "title": "Frittata au four, courgettes et cottage cheese",
+   "slots": [
+    "diner",
+    "dejeuner"
+   ],
+   "allowed_colors": [
+    "vert",
+    "jaune",
+    "rouge"
+   ],
+   "office_friendly": true,
+   "eaten_cold": true,
+   "protein_main": "oeuf",
+   "appliance": "four_180",
+   "prep_active_min": 15,
+   "temps_cuisson_autonome_min": 25,
+   "batch_cooking": true,
+   "servings_famille": 4,
+   "yield_athlete_meals": 2,
+   "ingredients": [
+    {
+     "name": "œufs",
+     "quantity": 15,
+     "unit": "piece",
+     "store": "gms",
+     "scope": "famille"
+    },
+    {
+     "name": "courgettes",
+     "quantity": 1000,
+     "unit": "g",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "cottage cheese",
+     "quantity": 550,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille"
+    },
+    {
+     "name": "ciboulette",
+     "quantity": 1,
+     "unit": "piece",
+     "store": "grand_frais",
+     "scope": "famille"
+    }
+   ],
+   "lego": {
+    "starch_options": [
+     "patate_douce",
+     "riz_basmati"
+    ],
+    "instructions": "Féculent pesé à part selon la couleur du jour"
+   },
+   "crudites": false,
+   "macros_athlete": {
+    "protein_g": 39,
+    "carbs_g": 12,
+    "fat_g": 22,
+    "leucine_g": 3.4
+   },
+   "steps_md": "1. Courgettes en dés 6 min à la poêle, bien égoutter.\n2. Battre les œufs avec le cottage cheese, la ciboulette, sel.\n3. Tout dans un plat chemisé, four 180 °C, 25 min.\n4. Couper en parts : un repas + une boîte, froide ou tiède (3 jours au frais).",
+   "oven_temp_c": 180,
+   "kids_task": "Battre les œufs",
+   "storage": {
+    "mode": "frigo",
+    "keeps_days": 3,
+    "thaw_lead_h": 0
+   },
+   "egg_status": "athlete_seule"
+  },
+  {
+   "slug": "omelette-champignons-lentilles",
+   "title": "Omelette aux champignons, lentilles tièdes",
+   "slots": [
+    "diner",
+    "dejeuner"
+   ],
+   "allowed_colors": [
+    "vert",
+    "jaune"
+   ],
+   "office_friendly": false,
+   "eaten_cold": false,
+   "protein_main": "oeuf",
+   "appliance": "poele_fonte",
+   "prep_active_min": 15,
+   "temps_cuisson_autonome_min": 5,
+   "batch_cooking": false,
+   "servings_famille": 4,
+   "yield_athlete_meals": 1,
+   "ingredients": [
+    {
+     "name": "œufs",
+     "quantity": 12,
+     "unit": "piece",
+     "store": "gms",
+     "scope": "famille"
+    },
+    {
+     "name": "champignons émincés surgelés",
+     "quantity": 600,
+     "unit": "g",
+     "store": "picard",
+     "scope": "famille"
+    },
+    {
+     "name": "lentilles vertes",
+     "quantity": 240,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    },
+    {
+     "name": "persil",
+     "quantity": 1,
+     "unit": "piece",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "huile d'olive",
+     "quantity": 10,
+     "unit": "ml",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    }
+   ],
+   "lego": {
+    "starch_options": [],
+    "instructions": "Féculent pesé à part selon la couleur du jour"
+   },
+   "crudites": false,
+   "macros_athlete": {
+    "protein_g": 39,
+    "carbs_g": 27,
+    "fat_g": 20,
+    "leucine_g": 3.0
+   },
+   "steps_md": "1. Lentilles : 25 min au Monsieur Cuisine (ou reste du batch).\n2. Champignons encore surgelés à la poêle fonte jusqu'à évaporation, 8 min.\n3. Œufs battus par-dessus, 3 min, plier.\n4. Persil ; lentilles tièdes à côté.",
+   "starch_included": true,
+   "kids_task": "Battre les œufs",
+   "extra_tasks": [
+    {
+     "label": "Lentilles vertes (Monsieur Cuisine)",
+     "appliance": "monsieur_cuisine",
+     "prep_active_min": 5,
+     "temps_cuisson_autonome_min": 25
+    }
+   ],
+   "storage": {
+    "mode": "frigo",
+    "keeps_days": 3,
+    "thaw_lead_h": 0
+   },
+   "reheat_steps": "2 min 30 au micro-ondes, couvert",
+   "egg_status": "athlete_seule"
+  },
+  {
+   "slug": "colin-provencale-tomate-olives",
+   "title": "Colin d'Alaska à la provençale, tomate, olives et câpres",
+   "slots": [
+    "diner",
+    "dejeuner"
+   ],
+   "allowed_colors": [
+    "vert",
+    "jaune",
+    "rouge"
+   ],
+   "office_friendly": true,
+   "eaten_cold": false,
+   "protein_main": "poisson",
+   "appliance": "four_180",
+   "prep_active_min": 10,
+   "temps_cuisson_autonome_min": 25,
+   "batch_cooking": false,
+   "servings_famille": 4,
+   "yield_athlete_meals": 2,
+   "ingredients": [
+    {
+     "name": "filets de colin d'Alaska",
+     "quantity": 900,
+     "unit": "g",
+     "store": "picard",
+     "scope": "famille"
+    },
+    {
+     "name": "filets de colin d'Alaska",
+     "quantity": 50,
+     "unit": "g",
+     "store": "picard",
+     "scope": "athlete"
+    },
+    {
+     "name": "tomates concassées",
+     "quantity": 600,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille"
+    },
+    {
+     "name": "olives noires dénoyautées",
+     "quantity": 60,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille"
+    },
+    {
+     "name": "câpres",
+     "quantity": 30,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    },
+    {
+     "name": "courgettes",
+     "quantity": 600,
+     "unit": "g",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "herbes de Provence",
+     "quantity": 5,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    }
+   ],
+   "lego": {
+    "starch_options": [
+     "riz_basmati",
+     "semoule"
+    ],
+    "instructions": "Féculent pesé à part selon la couleur du jour"
+   },
+   "crudites": false,
+   "macros_athlete": {
+    "protein_g": 39,
+    "carbs_g": 9,
+    "fat_g": 5,
+    "leucine_g": 3.0
+   },
+   "steps_md": "1. Courgettes en rondelles au fond d'un plat, filets de colin encore surgelés par-dessus.\n2. Couvrir de tomates concassées, olives, câpres, herbes.\n3. Four 180 °C, 25 min : le colin cuit dans la sauce et en prend le goût.\n4. Servir bien nappé.",
+   "oven_temp_c": 180,
+   "kids_task": "Répartir les olives",
+   "storage": {
+    "mode": "frigo",
+    "keeps_days": 2,
+    "thaw_lead_h": 0
+   },
+   "reheat_steps": "2 min au micro-ondes, couvert"
+  },
+  {
+   "slug": "colin-gratine-moutarde-champignons",
+   "title": "Colin d'Alaska gratiné, sauce moutarde à l'ancienne et champignons",
+   "slots": [
+    "diner",
+    "dejeuner"
+   ],
+   "allowed_colors": [
+    "vert",
+    "jaune",
+    "rouge"
+   ],
+   "office_friendly": true,
+   "eaten_cold": false,
+   "protein_main": "poisson",
+   "appliance": "four_180",
+   "prep_active_min": 10,
+   "temps_cuisson_autonome_min": 25,
+   "batch_cooking": false,
+   "servings_famille": 4,
+   "yield_athlete_meals": 2,
+   "ingredients": [
+    {
+     "name": "filets de colin d'Alaska",
+     "quantity": 720,
+     "unit": "g",
+     "store": "picard",
+     "scope": "famille"
+    },
+    {
+     "name": "filets de colin d'Alaska",
+     "quantity": 50,
+     "unit": "g",
+     "store": "picard",
+     "scope": "athlete"
+    },
+    {
+     "name": "champignons émincés surgelés",
+     "quantity": 500,
+     "unit": "g",
+     "store": "picard",
+     "scope": "famille"
+    },
+    {
+     "name": "crème légère 15 %",
+     "quantity": 200,
+     "unit": "ml",
+     "store": "gms",
+     "scope": "famille"
+    },
+    {
+     "name": "moutarde à l'ancienne",
+     "quantity": 40,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille"
+    },
+    {
+     "name": "emmental râpé",
+     "quantity": 50,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille"
+    },
+    {
+     "name": "haricots verts extra-fins surgelés",
+     "quantity": 600,
+     "unit": "g",
+     "store": "picard",
+     "scope": "famille"
+    }
+   ],
+   "lego": {
+    "starch_options": [
+     "pomme_de_terre",
+     "riz_basmati"
+    ],
+    "instructions": "Féculent pesé à part selon la couleur du jour"
+   },
+   "crudites": false,
+   "macros_athlete": {
+    "protein_g": 39,
+    "carbs_g": 8,
+    "fat_g": 12,
+    "leucine_g": 3.0
+   },
+   "steps_md": "1. Champignons encore surgelés au fond du plat, filets de colin par-dessus.\n2. Crème et moutarde mélangées, emmental.\n3. Four 180 °C, 25 min, jusqu'à ce que le dessus soit doré.\n4. Haricots verts au Varoma 20 min.",
+   "oven_temp_c": 180,
+   "kids_task": "Parsemer l'emmental",
+   "extra_tasks": [
+    {
+     "label": "Haricots verts vapeur (Varoma)",
+     "appliance": "monsieur_cuisine",
+     "prep_active_min": 5,
+     "temps_cuisson_autonome_min": 20
+    }
+   ],
+   "storage": {
+    "mode": "frigo",
+    "keeps_days": 2,
+    "thaw_lead_h": 0
+   },
+   "reheat_steps": "2 min au micro-ondes, couvert"
+  },
+  {
+   "slug": "colin-beurre-citron-persil",
+   "title": "Colin d'Alaska au beurre citronné et persil, haricots verts",
+   "slots": [
+    "diner",
+    "dejeuner"
+   ],
+   "allowed_colors": [
+    "vert",
+    "jaune",
+    "rouge"
+   ],
+   "office_friendly": true,
+   "eaten_cold": false,
+   "protein_main": "poisson",
+   "appliance": "poele_fonte",
+   "prep_active_min": 15,
+   "temps_cuisson_autonome_min": 5,
+   "batch_cooking": false,
+   "servings_famille": 4,
+   "yield_athlete_meals": 2,
+   "ingredients": [
+    {
+     "name": "filets de colin d'Alaska",
+     "quantity": 900,
+     "unit": "g",
+     "store": "picard",
+     "scope": "famille"
+    },
+    {
+     "name": "filets de colin d'Alaska",
+     "quantity": 50,
+     "unit": "g",
+     "store": "picard",
+     "scope": "athlete"
+    },
+    {
+     "name": "beurre",
+     "quantity": 40,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille"
+    },
+    {
+     "name": "citron",
+     "quantity": 2,
+     "unit": "piece",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "persil",
+     "quantity": 1,
+     "unit": "piece",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "haricots verts extra-fins surgelés",
+     "quantity": 700,
+     "unit": "g",
+     "store": "picard",
+     "scope": "famille"
+    }
+   ],
+   "lego": {
+    "starch_options": [
+     "pomme_de_terre",
+     "riz_basmati"
+    ],
+    "instructions": "Féculent pesé à part selon la couleur du jour"
+   },
+   "crudites": false,
+   "macros_athlete": {
+    "protein_g": 39,
+    "carbs_g": 7,
+    "fat_g": 9,
+    "leucine_g": 3.0
+   },
+   "steps_md": "1. Haricots verts au Varoma 20 min.\n2. Filets de colin décongelés et bien séchés, 3 min par face à la poêle fonte.\n3. Beurre, jus de citron et persil : arroser 1 min (beurre mousseux).\n4. Napper et servir aussitôt.",
+   "kids_task": "Presser les citrons",
+   "extra_tasks": [
+    {
+     "label": "Haricots verts vapeur (Varoma)",
+     "appliance": "monsieur_cuisine",
+     "prep_active_min": 5,
+     "temps_cuisson_autonome_min": 20
+    }
+   ],
+   "storage": {
+    "mode": "frigo",
+    "keeps_days": 2,
+    "thaw_lead_h": 12
+   },
+   "reheat_steps": "1 min 30 au micro-ondes"
   }
  ]
 }
