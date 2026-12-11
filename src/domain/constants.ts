@@ -84,6 +84,11 @@ export const UNTIMED_START: Record<SessionTiming, HHMM> = { matin: "06:00", midi
  * d'horaire, ne pas considérer que je la fais à 6h du matin, surtout un week-end. Considérer 10h30 »).
  */
 export const UNTIMED_DEFAULT_START: HHMM = "10:30";
+/**
+ * Séance sans heure un jour de Bureau (Athlète, 11 décembre 2026 : « si je suis au bureau, tu passes à 12h30
+ * les lundi et mardi et à 7h45 le jeudi »). Clé : jour ISO (1 = lundi). Les autres jours : 10h30.
+ */
+export const OFFICE_UNTIMED_START: Partial<Record<number, HHMM>> = { 1: "12:30", 2: "12:30", 4: "07:45" };
 
 export interface GramTarget {
   value: number;

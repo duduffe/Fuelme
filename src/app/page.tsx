@@ -40,6 +40,7 @@ import { currentRole, currentView } from "@/server/session";
 import { FlashBanner } from "@/components/FlashBanner";
 import { setViewAction } from "./actions";
 import { commuteAction, officeAction, syncAction } from "./day-actions";
+import { daySummary, dayTimeline, officeBag } from "@/domain/daySummary";
 
 const TASK_ICON: Record<EveningTask["kind"], string> = { decongeler: "🧊", diner: "🍽", boite: "🍱", minibatch: "🥘" };
 
@@ -271,6 +272,16 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
   const logKeys = intakeLogKeys(plan.intakes);
   const nextIndex = date === now.date ? plan.intakes.findIndex((i, k) => !i.locked && !logs.get(logKeys[k]!)) : -1;
 
+  const summary = daySummary(plan, { thawTonight: card.tomorrowMorning });
+  const bag = officeBag(plan, recipesToday);
+  const bagTomorrow = date === now.date ? officeBag(tomorrowPlan, athleteRecipesForDate(db, tomorrow)) : [];
+  const timeline = dayTimeline(plan);
+  // Ravitaillement d'un bloc d'effort : affiché sur la première séance du bloc.
+  const fuelingFor = (workoutId: string) => {
+    const f = plan.intraFueling.find((x) => x.workoutId === workoutId);
+    return f ? fuelingText(f) : null;
+  };
+
   return (
     <div className="flex flex-col gap-4 pb-24">
       {flash && <FlashBanner message={flash} />}
@@ -284,6 +295,11 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
               </button>
             ))}
           </form>
+          {canEdit && syncConfigured && (
+            <form action={syncAction}>
+              <button className="flex min-h-11 min-w-11 items-center justify-center text-xl" aria-label="Synchroniser les séances" title="Synchroniser les séances (intervals.icu)">↻</button>
+            </form>
+          )}
           <Link href="/reglages" className="flex min-h-11 min-w-11 items-center justify-center text-xl" aria-label="Réglages">⚙︎</Link>
         </div>
       </header>
@@ -321,10 +337,9 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
 
       {view === "athlete" && plan.untimed && plan.untimed.today.length + plan.untimed.tomorrow.length > 0 && (
         <section role="alert" aria-label="Séances sans horaire" className="rounded-2xl border-2 border-amber-400 bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-200">
-          <p className="font-semibold">⏰ Séance sans horaire dans intervals.icu</p>
-          {plan.untimed.today.length > 0 && <p className="mt-1">{date === now.date ? "Aujourd'hui" : "Ce jour-là"} : {plan.untimed.today.map((t) => `« ${t} »`).join(", ")}</p>}
-          {plan.untimed.tomorrow.length > 0 && <p className="mt-1">{date === now.date ? "Demain" : "Le lendemain"} : {plan.untimed.tomorrow.map((t) => `« ${t} »`).join(", ")}</p>}
-          <p className="mt-1">En attendant, je la place à {plan.untimed.assumed.replace(":", " h ")}. Renseigne l&apos;heure dans intervals.icu, ou choisis Matin, Midi ou Soir sur la séance, pour que les heures des repas soient justes.</p>
+          <p className="font-semibold">⏰ Horaire à renseigner dans intervals.icu</p>
+          {plan.untimed.today.map((u) => <p key={`t-${u.title}`} className="mt-1">{date === now.date ? "Aujourd'hui" : "Ce jour-là"} : « {u.title} », placée à {u.start.replace(":", " h ")} en attendant</p>)}
+          {plan.untimed.tomorrow.map((u) => <p key={`d-${u.title}`} className="mt-1">{date === now.date ? "Demain" : "Le lendemain"} : « {u.title} », placée à {u.start.replace(":", " h ")} en attendant</p>)}
         </section>
       )}
 
@@ -351,7 +366,12 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
             </form>
           )}
         </div>
-        {plan.j1.active && <p className="mt-1 text-sm">Dîner anticipé J-1 : {COLOR_LABEL[plan.dinnerColor]}</p>}
+        {view === "athlete" && (
+          <ul className="mt-1 flex flex-col gap-0.5 text-sm" aria-label="Résumé de la journée">
+            {summary.map((l) => <li key={l}>{l}</li>)}
+          </ul>
+        )}
+        {view !== "athlete" && plan.j1.active && <p className="mt-1 text-sm">Dîner anticipé J-1 : {COLOR_LABEL[plan.dinnerColor]}</p>}
         {view === "athlete" && (plan.recovery.maintenance || plan.luteal.active) && (
           <div className="mt-1 flex flex-wrap gap-2 text-xs">
             {plan.recovery.maintenance && (
@@ -370,20 +390,6 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
             <p className="mt-1">{TRAVEL.anchors}</p>
           </div>
         )}
-        {view === "athlete" && plan.intraFueling.map((f) => {
-          const t = fuelingText(f);
-          return (
-            <div key={f.workoutId} className="mt-2 text-sm">
-              <p className="font-medium">⚡ {t.title}</p>
-              <p>{t.carbs}</p>
-              <p>{t.sodium}</p>
-              <details className="text-xs opacity-80">
-                <summary className="cursor-pointer py-1">Comment doser le sodium ?</summary>
-                <p>{t.sodiumHelp}</p>
-              </details>
-            </div>
-          );
-        })}
         {view === "athlete" && (
           <details className="mt-1 text-sm">
             <summary className="flex min-h-9 cursor-pointer items-center text-xs opacity-80">Détails du jour (charge et cibles)</summary>
@@ -453,27 +459,30 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
             🆘 SOS Imprévu
           </Link>
 
-          <Card>
-            <div className="mb-2 flex items-center justify-between gap-2">
-              <h2 className="font-semibold">Séances</h2>
-              {canEdit && syncConfigured && (
-                <form action={syncAction}>
-                  <TapButton className="bg-zinc-100 dark:bg-zinc-800">↻ Synchro</TapButton>
-                </form>
+          {(bag.length > 0 || bagTomorrow.length > 0) && (
+            <Card>
+              <h2 className="font-semibold">🎒 Dans mon sac</h2>
+              {bag.length > 0 && (
+                <ul className="mt-1 list-disc pl-5 text-sm" aria-label="Sac du jour">
+                  {bag.map((l) => <li key={l}>{l}</li>)}
+                </ul>
               )}
-            </div>
-            {plan.sessions.length === 0 ? (
-              <p className="text-sm text-zinc-500">Aucune séance ce jour.</p>
-            ) : (
-              <ul>
-                {plan.sessions.map((e) => (
-                  <SessionRow key={e.workout.id} e={e} canEdit={canEdit} canZap={zappable(date)} />
-                ))}
-              </ul>
-            )}
+              {bagTomorrow.length > 0 && (
+                <details className="mt-1 text-sm" open={bag.length === 0}>
+                  <summary className="flex min-h-9 cursor-pointer items-center font-medium text-zinc-600 dark:text-zinc-400">À préparer ce soir pour demain (Bureau)</summary>
+                  <ul className="list-disc pl-5" aria-label="Sac de demain">
+                    {bagTomorrow.map((l) => <li key={l}>{l}</li>)}
+                  </ul>
+                </details>
+              )}
+            </Card>
+          )}
+
+          <Card>
+            <h2 className="mb-2 font-semibold">Séances de demain</h2>
+            {tomorrowPlan.sessions.length === 0 && <p className="text-sm text-zinc-500">Aucune séance demain.</p>}
             {tomorrowPlan.sessions.length > 0 && (
               <>
-                <h3 className="mt-4 mb-2 text-sm font-semibold text-zinc-500">Demain</h3>
                 <ul>
                   {tomorrowPlan.sessions.map((e) => (
                     <SessionRow key={e.workout.id} e={e} canEdit={canEdit} canZap={zappable(tomorrow)} />
@@ -494,12 +503,17 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
 
           {evening && <EveningCard k={evening} plan={tonight} />}
 
-          <ul className="flex flex-col gap-3">
-            {plan.intakes.map((i, k) => (
-              <IntakeRow key={logKeys[k]} i={i} logKey={logKeys[k]!} date={date} log={logs.get(logKeys[k]!)} canEdit={canEdit} next={k === nextIndex}
-                recipe={i.kind in recipesToday ? recipesToday[i.kind as keyof typeof recipesToday] : undefined}
-                presence={i.kind in presence ? presence[i.kind as keyof typeof presence] : undefined} />
-            ))}
+          {/* Chronologie du jour : prises et séances à leur heure, la séance avec son ravitaillement. */}
+          <ul className="flex flex-col gap-3" aria-label="Chronologie du jour">
+            {timeline.map((t) =>
+              t.session ? (
+                <SessionRow key={`s-${t.session.workout.id}`} e={t.session} canEdit={canEdit} canZap={zappable(date)} timeline fueling={fuelingFor(t.session.workout.id)} />
+              ) : (
+                <IntakeRow key={logKeys[t.k]} i={plan.intakes[t.k]!} logKey={logKeys[t.k]!} date={date} log={logs.get(logKeys[t.k]!)} canEdit={canEdit} next={t.k === nextIndex}
+                  recipe={plan.intakes[t.k]!.kind in recipesToday ? recipesToday[plan.intakes[t.k]!.kind as keyof typeof recipesToday] : undefined}
+                  presence={plan.intakes[t.k]!.kind in presence ? presence[plan.intakes[t.k]!.kind as keyof typeof presence] : undefined} />
+              ),
+            )}
           </ul>
 
           {oil && (

@@ -202,8 +202,8 @@ export function preparationLines(tomorrow: DayPlan, card: ConjointCard, recipes:
     }
   }
   // Séance de demain sans horaire dans intervals.icu : l'heure des repas repose sur une supposition.
-  if (tomorrow.untimed?.today.length)
-    out.push(`⏰ Sans horaire dans intervals.icu : ${tomorrow.untimed.today.map((t) => `« ${esc(t)} »`).join(", ")}. Je suppose ${tomorrow.untimed.assumed.replace(":", " h ")} : renseigne l'heure pour des repas à la bonne heure`);
+  for (const u of tomorrow.untimed?.today ?? [])
+    out.push(`⏰ Sans horaire dans intervals.icu : « ${esc(u.title)} ». Je suppose ${u.start.replace(":", " h ")} : renseigne l'heure pour des repas à la bonne heure`);
   const tampon = intake("tampon");
   if (tampon) out.push(`🍌 Tampon de ${tampon.time} : ${esc(tampon.notes[0]?.split(" — ")[0] ?? "")}`);
   const mini = intake("tampon_seance");

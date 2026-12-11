@@ -62,7 +62,7 @@ describe("tampon, post-effort, fueling", () => {
     expect(p.intakes[0]).toMatchObject({ kind: "petit_dejeuner", time: "07:30" });
     expect(intake(p, "petit_dejeuner")?.postEffort).toBeFalsy();
     expect(p.intakes.every((i) => i.time >= "07:30")).toBe(true);
-    expect(p.untimed).toEqual({ today: ["Séance"], tomorrow: [], assumed: "10:30" });
+    expect(p.untimed).toEqual({ today: [{ title: "Séance", start: "10:30" }], tomorrow: [] });
   });
   it("moment « Matin » choisi par l'Athlète → 6h00, tampon 05h45 (son choix, plus une supposition)", () => {
     const p = computeDayPlan(planInput({ workouts: { yesterday: [], today: [wo({ discipline: "swim", durationMin: 45, tssPlanned: 40, timingOverride: "matin" })], tomorrow: [] } }));
@@ -833,7 +833,7 @@ describe("séance sans heure et week-end (Athlète, 11 décembre 2026)", () => {
     const p = day(SAT, [{ discipline: "ride", durationMin: 60, tssPlanned: 60, title: "Standing and Climbing [3]" }]);
     expect(p.sessions[0]).toMatchObject({ start: "10:30", end: "11:30" });
     expect(times(p)).toEqual(["09:30 petit_dejeuner", "11:45 shaker post", "12:30 dejeuner", "16:30 collation", "19:30 diner"]);
-    expect(p.untimed?.today).toEqual(["Standing and Climbing [3]"]);
+    expect(p.untimed?.today).toEqual([{ title: "Standing and Climbing [3]", start: "10:30" }]);
   });
   it("dimanche, sortie de 3 h sans heure : petit-déjeuner 9h30, déjeuner à la fin de la sortie (13h30) en post-effort", () => {
     const p = day(SUN, [{ discipline: "ride", durationMin: 180, tssPlanned: 150 }]);
@@ -853,11 +853,23 @@ describe("séance sans heure et week-end (Athlète, 11 décembre 2026)", () => {
     expect(p.intakes[0]).toMatchObject({ kind: "petit_dejeuner", time: "07:30" });
     expect(p.intakes.some((i) => i.time < "07:30")).toBe(false);
   });
-  it("semaine, Bureau, sans heure : 10h30, petit-déjeuner de 8h30 non décalé", () => {
+  it("Bureau, sans heure : 12h30 le lundi et le mardi, 7h45 le jeudi, 10h30 les autres jours", () => {
+    const start = (date: string, office = true) => day(date, [{ discipline: "ride", durationMin: 60, tssPlanned: 60 }], office).sessions.find((e) => e.category === "cardio")!.start;
+    expect(start("2026-12-14")).toBe("12:30");
+    expect(start("2026-12-15")).toBe("12:30");
+    expect(start("2026-12-16")).toBe("10:30");
+    expect(start("2026-12-17")).toBe("07:45");
+    expect(start("2026-12-18")).toBe("10:30");
+    // Télétravail ces jours-là : 10h30.
+    expect(start("2026-12-14", false)).toBe("10:30");
+    expect(start("2026-12-17", false)).toBe("10:30");
+  });
+  it("Bureau mardi, sans heure : séance 12h30–13h30, petit-déjeuner de 8h30 inchangé, déjeuner après la séance", () => {
     const p = day("2026-12-15", [{ discipline: "ride", durationMin: 60, tssPlanned: 60 }], true);
-    expect(p.sessions.find((e) => e.category === "cardio")!.start).toBe("10:30");
     expect(intake(p, "petit_dejeuner")).toMatchObject({ time: "08:30" });
     expect(intake(p, "petit_dejeuner")?.postEffort).toBeFalsy();
+    expect(intake(p, "dejeuner")).toMatchObject({ time: "13:30", postEffort: true });
+    expect(p.untimed?.today).toEqual([{ title: "Séance", start: "12:30" }]);
   });
   it("semaine, vrai horaire à 6h00 : inchangé (tampon 5h45)", () => {
     const p = day("2026-12-15", [{ discipline: "ride", durationMin: 60, tssPlanned: 60, startTime: "06:00" }]);
@@ -870,6 +882,6 @@ describe("séance sans heure et week-end (Athlète, 11 décembre 2026)", () => {
       { discipline: "run", durationMin: 50, title: "Footing", startTime: "09:00" },
       { discipline: "swim", durationMin: 45, title: "Natation zappée", status: "skipped" },
     ]);
-    expect(p.untimed).toEqual({ today: [], tomorrow: ["Sortie longue"], assumed: "10:30" });
+    expect(p.untimed).toEqual({ today: [], tomorrow: [{ title: "Sortie longue", start: "10:30" }] });
   });
 });
