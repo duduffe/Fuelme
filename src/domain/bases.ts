@@ -1,5 +1,5 @@
 import type { Recipe } from "./recipe.schema";
-import { ingredientFactor, type BaseNeedLike, type Preparation } from "./shopping";
+import { lineFactor, type BaseNeedLike, type Preparation } from "./shopping";
 import { keepDays } from "./riche";
 import { addDays, type IsoDate } from "./time";
 
@@ -191,7 +191,7 @@ export function baseNeeds(
     for (const ing of p.recipe.ingredients) {
       const base = ing.base ? bySlug.get(ing.base) : undefined;
       if (!base || base.base_yield_g === null) continue;
-      const grams = ing.quantity * ingredientFactor(p, ing.scope);
+      const grams = ing.quantity * lineFactor(p, ing);
       const a = acc.get(base.slug) ?? { portions: new Map<IsoDate, number>(), users: new Set<string>() };
       a.users.add(p.recipe.title);
       const meals = p.meals?.length ? p.meals : [{ date: weekStart, slot: "diner" as const, weight: 1 }];

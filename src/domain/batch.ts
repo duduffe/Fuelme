@@ -269,7 +269,7 @@ export function scheduleBatch(input: {
   const bases = input.bases ?? [];
   const rawFor = (n: BaseNeed, cookedG: number) =>
     n.base.ingredients.map((ing) => {
-      const l = canonicalLine(ing.name, ing.quantity, ing.unit);
+      const l = canonicalLine(ing.name, ing.quantity, ing.unit, true);
       return { name: l.name, unit: l.unit, scope: ing.scope, quantity: roundUp((l.quantity * cookedG) / n.base.base_yield_g!, l.unit) };
     });
   const dishes: PlanDish[] = [

@@ -77,9 +77,10 @@ export function addNewCatalogRecipes(db: Db, seedPath: string): CatalogSyncResul
 /**
  * Corrections du catalogue de départ à reporter sur une base déjà installée. Une fiche n'est remplacée
  * par sa version du catalogue que si l'Athlète ne l'a jamais modifiée (`updated_at` = `created_at`) ;
- * une fiche modifiée ou supprimée n'est pas touchée. Chaque correction ne passe qu'une fois.
+ * une fiche modifiée ou supprimée n'est pas touchée (sauf `forceIfIngredient` : fiche modifiée qui contient
+ * encore un ingrédient banni). Chaque correction ne passe qu'une fois.
  */
-export const CATALOG_FIXES: readonly { id: string; slugs: readonly string[] }[] = [
+export const CATALOG_FIXES: readonly { id: string; slugs: readonly string[]; forceIfIngredient?: RegExp }[] = [
   {
     // Décembre 2026 : whey nature (plus de vanille), plus de blancs d'œufs en brique (introuvables en
     // grande surface), plus d'oignon rouge cru en double des oignons surgelés.
@@ -89,6 +90,9 @@ export const CATALOG_FIXES: readonly { id: string; slugs: readonly string[] }[] 
       "omelette-jambon-champignons-pain-complet", "oeufs-brouilles-tomate-galettes-de-riz", "omelette-roulee-courgette-patate-douce",
       "wrap-omelette-dinde", "muffins-omelette-jambon-courgette", "burger-bowl-boeuf",
     ],
+    // « Reprends les recettes sans ça » (Athlète, 11 décembre 2026) : une fiche du catalogue qui contient
+    // encore des blancs d'œufs en brique est remplacée même si elle a été modifiée.
+    forceIfIngredient: /blancs? d.(oe|œ)ufs?/i,
   },
 ];
 
@@ -108,11 +112,14 @@ export function applyCatalogFixes(db: Db, seedPath: string, fixes: typeof CATALO
   if (!parsed.success) return out;
   const bySlug = new Map(parsed.data.map((r) => [r.slug, r]));
   db.transaction((tx) => {
+    const force = new Map<string, RegExp>();
+    for (const f of todo) if (f.forceIfIngredient) for (const slug of f.slugs) force.set(slug, f.forceIfIngredient);
     for (const slug of new Set(todo.flatMap((f) => f.slugs))) {
       const fresh = bySlug.get(slug);
       const row = tx.select().from(recipes).where(eq(recipes.slug, slug)).get();
       if (!fresh || !row) continue;
-      if (row.updatedAt !== row.createdAt) {
+      const forced = force.has(slug) && rowToRecipe(row).ingredients.some((i) => force.get(slug)!.test(i.name));
+      if (row.updatedAt !== row.createdAt && !forced) {
         out.kept.push(slug);
         continue;
       }

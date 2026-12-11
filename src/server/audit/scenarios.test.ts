@@ -88,7 +88,7 @@ const SCENARIOS: Scenario[] = [
     weeks: W,
     setup: (db) => {
       setSetting(db, "office_default_weekdays", [1, 2, 4]);
-      setSetting(db, "household", { adults: 2, children: 2, childPortion: 0.8, childrenLunchWeekdays: [1, 2, 3, 4, 5, 6, 7] });
+      setSetting(db, "household", { adults: 2, children: 2, childPortion: 0.8, childrenLunchWeekdays: [1, 2, 3, 4, 5, 6, 7], adultMeatPortion: 0.7, childMeatPortion: 0.4 });
     },
   },
   { name: "10. Huit semaines d'affilée, Bureau 5 j", weeks: Array.from({ length: 8 }, (_, i) => addDays("2026-12-07", 7 * i)) },

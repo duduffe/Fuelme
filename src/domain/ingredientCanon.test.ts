@@ -36,9 +36,15 @@ describe("forme d'achat unique d'un ingrédient", () => {
     // Herbes sèches et mélanges du placard : inchangés.
     for (const n of ["herbes de Provence", "thym séché", "persillade"]) expect(canonicalName(n)).toBe(n);
   });
-  it("whey nature et blancs d'œufs liquides : pas en grande surface", () => {
+  it("whey nature en ligne ; blancs d'œufs en brique : jamais sur la liste, des œufs entiers à la place", () => {
     expect(canonicalIngredient("whey vanille", "gms")).toEqual({ name: "whey nature", store: "en_ligne" });
-    expect(canonicalIngredient("blancs d'œufs (brique)", "gms")).toEqual({ name: "blancs d'œufs liquides", store: "en_ligne" });
+    for (const n of ["blancs d'œufs (brique)", "blancs d'œufs liquides", "blanc d'oeuf"]) {
+      expect(canonicalIngredient(n, "en_ligne")).toEqual({ name: "œufs", store: "gms" });
+      expect(canonicalLine(n, 200, "g")).toEqual({ name: "œufs", quantity: 7, unit: "piece" });
+      expect(canonicalUnit(n, "g")).toBe("piece");
+      // En cuisine, la fiche garde ses grammes de blancs.
+      expect(canonicalLine(n, 200, "g", true)).toEqual({ name: n, quantity: 200, unit: "g" });
+    }
     expect(canonicalIngredient("œufs", "gms")).toEqual({ name: "œufs", store: "gms" });
   });
   it("même produit écrit de deux façons : un seul nom, magasin gardé", () => {

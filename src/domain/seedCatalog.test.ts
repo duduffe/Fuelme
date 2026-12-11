@@ -269,3 +269,10 @@ describe("cibles de glucides par prise", () => {
     expect(byId.get(menu[WEEK]!.collation.recipeId!)!.macros_athlete.carbs_g).toBeGreaterThanOrEqual(35);
   });
 });
+
+describe("catalogue : ingrédients bannis par l'Athlète", () => {
+  it("aucune recette (plat, petit-déjeuner, collation, base) ne contient de blancs d'œufs en brique ni de whey aromatisée", () => {
+    const bad = catalog.flatMap((r) => r.ingredients.filter((i) => /blancs? d.(oe|œ)ufs?|whey (vanille|chocolat)/i.test(i.name)).map((i) => `${r.slug} : ${i.name}`));
+    expect(bad).toEqual([]);
+  });
+});

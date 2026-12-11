@@ -59,6 +59,8 @@ export async function saveSettingsAction(fd: FormData) {
         children: Number(fd.get("household_children")),
         childPortion: Number(fd.get("household_child_portion")),
         childrenLunchWeekdays: fd.getAll("children_lunch").map(Number).sort(),
+        adultMeatPortion: Number(fd.get("household_adult_meat")),
+        childMeatPortion: Number(fd.get("household_child_meat")),
       });
       setSetting(db, "evening_kitchen", {
         homeTown: String(fd.get("evening_home_town") ?? ""),

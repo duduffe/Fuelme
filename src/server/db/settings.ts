@@ -5,7 +5,7 @@ import { MEAL_SCHEDULE } from "@/domain/constants";
 import { PARTNER_RULES } from "@/domain/partner";
 import { WORK_MODE_RULES } from "@/domain/workMode";
 import { EVENING_RULES } from "@/domain/evening";
-import { DEFAULT_HOUSEHOLD } from "@/domain/shopping";
+import { DEFAULT_HOUSEHOLD, DEFAULT_MEAT_PORTIONS } from "@/domain/shopping";
 import type { Db } from "./client";
 import { settings } from "./schema";
 
@@ -88,6 +88,8 @@ export const SETTINGS_SCHEMA = {
       children: z.number().int().min(0).max(8),
       childPortion: z.number().min(0.3).max(1.2),
       childrenLunchWeekdays: z.array(z.number().int().min(1).max(7)),
+      adultMeatPortion: z.number().min(0.3).max(1.2).default(DEFAULT_MEAT_PORTIONS.adult),
+      childMeatPortion: z.number().min(0.2).max(1.2).default(DEFAULT_MEAT_PORTIONS.child),
     })
     .default({ ...DEFAULT_HOUSEHOLD, childrenLunchWeekdays: [...DEFAULT_HOUSEHOLD.childrenLunchWeekdays] }),
   /**

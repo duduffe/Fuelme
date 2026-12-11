@@ -103,6 +103,16 @@ describe("mise à jour : nouvelles recettes du catalogue de départ", () => {
     expect(applyCatalogFixes(h.db, "./seed_recipes.json")).toEqual({ updated: [], kept: [] });
   });
 
+  it("correction du catalogue : une fiche modifiée qui contient encore des blancs d'œufs en brique est quand même remplacée", () => {
+    const h = fresh();
+    loadSeedIfEmpty(h.db, "./seed_recipes.json");
+    const slug = "wrap-omelette-dinde";
+    const row = h.db.select().from(recipes).where(eq(recipes.slug, slug)).get()!;
+    h.db.update(recipes).set({ updatedAt: "2026-12-11T10:00:00.000Z", ingredients: [...row.ingredients, { ...row.ingredients[0]!, name: "blancs d'œufs (brique)", quantity: 200, unit: "g" }] }).where(eq(recipes.id, row.id)).run();
+    expect(applyCatalogFixes(h.db, "./seed_recipes.json").updated).toContain(slug);
+    expect(h.db.select().from(recipes).where(eq(recipes.slug, slug)).get()!.ingredients.some((i) => /blancs? d.œufs/.test(i.name))).toBe(false);
+  });
+
   it("plat d'assemblage dont la base a été supprimée : pas ajouté (référence croisée)", () => {
     const h = fresh();
     loadSeedIfEmpty(h.db, "./src/test-fixtures/seed-minimal.json");

@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import type { WeekMenu } from "./menu";
 import { RecipeFileSchema } from "./recipe.schema";
-import { buildShoppingList, familyFactor, occurrenceWeight, preparationIngredients, shoppingExport, shoppingKey, starchNeeds, weekPreparations, type Preparation } from "./shopping";
+import { buildShoppingList, isProteinLine, familyFactor, occurrenceWeight, preparationIngredients, shoppingExport, shoppingKey, starchNeeds, weekPreparations, type Preparation } from "./shopping";
 import type { MealSlot } from "./types";
 
 const seed = RecipeFileSchema.parse(JSON.parse(readFileSync("src/test-fixtures/seed-minimal.json", "utf8"))).map((r, i) => ({ ...r, id: i + 1 }));
@@ -130,12 +130,12 @@ describe("quantités selon les présents (foyer)", () => {
     const away = weekPreparations(menu, seed, { household: H, partnerPresent: () => false });
     const filet = (p: typeof away) =>
       buildShoppingList({ preparations: p, starchCookedG: new Map() }).flatMap((g) => g.items).find((i) => i.name.startsWith("filet mignon"))!.quantity;
-    // (2,6 + 2,6) / 4,6 × 900 + 120 = 1137,4 → 1140 g
-    expect(filet(away)).toBe(1140);
+    // Viande : (1 + 2 × 0,4) × 2 repas ÷ (4 assiettes + 1 reste) × 900 + 120 = 768 → 770 g
+    expect(filet(away)).toBe(770);
     expect(filet(weekPreparations(menu, seed))).toBe(1020);
-    // Dîner en famille + boîte bureau seule (jeudi, conjoint absent) → identique à l'historique.
+    // Dîner en famille + boîte bureau seule (jeudi) : viande (2,5 + 1) ÷ 5 × 900 + 120 = 750 g.
     const office = (date: string, slot: string) => !(date === "2026-12-03" && slot === "dejeuner");
-    expect(filet(weekPreparations({ "2026-12-01": day({ diner: fm }), "2026-12-03": day({ dejeuner: fm }) }, seed, { household: H, partnerPresent: office }))).toBe(1020);
+    expect(filet(weekPreparations({ "2026-12-01": day({ diner: fm }), "2026-12-03": day({ dejeuner: fm }) }, seed, { household: H, partnerPresent: office }))).toBe(750);
   });
 });
 
@@ -148,7 +148,7 @@ describe("courses en mode Déplacement", () => {
     expect(away[0]).toMatchObject({ preparations: 1, athletePreparations: 0 });
     expect(away[0]!.familyFactor).toBeCloseTo(2.6 / 4.6);
     const filet = buildShoppingList({ preparations: away, starchCookedG: new Map() }).flatMap((g) => g.items).find((i) => i.name.startsWith("filet mignon"))!;
-    expect(filet.quantity).toBe(510); // 900 × 2,6 / 4,6 = 508,7 → 510, sans les 120 g athlète
+    expect(filet.quantity).toBe(270); // viande : 900 × (0,7 + 2 × 0,4) ÷ 5 = 270, sans les 120 g athlète
   });
   it("petit-déjeuner / collation hors maison : rien n'est acheté", () => {
     const muffins = id("muffins-sales-jambon-brocoli");
@@ -168,10 +168,10 @@ describe("batch : quantités à cuire = liste de courses", () => {
     const dish = batch.dishes!.find((d) => d.slug === "filet-mignon-basse-temp-moutarde")!;
     const fam = dish.ingredients.find((i) => i.name.startsWith("filet mignon") && i.scope === "famille")!;
     const ath = dish.ingredients.find((i) => i.name.startsWith("filet mignon") && i.scope === "athlete")!;
-    expect(fam.quantity).toBe(1020); // (2,6 + 2,6) / 4,6 × 900 = 1017 → 1020
+    expect(fam.quantity).toBe(650); // viande : (1,8 + 1,8) ÷ 5 × 900 = 648 → 650
     expect(ath.quantity).toBe(120);
     const shop = buildShoppingList({ preparations: preps, starchCookedG: new Map() }).flatMap((g) => g.items).find((i) => i.name.startsWith("filet mignon"))!;
-    expect(shop.quantity).toBe(1140);
+    expect(shop.quantity).toBe(770);
   });
 });
 
@@ -243,5 +243,37 @@ describe("ail et échalotes : surgelés, en grammes", () => {
     expect(groups.map((g) => g.store)).toEqual(["picard"]);
     expect(groups[0]!.items).toMatchObject([{ name: "ail coupé surgelé", quantity: 30, unit: "g", key: shoppingKey("ail", "piece") }]);
     expect(preparationIngredients(mk(1, 3))).toMatchObject([{ name: "ail coupé surgelé", quantity: 20, unit: "g" }]);
+  });
+});
+
+describe("viande : portion de chacun, pas quatre assiettes Athlète", () => {
+  const H2 = { adults: 2, children: 2, childPortion: 0.8, childrenLunchWeekdays: [3, 6, 7] };
+  const recipe = {
+    id: 1, slug: "boeuf", title: "Bœuf", yield_athlete_meals: 3, servings_famille: 4, batch_cooking: true,
+    ingredients: [
+      { name: "bœuf à braiser", quantity: 870, unit: "g", store: "ferme_collonges", pantry: false, scope: "famille" },
+      { name: "bœuf à braiser", quantity: 75, unit: "g", store: "ferme_collonges", pantry: false, scope: "athlete" },
+      { name: "carottes râpées", quantity: 1000, unit: "g", store: "grand_frais", pantry: false, scope: "famille" },
+    ],
+  } as never;
+  const menu = { "2026-12-14": { diner: { recipeId: 1 } }, "2026-12-15": { dejeuner: { recipeId: 1 } }, "2026-12-17": { dejeuner: { recipeId: 1 } } } as unknown as WeekMenu;
+  const list = (h: typeof H2 & { adultMeatPortion?: number; childMeatPortion?: number }) =>
+    buildShoppingList({ preparations: weekPreparations(menu, [recipe], { household: h, partnerPresent: (_d, slot) => slot === "diner" }), starchCookedG: new Map() }).flatMap((g) => g.items);
+
+  it("dîner à 4 + 2 boîtes bureau : 145 g par assiette Athlète, 0,7 pour le conjoint, 0,4 par enfant", () => {
+    // Assiette de la fiche : 870 ÷ (4 + 2) = 145 g. Dîner : 1 + 0,7 + 2 × 0,4 = 2,5 assiettes ; + 2 boîtes = 4,5 → 652,5 + 75 = 727,5 → 730 g.
+    expect(list(H2).find((i) => i.name === "bœuf à braiser")!.quantity).toBe(730);
+    // Les légumes gardent la part famille entière (fiche écrite pour le foyer complet).
+    expect(list(H2).find((i) => i.name === "carottes râpées")!.quantity).toBe(1000);
+  });
+  it("réglable : tout le monde à 1 = les 4 assiettes de la fiche", () => {
+    expect(list({ ...H2, adultMeatPortion: 1, childMeatPortion: 1 }).find((i) => i.name === "bœuf à braiser")!.quantity).toBe(950); // 870 + 75 = 945 → 950
+  });
+  it("ligne viande : boucher, ou jumelle d'un supplément Athlète ; jamais les légumes", () => {
+    const r = { ingredients: [
+      { name: "crevettes", scope: "famille", store: "picard" }, { name: "Crevettes", scope: "athlete", store: "picard" },
+      { name: "courgettes", scope: "famille", store: "grand_frais" }, { name: "dinde", scope: "famille", store: "ferme_collonges" },
+    ] } as never as Parameters<typeof isProteinLine>[0];
+    expect(r.ingredients.map((i) => isProteinLine(r, i))).toEqual([true, false, false, true]);
   });
 });

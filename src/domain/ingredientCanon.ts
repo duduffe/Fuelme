@@ -18,6 +18,12 @@ interface CanonRule {
   re: RegExp; name: string; store?: Store;
   /** Produit vendu au poids alors que la fiche compte en pièces (gousse, échalote) : grammes par pièce. */
   perPieceG?: number;
+  /**
+   * Produit que l'Athlète ne veut plus acheter sous cette forme : sur la liste de courses seulement, la
+   * ligne devient `name` à la pièce (grammes ÷ `gPerPiece`, arrondi au-dessus). La fiche « Cuisiner » et
+   * les pesées du batch gardent le nom et les grammes d'origine.
+   */
+  gPerPiece?: number;
 }
 
 const RULES: readonly CanonRule[] = [
@@ -43,7 +49,9 @@ const RULES: readonly CanonRule[] = [
   { re: /^aneth( fraiche?| coupee?)?( surgelee?)?$/, name: "aneth coupé surgelé", store: "picard", perPieceG: 10 },
   // Introuvables en grande surface.
   { re: /^whey( vanille| nature| neutre)?$/, name: "whey nature", store: "en_ligne" },
-  { re: /^blancs? d oeufs?( liquides?)?( \(brique\)| en brique)?$/, name: "blancs d'œufs liquides", store: "en_ligne" },
+  // Plus jamais de blancs d'œufs en brique sur la liste (demande de l'Athlète) : une fiche qui en contient
+  // encore fait acheter des œufs entiers (1 blanc ≈ 33 g), dont on ne garde que les blancs.
+  { re: /^blancs? d oeufs?( liquides?| pasteurises?)?( \(brique\)| en brique)?$/, name: "œufs", store: "gms", gPerPiece: 33 },
   // Même produit écrit de deux façons.
   { re: /^citrons?$/, name: "citron" },
   { re: /^salade( verte)?$/, name: "salade verte" },
@@ -69,11 +77,19 @@ export function canonicalIngredient<S extends string>(name: string, store: S): {
 export const canonicalName = (name: string) => canonicalIngredient(name, "gms").name;
 
 /** Unité d'achat : une fiche en pièces (3 gousses d'ail) s'achète et se pèse en grammes (15 g d'ail coupé). */
-export const canonicalUnit = (name: string, unit: Unit): Unit => (unit === "piece" && ruleFor(name)?.perPieceG ? "g" : unit);
+export function canonicalUnit(name: string, unit: Unit): Unit {
+  const rule = ruleFor(name);
+  if (unit === "piece" && rule?.perPieceG) return "g";
+  return unit !== "piece" && rule?.gPerPiece ? "piece" : unit;
+}
 
-/** Ligne d'achat complète (courses, pesées du batch, fiche « Cuisiner ») : nom, quantité et unité d'achat. */
-export function canonicalLine(name: string, quantity: number, unit: Unit): { name: string; quantity: number; unit: Unit } {
+/**
+ * Ligne d'achat complète : nom, quantité et unité d'achat. `cooking` (pesées du batch, fiche
+ * « Cuisiner ») : une règle « courses seulement » (`gPerPiece`) ne s'applique pas.
+ */
+export function canonicalLine(name: string, quantity: number, unit: Unit, cooking = false): { name: string; quantity: number; unit: Unit } {
   const rule = ruleFor(name);
   if (!rule) return { name, quantity, unit };
+  if (rule.gPerPiece) return cooking || unit === "piece" ? { name, quantity, unit } : { name: rule.name, quantity: Math.ceil(quantity / rule.gPerPiece - 1e-9), unit: "piece" };
   return unit === "piece" && rule.perPieceG ? { name: rule.name, quantity: quantity * rule.perPieceG, unit: "g" } : { name: rule.name, quantity, unit };
 }
