@@ -319,9 +319,10 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
         </Link>
       )}
 
-      <section className={`rounded-3xl p-5 ${COLOR_BG[c.color]}`}>
-        <div className="flex flex-wrap items-center gap-2 text-sm opacity-80">
-          <span>{plan.isTravelDay ? "Déplacement" : plan.isOfficeDay ? "Bureau" : "Télétravail"}</span>
+      <section className={`rounded-2xl px-4 py-2 ${COLOR_BG[c.color]}`} aria-label="Type de journée">
+        <div className="flex flex-wrap items-center gap-2 text-sm">
+          <span className="font-semibold">{COLOR_LABEL[c.color]}</span>
+          <span className="opacity-80">· {plan.isTravelDay ? "Déplacement" : plan.isOfficeDay ? "Bureau" : "Télétravail"}</span>
           {plan.commute && (canEdit ? (
             <form action={commuteAction}>
               <input type="hidden" name="date" value={date} />
@@ -341,16 +342,9 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
             </form>
           )}
         </div>
-        <p className="text-3xl font-bold">{COLOR_LABEL[c.color]}</p>
-        {view === "athlete" && (
-          <p className="mt-1 text-sm">
-            TSS cardio {Math.round(c.cardioTss)}
-            {c.anyTssEstimated && <span className="ml-2 rounded-full bg-black/15 px-2 py-0.5 text-xs">TSS estimé</span>}
-          </p>
-        )}
-        {plan.j1.active && <p className="mt-2 text-sm font-medium">Dîner anticipé J-1 : {COLOR_LABEL[plan.dinnerColor]}</p>}
+        {plan.j1.active && <p className="mt-1 text-sm">Dîner anticipé J-1 : {COLOR_LABEL[plan.dinnerColor]}</p>}
         {view === "athlete" && (plan.recovery.maintenance || plan.luteal.active) && (
-          <div className="mt-2 flex flex-wrap gap-2 text-xs">
+          <div className="mt-1 flex flex-wrap gap-2 text-xs">
             {plan.recovery.maintenance && (
               <span className="rounded-full bg-black/15 px-2 py-0.5" title={plan.recovery.degraded.join(", ")}>
                 Vert entretien{plan.intakes.find((i) => i.kind === "diner")?.starch?.bonusG && !recipesToday.diner?.starch_included ? " · dîner 140 g" : ""}
@@ -382,11 +376,18 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
           );
         })}
         {view === "athlete" && (
-          <div className="mt-3 grid grid-cols-3 gap-2" aria-label="Cibles du jour">
+          <details className="mt-1 text-sm">
+            <summary className="flex min-h-9 cursor-pointer items-center text-xs opacity-80">Détails du jour (charge et cibles)</summary>
+            <p className="mt-1 text-sm">
+              TSS cardio {Math.round(c.cardioTss)}
+              {c.anyTssEstimated && <span className="ml-2 rounded-full bg-black/15 px-2 py-0.5 text-xs">TSS estimé</span>}
+            </p>
+          <div className="mt-2 grid grid-cols-3 gap-2" aria-label="Cibles du jour">
             <Target label="Protéines" value={`${plan.targets.proteinG.join("–")} g`} extra={plan.targets.effortProteinG > 0 ? `+ ${plan.targets.effortProteinG} g d'effort` : null} />
             <Target label="Glucides" value={`${plan.targets.plateCarbsG.join("–")} g`} extra={plan.targets.effortCarbsG[1] > 0 ? `+ ${plan.targets.effortCarbsG.join("–")} g à l'effort` : "à l'assiette"} />
             <Target label="Lipides" value={`${plan.targets.fatG.join("–")} g`} />
           </div>
+          </details>
         )}
       </section>
 
