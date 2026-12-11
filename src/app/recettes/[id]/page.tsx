@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { canonicalName } from "@/domain/ingredientCanon";
+import { canonicalLine } from "@/domain/ingredientCanon";
 import { notFound, redirect } from "next/navigation";
 import { CookSteps } from "@/components/CookSteps";
 import { APPLIANCE_LABEL, applianceWithTemp, STARCH_LABEL } from "@/components/labels";
@@ -83,12 +83,12 @@ export default async function CookRecipePage({ params, searchParams }: { params:
         )}
         {fromBases.length > 0 && toBuy.length > 0 && <h3 className="mt-3 text-sm font-semibold">Le reste</h3>}
         <ul className="mt-1 flex flex-col">
-          {toBuy.map((i, k) => (
+          {toBuy.map((raw, k) => ({ ...raw, ...canonicalLine(raw.name, raw.quantity, raw.unit), k })).map(({ k, ...i }) => (
             <li key={k}>
               <label className="flex min-h-11 items-center gap-3">
                 <input type="checkbox" className="h-6 w-6 shrink-0" />
                 <span>
-                  <b>{formatQuantity(scaleQuantity(i.quantity, i.unit, factor), i.unit)}</b> {canonicalName(i.name)}
+                  <b>{formatQuantity(scaleQuantity(i.quantity, i.unit, factor), i.unit)}</b> {i.name}
                   {i.scope === "athlete" && <span className="text-zinc-500"> ({role === "athlete" ? "supplément pour toi" : "supplément Athlète"})</span>}
                   {i.pantry && <span className="text-zinc-500"> · placard</span>}
                 </span>

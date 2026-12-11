@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import type { WeekMenu } from "./menu";
 import { RecipeFileSchema } from "./recipe.schema";
-import { buildShoppingList, familyFactor, occurrenceWeight, shoppingExport, starchNeeds, weekPreparations } from "./shopping";
+import { buildShoppingList, familyFactor, occurrenceWeight, preparationIngredients, shoppingExport, shoppingKey, starchNeeds, weekPreparations, type Preparation } from "./shopping";
 import type { MealSlot } from "./types";
 
 const seed = RecipeFileSchema.parse(JSON.parse(readFileSync("src/test-fixtures/seed-minimal.json", "utf8"))).map((r, i) => ({ ...r, id: i + 1 }));
@@ -233,5 +233,15 @@ describe("jamais le même produit sous deux formes", () => {
       ["picard", "oignons émincés surgelés", 250],
       ["en_ligne", "whey nature", 30],
     ]);
+  });
+});
+
+describe("ail et échalotes : surgelés, en grammes", () => {
+  it("les gousses de plusieurs recettes s'additionnent en grammes chez Picard, et « Pas trouvé » garde la même clé", () => {
+    const mk = (id: number, n: number) => ({ recipe: { id, slug: `r${id}`, title: `R${id}`, yield_athlete_meals: 1, ingredients: [{ name: "ail", quantity: n, unit: "piece", store: "grand_frais", pantry: false, scope: "famille" }] }, occurrences: 1, preparations: 1 }) as unknown as Preparation;
+    const groups = buildShoppingList({ preparations: [mk(1, 3), mk(2, 2)], starchCookedG: new Map() });
+    expect(groups.map((g) => g.store)).toEqual(["picard"]);
+    expect(groups[0]!.items).toMatchObject([{ name: "ail coupé surgelé", quantity: 30, unit: "g", key: shoppingKey("ail", "piece") }]);
+    expect(preparationIngredients(mk(1, 3))).toMatchObject([{ name: "ail coupé surgelé", quantity: 20, unit: "g" }]);
   });
 });

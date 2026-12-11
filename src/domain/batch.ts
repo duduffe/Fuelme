@@ -1,5 +1,5 @@
 import { STARCH_INFO } from "./constants";
-import { canonicalName } from "./ingredientCanon";
+import { canonicalLine } from "./ingredientCanon";
 import { PHASE_BY_APPLIANCE, type Appliance, type Recipe } from "./recipe.schema";
 import { formatQuantity, preparationIngredients, roundUp, type Preparation, type Starch } from "./shopping";
 import { batchG, cookingRounds, withCookingRounds, type BaseNeed } from "./bases";
@@ -268,7 +268,10 @@ export function scheduleBatch(input: {
 }): BatchPlan {
   const bases = input.bases ?? [];
   const rawFor = (n: BaseNeed, cookedG: number) =>
-    n.base.ingredients.map((ing) => ({ name: canonicalName(ing.name), unit: ing.unit, scope: ing.scope, quantity: roundUp((ing.quantity * cookedG) / n.base.base_yield_g!, ing.unit) }));
+    n.base.ingredients.map((ing) => {
+      const l = canonicalLine(ing.name, ing.quantity, ing.unit);
+      return { name: l.name, unit: l.unit, scope: ing.scope, quantity: roundUp((l.quantity * cookedG) / n.base.base_yield_g!, l.unit) };
+    });
   const dishes: PlanDish[] = [
     ...input.preparations,
     // Une base entièrement cuite au mini-batch n'est pas au batch du dimanche.

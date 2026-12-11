@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { canonicalIngredient, canonicalName } from "./ingredientCanon";
+import { canonicalIngredient, canonicalLine, canonicalName, canonicalUnit } from "./ingredientCanon";
 
 describe("forme d'achat unique d'un ingrédient", () => {
   it("légumes à cuire : une seule forme, surgelée, chez Picard", () => {
@@ -14,8 +14,19 @@ describe("forme d'achat unique d'un ingrédient", () => {
     expect(canonicalIngredient("pois gourmands", "picard").name).toBe("pois gourmands surgelés");
   });
   it("crudités et légumes qui restent frais : inchangés", () => {
-    for (const n of ["carottes râpées", "oignon rouge cru", "courgettes", "courgette pelée", "tomates cerises", "patate douce", "échalotes", "poivre", "oignons nouveaux"])
+    for (const n of ["carottes râpées", "oignon rouge cru", "courgettes", "courgette pelée", "tomates cerises", "patate douce", "poivre", "ail des ours", "oignons nouveaux"])
       expect(canonicalIngredient(n, "grand_frais")).toEqual({ name: n, store: "grand_frais" });
+  });
+  it("ail et échalotes : coupés surgelés chez Picard, comptés en grammes", () => {
+    expect(canonicalIngredient("ail", "grand_frais")).toEqual({ name: "ail coupé surgelé", store: "picard" });
+    expect(canonicalIngredient("Échalotes", "grand_frais")).toEqual({ name: "échalote coupée surgelée", store: "picard" });
+    expect(canonicalLine("ail", 3, "piece")).toEqual({ name: "ail coupé surgelé", quantity: 15, unit: "g" });
+    expect(canonicalLine("échalotes", 4, "piece")).toEqual({ name: "échalote coupée surgelée", quantity: 100, unit: "g" });
+    expect(canonicalLine("ail", 12, "g")).toEqual({ name: "ail coupé surgelé", quantity: 12, unit: "g" });
+    expect(canonicalUnit("ail", "piece")).toBe("g");
+    // Les autres articles à la pièce restent à la pièce.
+    expect(canonicalLine("citrons", 2, "piece")).toEqual({ name: "citron", quantity: 2, unit: "piece" });
+    expect(canonicalUnit("œufs", "piece")).toBe("piece");
   });
   it("whey nature et blancs d'œufs liquides : pas en grande surface", () => {
     expect(canonicalIngredient("whey vanille", "gms")).toEqual({ name: "whey nature", store: "en_ligne" });

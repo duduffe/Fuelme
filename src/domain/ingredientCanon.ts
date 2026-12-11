@@ -14,7 +14,11 @@ type Store = (typeof STORES)[number];
  * Les crudités gardent leur nom propre (« carottes râpées », « oignon rouge cru »…) : seul le nom
  * exact d'un légume destiné à la cuisson est remplacé.
  */
-interface CanonRule { re: RegExp; name: string; store?: Store }
+interface CanonRule {
+  re: RegExp; name: string; store?: Store;
+  /** Produit vendu au poids alors que la fiche compte en pièces (gousse, échalote) : grammes par pièce. */
+  perPieceG?: number;
+}
 
 const RULES: readonly CanonRule[] = [
   // Légumes à cuire : surgelés bruts, une seule forme.
@@ -25,6 +29,9 @@ const RULES: readonly CanonRule[] = [
   { re: /^poivrons?( rouges?| verts?| jaunes?)?( en lanieres)?( surgeles)?$/, name: "poivrons en lanières surgelés", store: "picard" },
   { re: /^brocolis?( en fleurettes)?( surgeles?)?$/, name: "brocolis en fleurettes surgelés", store: "picard" },
   { re: /^pois gourmands?( surgeles)?$/, name: "pois gourmands surgelés", store: "picard" },
+  // Aromates : coupés surgelés (boîtes de 100 g chez Picard), comptés en grammes (1 gousse ≈ 5 g, 1 échalote ≈ 25 g).
+  { re: /^(gousses? d )?ail( frais| coupe)?( surgele)?$/, name: "ail coupé surgelé", store: "picard", perPieceG: 5 },
+  { re: /^echalotes?( coupees?| ciselees?)?( surgelees?)?$/, name: "échalote coupée surgelée", store: "picard", perPieceG: 25 },
   // Introuvables en grande surface.
   { re: /^whey( vanille| nature| neutre)?$/, name: "whey nature", store: "en_ligne" },
   { re: /^blancs? d oeufs?( liquides?)?( \(brique\)| en brique)?$/, name: "blancs d'œufs liquides", store: "en_ligne" },
@@ -40,12 +47,24 @@ const RULES: readonly CanonRule[] = [
 
 const keyOf = (name: string) => normalizeText(name).replace(/['’-]/g, " ").replace(/\s+/g, " ").trim();
 
+type Unit = "g" | "ml" | "piece";
+const ruleFor = (name: string) => { const k = keyOf(name); return RULES.find((r) => r.re.test(k)); };
+
 /** Nom et magasin d'achat d'un ingrédient ; inchangés si aucune règle ne s'applique. */
 export function canonicalIngredient<S extends string>(name: string, store: S): { name: string; store: S | Store } {
-  const k = keyOf(name);
-  const rule = RULES.find((r) => r.re.test(k));
+  const rule = ruleFor(name);
   return rule ? { name: rule.name, store: rule.store ?? store } : { name, store };
 }
 
-/** Nom d'achat seul (pesées du batch, fiche « Cuisiner »). */
+/** Nom d'achat seul. */
 export const canonicalName = (name: string) => canonicalIngredient(name, "gms").name;
+
+/** Unité d'achat : une fiche en pièces (3 gousses d'ail) s'achète et se pèse en grammes (15 g d'ail coupé). */
+export const canonicalUnit = (name: string, unit: Unit): Unit => (unit === "piece" && ruleFor(name)?.perPieceG ? "g" : unit);
+
+/** Ligne d'achat complète (courses, pesées du batch, fiche « Cuisiner ») : nom, quantité et unité d'achat. */
+export function canonicalLine(name: string, quantity: number, unit: Unit): { name: string; quantity: number; unit: Unit } {
+  const rule = ruleFor(name);
+  if (!rule) return { name, quantity, unit };
+  return unit === "piece" && rule.perPieceG ? { name: rule.name, quantity: quantity * rule.perPieceG, unit: "g" } : { name: rule.name, quantity, unit };
+}

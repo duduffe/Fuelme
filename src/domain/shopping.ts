@@ -1,7 +1,7 @@
 import { OFFICE_EXTRA_BOX, STARCH_INFO } from "./constants";
 import type { WeekMenu } from "./menu";
 import { STORE_LABELS, STORES, type Recipe } from "./recipe.schema";
-import { canonicalIngredient, canonicalName } from "./ingredientCanon";
+import { canonicalIngredient, canonicalLine, canonicalName, canonicalUnit } from "./ingredientCanon";
 import { normalizeText } from "./text";
 import { addDays, isoWeekday, type IsoDate } from "./time";
 import { MEAL_SLOTS, type MealSlot } from "./types";
@@ -158,7 +158,7 @@ export interface ShoppingGroup {
 }
 
 /** Clé d'un article de la liste de courses : nom normalisé + unité (agrégation, cases cochées, « Pas trouvé »). */
-export const shoppingKey = (name: string, unit: ShoppingItem["unit"]) => `${normalizeText(canonicalName(name)).replace(/\s+/g, " ")}|${unit}`;
+export const shoppingKey = (name: string, unit: ShoppingItem["unit"]) => `${normalizeText(canonicalName(name)).replace(/\s+/g, " ")}|${canonicalUnit(name, unit)}`;
 
 /** Arrondi d'achat : au-dessus, par 10 g / 10 ml, à la pièce. */
 export function roundUp(q: number, unit: ShoppingItem["unit"]): number {
@@ -173,11 +173,11 @@ export function ingredientFactor(p: Preparation, scope: "famille" | "athlete"): 
 /** Quantités à cuire d'un plat (batch) : les mêmes que celles de la liste de courses, arrondies à l'achat. */
 export function preparationIngredients(p: Preparation): { name: string; quantity: number; unit: ShoppingItem["unit"]; scope: "famille" | "athlete" }[] {
   return p.recipe.ingredients
-    .map((ing) => ({
+    .map((ing) => {
       // Ligne tirée d'une base : grammes cuits à prélever sur la base préparée au batch.
-      name: ing.base ? `${ing.name} (base cuite)` : canonicalName(ing.name),
-      unit: ing.unit, scope: ing.scope, quantity: roundUp(ing.quantity * ingredientFactor(p, ing.scope), ing.unit),
-    }))
+      const l = ing.base ? { name: `${ing.name} (base cuite)`, quantity: ing.quantity, unit: ing.unit } : canonicalLine(ing.name, ing.quantity, ing.unit);
+      return { name: l.name, unit: l.unit, scope: ing.scope, quantity: roundUp(l.quantity * ingredientFactor(p, ing.scope), l.unit) };
+    })
     .filter((i) => i.quantity > 0);
 }
 
@@ -202,9 +202,10 @@ export function buildShoppingList(input: {
   bases?: readonly BaseNeedLike[];
 }): ShoppingGroup[] {
   const items = new Map<string, ShoppingItem>();
-  const add = (rawName: string, quantity: number, unit: ShoppingItem["unit"], rawStore: Store, pantry: boolean, source: string) => {
+  const add = (rawName: string, rawQuantity: number, rawUnit: ShoppingItem["unit"], rawStore: Store, pantry: boolean, source: string) => {
     // Forme d'achat unique : jamais le même produit sous deux noms ni dans deux magasins.
-    const { name, store } = canonicalIngredient(rawName, rawStore);
+    const { store } = canonicalIngredient(rawName, rawStore);
+    const { name, quantity, unit } = canonicalLine(rawName, rawQuantity, rawUnit);
     const key = shoppingKey(name, unit);
     const it = items.get(key);
     if (it) {
