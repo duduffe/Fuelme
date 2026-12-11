@@ -7,12 +7,14 @@ import { DAY_COLORS, MEAL_SLOTS } from "./types";
 
 export const SOS_KINDS = ["placard_5min", "batch_express_35min", "secours_bureau"] as const;
 /** Ordre = ordre d'affichage de la liste de courses. */
-export const STORES = ["ferme_collonges", "grand_frais", "picard", "gms"] as const;
+export const STORES = ["ferme_collonges", "grand_frais", "picard", "gms", "en_ligne"] as const;
 export const STORE_LABELS: Record<(typeof STORES)[number], string> = {
   ferme_collonges: "Ferme de Collonges / Boucherie André",
   grand_frais: "Grand Frais",
   picard: "Picard",
   gms: "GMS Leclerc / Carrefour",
+  /** Introuvable en grande surface (whey, blancs d'œufs liquides…). */
+  en_ligne: "En ligne / magasin de sport",
 };
 export const UNITS = ["g", "ml", "piece"] as const;
 export const STARCHES = [

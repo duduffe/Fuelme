@@ -61,6 +61,8 @@ export const SETTINGS_SCHEMA = {
   batch_work_max_min: z.number().int().min(45).max(300).default(120),
   /** Recettes du catalogue de départ déjà proposées à cette base (slugs) : jamais rajoutées une seconde fois. */
   seed_catalog_seen: z.array(z.string()).max(5000).default([]),
+  /** Corrections du catalogue de départ déjà appliquées à cette base (identifiants) : une seule fois chacune. */
+  seed_catalog_fixes: z.array(z.string()).max(500).default([]),
   intervals_sync_status: SyncStatusSchema.default(null),
   /** Déjeuner ensemble par défaut quand l'Athlète est en télétravail (semaine / week-end). */
   // Ensemble par défaut (fail-safe : un conjoint en postes est souvent à la maison le midi).

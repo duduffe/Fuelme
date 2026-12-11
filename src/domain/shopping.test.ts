@@ -43,7 +43,7 @@ describe("liste de courses", () => {
   const item = (name: string) => groups.flatMap((g) => g.items).find((i) => i.name.startsWith(name));
 
   it("groupée par enseigne dans l'ordre du parcours", () => {
-    expect(groups.map((g) => g.store)).toEqual(["ferme_collonges", "grand_frais", "gms"]);
+    expect(groups.map((g) => g.store)).toEqual(["ferme_collonges", "grand_frais", "picard", "gms"]);
     expect(groups[0]!.label).toBe("Ferme de Collonges / Boucherie André");
   });
 
@@ -52,8 +52,8 @@ describe("liste de courses", () => {
     expect(item("filets de poulet")).toMatchObject({ quantity: 1050 });
   });
 
-  it("agrège un même ingrédient entre recettes (brocoli : muffins 300 g + batch express 600 g)", () => {
-    expect(item("brocoli")).toMatchObject({ quantity: 900, store: "grand_frais", sources: ["Muffins salés jambon-brocoli", "SOS Batch express 35 min : poulet Air Fry, brocoli vapeur & riz"] });
+  it("agrège un même ingrédient entre recettes, sous sa forme d'achat unique (brocoli : muffins 300 g + batch express 600 g, surgelé)", () => {
+    expect(item("brocolis en fleurettes surgelés")).toMatchObject({ quantity: 900, store: "picard", sources: ["Muffins salés jambon-brocoli", "SOS Batch express 35 min : poulet Air Fry, brocoli vapeur & riz"] });
   });
 
   it("féculents Lego : grammes crus = cuits / rendement, arrondis à 10 g au-dessus", () => {
@@ -215,5 +215,23 @@ describe("export de la liste de courses", () => {
   it("seulement ce qui reste à acheter : hors placard, hors « Déjà à la maison », hors chariot ; préfixe enseigne", () => {
     expect(shoppingExport(groups, { checked: ["e|g"], home: ["a|g"] })).toEqual(["[Grand Frais] brocoli — 1,14 kg", "[GMS] œufs — 6 pc"]);
     expect(shoppingExport(groups, { checked: [] })).toHaveLength(4);
+  });
+});
+
+describe("jamais le même produit sous deux formes", () => {
+  const r = (id: number, slug: string, ingredients: { name: string; quantity: number; unit: "g" | "piece"; store: "grand_frais" | "picard" | "gms" }[]) => ({
+    ...seed[0]!, id, slug, title: slug, yield_athlete_meals: 1,
+    ingredients: ingredients.map((i) => ({ ...i, scope: "famille" as const, pantry: false, base: null })),
+  });
+  const a = r(901, "a", [{ name: "haricots verts", quantity: 600, unit: "g", store: "grand_frais" }, { name: "oignons rouges", quantity: 150, unit: "g", store: "grand_frais" }, { name: "whey vanille", quantity: 25, unit: "g", store: "gms" }]);
+  const b = r(902, "b", [{ name: "haricots verts extra-fins surgelés", quantity: 400, unit: "g", store: "picard" }, { name: "oignons émincés surgelés", quantity: 100, unit: "g", store: "picard" }]);
+  const menu: WeekMenu = { "2026-12-07": day({ diner: 901 }), "2026-12-08": day({ diner: 902 }) };
+  const items = buildShoppingList({ preparations: weekPreparations(menu, [a, b]), starchCookedG: new Map() }).flatMap((g) => g.items.map((i) => [g.store, i.name, i.quantity]));
+  it("haricots verts et oignons : une seule ligne, surgelée, chez Picard ; whey nature hors grande surface", () => {
+    expect(items).toEqual([
+      ["picard", "haricots verts extra-fins surgelés", 1000],
+      ["picard", "oignons émincés surgelés", 250],
+      ["en_ligne", "whey nature", 30],
+    ]);
   });
 });

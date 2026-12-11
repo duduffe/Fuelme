@@ -1550,13 +1550,6 @@
      "pantry": true
     },
     {
-     "name": "oignons rouges",
-     "quantity": 100,
-     "unit": "g",
-     "store": "grand_frais",
-     "scope": "famille"
-    },
-    {
      "name": "emmental râpé",
      "quantity": 60,
      "unit": "g",
@@ -1574,11 +1567,11 @@
    "crudites": true,
    "macros_athlete": {
     "protein_g": 39,
-    "carbs_g": 6,
+    "carbs_g": 4,
     "fat_g": 12,
     "leucine_g": 3.0
    },
-   "steps_md": "1. Cuire les steaks à la poêle fonte, 3 min par face.\n2. Dresser les bols : salade, tomates, oignon rouge, cornichons.\n3. Émietter le steak chaud, emmental.\n4. Sauce : skyr + moutarde (facultatif).",
+   "steps_md": "1. Cuire les steaks à la poêle fonte, 3 min par face.\n2. Dresser les bols : salade, tomates, cornichons.\n3. Émietter le steak chaud, emmental.\n4. Sauce : skyr + moutarde (facultatif).",
    "cooked_veg_swap": "Courgettes poêlées à la place des crudités",
    "kids_task": "Dresser son bol",
    "storage": {
@@ -4910,10 +4903,10 @@
      "scope": "athlete"
     },
     {
-     "name": "whey vanille",
+     "name": "whey nature",
      "quantity": 10,
      "unit": "g",
-     "store": "gms",
+     "store": "en_ligne",
      "scope": "athlete"
     },
     {
@@ -4931,7 +4924,7 @@
     "fat_g": 6,
     "leucine_g": 3.6
    },
-   "steps_md": "1. La veille : mélanger tous les ingrédients dans un bocal.\n2. Une nuit au réfrigérateur.\n3. À emporter tel quel."
+   "steps_md": "1. La veille : mélanger tous les ingrédients dans un bocal (whey nature : le cacao la parfume).\n2. Une nuit au réfrigérateur.\n3. À emporter tel quel."
   },
   {
    "slug": "pancakes-proteines-avoine-skyr",
@@ -4976,10 +4969,10 @@
      "scope": "athlete"
     },
     {
-     "name": "whey vanille",
+     "name": "whey nature",
      "quantity": 60,
      "unit": "g",
-     "store": "gms",
+     "store": "en_ligne",
      "scope": "athlete"
     },
     {
@@ -5084,10 +5077,10 @@
    "weekly_max": 3,
    "ingredients": [
     {
-     "name": "whey vanille",
+     "name": "whey nature",
      "quantity": 25,
      "unit": "g",
-     "store": "gms",
+     "store": "en_ligne",
      "scope": "athlete"
     },
     {
@@ -5126,7 +5119,7 @@
     "fat_g": 9,
     "leucine_g": 3.6
    },
-   "steps_md": "1. Avoine + lait, 2 min 30 au micro-ondes.\n2. Hors du feu, incorporer la whey (jamais avant : elle coagule).\n3. Banane en rondelles, miel."
+   "steps_md": "1. Avoine + lait, 2 min 30 au micro-ondes.\n2. Hors du feu, incorporer la whey nature (jamais avant : elle coagule) ; cannelle ou arôme au choix.\n3. Banane en rondelles, miel."
   },
   {
    "slug": "smoothie-bowl-banane-granola",
@@ -5157,10 +5150,10 @@
      "scope": "athlete"
     },
     {
-     "name": "whey vanille",
+     "name": "whey nature",
      "quantity": 15,
      "unit": "g",
-     "store": "gms",
+     "store": "en_ligne",
      "scope": "athlete"
     },
     {
@@ -5427,10 +5420,10 @@
    "weekly_max": 3,
    "ingredients": [
     {
-     "name": "whey vanille",
+     "name": "whey nature",
      "quantity": 25,
      "unit": "g",
-     "store": "gms",
+     "store": "en_ligne",
      "scope": "athlete"
     },
     {
@@ -5454,7 +5447,7 @@
     "fat_g": 5,
     "leucine_g": 3.2
    },
-   "steps_md": "1. Mixer lait, whey et banane au blender.\n2. Boire frais ; au bureau, shaker avec la banane à croquer à côté."
+   "steps_md": "1. Mixer lait, whey nature et banane au blender (arôme au choix : cacao, cannelle, vanille).\n2. Boire frais ; au bureau, shaker avec la banane à croquer à côté."
   },
   {
    "slug": "omelette-jambon-champignons-pain-complet",
@@ -5478,8 +5471,8 @@
    "weekly_max": 3,
    "ingredients": [
     {
-     "name": "blancs d'œufs (brique)",
-     "quantity": 100,
+     "name": "fromage blanc 0 %",
+     "quantity": 135,
      "unit": "g",
      "store": "gms",
      "scope": "athlete"
@@ -5522,16 +5515,16 @@
    ],
    "macros_athlete": {
     "protein_g": 39,
-    "carbs_g": 35,
+    "carbs_g": 40,
     "fat_g": 14,
-    "leucine_g": 3.2
+    "leucine_g": 3.3
    },
-   "steps_md": "1. Champignons émincés 4 min à la poêle bien chaude, sans huile (ils rendent leur eau).\n2. Battre les œufs et les blancs, verser sur les champignons, jambon en lanières.\n3. Cuire 3 min à feu doux, plier en deux.\n4. Servir avec le pain complet et le kiwi.",
+   "steps_md": "1. Champignons émincés 4 min à la poêle bien chaude, sans huile (ils rendent leur eau).\n2. Battre les œufs, verser sur les champignons, jambon en lanières.\n3. Cuire 3 min à feu doux, plier en deux.\n4. Servir avec le pain complet ; fromage blanc et kiwi en dessert.",
    "egg_status": "athlete_seule"
   },
   {
    "slug": "oeufs-brouilles-tomate-galettes-de-riz",
-   "title": "Œufs brouillés à la tomate, galettes de riz et banane",
+   "title": "Œufs brouillés à la tomate et à la dinde, galettes de riz et banane",
    "slots": [
     "petit_dejeuner"
    ],
@@ -5551,8 +5544,8 @@
    "weekly_max": 3,
    "ingredients": [
     {
-     "name": "blancs d'œufs (brique)",
-     "quantity": 200,
+     "name": "blanc de dinde en tranches",
+     "quantity": 100,
      "unit": "g",
      "store": "gms",
      "scope": "athlete"
@@ -5589,15 +5582,15 @@
    "macros_athlete": {
     "protein_g": 39,
     "carbs_g": 44,
-    "fat_g": 13,
-    "leucine_g": 3.3
+    "fat_g": 14,
+    "leucine_g": 3.1
    },
-   "steps_md": "1. Tomates en dés 3 min à la poêle, sans huile.\n2. Ajouter les œufs et les blancs battus, remuer à feu doux 3 min : les œufs restent moelleux.\n3. Servir sur les galettes de riz, banane à côté.\n4. Sans gluten ni lait de vache.",
+   "steps_md": "1. Tomates en dés 3 min à la poêle, sans huile.\n2. Ajouter la dinde en lanières puis les œufs battus, remuer à feu doux 3 min : les œufs restent moelleux.\n3. Servir sur les galettes de riz, banane à côté.\n4. Sans gluten ni lait de vache.",
    "egg_status": "athlete_seule"
   },
   {
    "slug": "omelette-roulee-courgette-patate-douce",
-   "title": "Omelette roulée à la courgette, patate douce et banane",
+   "title": "Omelette roulée courgette-dinde, patate douce et banane",
    "slots": [
     "petit_dejeuner"
    ],
@@ -5617,8 +5610,8 @@
    "weekly_max": 3,
    "ingredients": [
     {
-     "name": "blancs d'œufs (brique)",
-     "quantity": 165,
+     "name": "blanc de dinde en tranches",
+     "quantity": 85,
      "unit": "g",
      "store": "gms",
      "scope": "athlete"
@@ -5655,10 +5648,10 @@
    "macros_athlete": {
     "protein_g": 39,
     "carbs_g": 75,
-    "fat_g": 12,
-    "leucine_g": 3.2
+    "fat_g": 13,
+    "leucine_g": 3.1
    },
-   "steps_md": "1. Patate douce pelée en dés : 6 min au micro-ondes, couverte, avec 2 c. à s. d'eau (ou cuite la veille).\n2. Courgette pelée râpée, 4 min à la poêle avec 1 c. à s. d'eau, sans huile : elle doit être fondante.\n3. Verser les œufs et les blancs battus, cuire 3 min à feu doux, rouler.\n4. Servir avec la patate douce et la banane. Sans gluten ni lait de vache : convient avant une compétition.",
+   "steps_md": "1. Patate douce pelée en dés : 6 min au micro-ondes, couverte, avec 2 c. à s. d'eau (ou cuite la veille).\n2. Courgette pelée râpée, 4 min à la poêle avec 1 c. à s. d'eau, sans huile : elle doit être fondante.\n3. Verser les œufs battus, cuire 3 min à feu doux, poser la dinde, rouler.\n4. Servir avec la patate douce et la banane. Sans gluten ni lait de vache : convient avant une compétition.",
    "egg_status": "athlete_seule"
   },
   {
@@ -5743,7 +5736,7 @@
    "ingredients": [
     {
      "name": "blanc de dinde en tranches",
-     "quantity": 75,
+     "quantity": 125,
      "unit": "g",
      "store": "gms",
      "scope": "athlete"
@@ -5752,13 +5745,6 @@
      "name": "œufs",
      "quantity": 1,
      "unit": "piece",
-     "store": "gms",
-     "scope": "athlete"
-    },
-    {
-     "name": "blancs d'œufs (brique)",
-     "quantity": 100,
-     "unit": "g",
      "store": "gms",
      "scope": "athlete"
     },
@@ -5788,9 +5774,9 @@
     "protein_g": 40,
     "carbs_g": 48,
     "fat_g": 11,
-    "leucine_g": 3.2
+    "leucine_g": 3.1
    },
-   "steps_md": "1. La veille : battre l'œuf et les blancs, cuire en omelette fine 2 min par face à la poêle, laisser refroidir.\n2. Poser l'omelette sur le wrap, dinde et rondelles de tomate, rouler serré dans du papier.\n3. Une nuit au frais ; se mange froid au bureau, pomme à côté.",
+   "steps_md": "1. La veille : battre l'œuf, cuire en omelette fine 2 min par face à la poêle, laisser refroidir.\n2. Poser l'omelette sur le wrap, dinde et rondelles de tomate, rouler serré dans du papier.\n3. Une nuit au frais ; se mange froid au bureau, pomme à côté.",
    "egg_status": "athlete_seule"
   },
   {
@@ -5822,15 +5808,8 @@
      "scope": "athlete"
     },
     {
-     "name": "blancs d'œufs (brique)",
-     "quantity": 560,
-     "unit": "g",
-     "store": "gms",
-     "scope": "athlete"
-    },
-    {
      "name": "jambon blanc supérieur dégraissé",
-     "quantity": 200,
+     "quantity": 480,
      "unit": "g",
      "store": "gms",
      "scope": "athlete"
@@ -5858,12 +5837,12 @@
     }
    ],
    "macros_athlete": {
-    "protein_g": 40,
+    "protein_g": 39,
     "carbs_g": 46,
-    "fat_g": 11,
-    "leucine_g": 3.3
+    "fat_g": 13,
+    "leucine_g": 3.1
    },
-   "steps_md": "1. Four à 180 °C. Courgette pelée râpée et pressée, jambon en dés.\n2. Battre les œufs et les blancs, ajouter courgette et jambon, poivrer.\n3. Répartir dans 12 moules à muffins en silicone, 20 min au four.\n4. Par portion : 3 muffins, 3 galettes de riz, 1 banane. Froids ou 45 s au micro-ondes.\n5. Sans gluten ni lait de vache. 3 jours au frais, ou congelés par 3.",
+   "steps_md": "1. Four à 180 °C. Courgette pelée râpée et pressée, jambon en dés.\n2. Battre les œufs, ajouter courgette et jambon, poivrer.\n3. Répartir dans 12 moules à muffins en silicone, 20 min au four.\n4. Par portion : 3 muffins, 3 galettes de riz, 1 banane. Froids ou 45 s au micro-ondes.\n5. Sans gluten ni lait de vache. 3 jours au frais, ou congelés par 3.",
    "egg_status": "athlete_seule",
    "oven_temp_c": 180,
    "storage": {

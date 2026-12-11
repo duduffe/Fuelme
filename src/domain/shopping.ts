@@ -1,6 +1,7 @@
 import { OFFICE_EXTRA_BOX, STARCH_INFO } from "./constants";
 import type { WeekMenu } from "./menu";
 import { STORE_LABELS, STORES, type Recipe } from "./recipe.schema";
+import { canonicalIngredient, canonicalName } from "./ingredientCanon";
 import { normalizeText } from "./text";
 import { addDays, isoWeekday, type IsoDate } from "./time";
 import { MEAL_SLOTS, type MealSlot } from "./types";
@@ -157,7 +158,7 @@ export interface ShoppingGroup {
 }
 
 /** Clé d'un article de la liste de courses : nom normalisé + unité (agrégation, cases cochées, « Pas trouvé »). */
-export const shoppingKey = (name: string, unit: ShoppingItem["unit"]) => `${normalizeText(name).replace(/\s+/g, " ")}|${unit}`;
+export const shoppingKey = (name: string, unit: ShoppingItem["unit"]) => `${normalizeText(canonicalName(name)).replace(/\s+/g, " ")}|${unit}`;
 
 /** Arrondi d'achat : au-dessus, par 10 g / 10 ml, à la pièce. */
 export function roundUp(q: number, unit: ShoppingItem["unit"]): number {
@@ -174,7 +175,7 @@ export function preparationIngredients(p: Preparation): { name: string; quantity
   return p.recipe.ingredients
     .map((ing) => ({
       // Ligne tirée d'une base : grammes cuits à prélever sur la base préparée au batch.
-      name: ing.base ? `${ing.name} (base cuite)` : ing.name,
+      name: ing.base ? `${ing.name} (base cuite)` : canonicalName(ing.name),
       unit: ing.unit, scope: ing.scope, quantity: roundUp(ing.quantity * ingredientFactor(p, ing.scope), ing.unit),
     }))
     .filter((i) => i.quantity > 0);
@@ -201,7 +202,9 @@ export function buildShoppingList(input: {
   bases?: readonly BaseNeedLike[];
 }): ShoppingGroup[] {
   const items = new Map<string, ShoppingItem>();
-  const add = (name: string, quantity: number, unit: ShoppingItem["unit"], store: Store, pantry: boolean, source: string) => {
+  const add = (rawName: string, quantity: number, unit: ShoppingItem["unit"], rawStore: Store, pantry: boolean, source: string) => {
+    // Forme d'achat unique : jamais le même produit sous deux noms ni dans deux magasins.
+    const { name, store } = canonicalIngredient(rawName, rawStore);
     const key = shoppingKey(name, unit);
     const it = items.get(key);
     if (it) {

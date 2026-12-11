@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { openDb, runMigrations } from "./client";
 import { countRecipes, listSosRecipes } from "./recipes";
-import { addNewCatalogRecipes, loadSeedIfEmpty } from "./seed";
+import { addNewCatalogRecipes, applyCatalogFixes, loadSeedIfEmpty } from "./seed";
 import { recipes } from "./schema";
 import { eq } from "drizzle-orm";
 import { getSetting, setSetting } from "./settings";
@@ -78,6 +78,29 @@ describe("mise à jour : nouvelles recettes du catalogue de départ", () => {
     expect(h.db.select().from(recipes).where(eq(recipes.slug, "filet-mignon-basse-temp-moutarde")).get()!.title).toBe("Mon filet mignon modifié");
     // Redémarrage : plus rien à faire.
     expect(addNewCatalogRecipes(h.db, "./seed_recipes.json")).toMatchObject({ status: "skipped" });
+  });
+
+  it("correction du catalogue : fiche jamais modifiée remplacée, fiche modifiée gardée, une seule fois", () => {
+    const h = fresh();
+    loadSeedIfEmpty(h.db, "./seed_recipes.json");
+    const stale = (slug: string) => {
+      const row = h.db.select().from(recipes).where(eq(recipes.slug, slug)).get()!;
+      h.db.update(recipes).set({ ingredients: row.ingredients.map((i) => ({ ...i, name: i.name === "whey nature" ? "whey vanille" : i.name })) }).where(eq(recipes.id, row.id)).run();
+    };
+    stale("porridge-proteine-banane");
+    stale("shake-recup-lait-banane");
+    // L'Athlète a modifié le shake : il n'est pas touché.
+    h.db.update(recipes).set({ updatedAt: "2026-12-11T10:00:00.000Z" }).where(eq(recipes.slug, "shake-recup-lait-banane")).run();
+    const res = applyCatalogFixes(h.db, "./seed_recipes.json");
+    expect(res.kept).toEqual(["shake-recup-lait-banane"]);
+    expect(res.updated).toContain("porridge-proteine-banane");
+    const names = (slug: string) => h.db.select().from(recipes).where(eq(recipes.slug, slug)).get()!.ingredients.map((i) => i.name);
+    expect(names("porridge-proteine-banane")).toContain("whey nature");
+    expect(names("shake-recup-lait-banane")).toContain("whey vanille");
+    const row = h.db.select().from(recipes).where(eq(recipes.slug, "porridge-proteine-banane")).get()!;
+    expect(row.updatedAt).toBe(row.createdAt);
+    // Redémarrage : rien à refaire.
+    expect(applyCatalogFixes(h.db, "./seed_recipes.json")).toEqual({ updated: [], kept: [] });
   });
 
   it("plat d'assemblage dont la base a été supprimée : pas ajouté (référence croisée)", () => {

@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { RecipeFileSchema } from "@/domain/recipe.schema";
+import { eq } from "drizzle-orm";
 import type { Db } from "./client";
 import { baseReferenceIssues, catalogEntry, type CatalogEntry } from "@/domain/bases";
 import { countRecipes, recipeToRow, rowToRecipe } from "./recipes";
@@ -71,4 +72,55 @@ export function addNewCatalogRecipes(db: Db, seedPath: string): CatalogSyncResul
   });
   setSetting(db, "seed_catalog_seen", all);
   return fresh.length > 0 ? { status: "added", slugs: fresh.map((r) => r.slug) } : { status: "skipped", reason: "catalogue déjà à jour" };
+}
+
+/**
+ * Corrections du catalogue de départ à reporter sur une base déjà installée. Une fiche n'est remplacée
+ * par sa version du catalogue que si l'Athlète ne l'a jamais modifiée (`updated_at` = `created_at`) ;
+ * une fiche modifiée ou supprimée n'est pas touchée. Chaque correction ne passe qu'une fois.
+ */
+export const CATALOG_FIXES: readonly { id: string; slugs: readonly string[] }[] = [
+  {
+    // Décembre 2026 : whey nature (plus de vanille), plus de blancs d'œufs en brique (introuvables en
+    // grande surface), plus d'oignon rouge cru en double des oignons surgelés.
+    id: "2026-12-whey-nature-sans-blancs-en-brique",
+    slugs: [
+      "overnight-oats-cacao", "pancakes-proteines-avoine-skyr", "porridge-proteine-banane", "smoothie-bowl-banane-granola", "shake-recup-lait-banane",
+      "omelette-jambon-champignons-pain-complet", "oeufs-brouilles-tomate-galettes-de-riz", "omelette-roulee-courgette-patate-douce",
+      "wrap-omelette-dinde", "muffins-omelette-jambon-courgette", "burger-bowl-boeuf",
+    ],
+  },
+];
+
+export type CatalogFixResult = { updated: string[]; kept: string[] };
+
+export function applyCatalogFixes(db: Db, seedPath: string, fixes: typeof CATALOG_FIXES = CATALOG_FIXES): CatalogFixResult {
+  const done = new Set(getSetting(db, "seed_catalog_fixes"));
+  const todo = fixes.filter((f) => !done.has(f.id));
+  const out: CatalogFixResult = { updated: [], kept: [] };
+  if (todo.length === 0) return out;
+  let parsed;
+  try {
+    parsed = RecipeFileSchema.safeParse(JSON.parse(readFileSync(seedPath, "utf8")));
+  } catch {
+    return out; // catalogue absent ou illisible : on réessaiera au prochain démarrage
+  }
+  if (!parsed.success) return out;
+  const bySlug = new Map(parsed.data.map((r) => [r.slug, r]));
+  db.transaction((tx) => {
+    for (const slug of new Set(todo.flatMap((f) => f.slugs))) {
+      const fresh = bySlug.get(slug);
+      const row = tx.select().from(recipes).where(eq(recipes.slug, slug)).get();
+      if (!fresh || !row) continue;
+      if (row.updatedAt !== row.createdAt) {
+        out.kept.push(slug);
+        continue;
+      }
+      // La fiche reste « jamais modifiée » : `updated_at` n'est pas avancé.
+      tx.update(recipes).set(recipeToRow(fresh)).where(eq(recipes.id, row.id)).run();
+      out.updated.push(slug);
+    }
+  });
+  setSetting(db, "seed_catalog_fixes", [...done, ...todo.map((f) => f.id)].sort());
+  return out;
 }
