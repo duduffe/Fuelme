@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { openDb, runMigrations } from "./client";
 import { countRecipes, listSosRecipes } from "./recipes";
-import { addNewCatalogRecipes, applyCatalogFixes, loadSeedIfEmpty } from "./seed";
+import { addNewCatalogRecipes, applyCatalogFixes, loadSeedIfEmpty, migrateBatchGoal } from "./seed";
 import { recipes } from "./schema";
 import { eq } from "drizzle-orm";
 import { getSetting, setSetting } from "./settings";
@@ -101,6 +101,21 @@ describe("mise à jour : nouvelles recettes du catalogue de départ", () => {
     expect(row.updatedAt).toBe(row.createdAt);
     // Redémarrage : rien à refaire.
     expect(applyCatalogFixes(h.db, "./seed_recipes.json")).toEqual({ updated: [], kept: [] });
+  });
+
+  it("objectif du batch : 120 min enregistré passe à 135 une seule fois, une autre valeur est gardée", () => {
+    const a = fresh();
+    setSetting(a.db, "batch_work_max_min", 120);
+    expect(migrateBatchGoal(a.db)).toBe(true);
+    expect(getSetting(a.db, "batch_work_max_min")).toBe(135);
+    // Remis à 120 ensuite par l'Athlète : son choix est respecté.
+    setSetting(a.db, "batch_work_max_min", 120);
+    expect(migrateBatchGoal(a.db)).toBe(false);
+    expect(getSetting(a.db, "batch_work_max_min")).toBe(120);
+    const b = fresh();
+    setSetting(b.db, "batch_work_max_min", 90);
+    expect(migrateBatchGoal(b.db)).toBe(false);
+    expect(getSetting(b.db, "batch_work_max_min")).toBe(90);
   });
 
   it("correction du catalogue : une fiche modifiée qui contient encore des blancs d'œufs en brique est quand même remplacée", () => {

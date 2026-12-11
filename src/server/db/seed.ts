@@ -104,6 +104,15 @@ export const CATALOG_FIXES: readonly { id: string; slugs: readonly string[]; for
       "salade-lentilles-oeufs-durs-skyr", "gratin-oeufs-durs-brocoli-lentilles", "oeufs-durs-provencale-haricots-blancs", "omelette-champignons-lentilles",
     ],
   },
+  {
+    // Décembre 2026 : « je ne suis pas fan de dinde » — sept plats passent au poulet (l'identifiant de la fiche,
+    // qui contient encore « dinde », ne change pas pour ne pas créer de doublon) ; base vapeur à 10 + 40 min.
+    id: "2026-12-poulet-a-la-place-de-la-dinde",
+    slugs: [
+      "blanquette-dinde-legere", "escalopes-dinde-citron-capres", "poelee-dinde-courgettes-tomates-cerises", "dinde-tomate-basilic-ratatouille",
+      "dinde-miel-moutarde-legumes-vapeur", "bowl-dinde-legumes-vapeur-skyr-citron", "bowl-dinde-legumes-rotis-pesto", "base-legumes-vapeur-fondants",
+    ],
+  },
 ];
 
 export type CatalogFixResult = { updated: string[]; kept: string[] };
@@ -140,4 +149,18 @@ export function applyCatalogFixes(db: Db, seedPath: string, fixes: typeof CATALO
   });
   setSetting(db, "seed_catalog_fixes", [...done, ...todo.map((f) => f.id)].sort());
   return out;
+}
+
+/**
+ * Objectif du batch : « pas grave si c'est 2 h 15 au lieu de 2 h » (Athlète, 11 décembre 2026). Un objectif
+ * enregistré à l'ancienne valeur par défaut (120 min) passe à 135, une seule fois ; toute autre valeur est gardée.
+ */
+export const BATCH_GOAL_MIGRATION_ID = "2026-12-objectif-batch-135";
+export function migrateBatchGoal(db: Db): boolean {
+  const done = getSetting(db, "seed_catalog_fixes");
+  if (done.includes(BATCH_GOAL_MIGRATION_ID)) return false;
+  const changed = getSetting(db, "batch_work_max_min") === 120;
+  if (changed) setSetting(db, "batch_work_max_min", 135);
+  setSetting(db, "seed_catalog_fixes", [...done, BATCH_GOAL_MIGRATION_ID].sort());
+  return changed;
 }

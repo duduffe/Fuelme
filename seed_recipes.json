@@ -3148,7 +3148,7 @@
    "protein_main": "mixte",
    "appliance": "monsieur_cuisine",
    "prep_active_min": 10,
-   "temps_cuisson_autonome_min": 40,
+   "temps_cuisson_autonome_min": 50,
    "batch_cooking": true,
    "servings_famille": 4,
    "ingredients": [
@@ -3184,7 +3184,7 @@
     "keeps_days": 5,
     "thaw_lead_h": 0
    },
-   "steps_md": "1. Courgettes en demi-rondelles épaisses, sans peau si avant une séance dure.\n2. 1 L d'eau chaude (bouilloire) dans le bol ; Varoma : carottes et haricots encore surgelés dans le panier profond, courgettes sur le plateau. Compter 10 min de montée en vapeur puis 30 min (légumes bien tendres ; le panier plein cuit lentement). Une fournée = 1,1 kg de légumes au plus.\n3. Égoutter, laisser refroidir à découvert.\n4. Peser par repas, sous vide ; se réchauffent 2 min au micro-ondes.",
+   "steps_md": "1. Courgettes en demi-rondelles épaisses, sans peau si avant une séance dure.\n2. 1 L d'eau chaude (bouilloire) dans le bol ; Varoma : carottes et haricots encore surgelés dans le panier profond, courgettes sur le plateau. Compter 10 min de montée en vapeur puis 40 min (légumes bien tendres ; le panier plein cuit lentement). Une fournée = 1,1 kg de légumes au plus.\n3. Égoutter, laisser refroidir à découvert.\n4. Peser par repas, sous vide ; se réchauffent 2 min au micro-ondes.",
    "kids_task": "Couper les courgettes (couteau à bout rond)"
   },
   {
@@ -7315,7 +7315,7 @@
   },
   {
    "slug": "dinde-tomate-basilic-ratatouille",
-   "title": "Dinde fondante, ratatouille et sauce tomate-basilic",
+   "title": "Poulet rôti, ratatouille et sauce tomate-basilic",
    "slots": [
     "diner",
     "dejeuner"
@@ -7327,7 +7327,7 @@
    ],
    "office_friendly": true,
    "eaten_cold": false,
-   "protein_main": "dinde",
+   "protein_main": "poulet",
    "appliance": "poele_fonte",
    "prep_active_min": 8,
    "temps_cuisson_autonome_min": 0,
@@ -7336,20 +7336,20 @@
    "yield_athlete_meals": 3,
    "ingredients": [
     {
-     "name": "dinde basse température nature",
+     "name": "poulet rôti nature",
      "quantity": 540,
      "unit": "g",
      "store": "gms",
      "scope": "famille",
-     "base": "base-dinde-basse-temperature"
+     "base": "base-poulet-roti-nature"
     },
     {
-     "name": "dinde basse température nature",
+     "name": "poulet rôti nature",
      "quantity": 75,
      "unit": "g",
      "store": "gms",
      "scope": "athlete",
-     "base": "base-dinde-basse-temperature"
+     "base": "base-poulet-roti-nature"
     },
     {
      "name": "ratatouille douce",
@@ -7382,7 +7382,7 @@
     "fat_g": 6,
     "leucine_g": 3.0
    },
-   "steps_md": "1. Chauffer la sauce 2 min à la sauteuse.\n2. Ajouter les tranches de dinde, 3 à 4 min à couvert, sans bouillir.\n3. Ratatouille 2 min au micro-ondes.\n4. Boîte bureau : assembler la veille au soir.",
+   "steps_md": "1. Chauffer la sauce 2 min à la sauteuse.\n2. Ajouter le poulet effiloché, 3 à 4 min à couvert, sans bouillir.\n3. Ratatouille 2 min au micro-ondes.\n4. Boîte bureau : assembler la veille au soir.",
    "storage": {
     "mode": "frigo",
     "keeps_days": 3,
@@ -7392,7 +7392,7 @@
   },
   {
    "slug": "dinde-miel-moutarde-legumes-vapeur",
-   "title": "Dinde miel-moutarde, légumes vapeur",
+   "title": "Poulet miel-moutarde, légumes vapeur",
    "slots": [
     "diner",
     "dejeuner"
@@ -7404,7 +7404,7 @@
    ],
    "office_friendly": true,
    "eaten_cold": false,
-   "protein_main": "dinde",
+   "protein_main": "poulet",
    "appliance": "poele_fonte",
    "prep_active_min": 8,
    "temps_cuisson_autonome_min": 0,
@@ -7413,20 +7413,20 @@
    "yield_athlete_meals": 3,
    "ingredients": [
     {
-     "name": "dinde basse température nature",
+     "name": "poulet rôti nature",
      "quantity": 540,
      "unit": "g",
      "store": "gms",
      "scope": "famille",
-     "base": "base-dinde-basse-temperature"
+     "base": "base-poulet-roti-nature"
     },
     {
-     "name": "dinde basse température nature",
+     "name": "poulet rôti nature",
      "quantity": 75,
      "unit": "g",
      "store": "gms",
      "scope": "athlete",
-     "base": "base-dinde-basse-temperature"
+     "base": "base-poulet-roti-nature"
     },
     {
      "name": "légumes vapeur fondants",
@@ -7459,7 +7459,7 @@
     "fat_g": 5,
     "leucine_g": 3.0
    },
-   "steps_md": "1. Chauffer la sauce 2 min à la sauteuse.\n2. Ajouter les tranches de dinde, 3 à 4 min à couvert, sans bouillir.\n3. Légumes vapeur 2 min au micro-ondes.\n4. Boîte bureau : assembler la veille au soir.",
+   "steps_md": "1. Chauffer la sauce 2 min à la sauteuse.\n2. Ajouter le poulet effiloché, 3 à 4 min à couvert, sans bouillir.\n3. Légumes vapeur 2 min au micro-ondes.\n4. Boîte bureau : assembler la veille au soir.",
    "storage": {
     "mode": "frigo",
     "keeps_days": 3,
@@ -7546,7 +7546,7 @@
   },
   {
    "slug": "bowl-dinde-legumes-vapeur-skyr-citron",
-   "title": "Bowl dinde, légumes vapeur et sauce skyr-citron (léger)",
+   "title": "Bowl poulet, légumes vapeur et sauce skyr-citron (léger)",
    "slots": [
     "diner",
     "dejeuner"
@@ -7558,7 +7558,7 @@
    ],
    "office_friendly": true,
    "eaten_cold": true,
-   "protein_main": "dinde",
+   "protein_main": "poulet",
    "appliance": "aucun",
    "prep_active_min": 5,
    "temps_cuisson_autonome_min": 0,
@@ -7567,20 +7567,20 @@
    "yield_athlete_meals": 3,
    "ingredients": [
     {
-     "name": "dinde basse température nature",
+     "name": "poulet rôti nature",
      "quantity": 450,
      "unit": "g",
      "store": "gms",
      "scope": "famille",
-     "base": "base-dinde-basse-temperature"
+     "base": "base-poulet-roti-nature"
     },
     {
-     "name": "dinde basse température nature",
+     "name": "poulet rôti nature",
      "quantity": 75,
      "unit": "g",
      "store": "gms",
      "scope": "athlete",
-     "base": "base-dinde-basse-temperature"
+     "base": "base-poulet-roti-nature"
     },
     {
      "name": "légumes vapeur fondants",
@@ -7613,7 +7613,7 @@
     "fat_g": 4,
     "leucine_g": 3.0
    },
-   "steps_md": "1. Les tranches de dinde et Légumes vapeur : 2 min au micro-ondes, ou froids.\n2. Sauce ajoutée froide sur l'assiette, jamais chauffée.\n3. Féculent tiède à côté.\n4. Boîte bureau : sauce dans un petit pot à part.",
+   "steps_md": "1. Le poulet effiloché et Légumes vapeur : 2 min au micro-ondes, ou froids.\n2. Sauce ajoutée froide sur l'assiette, jamais chauffée.\n3. Féculent tiède à côté.\n4. Boîte bureau : sauce dans un petit pot à part.",
    "storage": {
     "mode": "frigo",
     "keeps_days": 3,
@@ -7700,7 +7700,7 @@
   },
   {
    "slug": "bowl-dinde-legumes-rotis-pesto",
-   "title": "Bowl dinde, légumes rôtis et pesto basilic-colza",
+   "title": "Bowl poulet, légumes rôtis et pesto basilic-colza",
    "slots": [
     "diner",
     "dejeuner"
@@ -7712,7 +7712,7 @@
    ],
    "office_friendly": true,
    "eaten_cold": true,
-   "protein_main": "dinde",
+   "protein_main": "poulet",
    "appliance": "aucun",
    "prep_active_min": 5,
    "temps_cuisson_autonome_min": 0,
@@ -7721,20 +7721,20 @@
    "yield_athlete_meals": 3,
    "ingredients": [
     {
-     "name": "dinde basse température nature",
-     "quantity": 510,
+     "name": "poulet rôti nature",
+     "quantity": 540,
      "unit": "g",
      "store": "gms",
      "scope": "famille",
-     "base": "base-dinde-basse-temperature"
+     "base": "base-poulet-roti-nature"
     },
     {
-     "name": "dinde basse température nature",
+     "name": "poulet rôti nature",
      "quantity": 75,
      "unit": "g",
      "store": "gms",
      "scope": "athlete",
-     "base": "base-dinde-basse-temperature"
+     "base": "base-poulet-roti-nature"
     },
     {
      "name": "légumes rôtis au four",
@@ -7762,12 +7762,12 @@
    },
    "crudites": false,
    "macros_athlete": {
-    "protein_g": 38,
+    "protein_g": 40,
     "carbs_g": 10,
     "fat_g": 14,
-    "leucine_g": 3.0
+    "leucine_g": 3.1
    },
-   "steps_md": "1. Les tranches de dinde et Légumes rôtis : 2 min au micro-ondes, ou froids.\n2. Sauce ajoutée froide sur l'assiette, jamais chauffée.\n3. Féculent tiède à côté.\n4. Boîte bureau : sauce dans un petit pot à part.",
+   "steps_md": "1. Le poulet effiloché et Légumes rôtis : 2 min au micro-ondes, ou froids.\n2. Sauce ajoutée froide sur l'assiette, jamais chauffée.\n3. Féculent tiède à côté.\n4. Boîte bureau : sauce dans un petit pot à part.",
    "storage": {
     "mode": "frigo",
     "keeps_days": 3,
@@ -8301,7 +8301,7 @@
   },
   {
    "slug": "blanquette-dinde-legere",
-   "title": "Blanquette de dinde légère aux carottes et champignons",
+   "title": "Blanquette de poulet légère aux carottes et champignons",
    "slots": [
     "diner",
     "dejeuner"
@@ -8313,7 +8313,7 @@
    ],
    "office_friendly": true,
    "eaten_cold": false,
-   "protein_main": "dinde",
+   "protein_main": "poulet",
    "appliance": "cocotte_doufeu",
    "prep_active_min": 10,
    "temps_cuisson_autonome_min": 45,
@@ -8322,14 +8322,14 @@
    "yield_athlete_meals": 3,
    "ingredients": [
     {
-     "name": "sauté de dinde en cubes",
-     "quantity": 720,
+     "name": "filets de poulet",
+     "quantity": 750,
      "unit": "g",
      "store": "ferme_collonges",
      "scope": "famille"
     },
     {
-     "name": "sauté de dinde en cubes",
+     "name": "filets de poulet",
      "quantity": 75,
      "unit": "g",
      "store": "ferme_collonges",
@@ -8401,7 +8401,7 @@
     "fat_g": 6,
     "leucine_g": 3.0
    },
-   "steps_md": "1. Dinde, carottes, champignons et oignons encore surgelés, bouillon : tout dans la Doufeu.\n2. Couvercle rempli de glaçons, 45 min à feu doux, sans surveillance.\n3. Fécule délayée, crème et jus de citron, 3 min.\n4. Un dîner + deux boîtes (frigo 3 jours, ou congélateur).",
+   "steps_md": "1. Poulet en gros cubes, carottes, champignons et oignons encore surgelés, bouillon : tout dans la Doufeu.\n2. Couvercle rempli de glaçons, 45 min à feu doux, sans surveillance.\n3. Fécule délayée, crème et jus de citron, 3 min.\n4. Un dîner + deux boîtes (frigo 3 jours, ou congélateur).",
    "kids_task": "Remplir le couvercle de glaçons",
    "storage": {
     "mode": "congelateur",
@@ -8893,7 +8893,7 @@
   },
   {
    "slug": "escalopes-dinde-citron-capres",
-   "title": "Escalopes de dinde au citron et aux câpres, haricots verts",
+   "title": "Escalopes de poulet au citron et aux câpres, haricots verts",
    "slots": [
     "diner",
     "dejeuner"
@@ -8905,7 +8905,7 @@
    ],
    "office_friendly": true,
    "eaten_cold": false,
-   "protein_main": "dinde",
+   "protein_main": "poulet",
    "appliance": "poele_fonte",
    "prep_active_min": 15,
    "temps_cuisson_autonome_min": 5,
@@ -8914,14 +8914,14 @@
    "yield_athlete_meals": 2,
    "ingredients": [
     {
-     "name": "escalopes de dinde",
-     "quantity": 600,
+     "name": "filets de poulet",
+     "quantity": 620,
      "unit": "g",
      "store": "ferme_collonges",
      "scope": "famille"
     },
     {
-     "name": "escalopes de dinde",
+     "name": "filets de poulet",
      "quantity": 50,
      "unit": "g",
      "store": "ferme_collonges",
@@ -8972,7 +8972,7 @@
     "fat_g": 7,
     "leucine_g": 3.0
    },
-   "steps_md": "1. Haricots verts au Varoma 20 min.\n2. Escalopes fines à la poêle fonte, 3 min par face.\n3. Déglacer au jus de citron, câpres, 1 min.\n4. Napper et servir.",
+   "steps_md": "1. Haricots verts au Varoma 20 min.\n2. Filets ouverts en escalopes fines, à la poêle fonte, 3 min par face.\n3. Déglacer au jus de citron, câpres, 1 min.\n4. Napper et servir.",
    "kids_task": "Presser les citrons",
    "extra_tasks": [
     {
@@ -9293,7 +9293,7 @@
   },
   {
    "slug": "poelee-dinde-courgettes-tomates-cerises",
-   "title": "Poêlée de dinde, courgettes et tomates cerises au basilic",
+   "title": "Poêlée de poulet, courgettes et tomates cerises au basilic",
    "slots": [
     "diner",
     "dejeuner"
@@ -9305,7 +9305,7 @@
    ],
    "office_friendly": true,
    "eaten_cold": false,
-   "protein_main": "dinde",
+   "protein_main": "poulet",
    "appliance": "poele_fonte",
    "prep_active_min": 20,
    "temps_cuisson_autonome_min": 0,
@@ -9314,14 +9314,14 @@
    "yield_athlete_meals": 2,
    "ingredients": [
     {
-     "name": "escalopes de dinde",
-     "quantity": 600,
+     "name": "filets de poulet",
+     "quantity": 620,
      "unit": "g",
      "store": "ferme_collonges",
      "scope": "famille"
     },
     {
-     "name": "escalopes de dinde",
+     "name": "filets de poulet",
      "quantity": 50,
      "unit": "g",
      "store": "ferme_collonges",
@@ -9378,7 +9378,7 @@
     "fat_g": 7,
     "leucine_g": 3.0
    },
-   "steps_md": "1. Dinde en lanières, 5 min à la poêle fonte, réserver.\n2. Courgettes en demi-lunes, 6 min ; tomates cerises et ail, 2 min.\n3. Remettre la dinde, 1 min.\n4. Basilic hors du feu.",
+   "steps_md": "1. Poulet en lanières, 5 min à la poêle fonte, réserver.\n2. Courgettes en demi-lunes, 6 min ; tomates cerises et ail, 2 min.\n3. Remettre le poulet, 1 min.\n4. Basilic hors du feu.",
    "kids_task": "Effeuiller le basilic",
    "storage": {
     "mode": "frigo",

@@ -304,8 +304,8 @@ base("base-porc-effiloche", "Porc effiloché nature, cuisson lente (base)", "pro
 base("base-legumes-vapeur-fondants", "Légumes vapeur fondants : carottes, courgettes, haricots verts (base)", "legume", "monsieur_cuisine",
   [ing("carottes en rondelles surgelées", 400, store=PI), ing("courgettes", 400), ing("haricots verts extra-fins surgelés", 300, store=PI)],
   [("carotte", 400), ("legume", 700)], 1050,
-  "1. Courgettes en demi-rondelles épaisses, sans peau si avant une séance dure.\n2. 1 L d'eau chaude (bouilloire) dans le bol ; Varoma : carottes et haricots encore surgelés dans le panier profond, courgettes sur le plateau. Compter 10 min de montée en vapeur puis 30 min (légumes bien tendres ; le panier plein cuit lentement). Une fournée = 1,1 kg de légumes au plus.\n3. Égoutter, laisser refroidir à découvert.\n4. Peser par repas, sous vide ; se réchauffent 2 min au micro-ondes.",
-  active=10, auto=40, kids="Couper les courgettes (couteau à bout rond)")
+  "1. Courgettes en demi-rondelles épaisses, sans peau si avant une séance dure.\n2. 1 L d'eau chaude (bouilloire) dans le bol ; Varoma : carottes et haricots encore surgelés dans le panier profond, courgettes sur le plateau. Compter 10 min de montée en vapeur puis 40 min (légumes bien tendres ; le panier plein cuit lentement). Une fournée = 1,1 kg de légumes au plus.\n3. Égoutter, laisser refroidir à découvert.\n4. Peser par repas, sous vide ; se réchauffent 2 min au micro-ondes.",
+  active=10, auto=50, kids="Couper les courgettes (couteau à bout rond)")
 base("base-legumes-wok-precuits", "Légumes pour le wok, précuits croquants : brocoli, poivrons, pois gourmands (base)", "legume", "monsieur_cuisine",
   [ing("brocoli", 300), ing("poivrons", 300), ing("pois gourmands", 200, store=PI), ing("oignons rouges", 100)],
   [("legume", 800), ("oignon", 100)], 875,
@@ -590,12 +590,12 @@ asm("poulet-ratatouille-citron-herbes", "Poulet citron-herbes sur ratatouille", 
 asm("bowl-poulet-legumes-rotis-skyr-citron", "Bowl poulet, légumes rôtis et sauce skyr-citron", P, RO, "sauce-skyr-citron-ciboulette", 60, style=COLD, starch=("quinoa", "lentilles"))
 asm("poulet-champignons-legumes-vapeur", "Poulet sauce champignons, légumes vapeur", P, V, "sauce-champignons-creme-legere", 60, starch=RP)
 asm("poulet-moutarde-ancienne-legumes-rotis", "Poulet à la moutarde à l'ancienne, légumes rôtis", P, RO, "sauce-moutarde-ancienne", 40, starch=LP)
-asm("dinde-tomate-basilic-ratatouille", "Dinde fondante, ratatouille et sauce tomate-basilic", D, T, "sauce-tomate-basilic", 50, starch=RP)
-asm("dinde-miel-moutarde-legumes-vapeur", "Dinde miel-moutarde, légumes vapeur", D, V, "sauce-miel-moutarde-legere", 40, starch=RD)
+asm("dinde-tomate-basilic-ratatouille", "Poulet rôti, ratatouille et sauce tomate-basilic", P, T, "sauce-tomate-basilic", 50, starch=RP)
+asm("dinde-miel-moutarde-legumes-vapeur", "Poulet miel-moutarde, légumes vapeur", P, V, "sauce-miel-moutarde-legere", 40, starch=RD)
 asm("dinde-soja-gingembre-legumes-wok", "Dinde soja-gingembre-citron, légumes croquants au wok", D, W, "sauce-soja-gingembre-citron", 40, style=WOK, starch=RQ)
-asm("bowl-dinde-legumes-vapeur-skyr-citron", "Bowl dinde, légumes vapeur et sauce skyr-citron (léger)", D, V, "sauce-skyr-citron-ciboulette", 60, style=COLD, starch=RD, digestion="douce")
+asm("bowl-dinde-legumes-vapeur-skyr-citron", "Bowl poulet, légumes vapeur et sauce skyr-citron (léger)", P, V, "sauce-skyr-citron-ciboulette", 60, style=COLD, starch=RD, digestion="douce")
 asm("dinde-provencale-legumes-rotis", "Dinde à la provençale, légumes rôtis", D, RO, "sauce-provencale-olives-capres", 60, starch=RS)
-asm("bowl-dinde-legumes-rotis-pesto", "Bowl dinde, légumes rôtis et pesto basilic-colza", D, RO, "pesto-basilic-amandes-colza", 15, style=COLD, starch=("quinoa", "pates_semi_completes"))
+asm("bowl-dinde-legumes-rotis-pesto", "Bowl poulet, légumes rôtis et pesto basilic-colza", P, RO, "pesto-basilic-amandes-colza", 15, style=COLD, starch=("quinoa", "pates_semi_completes"))
 asm("dinde-poivrons-paprika-legumes-vapeur", "Dinde sauce poivrons-paprika fumé, légumes vapeur", D, V, "sauce-poivrons-paprika-fume", 70, starch=RD)
 asm("dinde-tomate-basilic-legumes-vapeur", "Dinde à la tomate et au basilic, légumes vapeur", D, V, "sauce-tomate-basilic", 60, starch=LR)
 asm("boulettes-dinde-tomate-basilic-ratatouille", "Boulettes de dinde, ratatouille et sauce tomate-basilic", B, T, "sauce-tomate-basilic", 50, starch=LR)
@@ -620,12 +620,12 @@ main("bolognaise-dinde-lentilles-corail", "Bolognaise de dinde aux lentilles cor
   [("dinde", 145), ("lentilles_cuites", 85), ("coulis", 115), ("carotte", 50), ("oignon", 25)],
   "1. Oignons et carottes encore surgelés mixés 5 s, puis 3 min à 100 °C.\n2. Dinde hachée 5 min, puis coulis, lentilles corail rincées, 300 ml d'eau, herbes.\n3. 25 min à 100 °C, sens inverse, vitesse 1 : les lentilles fondent dans la sauce.\n4. Un dîner + deux boîtes ; se congèle très bien.",
   active=10, auto=35, colors=("jaune",), yield_=3, storage=FREEZE, kids="Verser les lentilles corail", starch=("pates_semi_completes", "riz_basmati"))
-main("blanquette-dinde-legere", "Blanquette de dinde légère aux carottes et champignons", "dinde", "cocotte_doufeu",
-  [ing("sauté de dinde en cubes", "FAM", store=FC), ing("sauté de dinde en cubes", "ATH", store=FC, scope="athlete"), ing("carottes en rondelles surgelées", 600, store=PI),
+main("blanquette-dinde-legere", "Blanquette de poulet légère aux carottes et champignons", "poulet", "cocotte_doufeu",
+  [ing("filets de poulet", "FAM", store=FC), ing("filets de poulet", "ATH", store=FC, scope="athlete"), ing("carottes en rondelles surgelées", 600, store=PI),
    ing("champignons émincés surgelés", 500, store=PI), ing("oignons émincés surgelés", 150, store=PI), ing("crème légère 15 %", 150, "ml", GMS),
    ing("bouillon de volaille", 400, "ml", GMS, pantry=True), ing("fécule de maïs", 15, store=GMS, pantry=True), ing("citron", 1, "piece")],
-  [("dinde", 170), ("carotte", 100), ("champignon", 85), ("oignon", 25), ("creme15", 25)],
-  "1. Dinde, carottes, champignons et oignons encore surgelés, bouillon : tout dans la Doufeu.\n2. Couvercle rempli de glaçons, 45 min à feu doux, sans surveillance.\n3. Fécule délayée, crème et jus de citron, 3 min.\n4. Un dîner + deux boîtes (frigo 3 jours, ou congélateur).",
+  [("poulet", 170), ("carotte", 100), ("champignon", 85), ("oignon", 25), ("creme15", 25)],
+  "1. Poulet en gros cubes, carottes, champignons et oignons encore surgelés, bouillon : tout dans la Doufeu.\n2. Couvercle rempli de glaçons, 45 min à feu doux, sans surveillance.\n3. Fécule délayée, crème et jus de citron, 3 min.\n4. Un dîner + deux boîtes (frigo 3 jours, ou congélateur).",
   active=10, auto=45, yield_=3, storage=FREEZE, kids="Remplir le couvercle de glaçons", starch=("riz_basmati", "pomme_de_terre"))
 main("poulet-chasseur-champignons-tomate", "Poulet chasseur aux champignons et à la tomate", "poulet", "cocotte_doufeu",
   [ing("hauts de cuisse de poulet sans peau", "FAM", store=FC), ing("filets de poulet", "ATH", store=FC, scope="athlete"), ing("champignons émincés surgelés", 600, store=PI),
@@ -659,11 +659,11 @@ main("crevettes-brocoli-soja-gingembre", "Crevettes sautées au brocoli, soja et
   [("crevettes", 185), ("legume", 200), ("soja", 10), ("huile", 4)],
   "1. Décongeler les crevettes la veille au réfrigérateur.\n2. Brocoli encore surgelé 6 min au wok, à couvert, avec 3 c. à s. d'eau.\n3. Crevettes, ail et gingembre râpés, 3 min à feu vif.\n4. Sauce soja hors du feu.",
   active=15, auto=0, batch=False, storage=("frigo", 2, 12), reheat="1 min 30 au micro-ondes", kids="Verser la sauce soja", starch=RQ)
-main("escalopes-dinde-citron-capres", "Escalopes de dinde au citron et aux câpres, haricots verts", "dinde", "poele_fonte",
-  [ing("escalopes de dinde", "FAM", store=FC), ing("escalopes de dinde", "ATH", store=FC, scope="athlete"), ing("haricots verts extra-fins surgelés", 700, store=PI), ing("citron", 2, "piece"),
+main("escalopes-dinde-citron-capres", "Escalopes de poulet au citron et aux câpres, haricots verts", "poulet", "poele_fonte",
+  [ing("filets de poulet", "FAM", store=FC), ing("filets de poulet", "ATH", store=FC, scope="athlete"), ing("haricots verts extra-fins surgelés", 700, store=PI), ing("citron", 2, "piece"),
    ing("câpres", 30, store=GMS, pantry=True), ing("huile d'olive", 15, "ml", GMS, pantry=True)],
-  [("dinde", 165), ("legume", 175), ("citron", 15), ("capres", 8), ("huile", 4)],
-  "1. Haricots verts au Varoma 20 min.\n2. Escalopes fines à la poêle fonte, 3 min par face.\n3. Déglacer au jus de citron, câpres, 1 min.\n4. Napper et servir.",
+  [("poulet", 165), ("legume", 175), ("citron", 15), ("capres", 8), ("huile", 4)],
+  "1. Haricots verts au Varoma 20 min.\n2. Filets ouverts en escalopes fines, à la poêle fonte, 3 min par face.\n3. Déglacer au jus de citron, câpres, 1 min.\n4. Napper et servir.",
   active=15, auto=5, batch=False, extra=varoma("Haricots verts vapeur (Varoma)"), kids="Presser les citrons", starch=("pomme_de_terre", "riz_basmati"))
 main("aiguillettes-poulet-miel-moutarde-brocoli", "Aiguillettes de poulet miel-moutarde à l'Air Fry, brocoli", "poulet", "air_fry",
   [ing("aiguillettes de poulet", "FAM", store=FC), ing("aiguillettes de poulet", "ATH", store=FC, scope="athlete"), ing("brocoli", 800), ing("miel", 30, store=GMS, pantry=True),
@@ -683,11 +683,11 @@ main("burger-bowl-dinde", "Burger bowl de dinde, sauce skyr-moutarde", "dinde", 
   [("dinde", 160), ("tomate", 110), ("salade", 60), ("cornichon", 13), ("skyr", 45), ("moutarde", 4)],
   "1. Former 5 steaks de dinde hachée, saler.\n2. Poêle fonte, 4 min par face (bien cuits à cœur).\n3. Sauce : skyr et moutarde.\n4. Bol : salade, tomates, cornichons, steak émietté, sauce.",
   active=15, auto=5, batch=False, crud=True, swap="Haricots verts vapeur à la place de la salade et des tomates", kids="Mélanger la sauce", starch=("pomme_de_terre", "patate_douce"))
-main("poelee-dinde-courgettes-tomates-cerises", "Poêlée de dinde, courgettes et tomates cerises au basilic", "dinde", "poele_fonte",
-  [ing("escalopes de dinde", "FAM", store=FC), ing("escalopes de dinde", "ATH", store=FC, scope="athlete"), ing("courgettes", 700), ing("tomates cerises", 300),
+main("poelee-dinde-courgettes-tomates-cerises", "Poêlée de poulet, courgettes et tomates cerises au basilic", "poulet", "poele_fonte",
+  [ing("filets de poulet", "FAM", store=FC), ing("filets de poulet", "ATH", store=FC, scope="athlete"), ing("courgettes", 700), ing("tomates cerises", 300),
    ing("basilic", 1, "piece"), ing("ail", 2, "piece"), ing("huile d'olive", 15, "ml", GMS, pantry=True)],
-  [("dinde", 165), ("legume", 150), ("tomate", 65), ("huile", 4)],
-  "1. Dinde en lanières, 5 min à la poêle fonte, réserver.\n2. Courgettes en demi-lunes, 6 min ; tomates cerises et ail, 2 min.\n3. Remettre la dinde, 1 min.\n4. Basilic hors du feu.",
+  [("poulet", 165), ("legume", 150), ("tomate", 65), ("huile", 4)],
+  "1. Poulet en lanières, 5 min à la poêle fonte, réserver.\n2. Courgettes en demi-lunes, 6 min ; tomates cerises et ail, 2 min.\n3. Remettre le poulet, 1 min.\n4. Basilic hors du feu.",
   active=20, auto=0, batch=False, kids="Effeuiller le basilic", starch=("pates_semi_completes", "semoule"))
 
 
