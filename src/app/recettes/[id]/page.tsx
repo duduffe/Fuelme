@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { canonicalLine } from "@/domain/ingredientCanon";
 import { notFound, redirect } from "next/navigation";
 import { CookSteps } from "@/components/CookSteps";
 import { APPLIANCE_LABEL, applianceWithTemp, STARCH_LABEL } from "@/components/labels";
@@ -82,7 +83,7 @@ export default async function CookRecipePage({ params, searchParams }: { params:
         )}
         {fromBases.length > 0 && toBuy.length > 0 && <h3 className="mt-3 text-sm font-semibold">Le reste</h3>}
         <ul className="mt-1 flex flex-col">
-          {toBuy.map((i, k) => (
+          {toBuy.map((raw, k) => ({ ...raw, ...canonicalLine(raw.name, raw.quantity, raw.unit, true), k })).map(({ k, ...i }) => (
             <li key={k}>
               <label className="flex min-h-11 items-center gap-3">
                 <input type="checkbox" className="h-6 w-6 shrink-0" />

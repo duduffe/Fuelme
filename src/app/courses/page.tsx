@@ -114,12 +114,13 @@ export default async function ShoppingPage({ searchParams }: { searchParams: Pro
                           <input type="hidden" name="list" value="cart" />
                           <TapButton pressed={inCart} ariaLabel={`${i.name} : dans le chariot`} className={`flex w-full items-center gap-3 px-0 text-left text-base font-normal ${canEdit ? "" : "pointer-events-none"}`}>
                             <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-md border-2 ${inCart ? "border-vert bg-vert text-white" : "border-zinc-300 dark:border-zinc-600"}`}>{inCart ? "✓" : ""}</span>
-                            <span className={`min-w-0 flex-1 ${dim ? "text-zinc-400 line-through" : ""}`}>
-                              {i.name}
+                            {/* L'état passe sous le nom : sur un écran étroit, le nom garde toute la largeur. */}
+                            <span className="min-w-0 flex-1 leading-snug">
+                              <span className={dim ? "text-zinc-400 line-through" : ""}>{i.name}</span>
                               {i.pantry && <span className="ml-1 text-xs text-zinc-500">(placard)</span>}
+                              {atHome && <span className="block text-xs text-zinc-500">à la maison</span>}
+                              {notFound && <span className="block text-xs font-medium text-rose-600">pas trouvé</span>}
                             </span>
-                            {atHome && <span className="shrink-0 text-xs text-zinc-500">à la maison</span>}
-                            {notFound && <span className="shrink-0 text-xs font-medium text-rose-600">pas trouvé</span>}
                             <span className={`shrink-0 tabular-nums ${dim ? "text-zinc-400" : "font-semibold"}`}>{formatQuantity(i.quantity, i.unit)}</span>
                           </TapButton>
                         </form>

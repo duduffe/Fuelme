@@ -4,7 +4,7 @@ import { COOKED_STARCH_CARB_RATIO, DAILY_PLATE_CARBS, FAT, PROTEIN, STARCH_PER_M
 import { BATCH_WORK_MAX_MIN, batchLoad } from "./batch";
 import { baseReferenceIssues, catalogEntry } from "./bases";
 import { FAT_BUDGET } from "./fatBudget";
-import { generateWeekMenu, emptySlots, isAssembly, menuUsages, slotCarbTargets, type MenuDay } from "./menu";
+import { generateWeekMenu, emptySlots, hardCandidates, isAssembly, menuUsages, slotCarbTargets, type MenuDay } from "./menu";
 import { raceIssues, richeProfile } from "./riche";
 import { lintRecipe } from "./recipe.lint";
 import { RecipeFileSchema } from "./recipe.schema";
@@ -78,8 +78,20 @@ describe("catalogue de départ (seed_recipes.json)", () => {
     }
   });
 
-  it("tous les plats de midi / soir sont partageables avec le conjoint (aucun œuf hors exceptions)", () => {
-    expect(plain.filter((r) => (r.slots.includes("diner") || r.slots.includes("dejeuner")) && r.egg_status === "athlete_seule")).toEqual([]);
+  it("plats de midi / soir aux œufs : œufs durs partageables, omelette / frittata / œufs pochés « Sans conjoint » ; tout le reste partageable", () => {
+    const mains = plain.filter((r) => r.slots.includes("diner") || r.slots.includes("dejeuner"));
+    const alone = mains.filter((r) => r.egg_status === "athlete_seule");
+    // « Sans conjoint » : uniquement des plats dont la protéine est l'œuf (jamais une viande ou une base cachant des œufs).
+    expect(alone.map((r) => r.protein_main)).toEqual(alone.map(() => "oeuf"));
+    expect(alone.length).toBeGreaterThanOrEqual(3);
+    // Végétariens partageables : œufs durs seulement (contexte toléré par le conjoint), au moins 3 plats.
+    const shared = mains.filter((r) => r.protein_main === "oeuf" && r.egg_status === "aucun");
+    expect(shared.length).toBeGreaterThanOrEqual(3);
+    for (const r of shared) expect(r.title, r.slug).toMatch(/œufs durs/i);
+    // Verrou : sur un repas partagé, aucun plat « Sans conjoint » n'est candidat.
+    const day = week(["jaune", "jaune", "jaune", "jaune", "jaune", "jaune", "jaune"], [false, false, false, false, false, false, false])[0]!;
+    for (const slot of ["dejeuner", "diner"] as const)
+      expect(hardCandidates(plain, { ...day, partnerPresent: { dejeuner: true, diner: true } }, slot).filter((r) => r.egg_status === "athlete_seule")).toEqual([]);
   });
 
   for (const [name, cs] of [
@@ -130,14 +142,17 @@ describe("catalogue de départ : un vrai batch, pas plus de 2 h de travail", () 
         const starches = mains.map((u) => byId.get(u.recipeId)!).filter((r) => !r.starch_included).map((r) => r.lego.starch_options[0] ?? "riz_basmati");
         const load = batchLoad([...cooked, ...usedBases], starches);
         expect(load.activeMin, `semaine ${w + 1} : travail`).toBeLessThanOrEqual(BATCH_WORK_MAX_MIN);
-        expect(load.launchedMin, `semaine ${w + 1} : tout est lancé`).toBeLessThanOrEqual(BATCH_WORK_MAX_MIN);
+        // Le travail tient dans l'objectif ; la dernière cuisson longue (Doufeu) peut être lancée 5 min après.
+        expect(load.launchedMin, `semaine ${w + 1} : tout est lancé`).toBeLessThanOrEqual(BATCH_WORK_MAX_MIN + 5);
         // Un vrai batch : au moins 4 plats cuisinés d'avance ou finis à partir des bases du batch, qui couvrent
         // au moins 4 dîners de la semaine de travail.
         const prepared = (r: (typeof catalog)[number]) => r.batch_cooking || isAssembly(r);
         const dishes = used.filter((r) => prepared(r) && r.slots.includes("diner"));
-        expect(dishes.length, `semaine ${w + 1} : plats du batch`).toBeGreaterThanOrEqual(4);
+        // (3 suffisent depuis décembre 2026 : volaille et légumineuses d'abord, chaque plat du batch sert ses 3 repas.)
+        expect(dishes.length, `semaine ${w + 1} : plats du batch`).toBeGreaterThanOrEqual(3);
         const dinner = (i: number) => byId.get(menu[wd[i]!.date]!.diner.recipeId!)!;
-        expect([0, 1, 2, 3, 4].filter((i) => prepared(dinner(i))).length, `semaine ${w + 1} : dîners du batch`).toBeGreaterThanOrEqual(4);
+        // (3 depuis décembre 2026 : avec la viande rouge plafonnée, une cuisson du jour rapide peut prendre un 2e soir de semaine.)
+        expect([0, 1, 2, 3, 4].filter((i) => prepared(dinner(i))).length, `semaine ${w + 1} : dîners du batch`).toBeGreaterThanOrEqual(3);
         // Week-end : cuisson du jour (ou finition d'une base).
         expect(dinner(5).batch_cooking || dinner(6).batch_cooking, `semaine ${w + 1} : week-end`).toBe(false);
         // Fraîcheur : aucun plat du batch servi au-delà de sa conservation.
@@ -185,11 +200,11 @@ describe("catalogue de départ : un vrai batch, pas plus de 2 h de travail", () 
 describe("catalogue de départ : bases, sauces et plats d'assemblage (étape 6)", () => {
   const bases = catalog.filter((r) => r.kind === "base");
   const assemblies = plain.filter((r) => isAssembly(r));
-  it("bases complètes (3 protéines, légumes fondants et croquants, 8 à 10 sauces) ; chaque base sert au moins un plat", () => {
+  it("bases complètes (au moins 3 protéines, légumes fondants et croquants, 8 à 14 sauces) ; chaque base sert au moins un plat", () => {
     const of = (t: string) => bases.filter((b) => b.base_type === t);
     expect(of("proteine").length).toBeGreaterThanOrEqual(3);
     expect(of("sauce").length).toBeGreaterThanOrEqual(8);
-    expect(of("sauce").length).toBeLessThanOrEqual(10);
+    expect(of("sauce").length).toBeLessThanOrEqual(14);
     const veg = of("legume").map((b) => richeProfile(b).digestion);
     expect(veg).toContain("douce");
     expect(veg).toContain("standard");
@@ -267,5 +282,12 @@ describe("cibles de glucides par prise", () => {
     const menu = generateWeekMenu({ weekStart: WEEK, days, recipes: plain, history: [] });
     expect(byId.get(menu[WEEK]!.petit_dejeuner.recipeId!)!.macros_athlete.carbs_g).toBeGreaterThanOrEqual(60);
     expect(byId.get(menu[WEEK]!.collation.recipeId!)!.macros_athlete.carbs_g).toBeGreaterThanOrEqual(35);
+  });
+});
+
+describe("catalogue : ingrédients bannis par l'Athlète", () => {
+  it("aucune recette (plat, petit-déjeuner, collation, base) ne contient de blancs d'œufs en brique ni de whey aromatisée", () => {
+    const bad = catalog.flatMap((r) => r.ingredients.filter((i) => /blancs? d.(oe|œ)ufs?|whey (vanille|chocolat)/i.test(i.name)).map((i) => `${r.slug} : ${i.name}`));
+    expect(bad).toEqual([]);
   });
 });

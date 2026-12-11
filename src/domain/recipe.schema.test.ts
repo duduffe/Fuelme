@@ -132,8 +132,8 @@ describe("RecipeSchema — allergie œufs : aucun œuf avec le conjoint, quelle 
 });
 
 describe("RecipeSchema — exclusions (bloquant)", () => {
-  it.each(["Pavé de saumon", "filet de cabillaud", "Tofu fumé", "escalope de veau", "gigot d'agneau", "Pois chiches", "pâte de curry", "lait de coco",
-    "Falafels", "Crème coco", "Gigot", "Haddock fumé", "Lieu jaune", "dos de colin", "poulet tikka"])(
+  it.each(["Pavé de saumon", "filet de sole", "Tofu fumé", "escalope de veau", "gigot d'agneau", "Pois chiches", "pâte de curry", "lait de coco",
+    "Falafels", "Crème coco", "Gigot", "Haddock fumé", "Filet de truite", "dos de dorade", "poulet tikka"])(
     "refuse « %s »",
     (name) => {
       expect(messages({ ...base, ingredients: [{ name, quantity: 100, unit: "g", store: "gms", scope: "famille" }] })[0]).toMatch(/Aliment exclu/);

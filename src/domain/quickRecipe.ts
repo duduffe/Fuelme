@@ -163,6 +163,7 @@ const PROTEIN_RULES: readonly [RegExp, Protein][] = [
   [/\bcrevettes?\b/, "crevettes"],
   [/\bmoules?\b/, "moules"],
   [/\bbulots?\b/, "bulots"],
+  [/\b(?:colin|cabillaud|merlu|lieu)\b/, "poisson"],
   [/\bskyr\b/, "skyr"],
   [/\bwhey\b/, "whey"],
   [/\boeufs?\b/, "oeuf"],

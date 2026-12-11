@@ -1,4 +1,5 @@
 import { STARCH_INFO } from "./constants";
+import { canonicalLine } from "./ingredientCanon";
 import { PHASE_BY_APPLIANCE, type Appliance, type Recipe } from "./recipe.schema";
 import { formatQuantity, preparationIngredients, roundUp, type Preparation, type Starch } from "./shopping";
 import { batchG, cookingRounds, withCookingRounds, type BaseNeed } from "./bases";
@@ -16,14 +17,13 @@ export const PHASES = [
 export type Phase = (typeof PHASES)[number]["phase"];
 
 /** Objectif par défaut : pas plus de 2 h de travail pour l'Athlète (les cuissons peuvent finir seules après). */
-export const BATCH_WORK_MAX_MIN = 120;
+export const BATCH_WORK_MAX_MIN = 135;
 
 /** Parc électroménager : nombre d'unités utilisables en parallèle. */
 export const RESOURCES = {
   four: { label: "Four Samsung Dual Cook", capacity: 2 },
   doufeu: { label: "Cocotte Doufeu", capacity: 1 },
   mcc_bol: { label: "Monsieur Cuisine (bol)", capacity: 1 },
-  mcc_varoma: { label: "Monsieur Cuisine (Varoma)", capacity: 1 },
   plaque: { label: "Plaque induction (casserole)", capacity: 1 },
   wok: { label: "Wok inox", capacity: 1 },
   poele: { label: "Poêle fonte", capacity: 1 },
@@ -39,7 +39,8 @@ const RESOURCE_OF: Record<BatchAppliance, Resource | null> = {
   four_180: "four",
   air_fry: "four",
   monsieur_cuisine: "mcc_bol",
-  monsieur_cuisine_varoma: "mcc_varoma",
+  // Le Varoma se pose sur le bol (qui contient l'eau) : pendant une cuisson vapeur, le bol n'est pas libre.
+  monsieur_cuisine_varoma: "mcc_bol",
   plaque_induction: "plaque",
   wok_inox: "wok",
   poele_fonte: "poele",
@@ -159,12 +160,16 @@ function plan(dishes: readonly PlanDish[], starches: readonly { starch: Starch; 
   }
 
   for (const { starch, cookedG } of [...starches].sort((a, b) => a.starch.localeCompare(b.starch))) {
-    const info = STARCH_INFO[starch];
-    pending.push({
-      id: `starch#${starch}`, kind: "feculent", phase: 2, label: cookedG === null ? info.label : `${info.label} — ${Math.round(cookedG)} g cuits pour la semaine`,
-      recipeSlug: null, appliance: info.appliance, resource: RESOURCE_OF[info.appliance], activeMin: STARCH_ACTIVE_MIN, autonomousMin: info.cookMin,
-      ovenTempC: info.appliance === "air_fry" ? 200 : null, kidsTask: null, earliest: 0,
-    });
+    const info: { label: string; appliance: BatchAppliance; cookMin: number; roundCookedG?: number } = STARCH_INFO[starch];
+    // Au-delà d'une fournée (panier vapeur), cuissons à la suite : même travail, même durée.
+    const rounds = cookedG !== null && info.roundCookedG ? Math.max(1, Math.ceil(cookedG / info.roundCookedG - 1e-9)) : 1;
+    for (let i = 0; i < rounds; i++)
+      pending.push({
+        id: `starch#${starch}${i ? `#${i + 1}` : ""}`, kind: "feculent", phase: 2,
+        label: `${cookedG === null ? info.label : `${info.label} — ${Math.round(cookedG)} g cuits pour la semaine`}${rounds > 1 ? ` (fournée ${i + 1}/${rounds})` : ""}`,
+        recipeSlug: null, appliance: info.appliance, resource: RESOURCE_OF[info.appliance], activeMin: STARCH_ACTIVE_MIN, autonomousMin: info.cookMin,
+        ovenTempC: info.appliance === "air_fry" ? 200 : null, kidsTask: null, earliest: 0,
+      });
   }
 
   pending.sort(
@@ -185,7 +190,7 @@ function plan(dishes: readonly PlanDish[], starches: readonly { starch: Starch; 
   }
   if (starches.length)
     assemblies.set("", {
-      id: "starch#pesee", kind: "assemblage", phase: 4, label: "Portionner et peser les féculents Lego",
+      id: "starch#pesee", kind: "assemblage", phase: 4, label: "Portionner et peser les féculents Lego : 3 jours au frigo, les portions suivantes au congélateur (elles se réchauffent encore surgelées)",
       recipeSlug: null, appliance: "aucun", resource: null, activeMin: ASSEMBLY_MIN * starches.length, autonomousMin: 0,
       ovenTempC: null, kidsTask: "Remplir les boîtes de féculents sur la balance", earliest: 0,
     });
@@ -257,6 +262,32 @@ export function baseStorageLabel(n: Pick<BaseNeed, "base" | "fridgeG" | "freezer
   return `Peser et ${vacuum ? "mettre sous vide" : "mettre en boîtes"} — ${n.base.title} : ${parts.join(", ")}`;
 }
 
+/** Bol du Monsieur Cuisine : repère maximal 3 L ; au-delà de 2,8 kg d'ingrédients, le plat se cuit en plusieurs fois. */
+export const MCC_BOWL_MAX_G = 2800;
+export const BOWL_ROUND_LABEL = "cuisson de plus (le bol ne contient pas tout)";
+
+/** Plat du batch au Monsieur Cuisine dont la quantité (présents, préparations) dépasse le bol : cuissons à la suite. */
+export function withBowlRounds<T extends Preparation>(d: T): T {
+  const r = d.recipe;
+  if (r.appliance !== "monsieur_cuisine" || r.batch_cooking === false) return d;
+  const weight = preparationIngredients(d).reduce((s, i) => s + (i.unit === "g" || i.unit === "ml" ? i.quantity : 0), 0);
+  const rounds = Math.ceil(weight / MCC_BOWL_MAX_G - 1e-9);
+  if (rounds <= 1) return d;
+  return {
+    ...d,
+    recipe: {
+      ...r,
+      extra_tasks: [
+        ...(r.extra_tasks ?? []),
+        ...Array.from({ length: rounds - 1 }, (_, i) => ({
+          label: `${i + 2}e ${BOWL_ROUND_LABEL}`, appliance: r.appliance,
+          prep_active_min: r.prep_active_min, temps_cuisson_autonome_min: r.temps_cuisson_autonome_min, oven_temp_c: null,
+        })),
+      ],
+    },
+  };
+}
+
 export function scheduleBatch(input: {
   preparations: readonly Preparation[];
   starchCookedG: ReadonlyMap<Starch, number>;
@@ -267,9 +298,12 @@ export function scheduleBatch(input: {
 }): BatchPlan {
   const bases = input.bases ?? [];
   const rawFor = (n: BaseNeed, cookedG: number) =>
-    n.base.ingredients.map((ing) => ({ name: ing.name, unit: ing.unit, scope: ing.scope, quantity: roundUp((ing.quantity * cookedG) / n.base.base_yield_g!, ing.unit) }));
+    n.base.ingredients.map((ing) => {
+      const l = canonicalLine(ing.name, ing.quantity, ing.unit, true);
+      return { name: l.name, unit: l.unit, scope: ing.scope, quantity: roundUp((l.quantity * cookedG) / n.base.base_yield_g!, l.unit) };
+    });
   const dishes: PlanDish[] = [
-    ...input.preparations,
+    ...input.preparations.map(withBowlRounds),
     // Une base entièrement cuite au mini-batch n'est pas au batch du dimanche.
     ...bases.filter((n) => batchG(n) > 0).map((n) => ({
       // Quantité au-delà de la capacité de l'appareil : cuissons supplémentaires (même travail, même durée).

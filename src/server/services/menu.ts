@@ -1,5 +1,5 @@
 import { and, eq, gte, lte } from "drizzle-orm";
-import { scheduleBatch, type BatchPlan } from "@/domain/batch";
+import { BOWL_ROUND_LABEL, scheduleBatch, type BatchPlan } from "@/domain/batch";
 import { baseNeeds, type MidweekInput } from "@/domain/bases";
 import { eveningTasks } from "@/domain/eveningTasks";
 import { COOKED_STARCH_CARB_RATIO } from "@/domain/constants";
@@ -274,20 +274,30 @@ export function generateWeek(db: Db, weekStart: IsoDate, now: LocalNow): StoredW
   let generated = generateWeekMenu({ ...input, batch: budget });
   // Batch réel (quantités, fournées, mini-batch) au-delà de l'objectif : un second essai avec un budget
   // réduit du dépassement, gardé s'il allège vraiment le batch sans laisser de repas vide.
-  const real = (menu: WeekMenu) => {
-    const plan = derive(db, menu, recipes, now, NO_MARKS).batch;
-    return Math.max(plan.activeMin, plan.launchedMin ?? 0);
-  };
+  const realPlan = (menu: WeekMenu) => derive(db, menu, recipes, now, NO_MARKS).batch;
+  const work = (plan: BatchPlan) => Math.max(plan.activeMin, plan.launchedMin ?? 0);
   const filled = (menu: WeekMenu) => Object.values(menu).reduce((n, slots) => n + MEAL_SLOTS.filter((s) => slots[s]).length, 0);
   // L'estimation du générateur ignore les quantités : on retire le dépassement réel de la charge estimée.
-  let best = real(generated);
+  let plan = realPlan(generated);
+  let best = work(plan);
   let target = Math.min(budget.maxWorkMin, weekBatchLoad(generated, recipes, budget.midweek).activeMin);
+  // Plats dont la quantité réelle a demandé une cuisson de plus (bol du Monsieur Cuisine trop petit) : aux
+  // essais suivants, le générateur les compte avec cette cuisson en plus.
+  const heavy = new Set<string>();
   for (let attempt = 0; attempt < BATCH_RETRIES && best > budget.maxWorkMin && target > 0; attempt++) {
-    target = Math.max(0, target - Math.max(BATCH_RETRY_STEP_MIN, best - budget.maxWorkMin));
-    const retry = generateWeekMenu({ ...input, batch: { ...budget, maxWorkMin: target } });
-    const got = real(retry);
+    for (const t of plan.phases.flatMap((ph) => ph.tasks)) if (t.recipeSlug && t.label.includes(BOWL_ROUND_LABEL)) heavy.add(t.recipeSlug);
+    const known = recipes.map((r) =>
+      heavy.has(r.slug)
+        ? { ...r, extra_tasks: [...(r.extra_tasks ?? []), { label: BOWL_ROUND_LABEL, appliance: r.appliance, prep_active_min: r.prep_active_min, temps_cuisson_autonome_min: r.temps_cuisson_autonome_min, oven_temp_c: null }] }
+        : r,
+    );
+    if (attempt > 0 || heavy.size === 0) target = Math.max(0, target - Math.max(BATCH_RETRY_STEP_MIN, best - budget.maxWorkMin));
+    const retry = generateWeekMenu({ ...input, recipes: known, batch: { ...budget, maxWorkMin: target } });
+    const retryPlan = realPlan(retry);
+    const got = work(retryPlan);
     // Jamais au prix d'un repas vide ni d'un soir qui ne tient plus.
     if (filled(retry) < filled(generated) || got >= best || eveningOverflow(retry, days, recipes) > eveningOverflow(generated, days, recipes)) continue;
+    plan = retryPlan;
     generated = retry;
     best = got;
   }

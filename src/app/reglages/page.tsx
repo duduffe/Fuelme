@@ -280,6 +280,19 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
               <input type="number" name="household_child_portion" min={0.3} max={1.2} step={0.1} defaultValue={household.childPortion} required className={input} />
             </label>
           </div>
+          <div className="mt-3 grid grid-cols-2 gap-3">
+            <label className="flex flex-col gap-1 text-sm">
+              Viande : autre adulte
+              <input type="number" name="household_adult_meat" min={0.3} max={1.2} step={0.05} defaultValue={household.adultMeatPortion} required className={input} />
+            </label>
+            <label className="flex flex-col gap-1 text-sm">
+              Viande : enfant
+              <input type="number" name="household_child_meat" min={0.2} max={1.2} step={0.05} defaultValue={household.childMeatPortion} required className={input} />
+            </label>
+          </div>
+          <p className="mt-1 text-xs text-zinc-500">
+            En fraction de ton assiette (environ 170 g de viande crue pour 40 g de protéines) : 1 = la même portion que toi, 0,5 ≈ 85 g crus (65 à 70 g cuits) pour un enfant de 10 ans.
+          </p>
           <p className="mt-3 text-sm">Enfants à la maison le midi</p>
           <div className="mt-1 grid grid-cols-7 gap-1">
             {DAYS.map((label, i) => (

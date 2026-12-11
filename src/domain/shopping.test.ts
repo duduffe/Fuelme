@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import type { WeekMenu } from "./menu";
 import { RecipeFileSchema } from "./recipe.schema";
-import { buildShoppingList, familyFactor, occurrenceWeight, shoppingExport, starchNeeds, weekPreparations } from "./shopping";
+import { buildShoppingList, isProteinLine, familyFactor, occurrenceWeight, preparationIngredients, shoppingExport, shoppingKey, starchNeeds, weekPreparations, type Preparation } from "./shopping";
 import type { MealSlot } from "./types";
 
 const seed = RecipeFileSchema.parse(JSON.parse(readFileSync("src/test-fixtures/seed-minimal.json", "utf8"))).map((r, i) => ({ ...r, id: i + 1 }));
@@ -43,7 +43,7 @@ describe("liste de courses", () => {
   const item = (name: string) => groups.flatMap((g) => g.items).find((i) => i.name.startsWith(name));
 
   it("groupée par enseigne dans l'ordre du parcours", () => {
-    expect(groups.map((g) => g.store)).toEqual(["ferme_collonges", "grand_frais", "gms"]);
+    expect(groups.map((g) => g.store)).toEqual(["ferme_collonges", "grand_frais", "picard", "gms"]);
     expect(groups[0]!.label).toBe("Ferme de Collonges / Boucherie André");
   });
 
@@ -52,8 +52,8 @@ describe("liste de courses", () => {
     expect(item("filets de poulet")).toMatchObject({ quantity: 1050 });
   });
 
-  it("agrège un même ingrédient entre recettes (brocoli : muffins 300 g + batch express 600 g)", () => {
-    expect(item("brocoli")).toMatchObject({ quantity: 900, store: "grand_frais", sources: ["Muffins salés jambon-brocoli", "SOS Batch express 35 min : poulet Air Fry, brocoli vapeur & riz"] });
+  it("agrège un même ingrédient entre recettes, sous sa forme d'achat unique (brocoli : muffins 300 g + batch express 600 g, surgelé)", () => {
+    expect(item("brocolis en fleurettes surgelés")).toMatchObject({ quantity: 900, store: "picard", sources: ["Muffins salés jambon-brocoli", "SOS Batch express 35 min : poulet Air Fry, brocoli vapeur & riz"] });
   });
 
   it("féculents Lego : grammes crus = cuits / rendement, arrondis à 10 g au-dessus", () => {
@@ -130,12 +130,12 @@ describe("quantités selon les présents (foyer)", () => {
     const away = weekPreparations(menu, seed, { household: H, partnerPresent: () => false });
     const filet = (p: typeof away) =>
       buildShoppingList({ preparations: p, starchCookedG: new Map() }).flatMap((g) => g.items).find((i) => i.name.startsWith("filet mignon"))!.quantity;
-    // (2,6 + 2,6) / 4,6 × 900 + 120 = 1137,4 → 1140 g
-    expect(filet(away)).toBe(1140);
+    // Viande (conjoint absent) : (1 + 2 × 0,5) × 2 repas ÷ (4 assiettes + 1 reste) × 900 + 120 = 840 g
+    expect(filet(away)).toBe(840);
     expect(filet(weekPreparations(menu, seed))).toBe(1020);
-    // Dîner en famille + boîte bureau seule (jeudi, conjoint absent) → identique à l'historique.
+    // Dîner en famille + boîte bureau seule (jeudi) : viande (3 + 1) ÷ 5 × 900 + 120 = 840 g.
     const office = (date: string, slot: string) => !(date === "2026-12-03" && slot === "dejeuner");
-    expect(filet(weekPreparations({ "2026-12-01": day({ diner: fm }), "2026-12-03": day({ dejeuner: fm }) }, seed, { household: H, partnerPresent: office }))).toBe(1020);
+    expect(filet(weekPreparations({ "2026-12-01": day({ diner: fm }), "2026-12-03": day({ dejeuner: fm }) }, seed, { household: H, partnerPresent: office }))).toBe(840);
   });
 });
 
@@ -148,7 +148,7 @@ describe("courses en mode Déplacement", () => {
     expect(away[0]).toMatchObject({ preparations: 1, athletePreparations: 0 });
     expect(away[0]!.familyFactor).toBeCloseTo(2.6 / 4.6);
     const filet = buildShoppingList({ preparations: away, starchCookedG: new Map() }).flatMap((g) => g.items).find((i) => i.name.startsWith("filet mignon"))!;
-    expect(filet.quantity).toBe(510); // 900 × 2,6 / 4,6 = 508,7 → 510, sans les 120 g athlète
+    expect(filet.quantity).toBe(360); // viande : 900 × (1 + 2 × 0,5) ÷ 5 = 360, sans les 120 g athlète
   });
   it("petit-déjeuner / collation hors maison : rien n'est acheté", () => {
     const muffins = id("muffins-sales-jambon-brocoli");
@@ -168,10 +168,10 @@ describe("batch : quantités à cuire = liste de courses", () => {
     const dish = batch.dishes!.find((d) => d.slug === "filet-mignon-basse-temp-moutarde")!;
     const fam = dish.ingredients.find((i) => i.name.startsWith("filet mignon") && i.scope === "famille")!;
     const ath = dish.ingredients.find((i) => i.name.startsWith("filet mignon") && i.scope === "athlete")!;
-    expect(fam.quantity).toBe(1020); // (2,6 + 2,6) / 4,6 × 900 = 1017 → 1020
+    expect(fam.quantity).toBe(720); // viande : (2 + 2) ÷ 5 × 900 = 720
     expect(ath.quantity).toBe(120);
     const shop = buildShoppingList({ preparations: preps, starchCookedG: new Map() }).flatMap((g) => g.items).find((i) => i.name.startsWith("filet mignon"))!;
-    expect(shop.quantity).toBe(1140);
+    expect(shop.quantity).toBe(840);
   });
 });
 
@@ -215,5 +215,68 @@ describe("export de la liste de courses", () => {
   it("seulement ce qui reste à acheter : hors placard, hors « Déjà à la maison », hors chariot ; préfixe enseigne", () => {
     expect(shoppingExport(groups, { checked: ["e|g"], home: ["a|g"] })).toEqual(["[Grand Frais] brocoli — 1,14 kg", "[GMS] œufs — 6 pc"]);
     expect(shoppingExport(groups, { checked: [] })).toHaveLength(4);
+  });
+});
+
+describe("jamais le même produit sous deux formes", () => {
+  const r = (id: number, slug: string, ingredients: { name: string; quantity: number; unit: "g" | "piece"; store: "grand_frais" | "picard" | "gms" }[]) => ({
+    ...seed[0]!, id, slug, title: slug, yield_athlete_meals: 1,
+    ingredients: ingredients.map((i) => ({ ...i, scope: "famille" as const, pantry: false, base: null })),
+  });
+  const a = r(901, "a", [{ name: "haricots verts", quantity: 600, unit: "g", store: "grand_frais" }, { name: "oignons rouges", quantity: 150, unit: "g", store: "grand_frais" }, { name: "whey vanille", quantity: 25, unit: "g", store: "gms" }]);
+  const b = r(902, "b", [{ name: "haricots verts extra-fins surgelés", quantity: 400, unit: "g", store: "picard" }, { name: "oignons émincés surgelés", quantity: 100, unit: "g", store: "picard" }]);
+  const menu: WeekMenu = { "2026-12-07": day({ diner: 901 }), "2026-12-08": day({ diner: 902 }) };
+  const items = buildShoppingList({ preparations: weekPreparations(menu, [a, b]), starchCookedG: new Map() }).flatMap((g) => g.items.map((i) => [g.store, i.name, i.quantity]));
+  it("haricots verts et oignons : une seule ligne, surgelée, chez Picard ; whey nature hors grande surface", () => {
+    expect(items).toEqual([
+      ["picard", "haricots verts extra-fins surgelés", 1000],
+      ["picard", "oignons émincés surgelés", 250],
+      ["en_ligne", "whey nature", 30],
+    ]);
+  });
+});
+
+describe("ail et échalotes : surgelés, en grammes", () => {
+  it("les gousses de plusieurs recettes s'additionnent en grammes chez Picard, et « Pas trouvé » garde la même clé", () => {
+    const mk = (id: number, n: number) => ({ recipe: { id, slug: `r${id}`, title: `R${id}`, yield_athlete_meals: 1, ingredients: [{ name: "ail", quantity: n, unit: "piece", store: "grand_frais", pantry: false, scope: "famille" }] }, occurrences: 1, preparations: 1 }) as unknown as Preparation;
+    const groups = buildShoppingList({ preparations: [mk(1, 3), mk(2, 2)], starchCookedG: new Map() });
+    expect(groups.map((g) => g.store)).toEqual(["picard"]);
+    expect(groups[0]!.items).toMatchObject([{ name: "ail coupé surgelé", quantity: 30, unit: "g", key: shoppingKey("ail", "piece") }]);
+    expect(preparationIngredients(mk(1, 3))).toMatchObject([{ name: "ail coupé surgelé", quantity: 20, unit: "g" }]);
+  });
+});
+
+describe("viande : portion de chacun, pas quatre assiettes Athlète", () => {
+  const H2 = { adults: 2, children: 2, childPortion: 0.8, childrenLunchWeekdays: [3, 6, 7] };
+  const recipe = {
+    id: 1, slug: "boeuf", title: "Bœuf", yield_athlete_meals: 3, servings_famille: 4, batch_cooking: true,
+    ingredients: [
+      { name: "bœuf à braiser", quantity: 870, unit: "g", store: "ferme_collonges", pantry: false, scope: "famille" },
+      { name: "bœuf à braiser", quantity: 75, unit: "g", store: "ferme_collonges", pantry: false, scope: "athlete" },
+      { name: "carottes râpées", quantity: 1000, unit: "g", store: "grand_frais", pantry: false, scope: "famille" },
+    ],
+  } as never;
+  const menu = { "2026-12-14": { diner: { recipeId: 1 } }, "2026-12-15": { dejeuner: { recipeId: 1 } }, "2026-12-17": { dejeuner: { recipeId: 1 } } } as unknown as WeekMenu;
+  const list = (h: typeof H2 & { adultMeatPortion?: number; childMeatPortion?: number }) =>
+    buildShoppingList({ preparations: weekPreparations(menu, [recipe], { household: h, partnerPresent: (_d, slot) => slot === "diner" }), starchCookedG: new Map() }).flatMap((g) => g.items);
+
+  it("dîner à 4 + 2 boîtes bureau : 145 g par assiette, la même pour le conjoint, 0,5 par enfant", () => {
+    // Assiette de la fiche : 870 ÷ (4 + 2) = 145 g. Dîner : 1 + 1 + 2 × 0,5 = 3 assiettes ; + 2 boîtes = 5 → 725 + 75 = 800 g.
+    expect(list(H2).find((i) => i.name === "bœuf à braiser")!.quantity).toBe(800);
+    // Les légumes gardent la part famille entière (fiche écrite pour le foyer complet).
+    expect(list(H2).find((i) => i.name === "carottes râpées")!.quantity).toBe(1000);
+  });
+  it("réglable : conjoint à 0,7 et enfants à 0,4", () => {
+    expect(list({ ...H2, adultMeatPortion: 0.7, childMeatPortion: 0.4 }).find((i) => i.name === "bœuf à braiser")!.quantity).toBe(730); // 4,5 × 145 + 75 = 727,5
+  });
+  it("réglable : tout le monde à 1 = les 4 assiettes de la fiche", () => {
+    expect(list({ ...H2, adultMeatPortion: 1, childMeatPortion: 1 }).find((i) => i.name === "bœuf à braiser")!.quantity).toBe(950); // 870 + 75 = 945 → 950
+  });
+  it("ligne viande : boucher, ou jumelle d'un supplément Athlète ; jamais les légumes", () => {
+    const r = { ingredients: [
+      { name: "crevettes", scope: "famille", store: "picard" }, { name: "Crevettes", scope: "athlete", store: "picard" },
+      { name: "courgettes", scope: "famille", store: "grand_frais" }, { name: "dinde", scope: "famille", store: "ferme_collonges" },
+    ] } as never as Parameters<typeof isProteinLine>[0];
+    expect(r.ingredients.map((i) => isProteinLine(r, i))).toEqual([true, false, false, true]);
   });
 });

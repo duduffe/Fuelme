@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { RecipeFileSchema } from "@/domain/recipe.schema";
+import { eq } from "drizzle-orm";
 import type { Db } from "./client";
 import { baseReferenceIssues, catalogEntry, type CatalogEntry } from "@/domain/bases";
 import { countRecipes, recipeToRow, rowToRecipe } from "./recipes";
@@ -71,4 +72,95 @@ export function addNewCatalogRecipes(db: Db, seedPath: string): CatalogSyncResul
   });
   setSetting(db, "seed_catalog_seen", all);
   return fresh.length > 0 ? { status: "added", slugs: fresh.map((r) => r.slug) } : { status: "skipped", reason: "catalogue déjà à jour" };
+}
+
+/**
+ * Corrections du catalogue de départ à reporter sur une base déjà installée. Une fiche n'est remplacée
+ * par sa version du catalogue que si l'Athlète ne l'a jamais modifiée (`updated_at` = `created_at`) ;
+ * une fiche modifiée ou supprimée n'est pas touchée (sauf `forceIfIngredient` : fiche modifiée qui contient
+ * encore un ingrédient banni). Chaque correction ne passe qu'une fois.
+ */
+export const CATALOG_FIXES: readonly { id: string; slugs: readonly string[]; forceIfIngredient?: RegExp }[] = [
+  {
+    // Décembre 2026 : whey nature (plus de vanille), plus de blancs d'œufs en brique (introuvables en
+    // grande surface), plus d'oignon rouge cru en double des oignons surgelés.
+    id: "2026-12-whey-nature-sans-blancs-en-brique",
+    slugs: [
+      "overnight-oats-cacao", "pancakes-proteines-avoine-skyr", "porridge-proteine-banane", "smoothie-bowl-banane-granola", "shake-recup-lait-banane",
+      "omelette-jambon-champignons-pain-complet", "oeufs-brouilles-tomate-galettes-de-riz", "omelette-roulee-courgette-patate-douce",
+      "wrap-omelette-dinde", "muffins-omelette-jambon-courgette", "burger-bowl-boeuf",
+    ],
+    // « Reprends les recettes sans ça » (Athlète, 11 décembre 2026) : une fiche du catalogue qui contient
+    // encore des blancs d'œufs en brique est remplacée même si elle a été modifiée.
+    forceIfIngredient: /blancs? d.(oe|œ)ufs?/i,
+  },
+  {
+    // Décembre 2026 : durées recoupées avec les temps du Monsieur Cuisine Connect (montée en vapeur comprise),
+    // bases vapeur ramenées à une fournée de Varoma, lentilles et œufs durs comptés dans les plats aux œufs.
+    id: "2026-12-durees-vapeur-fournees-2",
+    slugs: [
+      "base-legumes-vapeur-fondants", "base-legumes-wok-precuits", "poulet-airfry-paprika-citron", "emince-dinde-moutarde-champignons",
+      "escalopes-dinde-citron-capres", "aiguillettes-poulet-miel-moutarde-brocoli", "colin-gratine-moutarde-champignons", "colin-beurre-citron-persil",
+      "salade-lentilles-oeufs-durs-skyr", "gratin-oeufs-durs-brocoli-lentilles", "oeufs-durs-provencale-haricots-blancs", "omelette-champignons-lentilles",
+    ],
+  },
+  {
+    // Décembre 2026 : « je ne suis pas fan de dinde » — sept plats passent au poulet (l'identifiant de la fiche,
+    // qui contient encore « dinde », ne change pas pour ne pas créer de doublon) ; base vapeur à 10 + 40 min.
+    id: "2026-12-poulet-a-la-place-de-la-dinde",
+    slugs: [
+      "blanquette-dinde-legere", "escalopes-dinde-citron-capres", "poelee-dinde-courgettes-tomates-cerises", "dinde-tomate-basilic-ratatouille",
+      "dinde-miel-moutarde-legumes-vapeur", "bowl-dinde-legumes-vapeur-skyr-citron", "bowl-dinde-legumes-rotis-pesto", "base-legumes-vapeur-fondants",
+    ],
+  },
+];
+
+export type CatalogFixResult = { updated: string[]; kept: string[] };
+
+export function applyCatalogFixes(db: Db, seedPath: string, fixes: typeof CATALOG_FIXES = CATALOG_FIXES): CatalogFixResult {
+  const done = new Set(getSetting(db, "seed_catalog_fixes"));
+  const todo = fixes.filter((f) => !done.has(f.id));
+  const out: CatalogFixResult = { updated: [], kept: [] };
+  if (todo.length === 0) return out;
+  let parsed;
+  try {
+    parsed = RecipeFileSchema.safeParse(JSON.parse(readFileSync(seedPath, "utf8")));
+  } catch {
+    return out; // catalogue absent ou illisible : on réessaiera au prochain démarrage
+  }
+  if (!parsed.success) return out;
+  const bySlug = new Map(parsed.data.map((r) => [r.slug, r]));
+  db.transaction((tx) => {
+    const force = new Map<string, RegExp>();
+    for (const f of todo) if (f.forceIfIngredient) for (const slug of f.slugs) force.set(slug, f.forceIfIngredient);
+    for (const slug of new Set(todo.flatMap((f) => f.slugs))) {
+      const fresh = bySlug.get(slug);
+      const row = tx.select().from(recipes).where(eq(recipes.slug, slug)).get();
+      if (!fresh || !row) continue;
+      const forced = force.has(slug) && rowToRecipe(row).ingredients.some((i) => force.get(slug)!.test(i.name));
+      if (row.updatedAt !== row.createdAt && !forced) {
+        out.kept.push(slug);
+        continue;
+      }
+      // La fiche reste « jamais modifiée » : `updated_at` n'est pas avancé.
+      tx.update(recipes).set(recipeToRow(fresh)).where(eq(recipes.id, row.id)).run();
+      out.updated.push(slug);
+    }
+  });
+  setSetting(db, "seed_catalog_fixes", [...done, ...todo.map((f) => f.id)].sort());
+  return out;
+}
+
+/**
+ * Objectif du batch : « pas grave si c'est 2 h 15 au lieu de 2 h » (Athlète, 11 décembre 2026). Un objectif
+ * enregistré à l'ancienne valeur par défaut (120 min) passe à 135, une seule fois ; toute autre valeur est gardée.
+ */
+export const BATCH_GOAL_MIGRATION_ID = "2026-12-objectif-batch-135";
+export function migrateBatchGoal(db: Db): boolean {
+  const done = getSetting(db, "seed_catalog_fixes");
+  if (done.includes(BATCH_GOAL_MIGRATION_ID)) return false;
+  const changed = getSetting(db, "batch_work_max_min") === 120;
+  if (changed) setSetting(db, "batch_work_max_min", 135);
+  setSetting(db, "seed_catalog_fixes", [...done, BATCH_GOAL_MIGRATION_ID].sort());
+  return changed;
 }

@@ -486,7 +486,7 @@
      "label": "Brocoli vapeur (Varoma)",
      "appliance": "monsieur_cuisine",
      "prep_active_min": 5,
-     "temps_cuisson_autonome_min": 20
+     "temps_cuisson_autonome_min": 30
     }
    ],
    "storage": {
@@ -672,7 +672,7 @@
      "label": "Haricots verts vapeur (Varoma)",
      "appliance": "monsieur_cuisine",
      "prep_active_min": 5,
-     "temps_cuisson_autonome_min": 20
+     "temps_cuisson_autonome_min": 30
     }
    ],
    "storage": {
@@ -1550,13 +1550,6 @@
      "pantry": true
     },
     {
-     "name": "oignons rouges",
-     "quantity": 100,
-     "unit": "g",
-     "store": "grand_frais",
-     "scope": "famille"
-    },
-    {
      "name": "emmental râpé",
      "quantity": 60,
      "unit": "g",
@@ -1574,11 +1567,11 @@
    "crudites": true,
    "macros_athlete": {
     "protein_g": 39,
-    "carbs_g": 6,
+    "carbs_g": 4,
     "fat_g": 12,
     "leucine_g": 3.0
    },
-   "steps_md": "1. Cuire les steaks à la poêle fonte, 3 min par face.\n2. Dresser les bols : salade, tomates, oignon rouge, cornichons.\n3. Émietter le steak chaud, emmental.\n4. Sauce : skyr + moutarde (facultatif).",
+   "steps_md": "1. Cuire les steaks à la poêle fonte, 3 min par face.\n2. Dresser les bols : salade, tomates, cornichons.\n3. Émietter le steak chaud, emmental.\n4. Sauce : skyr + moutarde (facultatif).",
    "cooked_veg_swap": "Courgettes poêlées à la place des crudités",
    "kids_task": "Dresser son bol",
    "storage": {
@@ -3145,7 +3138,7 @@
    "title": "Légumes vapeur fondants : carottes, courgettes, haricots verts (base)",
    "kind": "base",
    "base_type": "legume",
-   "base_yield_g": 2100,
+   "base_yield_g": 1050,
    "slots": [],
    "allowed_colors": [
     "vert",
@@ -3155,27 +3148,27 @@
    "protein_main": "mixte",
    "appliance": "monsieur_cuisine",
    "prep_active_min": 10,
-   "temps_cuisson_autonome_min": 25,
+   "temps_cuisson_autonome_min": 50,
    "batch_cooking": true,
    "servings_famille": 4,
    "ingredients": [
     {
      "name": "carottes en rondelles surgelées",
-     "quantity": 800,
+     "quantity": 400,
      "unit": "g",
      "store": "picard",
      "scope": "famille"
     },
     {
      "name": "courgettes",
-     "quantity": 800,
+     "quantity": 400,
      "unit": "g",
      "store": "grand_frais",
      "scope": "famille"
     },
     {
      "name": "haricots verts extra-fins surgelés",
-     "quantity": 600,
+     "quantity": 300,
      "unit": "g",
      "store": "picard",
      "scope": "famille"
@@ -3191,7 +3184,7 @@
     "keeps_days": 5,
     "thaw_lead_h": 0
    },
-   "steps_md": "1. Courgettes en demi-rondelles épaisses, sans peau si avant une séance dure.\n2. Varoma : carottes et haricots encore surgelés en bas, courgettes en haut, 25 min (légumes bien tendres).\n3. Égoutter, laisser refroidir à découvert.\n4. Peser par repas, sous vide ; se réchauffent 2 min au micro-ondes.",
+   "steps_md": "1. Courgettes en demi-rondelles épaisses, sans peau si avant une séance dure.\n2. 1 L d'eau chaude (bouilloire) dans le bol ; Varoma : carottes et haricots encore surgelés dans le panier profond, courgettes sur le plateau. Compter 10 min de montée en vapeur puis 40 min (légumes bien tendres ; le panier plein cuit lentement). Une fournée = 1,1 kg de légumes au plus.\n3. Égoutter, laisser refroidir à découvert.\n4. Peser par repas, sous vide ; se réchauffent 2 min au micro-ondes.",
    "kids_task": "Couper les courgettes (couteau à bout rond)"
   },
   {
@@ -3199,7 +3192,7 @@
    "title": "Légumes pour le wok, précuits croquants : brocoli, poivrons, pois gourmands (base)",
    "kind": "base",
    "base_type": "legume",
-   "base_yield_g": 1750,
+   "base_yield_g": 875,
    "slots": [],
    "allowed_colors": [
     "vert",
@@ -3209,34 +3202,34 @@
    "protein_main": "mixte",
    "appliance": "monsieur_cuisine",
    "prep_active_min": 15,
-   "temps_cuisson_autonome_min": 6,
+   "temps_cuisson_autonome_min": 16,
    "batch_cooking": true,
    "servings_famille": 4,
    "ingredients": [
     {
      "name": "brocoli",
-     "quantity": 600,
+     "quantity": 300,
      "unit": "g",
      "store": "grand_frais",
      "scope": "famille"
     },
     {
      "name": "poivrons",
-     "quantity": 600,
+     "quantity": 300,
      "unit": "g",
      "store": "grand_frais",
      "scope": "famille"
     },
     {
      "name": "pois gourmands",
-     "quantity": 400,
+     "quantity": 200,
      "unit": "g",
      "store": "picard",
      "scope": "famille"
     },
     {
      "name": "oignons rouges",
-     "quantity": 200,
+     "quantity": 100,
      "unit": "g",
      "store": "grand_frais",
      "scope": "famille"
@@ -3252,7 +3245,7 @@
     "keeps_days": 4,
     "thaw_lead_h": 0
    },
-   "steps_md": "1. Brocoli en petites fleurettes, poivrons et oignons en lanières.\n2. Varoma 6 min seulement : les légumes restent croquants.\n3. Refroidir aussitôt à l'eau froide, bien égoutter.\n4. Sous vide par repas (4 jours) ; le soir, 3 min au wok avec la sauce.",
+   "steps_md": "1. Brocoli en petites fleurettes, poivrons et oignons en lanières.\n2. 1 L d'eau chaude (bouilloire) dans le bol ; compter 10 min de montée en vapeur, puis Varoma 6 à 8 min seulement : les légumes restent croquants. Une fournée = 900 g de légumes au plus (panier profond + plateau).\n3. Refroidir aussitôt à l'eau froide, bien égoutter.\n4. Sous vide par repas (4 jours) ; le soir, 3 min au wok avec la sauce.",
    "kids_task": "Détacher les fleurettes de brocoli"
   },
   {
@@ -4910,10 +4903,10 @@
      "scope": "athlete"
     },
     {
-     "name": "whey vanille",
+     "name": "whey nature",
      "quantity": 10,
      "unit": "g",
-     "store": "gms",
+     "store": "en_ligne",
      "scope": "athlete"
     },
     {
@@ -4931,7 +4924,7 @@
     "fat_g": 6,
     "leucine_g": 3.6
    },
-   "steps_md": "1. La veille : mélanger tous les ingrédients dans un bocal.\n2. Une nuit au réfrigérateur.\n3. À emporter tel quel."
+   "steps_md": "1. La veille : mélanger tous les ingrédients dans un bocal (whey nature : le cacao la parfume).\n2. Une nuit au réfrigérateur.\n3. À emporter tel quel."
   },
   {
    "slug": "pancakes-proteines-avoine-skyr",
@@ -4976,10 +4969,10 @@
      "scope": "athlete"
     },
     {
-     "name": "whey vanille",
+     "name": "whey nature",
      "quantity": 60,
      "unit": "g",
-     "store": "gms",
+     "store": "en_ligne",
      "scope": "athlete"
     },
     {
@@ -5084,10 +5077,10 @@
    "weekly_max": 3,
    "ingredients": [
     {
-     "name": "whey vanille",
+     "name": "whey nature",
      "quantity": 25,
      "unit": "g",
-     "store": "gms",
+     "store": "en_ligne",
      "scope": "athlete"
     },
     {
@@ -5126,7 +5119,7 @@
     "fat_g": 9,
     "leucine_g": 3.6
    },
-   "steps_md": "1. Avoine + lait, 2 min 30 au micro-ondes.\n2. Hors du feu, incorporer la whey (jamais avant : elle coagule).\n3. Banane en rondelles, miel."
+   "steps_md": "1. Avoine + lait, 2 min 30 au micro-ondes.\n2. Hors du feu, incorporer la whey nature (jamais avant : elle coagule) ; cannelle ou arôme au choix.\n3. Banane en rondelles, miel."
   },
   {
    "slug": "smoothie-bowl-banane-granola",
@@ -5157,10 +5150,10 @@
      "scope": "athlete"
     },
     {
-     "name": "whey vanille",
+     "name": "whey nature",
      "quantity": 15,
      "unit": "g",
-     "store": "gms",
+     "store": "en_ligne",
      "scope": "athlete"
     },
     {
@@ -5427,10 +5420,10 @@
    "weekly_max": 3,
    "ingredients": [
     {
-     "name": "whey vanille",
+     "name": "whey nature",
      "quantity": 25,
      "unit": "g",
-     "store": "gms",
+     "store": "en_ligne",
      "scope": "athlete"
     },
     {
@@ -5454,7 +5447,7 @@
     "fat_g": 5,
     "leucine_g": 3.2
    },
-   "steps_md": "1. Mixer lait, whey et banane au blender.\n2. Boire frais ; au bureau, shaker avec la banane à croquer à côté."
+   "steps_md": "1. Mixer lait, whey nature et banane au blender (arôme au choix : cacao, cannelle, vanille).\n2. Boire frais ; au bureau, shaker avec la banane à croquer à côté."
   },
   {
    "slug": "omelette-jambon-champignons-pain-complet",
@@ -5478,8 +5471,8 @@
    "weekly_max": 3,
    "ingredients": [
     {
-     "name": "blancs d'œufs (brique)",
-     "quantity": 100,
+     "name": "fromage blanc 0 %",
+     "quantity": 135,
      "unit": "g",
      "store": "gms",
      "scope": "athlete"
@@ -5522,16 +5515,16 @@
    ],
    "macros_athlete": {
     "protein_g": 39,
-    "carbs_g": 35,
+    "carbs_g": 40,
     "fat_g": 14,
-    "leucine_g": 3.2
+    "leucine_g": 3.3
    },
-   "steps_md": "1. Champignons émincés 4 min à la poêle bien chaude, sans huile (ils rendent leur eau).\n2. Battre les œufs et les blancs, verser sur les champignons, jambon en lanières.\n3. Cuire 3 min à feu doux, plier en deux.\n4. Servir avec le pain complet et le kiwi.",
+   "steps_md": "1. Champignons émincés 4 min à la poêle bien chaude, sans huile (ils rendent leur eau).\n2. Battre les œufs, verser sur les champignons, jambon en lanières.\n3. Cuire 3 min à feu doux, plier en deux.\n4. Servir avec le pain complet ; fromage blanc et kiwi en dessert.",
    "egg_status": "athlete_seule"
   },
   {
    "slug": "oeufs-brouilles-tomate-galettes-de-riz",
-   "title": "Œufs brouillés à la tomate, galettes de riz et banane",
+   "title": "Œufs brouillés à la tomate et à la dinde, galettes de riz et banane",
    "slots": [
     "petit_dejeuner"
    ],
@@ -5551,8 +5544,8 @@
    "weekly_max": 3,
    "ingredients": [
     {
-     "name": "blancs d'œufs (brique)",
-     "quantity": 200,
+     "name": "blanc de dinde en tranches",
+     "quantity": 100,
      "unit": "g",
      "store": "gms",
      "scope": "athlete"
@@ -5589,15 +5582,15 @@
    "macros_athlete": {
     "protein_g": 39,
     "carbs_g": 44,
-    "fat_g": 13,
-    "leucine_g": 3.3
+    "fat_g": 14,
+    "leucine_g": 3.1
    },
-   "steps_md": "1. Tomates en dés 3 min à la poêle, sans huile.\n2. Ajouter les œufs et les blancs battus, remuer à feu doux 3 min : les œufs restent moelleux.\n3. Servir sur les galettes de riz, banane à côté.\n4. Sans gluten ni lait de vache.",
+   "steps_md": "1. Tomates en dés 3 min à la poêle, sans huile.\n2. Ajouter la dinde en lanières puis les œufs battus, remuer à feu doux 3 min : les œufs restent moelleux.\n3. Servir sur les galettes de riz, banane à côté.\n4. Sans gluten ni lait de vache.",
    "egg_status": "athlete_seule"
   },
   {
    "slug": "omelette-roulee-courgette-patate-douce",
-   "title": "Omelette roulée à la courgette, patate douce et banane",
+   "title": "Omelette roulée courgette-dinde, patate douce et banane",
    "slots": [
     "petit_dejeuner"
    ],
@@ -5617,8 +5610,8 @@
    "weekly_max": 3,
    "ingredients": [
     {
-     "name": "blancs d'œufs (brique)",
-     "quantity": 165,
+     "name": "blanc de dinde en tranches",
+     "quantity": 85,
      "unit": "g",
      "store": "gms",
      "scope": "athlete"
@@ -5655,10 +5648,10 @@
    "macros_athlete": {
     "protein_g": 39,
     "carbs_g": 75,
-    "fat_g": 12,
-    "leucine_g": 3.2
+    "fat_g": 13,
+    "leucine_g": 3.1
    },
-   "steps_md": "1. Patate douce pelée en dés : 6 min au micro-ondes, couverte, avec 2 c. à s. d'eau (ou cuite la veille).\n2. Courgette pelée râpée, 4 min à la poêle avec 1 c. à s. d'eau, sans huile : elle doit être fondante.\n3. Verser les œufs et les blancs battus, cuire 3 min à feu doux, rouler.\n4. Servir avec la patate douce et la banane. Sans gluten ni lait de vache : convient avant une compétition.",
+   "steps_md": "1. Patate douce pelée en dés : 6 min au micro-ondes, couverte, avec 2 c. à s. d'eau (ou cuite la veille).\n2. Courgette pelée râpée, 4 min à la poêle avec 1 c. à s. d'eau, sans huile : elle doit être fondante.\n3. Verser les œufs battus, cuire 3 min à feu doux, poser la dinde, rouler.\n4. Servir avec la patate douce et la banane. Sans gluten ni lait de vache : convient avant une compétition.",
    "egg_status": "athlete_seule"
   },
   {
@@ -5743,7 +5736,7 @@
    "ingredients": [
     {
      "name": "blanc de dinde en tranches",
-     "quantity": 75,
+     "quantity": 125,
      "unit": "g",
      "store": "gms",
      "scope": "athlete"
@@ -5752,13 +5745,6 @@
      "name": "œufs",
      "quantity": 1,
      "unit": "piece",
-     "store": "gms",
-     "scope": "athlete"
-    },
-    {
-     "name": "blancs d'œufs (brique)",
-     "quantity": 100,
-     "unit": "g",
      "store": "gms",
      "scope": "athlete"
     },
@@ -5788,9 +5774,9 @@
     "protein_g": 40,
     "carbs_g": 48,
     "fat_g": 11,
-    "leucine_g": 3.2
+    "leucine_g": 3.1
    },
-   "steps_md": "1. La veille : battre l'œuf et les blancs, cuire en omelette fine 2 min par face à la poêle, laisser refroidir.\n2. Poser l'omelette sur le wrap, dinde et rondelles de tomate, rouler serré dans du papier.\n3. Une nuit au frais ; se mange froid au bureau, pomme à côté.",
+   "steps_md": "1. La veille : battre l'œuf, cuire en omelette fine 2 min par face à la poêle, laisser refroidir.\n2. Poser l'omelette sur le wrap, dinde et rondelles de tomate, rouler serré dans du papier.\n3. Une nuit au frais ; se mange froid au bureau, pomme à côté.",
    "egg_status": "athlete_seule"
   },
   {
@@ -5822,15 +5808,8 @@
      "scope": "athlete"
     },
     {
-     "name": "blancs d'œufs (brique)",
-     "quantity": 560,
-     "unit": "g",
-     "store": "gms",
-     "scope": "athlete"
-    },
-    {
      "name": "jambon blanc supérieur dégraissé",
-     "quantity": 200,
+     "quantity": 480,
      "unit": "g",
      "store": "gms",
      "scope": "athlete"
@@ -5858,12 +5837,12 @@
     }
    ],
    "macros_athlete": {
-    "protein_g": 40,
+    "protein_g": 39,
     "carbs_g": 46,
-    "fat_g": 11,
-    "leucine_g": 3.3
+    "fat_g": 13,
+    "leucine_g": 3.1
    },
-   "steps_md": "1. Four à 180 °C. Courgette pelée râpée et pressée, jambon en dés.\n2. Battre les œufs et les blancs, ajouter courgette et jambon, poivrer.\n3. Répartir dans 12 moules à muffins en silicone, 20 min au four.\n4. Par portion : 3 muffins, 3 galettes de riz, 1 banane. Froids ou 45 s au micro-ondes.\n5. Sans gluten ni lait de vache. 3 jours au frais, ou congelés par 3.",
+   "steps_md": "1. Four à 180 °C. Courgette pelée râpée et pressée, jambon en dés.\n2. Battre les œufs, ajouter courgette et jambon, poivrer.\n3. Répartir dans 12 moules à muffins en silicone, 20 min au four.\n4. Par portion : 3 muffins, 3 galettes de riz, 1 banane. Froids ou 45 s au micro-ondes.\n5. Sans gluten ni lait de vache. 3 jours au frais, ou congelés par 3.",
    "egg_status": "athlete_seule",
    "oven_temp_c": 180,
    "storage": {
@@ -6055,6 +6034,4191 @@
     "leucine_g": 2.4
    },
    "steps_md": "1. Rouler les tranches de dinde.\n2. Banane mûre et galettes de riz à côté.\n3. Sans gluten ni lait de vache : la collation d'avant compétition."
+  },
+  {
+   "slug": "base-boulettes-dinde-four",
+   "title": "Boulettes de dinde au four, nature (base)",
+   "kind": "base",
+   "base_type": "proteine",
+   "base_yield_g": 1600,
+   "slots": [],
+   "allowed_colors": [
+    "vert",
+    "jaune",
+    "rouge"
+   ],
+   "protein_main": "dinde",
+   "appliance": "four_180",
+   "prep_active_min": 15,
+   "temps_cuisson_autonome_min": 18,
+   "batch_cooking": true,
+   "servings_famille": 4,
+   "ingredients": [
+    {
+     "name": "dinde hachée",
+     "quantity": 1800,
+     "unit": "g",
+     "store": "ferme_collonges",
+     "scope": "famille"
+    },
+    {
+     "name": "flocons d'avoine",
+     "quantity": 60,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    },
+    {
+     "name": "oignons émincés surgelés",
+     "quantity": 150,
+     "unit": "g",
+     "store": "picard",
+     "scope": "famille"
+    },
+    {
+     "name": "herbes de Provence",
+     "quantity": 5,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    }
+   ],
+   "macros_athlete": {
+    "protein_g": 27.6,
+    "carbs_g": 2.9,
+    "fat_g": 2.0
+   },
+   "storage": {
+    "mode": "sous_vide",
+    "keeps_days": 5,
+    "thaw_lead_h": 0
+   },
+   "steps_md": "1. Mixer les flocons d'avoine ; mélanger avec la dinde hachée, les oignons décongelés et pressés, les herbes, sel : l'avoine sert de liant.\n2. Former environ 50 petites boulettes sur deux plaques.\n3. Four 180 °C, 16 à 18 min (Dual Cook : les deux plaques ensemble).\n4. Refroidir, peser par repas, sous vide ; au-delà de J+3, congélateur (se réchauffent dans la sauce).",
+   "oven_temp_c": 180,
+   "kids_task": "Rouler les boulettes"
+  },
+  {
+   "slug": "base-legumes-rotis-four",
+   "title": "Légumes rôtis au four : courgettes, poivrons, carottes (base)",
+   "kind": "base",
+   "base_type": "legume",
+   "base_yield_g": 1700,
+   "slots": [],
+   "allowed_colors": [
+    "vert",
+    "jaune",
+    "rouge"
+   ],
+   "protein_main": "mixte",
+   "appliance": "four_180",
+   "prep_active_min": 10,
+   "temps_cuisson_autonome_min": 30,
+   "batch_cooking": true,
+   "servings_famille": 4,
+   "ingredients": [
+    {
+     "name": "courgettes",
+     "quantity": 800,
+     "unit": "g",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "poivrons en lanières surgelés",
+     "quantity": 600,
+     "unit": "g",
+     "store": "picard",
+     "scope": "famille"
+    },
+    {
+     "name": "carottes en rondelles surgelées",
+     "quantity": 600,
+     "unit": "g",
+     "store": "picard",
+     "scope": "famille"
+    },
+    {
+     "name": "oignons émincés surgelés",
+     "quantity": 200,
+     "unit": "g",
+     "store": "picard",
+     "scope": "famille"
+    },
+    {
+     "name": "huile d'olive",
+     "quantity": 20,
+     "unit": "ml",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    },
+    {
+     "name": "herbes de Provence",
+     "quantity": 5,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    }
+   ],
+   "macros_athlete": {
+    "protein_g": 2.5,
+    "carbs_g": 6.6,
+    "fat_g": 1.5
+   },
+   "storage": {
+    "mode": "sous_vide",
+    "keeps_days": 5,
+    "thaw_lead_h": 0
+   },
+   "steps_md": "1. Courgettes en gros dés ; tout étaler sur une grande plaque, légumes surgelés compris.\n2. Huile, herbes, sel ; mélanger à la main.\n3. Four 200 °C, 30 min, remuer une fois à mi-cuisson.\n4. Peser par repas, sous vide ; 2 min au micro-ondes, ou froids en bowl.",
+   "oven_temp_c": 200,
+   "kids_task": "Mélanger les légumes avec l'huile, à la main"
+  },
+  {
+   "slug": "base-ratatouille-douce",
+   "title": "Ratatouille douce : courgettes, poivrons, tomates (base)",
+   "kind": "base",
+   "base_type": "legume",
+   "base_yield_g": 2100,
+   "slots": [],
+   "allowed_colors": [
+    "vert",
+    "jaune",
+    "rouge"
+   ],
+   "protein_main": "mixte",
+   "appliance": "cocotte_doufeu",
+   "prep_active_min": 10,
+   "temps_cuisson_autonome_min": 40,
+   "batch_cooking": true,
+   "servings_famille": 4,
+   "ingredients": [
+    {
+     "name": "courgettes",
+     "quantity": 900,
+     "unit": "g",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "poivrons en lanières surgelés",
+     "quantity": 500,
+     "unit": "g",
+     "store": "picard",
+     "scope": "famille"
+    },
+    {
+     "name": "tomates concassées",
+     "quantity": 800,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille"
+    },
+    {
+     "name": "oignons émincés surgelés",
+     "quantity": 200,
+     "unit": "g",
+     "store": "picard",
+     "scope": "famille"
+    },
+    {
+     "name": "huile d'olive",
+     "quantity": 15,
+     "unit": "ml",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    },
+    {
+     "name": "thym",
+     "quantity": 1,
+     "unit": "piece",
+     "store": "grand_frais",
+     "scope": "famille",
+     "pantry": true
+    }
+   ],
+   "macros_athlete": {
+    "protein_g": 2.2,
+    "carbs_g": 4.5,
+    "fat_g": 1.0
+   },
+   "storage": {
+    "mode": "sous_vide",
+    "keeps_days": 5,
+    "thaw_lead_h": 0
+   },
+   "steps_md": "1. Oignons et poivrons encore surgelés 5 min dans la Doufeu avec l'huile.\n2. Courgettes en dés, tomates, thym, sel.\n3. Couvercle rempli de glaçons, 40 min à feu doux, sans surveillance.\n4. Peser par repas, sous vide ; au-delà de J+3, congélateur.",
+   "kids_task": "Remplir le couvercle de glaçons"
+  },
+  {
+   "slug": "sauce-skyr-citron-ciboulette",
+   "title": "Sauce froide skyr, citron et ciboulette (base)",
+   "kind": "base",
+   "base_type": "sauce",
+   "base_yield_g": 550,
+   "slots": [],
+   "allowed_colors": [
+    "vert",
+    "jaune",
+    "rouge"
+   ],
+   "protein_main": "mixte",
+   "appliance": "aucun",
+   "prep_active_min": 5,
+   "temps_cuisson_autonome_min": 0,
+   "batch_cooking": true,
+   "servings_famille": 4,
+   "ingredients": [
+    {
+     "name": "skyr 0 %",
+     "quantity": 500,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille"
+    },
+    {
+     "name": "citron",
+     "quantity": 1,
+     "unit": "piece",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "ciboulette",
+     "quantity": 1,
+     "unit": "piece",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "moutarde",
+     "quantity": 15,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    }
+   ],
+   "macros_athlete": {
+    "protein_g": 9.3,
+    "carbs_g": 3.9,
+    "fat_g": 0.5
+   },
+   "storage": {
+    "mode": "frigo",
+    "keeps_days": 5,
+    "thaw_lead_h": 0
+   },
+   "steps_md": "1. Fouetter le skyr avec le jus de citron et la moutarde.\n2. Ciboulette, sel, poivre.\n3. Bocal fermé, 5 jours au frigo ; ne se congèle pas.\n4. Toujours ajoutée froide, sur l'assiette ou dans un petit pot pour le bureau."
+  },
+  {
+   "slug": "sauce-miel-moutarde-legere",
+   "title": "Sauce miel-moutarde légère (base)",
+   "kind": "base",
+   "base_type": "sauce",
+   "base_yield_g": 450,
+   "slots": [],
+   "allowed_colors": [
+    "vert",
+    "jaune",
+    "rouge"
+   ],
+   "protein_main": "mixte",
+   "appliance": "monsieur_cuisine",
+   "prep_active_min": 5,
+   "temps_cuisson_autonome_min": 8,
+   "batch_cooking": true,
+   "servings_famille": 4,
+   "ingredients": [
+    {
+     "name": "moutarde",
+     "quantity": 80,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    },
+    {
+     "name": "miel",
+     "quantity": 60,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    },
+    {
+     "name": "bouillon de volaille",
+     "quantity": 300,
+     "unit": "ml",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    },
+    {
+     "name": "vinaigre de cidre",
+     "quantity": 20,
+     "unit": "ml",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    },
+    {
+     "name": "fécule de maïs",
+     "quantity": 15,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    }
+   ],
+   "macros_athlete": {
+    "protein_g": 1.4,
+    "carbs_g": 14.5,
+    "fat_g": 1.9
+   },
+   "storage": {
+    "mode": "sous_vide",
+    "keeps_days": 5,
+    "thaw_lead_h": 0
+   },
+   "steps_md": "1. Bouillon, miel et vinaigre : 4 min à 100 °C.\n2. Fécule délayée, 3 min à 90 °C, vitesse 3.\n3. Moutarde hors du feu.\n4. Pots de 150 g ; 7 jours au frigo, se congèle."
+  },
+  {
+   "slug": "sauce-soja-gingembre-citron",
+   "title": "Sauce soja, gingembre et citron (base)",
+   "kind": "base",
+   "base_type": "sauce",
+   "base_yield_g": 480,
+   "slots": [],
+   "allowed_colors": [
+    "vert",
+    "jaune",
+    "rouge"
+   ],
+   "protein_main": "mixte",
+   "appliance": "wok_inox",
+   "prep_active_min": 5,
+   "temps_cuisson_autonome_min": 8,
+   "batch_cooking": true,
+   "servings_famille": 4,
+   "ingredients": [
+    {
+     "name": "sauce soja",
+     "quantity": 100,
+     "unit": "ml",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    },
+    {
+     "name": "bouillon de volaille",
+     "quantity": 300,
+     "unit": "ml",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    },
+    {
+     "name": "gingembre frais",
+     "quantity": 20,
+     "unit": "g",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "citron",
+     "quantity": 2,
+     "unit": "piece",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "miel",
+     "quantity": 30,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    },
+    {
+     "name": "fécule de maïs",
+     "quantity": 15,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    }
+   ],
+   "macros_athlete": {
+    "protein_g": 2.1,
+    "carbs_g": 10.2,
+    "fat_g": 0.2
+   },
+   "storage": {
+    "mode": "frigo",
+    "keeps_days": 10,
+    "thaw_lead_h": 0
+   },
+   "steps_md": "1. Soja, bouillon, miel, gingembre râpé : porter à frémissement.\n2. Fécule délayée, épaissir 2 min.\n3. Jus de citron hors du feu.\n4. Bocal, 10 jours au frigo (riche en sel : petites doses)."
+  },
+  {
+   "slug": "boulettes-dinde-tomate-basilic-legumes-vapeur",
+   "title": "Boulettes de dinde sauce tomate-basilic, légumes vapeur",
+   "slots": [
+    "diner",
+    "dejeuner"
+   ],
+   "allowed_colors": [
+    "vert",
+    "jaune",
+    "rouge"
+   ],
+   "office_friendly": true,
+   "eaten_cold": false,
+   "protein_main": "dinde",
+   "appliance": "poele_fonte",
+   "prep_active_min": 8,
+   "temps_cuisson_autonome_min": 0,
+   "batch_cooking": false,
+   "servings_famille": 4,
+   "yield_athlete_meals": 3,
+   "ingredients": [
+    {
+     "name": "boulettes de dinde au four",
+     "quantity": 630,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "base": "base-boulettes-dinde-four"
+    },
+    {
+     "name": "boulettes de dinde au four",
+     "quantity": 75,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete",
+     "base": "base-boulettes-dinde-four"
+    },
+    {
+     "name": "légumes vapeur fondants",
+     "quantity": 900,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "base": "base-legumes-vapeur-fondants"
+    },
+    {
+     "name": "sauce tomate-basilic",
+     "quantity": 300,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "base": "sauce-tomate-basilic"
+    }
+   ],
+   "lego": {
+    "starch_options": [
+     "pates_semi_completes",
+     "riz_basmati"
+    ],
+    "instructions": "Féculent pesé à part selon la couleur du jour"
+   },
+   "crudites": false,
+   "macros_athlete": {
+    "protein_g": 40,
+    "carbs_g": 15,
+    "fat_g": 4,
+    "leucine_g": 3.1
+   },
+   "steps_md": "1. Chauffer la sauce 2 min à la sauteuse.\n2. Ajouter les boulettes, 3 à 4 min à couvert, sans bouillir.\n3. Légumes vapeur 2 min au micro-ondes.\n4. Boîte bureau : assembler la veille au soir.",
+   "kids_task": "Compter les boulettes par assiette",
+   "storage": {
+    "mode": "frigo",
+    "keeps_days": 3,
+    "thaw_lead_h": 0
+   },
+   "reheat_steps": "2 min 30 au micro-ondes, couvert (sauce comprise)"
+  },
+  {
+   "slug": "boulettes-dinde-poivrons-paprika-ratatouille",
+   "title": "Boulettes de dinde, ratatouille et sauce poivrons-paprika",
+   "slots": [
+    "diner",
+    "dejeuner"
+   ],
+   "allowed_colors": [
+    "vert",
+    "jaune",
+    "rouge"
+   ],
+   "office_friendly": true,
+   "eaten_cold": false,
+   "protein_main": "dinde",
+   "appliance": "poele_fonte",
+   "prep_active_min": 8,
+   "temps_cuisson_autonome_min": 0,
+   "batch_cooking": false,
+   "servings_famille": 4,
+   "yield_athlete_meals": 3,
+   "ingredients": [
+    {
+     "name": "boulettes de dinde au four",
+     "quantity": 600,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "base": "base-boulettes-dinde-four"
+    },
+    {
+     "name": "boulettes de dinde au four",
+     "quantity": 75,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete",
+     "base": "base-boulettes-dinde-four"
+    },
+    {
+     "name": "ratatouille douce",
+     "quantity": 900,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "base": "base-ratatouille-douce"
+    },
+    {
+     "name": "sauce poivrons rouges et paprika fumé",
+     "quantity": 240,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "base": "sauce-poivrons-paprika-fume"
+    }
+   ],
+   "lego": {
+    "starch_options": [
+     "riz_basmati",
+     "semoule"
+    ],
+    "instructions": "Féculent pesé à part selon la couleur du jour"
+   },
+   "crudites": false,
+   "macros_athlete": {
+    "protein_g": 39,
+    "carbs_g": 13,
+    "fat_g": 5,
+    "leucine_g": 3.0
+   },
+   "steps_md": "1. Chauffer la sauce 2 min à la sauteuse.\n2. Ajouter les boulettes, 3 à 4 min à couvert, sans bouillir.\n3. Ratatouille 2 min au micro-ondes.\n4. Boîte bureau : assembler la veille au soir.",
+   "storage": {
+    "mode": "frigo",
+    "keeps_days": 3,
+    "thaw_lead_h": 0
+   },
+   "reheat_steps": "2 min 30 au micro-ondes, couvert (sauce comprise)"
+  },
+  {
+   "slug": "boulettes-dinde-champignons-legumes-vapeur",
+   "title": "Boulettes de dinde sauce champignons, légumes vapeur",
+   "slots": [
+    "diner",
+    "dejeuner"
+   ],
+   "allowed_colors": [
+    "vert",
+    "jaune",
+    "rouge"
+   ],
+   "office_friendly": true,
+   "eaten_cold": false,
+   "protein_main": "dinde",
+   "appliance": "poele_fonte",
+   "prep_active_min": 8,
+   "temps_cuisson_autonome_min": 0,
+   "batch_cooking": false,
+   "servings_famille": 4,
+   "yield_athlete_meals": 3,
+   "ingredients": [
+    {
+     "name": "boulettes de dinde au four",
+     "quantity": 600,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "base": "base-boulettes-dinde-four"
+    },
+    {
+     "name": "boulettes de dinde au four",
+     "quantity": 75,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete",
+     "base": "base-boulettes-dinde-four"
+    },
+    {
+     "name": "légumes vapeur fondants",
+     "quantity": 900,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "base": "base-legumes-vapeur-fondants"
+    },
+    {
+     "name": "sauce champignons à la crème légère",
+     "quantity": 360,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "base": "sauce-champignons-creme-legere"
+    }
+   ],
+   "lego": {
+    "starch_options": [
+     "riz_basmati",
+     "pates_semi_completes"
+    ],
+    "instructions": "Féculent pesé à part selon la couleur du jour"
+   },
+   "crudites": false,
+   "macros_athlete": {
+    "protein_g": 39,
+    "carbs_g": 13,
+    "fat_g": 5,
+    "leucine_g": 3.0
+   },
+   "steps_md": "1. Chauffer la sauce 2 min à la sauteuse.\n2. Ajouter les boulettes, 3 à 4 min à couvert, sans bouillir.\n3. Légumes vapeur 2 min au micro-ondes.\n4. Boîte bureau : assembler la veille au soir.",
+   "storage": {
+    "mode": "frigo",
+    "keeps_days": 3,
+    "thaw_lead_h": 0
+   },
+   "reheat_steps": "2 min 30 au micro-ondes, couvert (sauce comprise)"
+  },
+  {
+   "slug": "boulettes-dinde-provencale-legumes-rotis",
+   "title": "Boulettes de dinde à la provençale, légumes rôtis",
+   "slots": [
+    "diner",
+    "dejeuner"
+   ],
+   "allowed_colors": [
+    "vert",
+    "jaune",
+    "rouge"
+   ],
+   "office_friendly": true,
+   "eaten_cold": false,
+   "protein_main": "dinde",
+   "appliance": "poele_fonte",
+   "prep_active_min": 8,
+   "temps_cuisson_autonome_min": 0,
+   "batch_cooking": false,
+   "servings_famille": 4,
+   "yield_athlete_meals": 3,
+   "ingredients": [
+    {
+     "name": "boulettes de dinde au four",
+     "quantity": 600,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "base": "base-boulettes-dinde-four"
+    },
+    {
+     "name": "boulettes de dinde au four",
+     "quantity": 75,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete",
+     "base": "base-boulettes-dinde-four"
+    },
+    {
+     "name": "légumes rôtis au four",
+     "quantity": 900,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "base": "base-legumes-rotis-four"
+    },
+    {
+     "name": "sauce provençale olives-câpres",
+     "quantity": 360,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "base": "sauce-provencale-olives-capres"
+    }
+   ],
+   "lego": {
+    "starch_options": [
+     "semoule",
+     "lentilles"
+    ],
+    "instructions": "Féculent pesé à part selon la couleur du jour"
+   },
+   "crudites": false,
+   "macros_athlete": {
+    "protein_g": 39,
+    "carbs_g": 16,
+    "fat_g": 7,
+    "leucine_g": 3.0
+   },
+   "steps_md": "1. Chauffer la sauce 2 min à la sauteuse.\n2. Ajouter les boulettes, 3 à 4 min à couvert, sans bouillir.\n3. Légumes rôtis 2 min au micro-ondes.\n4. Boîte bureau : assembler la veille au soir.",
+   "storage": {
+    "mode": "frigo",
+    "keeps_days": 3,
+    "thaw_lead_h": 0
+   },
+   "reheat_steps": "2 min 30 au micro-ondes, couvert (sauce comprise)"
+  },
+  {
+   "slug": "boulettes-dinde-teriyaki-legumes-wok",
+   "title": "Boulettes de dinde teriyaki, légumes croquants au wok",
+   "slots": [
+    "diner",
+    "dejeuner"
+   ],
+   "allowed_colors": [
+    "vert",
+    "jaune",
+    "rouge"
+   ],
+   "office_friendly": true,
+   "eaten_cold": false,
+   "protein_main": "dinde",
+   "appliance": "wok_inox",
+   "prep_active_min": 8,
+   "temps_cuisson_autonome_min": 0,
+   "batch_cooking": false,
+   "servings_famille": 4,
+   "yield_athlete_meals": 3,
+   "ingredients": [
+    {
+     "name": "boulettes de dinde au four",
+     "quantity": 600,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "base": "base-boulettes-dinde-four"
+    },
+    {
+     "name": "boulettes de dinde au four",
+     "quantity": 75,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete",
+     "base": "base-boulettes-dinde-four"
+    },
+    {
+     "name": "légumes pour le wok",
+     "quantity": 900,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "base": "base-legumes-wok-precuits"
+    },
+    {
+     "name": "sauce teriyaki maison",
+     "quantity": 210,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "base": "sauce-teriyaki-maison"
+    }
+   ],
+   "lego": {
+    "starch_options": [
+     "riz_basmati",
+     "quinoa"
+    ],
+    "instructions": "Féculent pesé à part selon la couleur du jour"
+   },
+   "crudites": false,
+   "macros_athlete": {
+    "protein_g": 39,
+    "carbs_g": 17,
+    "fat_g": 3,
+    "leucine_g": 3.0
+   },
+   "steps_md": "1. Wok très chaud, légumes précuits 3 min.\n2. Ajouter les boulettes et la sauce, 2 min en remuant.\n3. Servir aussitôt.\n4. Boîte bureau : assembler la veille au soir.",
+   "storage": {
+    "mode": "frigo",
+    "keeps_days": 3,
+    "thaw_lead_h": 0
+   },
+   "reheat_steps": "2 min 30 au micro-ondes, couvert (sauce comprise)"
+  },
+  {
+   "slug": "poulet-miel-moutarde-legumes-rotis",
+   "title": "Poulet miel-moutarde et légumes rôtis",
+   "slots": [
+    "diner",
+    "dejeuner"
+   ],
+   "allowed_colors": [
+    "vert",
+    "jaune",
+    "rouge"
+   ],
+   "office_friendly": true,
+   "eaten_cold": false,
+   "protein_main": "poulet",
+   "appliance": "poele_fonte",
+   "prep_active_min": 8,
+   "temps_cuisson_autonome_min": 0,
+   "batch_cooking": false,
+   "servings_famille": 4,
+   "yield_athlete_meals": 3,
+   "ingredients": [
+    {
+     "name": "poulet rôti nature",
+     "quantity": 540,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "base": "base-poulet-roti-nature"
+    },
+    {
+     "name": "poulet rôti nature",
+     "quantity": 75,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete",
+     "base": "base-poulet-roti-nature"
+    },
+    {
+     "name": "légumes rôtis au four",
+     "quantity": 900,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "base": "base-legumes-rotis-four"
+    },
+    {
+     "name": "sauce miel-moutarde légère",
+     "quantity": 240,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "base": "sauce-miel-moutarde-legere"
+    }
+   ],
+   "lego": {
+    "starch_options": [
+     "riz_basmati",
+     "patate_douce"
+    ],
+    "instructions": "Féculent pesé à part selon la couleur du jour"
+   },
+   "crudites": false,
+   "macros_athlete": {
+    "protein_g": 40,
+    "carbs_g": 16,
+    "fat_g": 7,
+    "leucine_g": 3.1
+   },
+   "steps_md": "1. Chauffer la sauce 2 min à la sauteuse.\n2. Ajouter le poulet effiloché, 3 à 4 min à couvert, sans bouillir.\n3. Légumes rôtis 2 min au micro-ondes.\n4. Boîte bureau : assembler la veille au soir.",
+   "kids_task": "Napper le poulet de sauce",
+   "storage": {
+    "mode": "frigo",
+    "keeps_days": 3,
+    "thaw_lead_h": 0
+   },
+   "reheat_steps": "2 min 30 au micro-ondes, couvert (sauce comprise)"
+  },
+  {
+   "slug": "poulet-soja-gingembre-legumes-wok",
+   "title": "Poulet soja-gingembre-citron, légumes croquants au wok",
+   "slots": [
+    "diner",
+    "dejeuner"
+   ],
+   "allowed_colors": [
+    "vert",
+    "jaune",
+    "rouge"
+   ],
+   "office_friendly": true,
+   "eaten_cold": false,
+   "protein_main": "poulet",
+   "appliance": "wok_inox",
+   "prep_active_min": 8,
+   "temps_cuisson_autonome_min": 0,
+   "batch_cooking": false,
+   "servings_famille": 4,
+   "yield_athlete_meals": 3,
+   "ingredients": [
+    {
+     "name": "poulet rôti nature",
+     "quantity": 540,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "base": "base-poulet-roti-nature"
+    },
+    {
+     "name": "poulet rôti nature",
+     "quantity": 75,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete",
+     "base": "base-poulet-roti-nature"
+    },
+    {
+     "name": "légumes pour le wok",
+     "quantity": 900,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "base": "base-legumes-wok-precuits"
+    },
+    {
+     "name": "sauce soja",
+     "quantity": 240,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "base": "sauce-soja-gingembre-citron"
+    }
+   ],
+   "lego": {
+    "starch_options": [
+     "riz_basmati",
+     "quinoa"
+    ],
+    "instructions": "Féculent pesé à part selon la couleur du jour"
+   },
+   "crudites": false,
+   "macros_athlete": {
+    "protein_g": 40,
+    "carbs_g": 11,
+    "fat_g": 4,
+    "leucine_g": 3.1
+   },
+   "steps_md": "1. Wok très chaud, légumes précuits 3 min.\n2. Ajouter le poulet effiloché et la sauce, 2 min en remuant.\n3. Servir aussitôt.\n4. Boîte bureau : assembler la veille au soir.",
+   "storage": {
+    "mode": "frigo",
+    "keeps_days": 3,
+    "thaw_lead_h": 0
+   },
+   "reheat_steps": "2 min 30 au micro-ondes, couvert (sauce comprise)"
+  },
+  {
+   "slug": "poulet-ratatouille-citron-herbes",
+   "title": "Poulet citron-herbes sur ratatouille",
+   "slots": [
+    "diner",
+    "dejeuner"
+   ],
+   "allowed_colors": [
+    "vert",
+    "jaune",
+    "rouge"
+   ],
+   "office_friendly": true,
+   "eaten_cold": false,
+   "protein_main": "poulet",
+   "appliance": "poele_fonte",
+   "prep_active_min": 8,
+   "temps_cuisson_autonome_min": 0,
+   "batch_cooking": false,
+   "servings_famille": 4,
+   "yield_athlete_meals": 3,
+   "ingredients": [
+    {
+     "name": "poulet rôti nature",
+     "quantity": 540,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "base": "base-poulet-roti-nature"
+    },
+    {
+     "name": "poulet rôti nature",
+     "quantity": 75,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete",
+     "base": "base-poulet-roti-nature"
+    },
+    {
+     "name": "ratatouille douce",
+     "quantity": 900,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "base": "base-ratatouille-douce"
+    },
+    {
+     "name": "sauce légère citron-herbes",
+     "quantity": 300,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "base": "sauce-citron-herbes"
+    }
+   ],
+   "lego": {
+    "starch_options": [
+     "riz_basmati",
+     "semoule"
+    ],
+    "instructions": "Féculent pesé à part selon la couleur du jour"
+   },
+   "crudites": false,
+   "macros_athlete": {
+    "protein_g": 39,
+    "carbs_g": 9,
+    "fat_g": 6,
+    "leucine_g": 3.0
+   },
+   "steps_md": "1. Chauffer la sauce 2 min à la sauteuse.\n2. Ajouter le poulet effiloché, 3 à 4 min à couvert, sans bouillir.\n3. Ratatouille 2 min au micro-ondes.\n4. Boîte bureau : assembler la veille au soir.",
+   "storage": {
+    "mode": "frigo",
+    "keeps_days": 3,
+    "thaw_lead_h": 0
+   },
+   "reheat_steps": "2 min 30 au micro-ondes, couvert (sauce comprise)"
+  },
+  {
+   "slug": "bowl-poulet-legumes-rotis-skyr-citron",
+   "title": "Bowl poulet, légumes rôtis et sauce skyr-citron",
+   "slots": [
+    "diner",
+    "dejeuner"
+   ],
+   "allowed_colors": [
+    "vert",
+    "jaune",
+    "rouge"
+   ],
+   "office_friendly": true,
+   "eaten_cold": true,
+   "protein_main": "poulet",
+   "appliance": "aucun",
+   "prep_active_min": 5,
+   "temps_cuisson_autonome_min": 0,
+   "batch_cooking": false,
+   "servings_famille": 4,
+   "yield_athlete_meals": 3,
+   "ingredients": [
+    {
+     "name": "poulet rôti nature",
+     "quantity": 450,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "base": "base-poulet-roti-nature"
+    },
+    {
+     "name": "poulet rôti nature",
+     "quantity": 75,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete",
+     "base": "base-poulet-roti-nature"
+    },
+    {
+     "name": "légumes rôtis au four",
+     "quantity": 900,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "base": "base-legumes-rotis-four"
+    },
+    {
+     "name": "sauce froide skyr",
+     "quantity": 360,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "base": "sauce-skyr-citron-ciboulette"
+    }
+   ],
+   "lego": {
+    "starch_options": [
+     "quinoa",
+     "lentilles"
+    ],
+    "instructions": "Féculent pesé à part selon la couleur du jour"
+   },
+   "crudites": false,
+   "macros_athlete": {
+    "protein_g": 40,
+    "carbs_g": 12,
+    "fat_g": 6,
+    "leucine_g": 3.0
+   },
+   "steps_md": "1. Le poulet effiloché et Légumes rôtis : 2 min au micro-ondes, ou froids.\n2. Sauce ajoutée froide sur l'assiette, jamais chauffée.\n3. Féculent tiède à côté.\n4. Boîte bureau : sauce dans un petit pot à part.",
+   "storage": {
+    "mode": "frigo",
+    "keeps_days": 3,
+    "thaw_lead_h": 0
+   }
+  },
+  {
+   "slug": "poulet-champignons-legumes-vapeur",
+   "title": "Poulet sauce champignons, légumes vapeur",
+   "slots": [
+    "diner",
+    "dejeuner"
+   ],
+   "allowed_colors": [
+    "vert",
+    "jaune",
+    "rouge"
+   ],
+   "office_friendly": true,
+   "eaten_cold": false,
+   "protein_main": "poulet",
+   "appliance": "poele_fonte",
+   "prep_active_min": 8,
+   "temps_cuisson_autonome_min": 0,
+   "batch_cooking": false,
+   "servings_famille": 4,
+   "yield_athlete_meals": 3,
+   "ingredients": [
+    {
+     "name": "poulet rôti nature",
+     "quantity": 510,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "base": "base-poulet-roti-nature"
+    },
+    {
+     "name": "poulet rôti nature",
+     "quantity": 75,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete",
+     "base": "base-poulet-roti-nature"
+    },
+    {
+     "name": "légumes vapeur fondants",
+     "quantity": 900,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "base": "base-legumes-vapeur-fondants"
+    },
+    {
+     "name": "sauce champignons à la crème légère",
+     "quantity": 360,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "base": "sauce-champignons-creme-legere"
+    }
+   ],
+   "lego": {
+    "starch_options": [
+     "riz_basmati",
+     "pates_semi_completes"
+    ],
+    "instructions": "Féculent pesé à part selon la couleur du jour"
+   },
+   "crudites": false,
+   "macros_athlete": {
+    "protein_g": 38,
+    "carbs_g": 10,
+    "fat_g": 6,
+    "leucine_g": 3.0
+   },
+   "steps_md": "1. Chauffer la sauce 2 min à la sauteuse.\n2. Ajouter le poulet effiloché, 3 à 4 min à couvert, sans bouillir.\n3. Légumes vapeur 2 min au micro-ondes.\n4. Boîte bureau : assembler la veille au soir.",
+   "storage": {
+    "mode": "frigo",
+    "keeps_days": 3,
+    "thaw_lead_h": 0
+   },
+   "reheat_steps": "2 min 30 au micro-ondes, couvert (sauce comprise)"
+  },
+  {
+   "slug": "poulet-moutarde-ancienne-legumes-rotis",
+   "title": "Poulet à la moutarde à l'ancienne, légumes rôtis",
+   "slots": [
+    "diner",
+    "dejeuner"
+   ],
+   "allowed_colors": [
+    "vert",
+    "jaune",
+    "rouge"
+   ],
+   "office_friendly": true,
+   "eaten_cold": false,
+   "protein_main": "poulet",
+   "appliance": "poele_fonte",
+   "prep_active_min": 8,
+   "temps_cuisson_autonome_min": 0,
+   "batch_cooking": false,
+   "servings_famille": 4,
+   "yield_athlete_meals": 3,
+   "ingredients": [
+    {
+     "name": "poulet rôti nature",
+     "quantity": 510,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "base": "base-poulet-roti-nature"
+    },
+    {
+     "name": "poulet rôti nature",
+     "quantity": 75,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete",
+     "base": "base-poulet-roti-nature"
+    },
+    {
+     "name": "légumes rôtis au four",
+     "quantity": 900,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "base": "base-legumes-rotis-four"
+    },
+    {
+     "name": "sauce moutarde à l'ancienne",
+     "quantity": 240,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "base": "sauce-moutarde-ancienne"
+    }
+   ],
+   "lego": {
+    "starch_options": [
+     "pomme_de_terre",
+     "lentilles"
+    ],
+    "instructions": "Féculent pesé à part selon la couleur du jour"
+   },
+   "crudites": false,
+   "macros_athlete": {
+    "protein_g": 38,
+    "carbs_g": 11,
+    "fat_g": 9,
+    "leucine_g": 3.0
+   },
+   "steps_md": "1. Chauffer la sauce 2 min à la sauteuse.\n2. Ajouter le poulet effiloché, 3 à 4 min à couvert, sans bouillir.\n3. Légumes rôtis 2 min au micro-ondes.\n4. Boîte bureau : assembler la veille au soir.",
+   "storage": {
+    "mode": "frigo",
+    "keeps_days": 3,
+    "thaw_lead_h": 0
+   },
+   "reheat_steps": "2 min 30 au micro-ondes, couvert (sauce comprise)"
+  },
+  {
+   "slug": "dinde-tomate-basilic-ratatouille",
+   "title": "Poulet rôti, ratatouille et sauce tomate-basilic",
+   "slots": [
+    "diner",
+    "dejeuner"
+   ],
+   "allowed_colors": [
+    "vert",
+    "jaune",
+    "rouge"
+   ],
+   "office_friendly": true,
+   "eaten_cold": false,
+   "protein_main": "poulet",
+   "appliance": "poele_fonte",
+   "prep_active_min": 8,
+   "temps_cuisson_autonome_min": 0,
+   "batch_cooking": false,
+   "servings_famille": 4,
+   "yield_athlete_meals": 3,
+   "ingredients": [
+    {
+     "name": "poulet rôti nature",
+     "quantity": 540,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "base": "base-poulet-roti-nature"
+    },
+    {
+     "name": "poulet rôti nature",
+     "quantity": 75,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete",
+     "base": "base-poulet-roti-nature"
+    },
+    {
+     "name": "ratatouille douce",
+     "quantity": 900,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "base": "base-ratatouille-douce"
+    },
+    {
+     "name": "sauce tomate-basilic",
+     "quantity": 300,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "base": "sauce-tomate-basilic"
+    }
+   ],
+   "lego": {
+    "starch_options": [
+     "riz_basmati",
+     "pates_semi_completes"
+    ],
+    "instructions": "Féculent pesé à part selon la couleur du jour"
+   },
+   "crudites": false,
+   "macros_athlete": {
+    "protein_g": 39,
+    "carbs_g": 10,
+    "fat_g": 6,
+    "leucine_g": 3.0
+   },
+   "steps_md": "1. Chauffer la sauce 2 min à la sauteuse.\n2. Ajouter le poulet effiloché, 3 à 4 min à couvert, sans bouillir.\n3. Ratatouille 2 min au micro-ondes.\n4. Boîte bureau : assembler la veille au soir.",
+   "storage": {
+    "mode": "frigo",
+    "keeps_days": 3,
+    "thaw_lead_h": 0
+   },
+   "reheat_steps": "2 min 30 au micro-ondes, couvert (sauce comprise)"
+  },
+  {
+   "slug": "dinde-miel-moutarde-legumes-vapeur",
+   "title": "Poulet miel-moutarde, légumes vapeur",
+   "slots": [
+    "diner",
+    "dejeuner"
+   ],
+   "allowed_colors": [
+    "vert",
+    "jaune",
+    "rouge"
+   ],
+   "office_friendly": true,
+   "eaten_cold": false,
+   "protein_main": "poulet",
+   "appliance": "poele_fonte",
+   "prep_active_min": 8,
+   "temps_cuisson_autonome_min": 0,
+   "batch_cooking": false,
+   "servings_famille": 4,
+   "yield_athlete_meals": 3,
+   "ingredients": [
+    {
+     "name": "poulet rôti nature",
+     "quantity": 540,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "base": "base-poulet-roti-nature"
+    },
+    {
+     "name": "poulet rôti nature",
+     "quantity": 75,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete",
+     "base": "base-poulet-roti-nature"
+    },
+    {
+     "name": "légumes vapeur fondants",
+     "quantity": 900,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "base": "base-legumes-vapeur-fondants"
+    },
+    {
+     "name": "sauce miel-moutarde légère",
+     "quantity": 240,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "base": "sauce-miel-moutarde-legere"
+    }
+   ],
+   "lego": {
+    "starch_options": [
+     "riz_basmati",
+     "patate_douce"
+    ],
+    "instructions": "Féculent pesé à part selon la couleur du jour"
+   },
+   "crudites": false,
+   "macros_athlete": {
+    "protein_g": 39,
+    "carbs_g": 14,
+    "fat_g": 5,
+    "leucine_g": 3.0
+   },
+   "steps_md": "1. Chauffer la sauce 2 min à la sauteuse.\n2. Ajouter le poulet effiloché, 3 à 4 min à couvert, sans bouillir.\n3. Légumes vapeur 2 min au micro-ondes.\n4. Boîte bureau : assembler la veille au soir.",
+   "storage": {
+    "mode": "frigo",
+    "keeps_days": 3,
+    "thaw_lead_h": 0
+   },
+   "reheat_steps": "2 min 30 au micro-ondes, couvert (sauce comprise)"
+  },
+  {
+   "slug": "dinde-soja-gingembre-legumes-wok",
+   "title": "Dinde soja-gingembre-citron, légumes croquants au wok",
+   "slots": [
+    "diner",
+    "dejeuner"
+   ],
+   "allowed_colors": [
+    "vert",
+    "jaune",
+    "rouge"
+   ],
+   "office_friendly": true,
+   "eaten_cold": false,
+   "protein_main": "dinde",
+   "appliance": "wok_inox",
+   "prep_active_min": 8,
+   "temps_cuisson_autonome_min": 0,
+   "batch_cooking": false,
+   "servings_famille": 4,
+   "yield_athlete_meals": 3,
+   "ingredients": [
+    {
+     "name": "dinde basse température nature",
+     "quantity": 540,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "base": "base-dinde-basse-temperature"
+    },
+    {
+     "name": "dinde basse température nature",
+     "quantity": 75,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete",
+     "base": "base-dinde-basse-temperature"
+    },
+    {
+     "name": "légumes pour le wok",
+     "quantity": 900,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "base": "base-legumes-wok-precuits"
+    },
+    {
+     "name": "sauce soja",
+     "quantity": 240,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "base": "sauce-soja-gingembre-citron"
+    }
+   ],
+   "lego": {
+    "starch_options": [
+     "riz_basmati",
+     "quinoa"
+    ],
+    "instructions": "Féculent pesé à part selon la couleur du jour"
+   },
+   "crudites": false,
+   "macros_athlete": {
+    "protein_g": 40,
+    "carbs_g": 11,
+    "fat_g": 4,
+    "leucine_g": 3.1
+   },
+   "steps_md": "1. Wok très chaud, légumes précuits 3 min.\n2. Ajouter les tranches de dinde et la sauce, 2 min en remuant.\n3. Servir aussitôt.\n4. Boîte bureau : assembler la veille au soir.",
+   "storage": {
+    "mode": "frigo",
+    "keeps_days": 3,
+    "thaw_lead_h": 0
+   },
+   "reheat_steps": "2 min 30 au micro-ondes, couvert (sauce comprise)"
+  },
+  {
+   "slug": "bowl-dinde-legumes-vapeur-skyr-citron",
+   "title": "Bowl poulet, légumes vapeur et sauce skyr-citron (léger)",
+   "slots": [
+    "diner",
+    "dejeuner"
+   ],
+   "allowed_colors": [
+    "vert",
+    "jaune",
+    "rouge"
+   ],
+   "office_friendly": true,
+   "eaten_cold": true,
+   "protein_main": "poulet",
+   "appliance": "aucun",
+   "prep_active_min": 5,
+   "temps_cuisson_autonome_min": 0,
+   "batch_cooking": false,
+   "servings_famille": 4,
+   "yield_athlete_meals": 3,
+   "ingredients": [
+    {
+     "name": "poulet rôti nature",
+     "quantity": 450,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "base": "base-poulet-roti-nature"
+    },
+    {
+     "name": "poulet rôti nature",
+     "quantity": 75,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete",
+     "base": "base-poulet-roti-nature"
+    },
+    {
+     "name": "légumes vapeur fondants",
+     "quantity": 900,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "base": "base-legumes-vapeur-fondants"
+    },
+    {
+     "name": "sauce froide skyr",
+     "quantity": 360,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "base": "sauce-skyr-citron-ciboulette"
+    }
+   ],
+   "lego": {
+    "starch_options": [
+     "riz_basmati",
+     "patate_douce"
+    ],
+    "instructions": "Féculent pesé à part selon la couleur du jour"
+   },
+   "crudites": false,
+   "macros_athlete": {
+    "protein_g": 39,
+    "carbs_g": 10,
+    "fat_g": 4,
+    "leucine_g": 3.0
+   },
+   "steps_md": "1. Le poulet effiloché et Légumes vapeur : 2 min au micro-ondes, ou froids.\n2. Sauce ajoutée froide sur l'assiette, jamais chauffée.\n3. Féculent tiède à côté.\n4. Boîte bureau : sauce dans un petit pot à part.",
+   "storage": {
+    "mode": "frigo",
+    "keeps_days": 3,
+    "thaw_lead_h": 0
+   },
+   "digestion": "douce"
+  },
+  {
+   "slug": "dinde-provencale-legumes-rotis",
+   "title": "Dinde à la provençale, légumes rôtis",
+   "slots": [
+    "diner",
+    "dejeuner"
+   ],
+   "allowed_colors": [
+    "vert",
+    "jaune",
+    "rouge"
+   ],
+   "office_friendly": true,
+   "eaten_cold": false,
+   "protein_main": "dinde",
+   "appliance": "poele_fonte",
+   "prep_active_min": 8,
+   "temps_cuisson_autonome_min": 0,
+   "batch_cooking": false,
+   "servings_famille": 4,
+   "yield_athlete_meals": 3,
+   "ingredients": [
+    {
+     "name": "dinde basse température nature",
+     "quantity": 540,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "base": "base-dinde-basse-temperature"
+    },
+    {
+     "name": "dinde basse température nature",
+     "quantity": 75,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete",
+     "base": "base-dinde-basse-temperature"
+    },
+    {
+     "name": "légumes rôtis au four",
+     "quantity": 900,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "base": "base-legumes-rotis-four"
+    },
+    {
+     "name": "sauce provençale olives-câpres",
+     "quantity": 360,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "base": "sauce-provencale-olives-capres"
+    }
+   ],
+   "lego": {
+    "starch_options": [
+     "riz_basmati",
+     "semoule"
+    ],
+    "instructions": "Féculent pesé à part selon la couleur du jour"
+   },
+   "crudites": false,
+   "macros_athlete": {
+    "protein_g": 40,
+    "carbs_g": 12,
+    "fat_g": 8,
+    "leucine_g": 3.1
+   },
+   "steps_md": "1. Chauffer la sauce 2 min à la sauteuse.\n2. Ajouter les tranches de dinde, 3 à 4 min à couvert, sans bouillir.\n3. Légumes rôtis 2 min au micro-ondes.\n4. Boîte bureau : assembler la veille au soir.",
+   "storage": {
+    "mode": "frigo",
+    "keeps_days": 3,
+    "thaw_lead_h": 0
+   },
+   "reheat_steps": "2 min 30 au micro-ondes, couvert (sauce comprise)"
+  },
+  {
+   "slug": "bowl-dinde-legumes-rotis-pesto",
+   "title": "Bowl poulet, légumes rôtis et pesto basilic-colza",
+   "slots": [
+    "diner",
+    "dejeuner"
+   ],
+   "allowed_colors": [
+    "vert",
+    "jaune",
+    "rouge"
+   ],
+   "office_friendly": true,
+   "eaten_cold": true,
+   "protein_main": "poulet",
+   "appliance": "aucun",
+   "prep_active_min": 5,
+   "temps_cuisson_autonome_min": 0,
+   "batch_cooking": false,
+   "servings_famille": 4,
+   "yield_athlete_meals": 3,
+   "ingredients": [
+    {
+     "name": "poulet rôti nature",
+     "quantity": 540,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "base": "base-poulet-roti-nature"
+    },
+    {
+     "name": "poulet rôti nature",
+     "quantity": 75,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete",
+     "base": "base-poulet-roti-nature"
+    },
+    {
+     "name": "légumes rôtis au four",
+     "quantity": 900,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "base": "base-legumes-rotis-four"
+    },
+    {
+     "name": "pesto basilic-amandes à l'huile de colza",
+     "quantity": 90,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "base": "pesto-basilic-amandes-colza"
+    }
+   ],
+   "lego": {
+    "starch_options": [
+     "quinoa",
+     "pates_semi_completes"
+    ],
+    "instructions": "Féculent pesé à part selon la couleur du jour"
+   },
+   "crudites": false,
+   "macros_athlete": {
+    "protein_g": 40,
+    "carbs_g": 10,
+    "fat_g": 14,
+    "leucine_g": 3.1
+   },
+   "steps_md": "1. Le poulet effiloché et Légumes rôtis : 2 min au micro-ondes, ou froids.\n2. Sauce ajoutée froide sur l'assiette, jamais chauffée.\n3. Féculent tiède à côté.\n4. Boîte bureau : sauce dans un petit pot à part.",
+   "storage": {
+    "mode": "frigo",
+    "keeps_days": 3,
+    "thaw_lead_h": 0
+   }
+  },
+  {
+   "slug": "dinde-poivrons-paprika-legumes-vapeur",
+   "title": "Dinde sauce poivrons-paprika fumé, légumes vapeur",
+   "slots": [
+    "diner",
+    "dejeuner"
+   ],
+   "allowed_colors": [
+    "vert",
+    "jaune",
+    "rouge"
+   ],
+   "office_friendly": true,
+   "eaten_cold": false,
+   "protein_main": "dinde",
+   "appliance": "poele_fonte",
+   "prep_active_min": 8,
+   "temps_cuisson_autonome_min": 0,
+   "batch_cooking": false,
+   "servings_famille": 4,
+   "yield_athlete_meals": 3,
+   "ingredients": [
+    {
+     "name": "dinde basse température nature",
+     "quantity": 510,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "base": "base-dinde-basse-temperature"
+    },
+    {
+     "name": "dinde basse température nature",
+     "quantity": 75,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete",
+     "base": "base-dinde-basse-temperature"
+    },
+    {
+     "name": "légumes vapeur fondants",
+     "quantity": 900,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "base": "base-legumes-vapeur-fondants"
+    },
+    {
+     "name": "sauce poivrons rouges et paprika fumé",
+     "quantity": 420,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "base": "sauce-poivrons-paprika-fume"
+    }
+   ],
+   "lego": {
+    "starch_options": [
+     "riz_basmati",
+     "patate_douce"
+    ],
+    "instructions": "Féculent pesé à part selon la couleur du jour"
+   },
+   "crudites": false,
+   "macros_athlete": {
+    "protein_g": 39,
+    "carbs_g": 12,
+    "fat_g": 5,
+    "leucine_g": 3.0
+   },
+   "steps_md": "1. Chauffer la sauce 2 min à la sauteuse.\n2. Ajouter les tranches de dinde, 3 à 4 min à couvert, sans bouillir.\n3. Légumes vapeur 2 min au micro-ondes.\n4. Boîte bureau : assembler la veille au soir.",
+   "storage": {
+    "mode": "frigo",
+    "keeps_days": 3,
+    "thaw_lead_h": 0
+   },
+   "reheat_steps": "2 min 30 au micro-ondes, couvert (sauce comprise)"
+  },
+  {
+   "slug": "dinde-tomate-basilic-legumes-vapeur",
+   "title": "Dinde à la tomate et au basilic, légumes vapeur",
+   "slots": [
+    "diner",
+    "dejeuner"
+   ],
+   "allowed_colors": [
+    "vert",
+    "jaune",
+    "rouge"
+   ],
+   "office_friendly": true,
+   "eaten_cold": false,
+   "protein_main": "dinde",
+   "appliance": "poele_fonte",
+   "prep_active_min": 8,
+   "temps_cuisson_autonome_min": 0,
+   "batch_cooking": false,
+   "servings_famille": 4,
+   "yield_athlete_meals": 3,
+   "ingredients": [
+    {
+     "name": "dinde basse température nature",
+     "quantity": 540,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "base": "base-dinde-basse-temperature"
+    },
+    {
+     "name": "dinde basse température nature",
+     "quantity": 75,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete",
+     "base": "base-dinde-basse-temperature"
+    },
+    {
+     "name": "légumes vapeur fondants",
+     "quantity": 900,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "base": "base-legumes-vapeur-fondants"
+    },
+    {
+     "name": "sauce tomate-basilic",
+     "quantity": 360,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "base": "sauce-tomate-basilic"
+    }
+   ],
+   "lego": {
+    "starch_options": [
+     "riz_basmati",
+     "lentilles"
+    ],
+    "instructions": "Féculent pesé à part selon la couleur du jour"
+   },
+   "crudites": false,
+   "macros_athlete": {
+    "protein_g": 39,
+    "carbs_g": 12,
+    "fat_g": 5,
+    "leucine_g": 3.0
+   },
+   "steps_md": "1. Chauffer la sauce 2 min à la sauteuse.\n2. Ajouter les tranches de dinde, 3 à 4 min à couvert, sans bouillir.\n3. Légumes vapeur 2 min au micro-ondes.\n4. Boîte bureau : assembler la veille au soir.",
+   "storage": {
+    "mode": "frigo",
+    "keeps_days": 3,
+    "thaw_lead_h": 0
+   },
+   "reheat_steps": "2 min 30 au micro-ondes, couvert (sauce comprise)"
+  },
+  {
+   "slug": "boulettes-dinde-tomate-basilic-ratatouille",
+   "title": "Boulettes de dinde, ratatouille et sauce tomate-basilic",
+   "slots": [
+    "diner",
+    "dejeuner"
+   ],
+   "allowed_colors": [
+    "vert",
+    "jaune",
+    "rouge"
+   ],
+   "office_friendly": true,
+   "eaten_cold": false,
+   "protein_main": "dinde",
+   "appliance": "poele_fonte",
+   "prep_active_min": 8,
+   "temps_cuisson_autonome_min": 0,
+   "batch_cooking": false,
+   "servings_famille": 4,
+   "yield_athlete_meals": 3,
+   "ingredients": [
+    {
+     "name": "boulettes de dinde au four",
+     "quantity": 600,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "base": "base-boulettes-dinde-four"
+    },
+    {
+     "name": "boulettes de dinde au four",
+     "quantity": 75,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete",
+     "base": "base-boulettes-dinde-four"
+    },
+    {
+     "name": "ratatouille douce",
+     "quantity": 900,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "base": "base-ratatouille-douce"
+    },
+    {
+     "name": "sauce tomate-basilic",
+     "quantity": 300,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "base": "sauce-tomate-basilic"
+    }
+   ],
+   "lego": {
+    "starch_options": [
+     "riz_basmati",
+     "lentilles"
+    ],
+    "instructions": "Féculent pesé à part selon la couleur du jour"
+   },
+   "crudites": false,
+   "macros_athlete": {
+    "protein_g": 39,
+    "carbs_g": 14,
+    "fat_g": 5,
+    "leucine_g": 3.0
+   },
+   "steps_md": "1. Chauffer la sauce 2 min à la sauteuse.\n2. Ajouter les boulettes, 3 à 4 min à couvert, sans bouillir.\n3. Ratatouille 2 min au micro-ondes.\n4. Boîte bureau : assembler la veille au soir.",
+   "storage": {
+    "mode": "frigo",
+    "keeps_days": 3,
+    "thaw_lead_h": 0
+   },
+   "reheat_steps": "2 min 30 au micro-ondes, couvert (sauce comprise)"
+  },
+  {
+   "slug": "chili-dinde-haricots-rouges",
+   "title": "Chili doux de dinde aux haricots rouges",
+   "slots": [
+    "diner",
+    "dejeuner"
+   ],
+   "allowed_colors": [
+    "vert",
+    "jaune"
+   ],
+   "office_friendly": true,
+   "eaten_cold": false,
+   "protein_main": "mixte",
+   "appliance": "monsieur_cuisine",
+   "prep_active_min": 10,
+   "temps_cuisson_autonome_min": 35,
+   "batch_cooking": true,
+   "servings_famille": 4,
+   "yield_athlete_meals": 3,
+   "ingredients": [
+    {
+     "name": "dinde hachée",
+     "quantity": 570,
+     "unit": "g",
+     "store": "ferme_collonges",
+     "scope": "famille"
+    },
+    {
+     "name": "dinde hachée",
+     "quantity": 75,
+     "unit": "g",
+     "store": "ferme_collonges",
+     "scope": "athlete"
+    },
+    {
+     "name": "haricots rouges cuits",
+     "quantity": 500,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille"
+    },
+    {
+     "name": "tomates concassées",
+     "quantity": 800,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille"
+    },
+    {
+     "name": "poivrons en lanières surgelés",
+     "quantity": 400,
+     "unit": "g",
+     "store": "picard",
+     "scope": "famille"
+    },
+    {
+     "name": "oignons émincés surgelés",
+     "quantity": 150,
+     "unit": "g",
+     "store": "picard",
+     "scope": "famille"
+    },
+    {
+     "name": "paprika doux",
+     "quantity": 5,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    },
+    {
+     "name": "cumin",
+     "quantity": 3,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    }
+   ],
+   "lego": {
+    "starch_options": [
+     "riz_basmati",
+     "patate_douce"
+    ],
+    "instructions": "Féculent pesé à part selon la couleur du jour"
+   },
+   "crudites": false,
+   "macros_athlete": {
+    "protein_g": 39,
+    "carbs_g": 20,
+    "fat_g": 3,
+    "leucine_g": 3.0
+   },
+   "steps_md": "1. Oignons encore surgelés 3 min dans le bol, puis la dinde hachée 5 min.\n2. Poivrons surgelés, tomates, épices : 25 min à 100 °C, sens inverse, vitesse 1.\n3. Haricots rouges rincés, 5 min de plus.\n4. Un dîner + deux boîtes ; se congèle très bien.",
+   "kids_task": "Rincer les haricots rouges",
+   "storage": {
+    "mode": "congelateur",
+    "keeps_days": 60,
+    "thaw_lead_h": 12
+   },
+   "reheat_steps": "2 min 30 au micro-ondes, couvert"
+  },
+  {
+   "slug": "poulet-lentilles-carottes-doufeu",
+   "title": "Poulet aux lentilles et aux carottes (Doufeu)",
+   "slots": [
+    "diner",
+    "dejeuner"
+   ],
+   "allowed_colors": [
+    "jaune"
+   ],
+   "office_friendly": true,
+   "eaten_cold": false,
+   "protein_main": "mixte",
+   "appliance": "cocotte_doufeu",
+   "prep_active_min": 10,
+   "temps_cuisson_autonome_min": 45,
+   "batch_cooking": true,
+   "servings_famille": 4,
+   "yield_athlete_meals": 3,
+   "ingredients": [
+    {
+     "name": "hauts de cuisse de poulet sans peau",
+     "quantity": 660,
+     "unit": "g",
+     "store": "ferme_collonges",
+     "scope": "famille"
+    },
+    {
+     "name": "filets de poulet",
+     "quantity": 75,
+     "unit": "g",
+     "store": "ferme_collonges",
+     "scope": "athlete"
+    },
+    {
+     "name": "lentilles vertes",
+     "quantity": 300,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    },
+    {
+     "name": "carottes en rondelles surgelées",
+     "quantity": 800,
+     "unit": "g",
+     "store": "picard",
+     "scope": "famille"
+    },
+    {
+     "name": "oignons émincés surgelés",
+     "quantity": 150,
+     "unit": "g",
+     "store": "picard",
+     "scope": "famille"
+    },
+    {
+     "name": "bouillon de volaille",
+     "quantity": 700,
+     "unit": "ml",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    },
+    {
+     "name": "thym",
+     "quantity": 1,
+     "unit": "piece",
+     "store": "grand_frais",
+     "scope": "famille",
+     "pantry": true
+    }
+   ],
+   "lego": {
+    "starch_options": [
+     "riz_basmati",
+     "pomme_de_terre"
+    ],
+    "instructions": "Féculent pesé à part selon la couleur du jour"
+   },
+   "crudites": false,
+   "macros_athlete": {
+    "protein_g": 40,
+    "carbs_g": 31,
+    "fat_g": 8,
+    "leucine_g": 3.0
+   },
+   "steps_md": "1. Dorer le poulet 5 min dans la Doufeu.\n2. Lentilles rincées, carottes et oignons encore surgelés, bouillon, thym.\n3. Couvercle rempli de glaçons, 45 min à feu doux, sans surveillance.\n4. Un dîner + deux boîtes ; se congèle très bien.",
+   "kids_task": "Remplir le couvercle de glaçons",
+   "storage": {
+    "mode": "congelateur",
+    "keeps_days": 60,
+    "thaw_lead_h": 12
+   },
+   "reheat_steps": "2 min 30 au micro-ondes, couvert"
+  },
+  {
+   "slug": "bolognaise-dinde-lentilles-corail",
+   "title": "Bolognaise de dinde aux lentilles corail",
+   "slots": [
+    "diner",
+    "dejeuner"
+   ],
+   "allowed_colors": [
+    "jaune"
+   ],
+   "office_friendly": true,
+   "eaten_cold": false,
+   "protein_main": "mixte",
+   "appliance": "monsieur_cuisine",
+   "prep_active_min": 10,
+   "temps_cuisson_autonome_min": 35,
+   "batch_cooking": true,
+   "servings_famille": 4,
+   "yield_athlete_meals": 3,
+   "ingredients": [
+    {
+     "name": "dinde hachée",
+     "quantity": 570,
+     "unit": "g",
+     "store": "ferme_collonges",
+     "scope": "famille"
+    },
+    {
+     "name": "dinde hachée",
+     "quantity": 75,
+     "unit": "g",
+     "store": "ferme_collonges",
+     "scope": "athlete"
+    },
+    {
+     "name": "lentilles corail",
+     "quantity": 200,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    },
+    {
+     "name": "coulis de tomate",
+     "quantity": 700,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille"
+    },
+    {
+     "name": "carottes en rondelles surgelées",
+     "quantity": 300,
+     "unit": "g",
+     "store": "picard",
+     "scope": "famille"
+    },
+    {
+     "name": "oignons émincés surgelés",
+     "quantity": 150,
+     "unit": "g",
+     "store": "picard",
+     "scope": "famille"
+    },
+    {
+     "name": "herbes de Provence",
+     "quantity": 5,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    }
+   ],
+   "lego": {
+    "starch_options": [
+     "pates_semi_completes",
+     "riz_basmati"
+    ],
+    "instructions": "Féculent pesé à part selon la couleur du jour"
+   },
+   "crudites": false,
+   "macros_athlete": {
+    "protein_g": 39,
+    "carbs_g": 26,
+    "fat_g": 3,
+    "leucine_g": 3.0
+   },
+   "steps_md": "1. Oignons et carottes encore surgelés mixés 5 s, puis 3 min à 100 °C.\n2. Dinde hachée 5 min, puis coulis, lentilles corail rincées, 300 ml d'eau, herbes.\n3. 25 min à 100 °C, sens inverse, vitesse 1 : les lentilles fondent dans la sauce.\n4. Un dîner + deux boîtes ; se congèle très bien.",
+   "kids_task": "Verser les lentilles corail",
+   "storage": {
+    "mode": "congelateur",
+    "keeps_days": 60,
+    "thaw_lead_h": 12
+   },
+   "reheat_steps": "2 min 30 au micro-ondes, couvert"
+  },
+  {
+   "slug": "blanquette-dinde-legere",
+   "title": "Blanquette de poulet légère aux carottes et champignons",
+   "slots": [
+    "diner",
+    "dejeuner"
+   ],
+   "allowed_colors": [
+    "vert",
+    "jaune",
+    "rouge"
+   ],
+   "office_friendly": true,
+   "eaten_cold": false,
+   "protein_main": "poulet",
+   "appliance": "cocotte_doufeu",
+   "prep_active_min": 10,
+   "temps_cuisson_autonome_min": 45,
+   "batch_cooking": true,
+   "servings_famille": 4,
+   "yield_athlete_meals": 3,
+   "ingredients": [
+    {
+     "name": "filets de poulet",
+     "quantity": 750,
+     "unit": "g",
+     "store": "ferme_collonges",
+     "scope": "famille"
+    },
+    {
+     "name": "filets de poulet",
+     "quantity": 75,
+     "unit": "g",
+     "store": "ferme_collonges",
+     "scope": "athlete"
+    },
+    {
+     "name": "carottes en rondelles surgelées",
+     "quantity": 600,
+     "unit": "g",
+     "store": "picard",
+     "scope": "famille"
+    },
+    {
+     "name": "champignons émincés surgelés",
+     "quantity": 500,
+     "unit": "g",
+     "store": "picard",
+     "scope": "famille"
+    },
+    {
+     "name": "oignons émincés surgelés",
+     "quantity": 150,
+     "unit": "g",
+     "store": "picard",
+     "scope": "famille"
+    },
+    {
+     "name": "crème légère 15 %",
+     "quantity": 150,
+     "unit": "ml",
+     "store": "gms",
+     "scope": "famille"
+    },
+    {
+     "name": "bouillon de volaille",
+     "quantity": 400,
+     "unit": "ml",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    },
+    {
+     "name": "fécule de maïs",
+     "quantity": 15,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    },
+    {
+     "name": "citron",
+     "quantity": 1,
+     "unit": "piece",
+     "store": "grand_frais",
+     "scope": "famille"
+    }
+   ],
+   "lego": {
+    "starch_options": [
+     "riz_basmati",
+     "pomme_de_terre"
+    ],
+    "instructions": "Féculent pesé à part selon la couleur du jour"
+   },
+   "crudites": false,
+   "macros_athlete": {
+    "protein_g": 39,
+    "carbs_g": 11,
+    "fat_g": 6,
+    "leucine_g": 3.0
+   },
+   "steps_md": "1. Poulet en gros cubes, carottes, champignons et oignons encore surgelés, bouillon : tout dans la Doufeu.\n2. Couvercle rempli de glaçons, 45 min à feu doux, sans surveillance.\n3. Fécule délayée, crème et jus de citron, 3 min.\n4. Un dîner + deux boîtes (frigo 3 jours, ou congélateur).",
+   "kids_task": "Remplir le couvercle de glaçons",
+   "storage": {
+    "mode": "congelateur",
+    "keeps_days": 60,
+    "thaw_lead_h": 12
+   },
+   "reheat_steps": "2 min 30 au micro-ondes, couvert"
+  },
+  {
+   "slug": "poulet-chasseur-champignons-tomate",
+   "title": "Poulet chasseur aux champignons et à la tomate",
+   "slots": [
+    "diner",
+    "dejeuner"
+   ],
+   "allowed_colors": [
+    "vert",
+    "jaune",
+    "rouge"
+   ],
+   "office_friendly": true,
+   "eaten_cold": false,
+   "protein_main": "poulet",
+   "appliance": "cocotte_doufeu",
+   "prep_active_min": 10,
+   "temps_cuisson_autonome_min": 40,
+   "batch_cooking": true,
+   "servings_famille": 4,
+   "yield_athlete_meals": 3,
+   "ingredients": [
+    {
+     "name": "hauts de cuisse de poulet sans peau",
+     "quantity": 900,
+     "unit": "g",
+     "store": "ferme_collonges",
+     "scope": "famille"
+    },
+    {
+     "name": "filets de poulet",
+     "quantity": 75,
+     "unit": "g",
+     "store": "ferme_collonges",
+     "scope": "athlete"
+    },
+    {
+     "name": "champignons émincés surgelés",
+     "quantity": 600,
+     "unit": "g",
+     "store": "picard",
+     "scope": "famille"
+    },
+    {
+     "name": "tomates concassées",
+     "quantity": 600,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille"
+    },
+    {
+     "name": "oignons émincés surgelés",
+     "quantity": 150,
+     "unit": "g",
+     "store": "picard",
+     "scope": "famille"
+    },
+    {
+     "name": "vin blanc sec",
+     "quantity": 100,
+     "unit": "ml",
+     "store": "gms",
+     "scope": "famille"
+    },
+    {
+     "name": "thym",
+     "quantity": 1,
+     "unit": "piece",
+     "store": "grand_frais",
+     "scope": "famille",
+     "pantry": true
+    }
+   ],
+   "lego": {
+    "starch_options": [
+     "pates_semi_completes",
+     "pomme_de_terre"
+    ],
+    "instructions": "Féculent pesé à part selon la couleur du jour"
+   },
+   "crudites": false,
+   "macros_athlete": {
+    "protein_g": 39,
+    "carbs_g": 6,
+    "fat_g": 9,
+    "leucine_g": 3.0
+   },
+   "steps_md": "1. Dorer le poulet 5 min dans la Doufeu, déglacer au vin blanc.\n2. Champignons et oignons encore surgelés, tomates, thym.\n3. Couvercle rempli de glaçons, 40 min à feu doux.\n4. Un dîner + deux boîtes ; se congèle très bien.",
+   "kids_task": "Remplir le couvercle de glaçons",
+   "storage": {
+    "mode": "congelateur",
+    "keeps_days": 60,
+    "thaw_lead_h": 12
+   },
+   "reheat_steps": "2 min 30 au micro-ondes, couvert"
+  },
+  {
+   "slug": "poulet-citron-olives-doufeu",
+   "title": "Poulet mijoté au citron et aux olives, courgettes",
+   "slots": [
+    "diner",
+    "dejeuner"
+   ],
+   "allowed_colors": [
+    "vert",
+    "jaune",
+    "rouge"
+   ],
+   "office_friendly": true,
+   "eaten_cold": false,
+   "protein_main": "poulet",
+   "appliance": "cocotte_doufeu",
+   "prep_active_min": 10,
+   "temps_cuisson_autonome_min": 40,
+   "batch_cooking": true,
+   "servings_famille": 4,
+   "yield_athlete_meals": 3,
+   "ingredients": [
+    {
+     "name": "hauts de cuisse de poulet sans peau",
+     "quantity": 900,
+     "unit": "g",
+     "store": "ferme_collonges",
+     "scope": "famille"
+    },
+    {
+     "name": "filets de poulet",
+     "quantity": 75,
+     "unit": "g",
+     "store": "ferme_collonges",
+     "scope": "athlete"
+    },
+    {
+     "name": "courgettes",
+     "quantity": 700,
+     "unit": "g",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "olives noires dénoyautées",
+     "quantity": 80,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille"
+    },
+    {
+     "name": "citron",
+     "quantity": 2,
+     "unit": "piece",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "oignons émincés surgelés",
+     "quantity": 200,
+     "unit": "g",
+     "store": "picard",
+     "scope": "famille"
+    },
+    {
+     "name": "bouillon de volaille",
+     "quantity": 300,
+     "unit": "ml",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    }
+   ],
+   "lego": {
+    "starch_options": [
+     "riz_basmati",
+     "semoule"
+    ],
+    "instructions": "Féculent pesé à part selon la couleur du jour"
+   },
+   "crudites": false,
+   "macros_athlete": {
+    "protein_g": 39,
+    "carbs_g": 8,
+    "fat_g": 12,
+    "leucine_g": 3.0
+   },
+   "steps_md": "1. Dorer le poulet 5 min dans la Doufeu.\n2. Oignons encore surgelés, courgettes en gros dés, olives, citron en quartiers, bouillon.\n3. Couvercle rempli de glaçons, 40 min à feu doux.\n4. Un dîner + deux boîtes (frigo 3 jours, ou congélateur).",
+   "kids_task": "Remplir le couvercle de glaçons",
+   "storage": {
+    "mode": "congelateur",
+    "keeps_days": 60,
+    "thaw_lead_h": 12
+   },
+   "reheat_steps": "2 min 30 au micro-ondes, couvert"
+  },
+  {
+   "slug": "poelee-dinde-petits-pois-carottes",
+   "title": "Poêlée de dinde hachée, petits pois et carottes",
+   "slots": [
+    "diner",
+    "dejeuner"
+   ],
+   "allowed_colors": [
+    "vert",
+    "jaune",
+    "rouge"
+   ],
+   "office_friendly": true,
+   "eaten_cold": false,
+   "protein_main": "dinde",
+   "appliance": "monsieur_cuisine",
+   "prep_active_min": 10,
+   "temps_cuisson_autonome_min": 25,
+   "batch_cooking": true,
+   "servings_famille": 4,
+   "yield_athlete_meals": 3,
+   "ingredients": [
+    {
+     "name": "dinde hachée",
+     "quantity": 660,
+     "unit": "g",
+     "store": "ferme_collonges",
+     "scope": "famille"
+    },
+    {
+     "name": "dinde hachée",
+     "quantity": 75,
+     "unit": "g",
+     "store": "ferme_collonges",
+     "scope": "athlete"
+    },
+    {
+     "name": "petits pois doux extra-fins surgelés",
+     "quantity": 600,
+     "unit": "g",
+     "store": "picard",
+     "scope": "famille"
+    },
+    {
+     "name": "carottes en rondelles surgelées",
+     "quantity": 600,
+     "unit": "g",
+     "store": "picard",
+     "scope": "famille"
+    },
+    {
+     "name": "oignons émincés surgelés",
+     "quantity": 150,
+     "unit": "g",
+     "store": "picard",
+     "scope": "famille"
+    },
+    {
+     "name": "coulis de tomate",
+     "quantity": 300,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille"
+    }
+   ],
+   "lego": {
+    "starch_options": [
+     "riz_basmati",
+     "semoule"
+    ],
+    "instructions": "Féculent pesé à part selon la couleur du jour"
+   },
+   "crudites": false,
+   "macros_athlete": {
+    "protein_g": 40,
+    "carbs_g": 21,
+    "fat_g": 3,
+    "leucine_g": 3.0
+   },
+   "steps_md": "1. Oignons encore surgelés 3 min, puis la dinde hachée 5 min.\n2. Carottes et petits pois encore surgelés, coulis, un verre d'eau.\n3. 20 min à 100 °C, sens inverse, vitesse 1.\n4. Un dîner + deux boîtes ; se congèle très bien.",
+   "kids_task": "Verser les petits pois dans le bol",
+   "storage": {
+    "mode": "congelateur",
+    "keeps_days": 60,
+    "thaw_lead_h": 12
+   },
+   "reheat_steps": "2 min 30 au micro-ondes, couvert"
+  },
+  {
+   "slug": "crevettes-haricots-blancs-tomate",
+   "title": "Crevettes à la tomate et aux haricots blancs",
+   "slots": [
+    "diner",
+    "dejeuner"
+   ],
+   "allowed_colors": [
+    "vert",
+    "jaune",
+    "rouge"
+   ],
+   "office_friendly": true,
+   "eaten_cold": false,
+   "protein_main": "crevettes",
+   "appliance": "wok_inox",
+   "prep_active_min": 15,
+   "temps_cuisson_autonome_min": 0,
+   "batch_cooking": false,
+   "servings_famille": 4,
+   "yield_athlete_meals": 2,
+   "ingredients": [
+    {
+     "name": "crevettes crues décortiquées",
+     "quantity": 620,
+     "unit": "g",
+     "store": "picard",
+     "scope": "famille"
+    },
+    {
+     "name": "crevettes crues décortiquées",
+     "quantity": 50,
+     "unit": "g",
+     "store": "picard",
+     "scope": "athlete"
+    },
+    {
+     "name": "haricots blancs cuits",
+     "quantity": 500,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille"
+    },
+    {
+     "name": "tomates concassées",
+     "quantity": 600,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille"
+    },
+    {
+     "name": "ail",
+     "quantity": 3,
+     "unit": "piece",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "persil",
+     "quantity": 1,
+     "unit": "piece",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "paprika doux",
+     "quantity": 3,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    },
+    {
+     "name": "huile d'olive",
+     "quantity": 15,
+     "unit": "ml",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    }
+   ],
+   "lego": {
+    "starch_options": [
+     "riz_basmati",
+     "semoule"
+    ],
+    "instructions": "Féculent pesé à part selon la couleur du jour"
+   },
+   "crudites": false,
+   "macros_athlete": {
+    "protein_g": 40,
+    "carbs_g": 17,
+    "fat_g": 5,
+    "leucine_g": 3.0
+   },
+   "steps_md": "1. Décongeler les crevettes la veille au réfrigérateur.\n2. Ail 1 min dans l'huile, tomates et paprika 8 min.\n3. Haricots blancs rincés, 3 min ; crevettes, 3 min.\n4. Persil, servir aussitôt.",
+   "kids_task": "Rincer les haricots blancs",
+   "storage": {
+    "mode": "frigo",
+    "keeps_days": 2,
+    "thaw_lead_h": 12
+   },
+   "reheat_steps": "1 min 30 au micro-ondes"
+  },
+  {
+   "slug": "crevettes-brocoli-soja-gingembre",
+   "title": "Crevettes sautées au brocoli, soja et gingembre",
+   "slots": [
+    "diner",
+    "dejeuner"
+   ],
+   "allowed_colors": [
+    "vert",
+    "jaune",
+    "rouge"
+   ],
+   "office_friendly": true,
+   "eaten_cold": false,
+   "protein_main": "crevettes",
+   "appliance": "wok_inox",
+   "prep_active_min": 15,
+   "temps_cuisson_autonome_min": 0,
+   "batch_cooking": false,
+   "servings_famille": 4,
+   "yield_athlete_meals": 2,
+   "ingredients": [
+    {
+     "name": "crevettes crues décortiquées",
+     "quantity": 680,
+     "unit": "g",
+     "store": "picard",
+     "scope": "famille"
+    },
+    {
+     "name": "crevettes crues décortiquées",
+     "quantity": 50,
+     "unit": "g",
+     "store": "picard",
+     "scope": "athlete"
+    },
+    {
+     "name": "brocoli",
+     "quantity": 800,
+     "unit": "g",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "gingembre frais",
+     "quantity": 15,
+     "unit": "g",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "ail",
+     "quantity": 2,
+     "unit": "piece",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "sauce soja",
+     "quantity": 40,
+     "unit": "ml",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    },
+    {
+     "name": "huile d'olive",
+     "quantity": 15,
+     "unit": "ml",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    }
+   ],
+   "lego": {
+    "starch_options": [
+     "riz_basmati",
+     "quinoa"
+    ],
+    "instructions": "Féculent pesé à part selon la couleur du jour"
+   },
+   "crudites": false,
+   "macros_athlete": {
+    "protein_g": 39,
+    "carbs_g": 9,
+    "fat_g": 6,
+    "leucine_g": 3.0
+   },
+   "steps_md": "1. Décongeler les crevettes la veille au réfrigérateur.\n2. Brocoli encore surgelé 6 min au wok, à couvert, avec 3 c. à s. d'eau.\n3. Crevettes, ail et gingembre râpés, 3 min à feu vif.\n4. Sauce soja hors du feu.",
+   "kids_task": "Verser la sauce soja",
+   "storage": {
+    "mode": "frigo",
+    "keeps_days": 2,
+    "thaw_lead_h": 12
+   },
+   "reheat_steps": "1 min 30 au micro-ondes"
+  },
+  {
+   "slug": "escalopes-dinde-citron-capres",
+   "title": "Escalopes de poulet au citron et aux câpres, haricots verts",
+   "slots": [
+    "diner",
+    "dejeuner"
+   ],
+   "allowed_colors": [
+    "vert",
+    "jaune",
+    "rouge"
+   ],
+   "office_friendly": true,
+   "eaten_cold": false,
+   "protein_main": "poulet",
+   "appliance": "poele_fonte",
+   "prep_active_min": 15,
+   "temps_cuisson_autonome_min": 5,
+   "batch_cooking": false,
+   "servings_famille": 4,
+   "yield_athlete_meals": 2,
+   "ingredients": [
+    {
+     "name": "filets de poulet",
+     "quantity": 620,
+     "unit": "g",
+     "store": "ferme_collonges",
+     "scope": "famille"
+    },
+    {
+     "name": "filets de poulet",
+     "quantity": 50,
+     "unit": "g",
+     "store": "ferme_collonges",
+     "scope": "athlete"
+    },
+    {
+     "name": "haricots verts extra-fins surgelés",
+     "quantity": 700,
+     "unit": "g",
+     "store": "picard",
+     "scope": "famille"
+    },
+    {
+     "name": "citron",
+     "quantity": 2,
+     "unit": "piece",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "câpres",
+     "quantity": 30,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    },
+    {
+     "name": "huile d'olive",
+     "quantity": 15,
+     "unit": "ml",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    }
+   ],
+   "lego": {
+    "starch_options": [
+     "pomme_de_terre",
+     "riz_basmati"
+    ],
+    "instructions": "Féculent pesé à part selon la couleur du jour"
+   },
+   "crudites": false,
+   "macros_athlete": {
+    "protein_g": 39,
+    "carbs_g": 8,
+    "fat_g": 7,
+    "leucine_g": 3.0
+   },
+   "steps_md": "1. Haricots verts au Varoma 20 min.\n2. Filets ouverts en escalopes fines, à la poêle fonte, 3 min par face.\n3. Déglacer au jus de citron, câpres, 1 min.\n4. Napper et servir.",
+   "kids_task": "Presser les citrons",
+   "extra_tasks": [
+    {
+     "label": "Haricots verts vapeur (Varoma)",
+     "appliance": "monsieur_cuisine",
+     "prep_active_min": 5,
+     "temps_cuisson_autonome_min": 30
+    }
+   ],
+   "storage": {
+    "mode": "frigo",
+    "keeps_days": 3,
+    "thaw_lead_h": 0
+   },
+   "reheat_steps": "2 min 30 au micro-ondes, couvert"
+  },
+  {
+   "slug": "aiguillettes-poulet-miel-moutarde-brocoli",
+   "title": "Aiguillettes de poulet miel-moutarde à l'Air Fry, brocoli",
+   "slots": [
+    "diner",
+    "dejeuner"
+   ],
+   "allowed_colors": [
+    "vert",
+    "jaune",
+    "rouge"
+   ],
+   "office_friendly": true,
+   "eaten_cold": false,
+   "protein_main": "poulet",
+   "appliance": "air_fry",
+   "prep_active_min": 10,
+   "temps_cuisson_autonome_min": 10,
+   "batch_cooking": false,
+   "servings_famille": 4,
+   "yield_athlete_meals": 2,
+   "ingredients": [
+    {
+     "name": "aiguillettes de poulet",
+     "quantity": 600,
+     "unit": "g",
+     "store": "ferme_collonges",
+     "scope": "famille"
+    },
+    {
+     "name": "aiguillettes de poulet",
+     "quantity": 50,
+     "unit": "g",
+     "store": "ferme_collonges",
+     "scope": "athlete"
+    },
+    {
+     "name": "brocoli",
+     "quantity": 800,
+     "unit": "g",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "miel",
+     "quantity": 30,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    },
+    {
+     "name": "moutarde",
+     "quantity": 30,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    },
+    {
+     "name": "huile d'olive",
+     "quantity": 10,
+     "unit": "ml",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    }
+   ],
+   "lego": {
+    "starch_options": [
+     "riz_basmati",
+     "patate_douce"
+    ],
+    "instructions": "Féculent pesé à part selon la couleur du jour"
+   },
+   "crudites": false,
+   "macros_athlete": {
+    "protein_g": 39,
+    "carbs_g": 14,
+    "fat_g": 6,
+    "leucine_g": 3.0
+   },
+   "steps_md": "1. Mélanger miel, moutarde et huile ; enrober les aiguillettes.\n2. Air Fry 190 °C, 10 min, retourner à mi-cuisson.\n3. Brocoli au Varoma 15 min.\n4. Servir aussitôt.",
+   "oven_temp_c": 190,
+   "kids_task": "Enrober le poulet de sauce",
+   "extra_tasks": [
+    {
+     "label": "Brocoli vapeur (Varoma)",
+     "appliance": "monsieur_cuisine",
+     "prep_active_min": 5,
+     "temps_cuisson_autonome_min": 30
+    }
+   ],
+   "storage": {
+    "mode": "frigo",
+    "keeps_days": 3,
+    "thaw_lead_h": 0
+   },
+   "reheat_steps": "2 min 30 au micro-ondes, couvert"
+  },
+  {
+   "slug": "poulet-saute-pois-gourmands-gingembre",
+   "title": "Poulet sauté aux pois gourmands, carottes et gingembre",
+   "slots": [
+    "diner",
+    "dejeuner"
+   ],
+   "allowed_colors": [
+    "vert",
+    "jaune",
+    "rouge"
+   ],
+   "office_friendly": true,
+   "eaten_cold": false,
+   "protein_main": "poulet",
+   "appliance": "wok_inox",
+   "prep_active_min": 20,
+   "temps_cuisson_autonome_min": 0,
+   "batch_cooking": false,
+   "servings_famille": 4,
+   "yield_athlete_meals": 2,
+   "ingredients": [
+    {
+     "name": "filets de poulet",
+     "quantity": 620,
+     "unit": "g",
+     "store": "ferme_collonges",
+     "scope": "famille"
+    },
+    {
+     "name": "filets de poulet",
+     "quantity": 50,
+     "unit": "g",
+     "store": "ferme_collonges",
+     "scope": "athlete"
+    },
+    {
+     "name": "pois gourmands",
+     "quantity": 400,
+     "unit": "g",
+     "store": "picard",
+     "scope": "famille"
+    },
+    {
+     "name": "carottes en rondelles surgelées",
+     "quantity": 400,
+     "unit": "g",
+     "store": "picard",
+     "scope": "famille"
+    },
+    {
+     "name": "gingembre frais",
+     "quantity": 15,
+     "unit": "g",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "ail",
+     "quantity": 2,
+     "unit": "piece",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "sauce soja",
+     "quantity": 40,
+     "unit": "ml",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    },
+    {
+     "name": "huile d'olive",
+     "quantity": 15,
+     "unit": "ml",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    }
+   ],
+   "lego": {
+    "starch_options": [
+     "riz_basmati",
+     "quinoa"
+    ],
+    "instructions": "Féculent pesé à part selon la couleur du jour"
+   },
+   "crudites": false,
+   "macros_athlete": {
+    "protein_g": 39,
+    "carbs_g": 12,
+    "fat_g": 7,
+    "leucine_g": 3.0
+   },
+   "steps_md": "1. Poulet en lanières, 5 min au wok très chaud, réserver.\n2. Carottes et pois gourmands encore surgelés, 6 min à couvert.\n3. Poulet, ail et gingembre râpés, 2 min.\n4. Sauce soja hors du feu.",
+   "kids_task": "Verser la sauce soja",
+   "storage": {
+    "mode": "frigo",
+    "keeps_days": 3,
+    "thaw_lead_h": 0
+   },
+   "reheat_steps": "2 min 30 au micro-ondes, couvert"
+  },
+  {
+   "slug": "burger-bowl-dinde",
+   "title": "Burger bowl de dinde, sauce skyr-moutarde",
+   "slots": [
+    "diner",
+    "dejeuner"
+   ],
+   "allowed_colors": [
+    "vert",
+    "jaune",
+    "rouge"
+   ],
+   "office_friendly": true,
+   "eaten_cold": false,
+   "protein_main": "dinde",
+   "appliance": "poele_fonte",
+   "prep_active_min": 15,
+   "temps_cuisson_autonome_min": 5,
+   "batch_cooking": false,
+   "servings_famille": 4,
+   "yield_athlete_meals": 2,
+   "ingredients": [
+    {
+     "name": "dinde hachée",
+     "quantity": 550,
+     "unit": "g",
+     "store": "ferme_collonges",
+     "scope": "famille"
+    },
+    {
+     "name": "dinde hachée",
+     "quantity": 50,
+     "unit": "g",
+     "store": "ferme_collonges",
+     "scope": "athlete"
+    },
+    {
+     "name": "tomates",
+     "quantity": 500,
+     "unit": "g",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "salade verte",
+     "quantity": 1,
+     "unit": "piece",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "cornichons",
+     "quantity": 60,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    },
+    {
+     "name": "skyr 0 %",
+     "quantity": 200,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille"
+    },
+    {
+     "name": "moutarde",
+     "quantity": 20,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    }
+   ],
+   "lego": {
+    "starch_options": [
+     "pomme_de_terre",
+     "patate_douce"
+    ],
+    "instructions": "Féculent pesé à part selon la couleur du jour"
+   },
+   "crudites": true,
+   "macros_athlete": {
+    "protein_g": 39,
+    "carbs_g": 6,
+    "fat_g": 3,
+    "leucine_g": 3.1
+   },
+   "steps_md": "1. Former 5 steaks de dinde hachée, saler.\n2. Poêle fonte, 4 min par face (bien cuits à cœur).\n3. Sauce : skyr et moutarde.\n4. Bol : salade, tomates, cornichons, steak émietté, sauce.",
+   "cooked_veg_swap": "Haricots verts vapeur à la place de la salade et des tomates",
+   "kids_task": "Mélanger la sauce",
+   "storage": {
+    "mode": "frigo",
+    "keeps_days": 3,
+    "thaw_lead_h": 0
+   },
+   "reheat_steps": "2 min 30 au micro-ondes, couvert"
+  },
+  {
+   "slug": "poelee-dinde-courgettes-tomates-cerises",
+   "title": "Poêlée de poulet, courgettes et tomates cerises au basilic",
+   "slots": [
+    "diner",
+    "dejeuner"
+   ],
+   "allowed_colors": [
+    "vert",
+    "jaune",
+    "rouge"
+   ],
+   "office_friendly": true,
+   "eaten_cold": false,
+   "protein_main": "poulet",
+   "appliance": "poele_fonte",
+   "prep_active_min": 20,
+   "temps_cuisson_autonome_min": 0,
+   "batch_cooking": false,
+   "servings_famille": 4,
+   "yield_athlete_meals": 2,
+   "ingredients": [
+    {
+     "name": "filets de poulet",
+     "quantity": 620,
+     "unit": "g",
+     "store": "ferme_collonges",
+     "scope": "famille"
+    },
+    {
+     "name": "filets de poulet",
+     "quantity": 50,
+     "unit": "g",
+     "store": "ferme_collonges",
+     "scope": "athlete"
+    },
+    {
+     "name": "courgettes",
+     "quantity": 700,
+     "unit": "g",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "tomates cerises",
+     "quantity": 300,
+     "unit": "g",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "basilic",
+     "quantity": 1,
+     "unit": "piece",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "ail",
+     "quantity": 2,
+     "unit": "piece",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "huile d'olive",
+     "quantity": 15,
+     "unit": "ml",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    }
+   ],
+   "lego": {
+    "starch_options": [
+     "pates_semi_completes",
+     "semoule"
+    ],
+    "instructions": "Féculent pesé à part selon la couleur du jour"
+   },
+   "crudites": false,
+   "macros_athlete": {
+    "protein_g": 39,
+    "carbs_g": 8,
+    "fat_g": 7,
+    "leucine_g": 3.0
+   },
+   "steps_md": "1. Poulet en lanières, 5 min à la poêle fonte, réserver.\n2. Courgettes en demi-lunes, 6 min ; tomates cerises et ail, 2 min.\n3. Remettre le poulet, 1 min.\n4. Basilic hors du feu.",
+   "kids_task": "Effeuiller le basilic",
+   "storage": {
+    "mode": "frigo",
+    "keeps_days": 3,
+    "thaw_lead_h": 0
+   },
+   "reheat_steps": "2 min 30 au micro-ondes, couvert"
+  },
+  {
+   "slug": "salade-lentilles-oeufs-durs-skyr",
+   "title": "Salade de lentilles aux œufs durs, sauce skyr-moutarde",
+   "slots": [
+    "diner",
+    "dejeuner"
+   ],
+   "allowed_colors": [
+    "vert",
+    "jaune"
+   ],
+   "office_friendly": true,
+   "eaten_cold": true,
+   "protein_main": "oeuf",
+   "appliance": "monsieur_cuisine",
+   "prep_active_min": 20,
+   "temps_cuisson_autonome_min": 30,
+   "batch_cooking": true,
+   "servings_famille": 4,
+   "yield_athlete_meals": 2,
+   "ingredients": [
+    {
+     "name": "œufs",
+     "quantity": 15,
+     "unit": "piece",
+     "store": "gms",
+     "scope": "famille"
+    },
+    {
+     "name": "lentilles vertes",
+     "quantity": 260,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    },
+    {
+     "name": "skyr 0 %",
+     "quantity": 300,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille"
+    },
+    {
+     "name": "tomates cerises",
+     "quantity": 400,
+     "unit": "g",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "moutarde",
+     "quantity": 20,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    },
+    {
+     "name": "ciboulette",
+     "quantity": 1,
+     "unit": "piece",
+     "store": "grand_frais",
+     "scope": "famille"
+    }
+   ],
+   "lego": {
+    "starch_options": [],
+    "instructions": "Féculent pesé à part selon la couleur du jour"
+   },
+   "crudites": true,
+   "macros_athlete": {
+    "protein_g": 39,
+    "carbs_g": 27,
+    "fat_g": 17,
+    "leucine_g": 3.2
+   },
+   "steps_md": "1. Lentilles rincées dans 1 L d'eau chaude : 30 min à 100 °C, sens inverse, vitesse 1. Pendant ce temps, œufs durs 10 min à l'eau bouillante (casserole).\n2. Égoutter, refroidir ; écaler les œufs durs.\n3. Sauce : skyr, moutarde, ciboulette, sel.\n4. Boîtes : lentilles, œufs durs coupés en deux, tomates cerises ; sauce à part. 3 jours au frais.",
+   "starch_included": true,
+   "cooked_veg_swap": "Carottes en rondelles vapeur à la place des tomates cerises",
+   "kids_task": "Écaler les œufs durs",
+   "storage": {
+    "mode": "frigo",
+    "keeps_days": 3,
+    "thaw_lead_h": 0
+   }
+  },
+  {
+   "slug": "gratin-oeufs-durs-brocoli-lentilles",
+   "title": "Gratin d'œufs durs au brocoli et aux lentilles",
+   "slots": [
+    "diner",
+    "dejeuner"
+   ],
+   "allowed_colors": [
+    "vert",
+    "jaune"
+   ],
+   "office_friendly": true,
+   "eaten_cold": false,
+   "protein_main": "oeuf",
+   "appliance": "four_180",
+   "prep_active_min": 20,
+   "temps_cuisson_autonome_min": 20,
+   "batch_cooking": true,
+   "servings_famille": 4,
+   "yield_athlete_meals": 2,
+   "ingredients": [
+    {
+     "name": "œufs",
+     "quantity": 15,
+     "unit": "piece",
+     "store": "gms",
+     "scope": "famille"
+    },
+    {
+     "name": "brocoli",
+     "quantity": 1000,
+     "unit": "g",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "lentilles vertes",
+     "quantity": 280,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    },
+    {
+     "name": "crème légère 15 %",
+     "quantity": 200,
+     "unit": "ml",
+     "store": "gms",
+     "scope": "famille"
+    },
+    {
+     "name": "moutarde",
+     "quantity": 15,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    }
+   ],
+   "lego": {
+    "starch_options": [],
+    "instructions": "Féculent pesé à part selon la couleur du jour"
+   },
+   "crudites": false,
+   "macros_athlete": {
+    "protein_g": 40,
+    "carbs_g": 29,
+    "fat_g": 24,
+    "leucine_g": 3.1
+   },
+   "steps_md": "1. Œufs durs : 10 min à l'eau bouillante, écaler. Lentilles : 30 min au Monsieur Cuisine (1 L d'eau chaude, 100 °C, sens inverse).\n2. Plat à gratin : lentilles, brocoli encore surgelé, œufs durs coupés en deux.\n3. Crème légère et moutarde mélangées par-dessus.\n4. Four 180 °C, 20 min. Un dîner + une boîte (3 jours au frais).",
+   "oven_temp_c": 180,
+   "starch_included": true,
+   "kids_task": "Écaler les œufs durs",
+   "extra_tasks": [
+    {
+     "label": "Lentilles vertes (Monsieur Cuisine)",
+     "appliance": "monsieur_cuisine",
+     "prep_active_min": 5,
+     "temps_cuisson_autonome_min": 30
+    }
+   ],
+   "storage": {
+    "mode": "frigo",
+    "keeps_days": 3,
+    "thaw_lead_h": 0
+   },
+   "reheat_steps": "2 min 30 au micro-ondes, couvert"
+  },
+  {
+   "slug": "oeufs-durs-provencale-haricots-blancs",
+   "title": "Œufs durs à la provençale, haricots blancs et poivrons",
+   "slots": [
+    "diner",
+    "dejeuner"
+   ],
+   "allowed_colors": [
+    "vert",
+    "jaune"
+   ],
+   "office_friendly": true,
+   "eaten_cold": false,
+   "protein_main": "oeuf",
+   "appliance": "monsieur_cuisine",
+   "prep_active_min": 20,
+   "temps_cuisson_autonome_min": 25,
+   "batch_cooking": true,
+   "servings_famille": 4,
+   "yield_athlete_meals": 2,
+   "ingredients": [
+    {
+     "name": "œufs",
+     "quantity": 15,
+     "unit": "piece",
+     "store": "gms",
+     "scope": "famille"
+    },
+    {
+     "name": "haricots blancs cuits",
+     "quantity": 900,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille"
+    },
+    {
+     "name": "tomates concassées",
+     "quantity": 700,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille"
+    },
+    {
+     "name": "poivrons en lanières surgelés",
+     "quantity": 350,
+     "unit": "g",
+     "store": "picard",
+     "scope": "famille"
+    },
+    {
+     "name": "oignons émincés surgelés",
+     "quantity": 150,
+     "unit": "g",
+     "store": "picard",
+     "scope": "famille"
+    },
+    {
+     "name": "emmental râpé",
+     "quantity": 50,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille"
+    },
+    {
+     "name": "herbes de Provence",
+     "quantity": 5,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    }
+   ],
+   "lego": {
+    "starch_options": [],
+    "instructions": "Féculent pesé à part selon la couleur du jour"
+   },
+   "crudites": false,
+   "macros_athlete": {
+    "protein_g": 39,
+    "carbs_g": 33,
+    "fat_g": 21,
+    "leucine_g": 3.1
+   },
+   "steps_md": "1. Œufs durs : 10 min à l'eau bouillante, écaler.\n2. Oignons et poivrons encore surgelés 5 min dans le bol, tomates, herbes : 15 min à 100 °C, sens inverse.\n3. Haricots blancs rincés, 5 min.\n4. Œufs durs coupés en deux posés dans la sauce, emmental. Un dîner + une boîte (3 jours au frais).",
+   "starch_included": true,
+   "kids_task": "Écaler les œufs durs",
+   "storage": {
+    "mode": "frigo",
+    "keeps_days": 3,
+    "thaw_lead_h": 0
+   },
+   "reheat_steps": "2 min 30 au micro-ondes, couvert"
+  },
+  {
+   "slug": "shakshuka-haricots-blancs",
+   "title": "Shakshuka aux haricots blancs (œufs pochés dans la sauce tomate-poivrons)",
+   "slots": [
+    "diner",
+    "dejeuner"
+   ],
+   "allowed_colors": [
+    "vert",
+    "jaune"
+   ],
+   "office_friendly": false,
+   "eaten_cold": false,
+   "protein_main": "oeuf",
+   "appliance": "poele_fonte",
+   "prep_active_min": 20,
+   "temps_cuisson_autonome_min": 6,
+   "batch_cooking": false,
+   "servings_famille": 4,
+   "yield_athlete_meals": 1,
+   "ingredients": [
+    {
+     "name": "œufs",
+     "quantity": 12,
+     "unit": "piece",
+     "store": "gms",
+     "scope": "famille"
+    },
+    {
+     "name": "haricots blancs cuits",
+     "quantity": 600,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille"
+    },
+    {
+     "name": "tomates concassées",
+     "quantity": 800,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille"
+    },
+    {
+     "name": "poivrons en lanières surgelés",
+     "quantity": 400,
+     "unit": "g",
+     "store": "picard",
+     "scope": "famille"
+    },
+    {
+     "name": "oignons émincés surgelés",
+     "quantity": 150,
+     "unit": "g",
+     "store": "picard",
+     "scope": "famille"
+    },
+    {
+     "name": "emmental râpé",
+     "quantity": 40,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille"
+    },
+    {
+     "name": "paprika doux",
+     "quantity": 5,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    },
+    {
+     "name": "cumin",
+     "quantity": 3,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    }
+   ],
+   "lego": {
+    "starch_options": [],
+    "instructions": "Féculent pesé à part selon la couleur du jour"
+   },
+   "crudites": false,
+   "macros_athlete": {
+    "protein_g": 38,
+    "carbs_g": 31,
+    "fat_g": 21,
+    "leucine_g": 3.0
+   },
+   "steps_md": "1. Oignons et poivrons encore surgelés 6 min à la poêle fonte.\n2. Tomates, épices, haricots blancs rincés : 8 min.\n3. Creuser des puits, casser les œufs, couvrir 6 min (blancs pris).\n4. Emmental, servir aussitôt. Ne se garde pas.",
+   "starch_included": true,
+   "kids_task": "Rincer les haricots blancs",
+   "storage": {
+    "mode": "frigo",
+    "keeps_days": 3,
+    "thaw_lead_h": 0
+   },
+   "reheat_steps": "2 min 30 au micro-ondes, couvert",
+   "egg_status": "athlete_seule"
+  },
+  {
+   "slug": "frittata-courgettes-cottage",
+   "title": "Frittata au four, courgettes et cottage cheese",
+   "slots": [
+    "diner",
+    "dejeuner"
+   ],
+   "allowed_colors": [
+    "vert",
+    "jaune",
+    "rouge"
+   ],
+   "office_friendly": true,
+   "eaten_cold": true,
+   "protein_main": "oeuf",
+   "appliance": "four_180",
+   "prep_active_min": 15,
+   "temps_cuisson_autonome_min": 25,
+   "batch_cooking": true,
+   "servings_famille": 4,
+   "yield_athlete_meals": 2,
+   "ingredients": [
+    {
+     "name": "œufs",
+     "quantity": 15,
+     "unit": "piece",
+     "store": "gms",
+     "scope": "famille"
+    },
+    {
+     "name": "courgettes",
+     "quantity": 1000,
+     "unit": "g",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "cottage cheese",
+     "quantity": 550,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille"
+    },
+    {
+     "name": "ciboulette",
+     "quantity": 1,
+     "unit": "piece",
+     "store": "grand_frais",
+     "scope": "famille"
+    }
+   ],
+   "lego": {
+    "starch_options": [
+     "patate_douce",
+     "riz_basmati"
+    ],
+    "instructions": "Féculent pesé à part selon la couleur du jour"
+   },
+   "crudites": false,
+   "macros_athlete": {
+    "protein_g": 39,
+    "carbs_g": 12,
+    "fat_g": 22,
+    "leucine_g": 3.4
+   },
+   "steps_md": "1. Courgettes en dés 6 min à la poêle, bien égoutter.\n2. Battre les œufs avec le cottage cheese, la ciboulette, sel.\n3. Tout dans un plat chemisé, four 180 °C, 25 min.\n4. Couper en parts : un repas + une boîte, froide ou tiède (3 jours au frais).",
+   "oven_temp_c": 180,
+   "kids_task": "Battre les œufs",
+   "storage": {
+    "mode": "frigo",
+    "keeps_days": 3,
+    "thaw_lead_h": 0
+   },
+   "egg_status": "athlete_seule"
+  },
+  {
+   "slug": "omelette-champignons-lentilles",
+   "title": "Omelette aux champignons, lentilles tièdes",
+   "slots": [
+    "diner",
+    "dejeuner"
+   ],
+   "allowed_colors": [
+    "vert",
+    "jaune"
+   ],
+   "office_friendly": false,
+   "eaten_cold": false,
+   "protein_main": "oeuf",
+   "appliance": "poele_fonte",
+   "prep_active_min": 15,
+   "temps_cuisson_autonome_min": 5,
+   "batch_cooking": false,
+   "servings_famille": 4,
+   "yield_athlete_meals": 1,
+   "ingredients": [
+    {
+     "name": "œufs",
+     "quantity": 12,
+     "unit": "piece",
+     "store": "gms",
+     "scope": "famille"
+    },
+    {
+     "name": "champignons émincés surgelés",
+     "quantity": 600,
+     "unit": "g",
+     "store": "picard",
+     "scope": "famille"
+    },
+    {
+     "name": "lentilles vertes",
+     "quantity": 240,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    },
+    {
+     "name": "persil",
+     "quantity": 1,
+     "unit": "piece",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "huile d'olive",
+     "quantity": 10,
+     "unit": "ml",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    }
+   ],
+   "lego": {
+    "starch_options": [],
+    "instructions": "Féculent pesé à part selon la couleur du jour"
+   },
+   "crudites": false,
+   "macros_athlete": {
+    "protein_g": 39,
+    "carbs_g": 27,
+    "fat_g": 20,
+    "leucine_g": 3.0
+   },
+   "steps_md": "1. Lentilles : 25 min au Monsieur Cuisine (ou reste du batch).\n2. Champignons encore surgelés à la poêle fonte jusqu'à évaporation, 8 min.\n3. Œufs battus par-dessus, 3 min, plier.\n4. Persil ; lentilles tièdes à côté.",
+   "starch_included": true,
+   "kids_task": "Battre les œufs",
+   "extra_tasks": [
+    {
+     "label": "Lentilles vertes (Monsieur Cuisine)",
+     "appliance": "monsieur_cuisine",
+     "prep_active_min": 5,
+     "temps_cuisson_autonome_min": 30
+    }
+   ],
+   "storage": {
+    "mode": "frigo",
+    "keeps_days": 3,
+    "thaw_lead_h": 0
+   },
+   "reheat_steps": "2 min 30 au micro-ondes, couvert",
+   "egg_status": "athlete_seule"
+  },
+  {
+   "slug": "colin-provencale-tomate-olives",
+   "title": "Colin d'Alaska à la provençale, tomate, olives et câpres",
+   "slots": [
+    "diner",
+    "dejeuner"
+   ],
+   "allowed_colors": [
+    "vert",
+    "jaune",
+    "rouge"
+   ],
+   "office_friendly": true,
+   "eaten_cold": false,
+   "protein_main": "poisson",
+   "appliance": "four_180",
+   "prep_active_min": 10,
+   "temps_cuisson_autonome_min": 25,
+   "batch_cooking": false,
+   "servings_famille": 4,
+   "yield_athlete_meals": 2,
+   "ingredients": [
+    {
+     "name": "filets de colin d'Alaska",
+     "quantity": 900,
+     "unit": "g",
+     "store": "picard",
+     "scope": "famille"
+    },
+    {
+     "name": "filets de colin d'Alaska",
+     "quantity": 50,
+     "unit": "g",
+     "store": "picard",
+     "scope": "athlete"
+    },
+    {
+     "name": "tomates concassées",
+     "quantity": 600,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille"
+    },
+    {
+     "name": "olives noires dénoyautées",
+     "quantity": 60,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille"
+    },
+    {
+     "name": "câpres",
+     "quantity": 30,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    },
+    {
+     "name": "courgettes",
+     "quantity": 600,
+     "unit": "g",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "herbes de Provence",
+     "quantity": 5,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    }
+   ],
+   "lego": {
+    "starch_options": [
+     "riz_basmati",
+     "semoule"
+    ],
+    "instructions": "Féculent pesé à part selon la couleur du jour"
+   },
+   "crudites": false,
+   "macros_athlete": {
+    "protein_g": 39,
+    "carbs_g": 9,
+    "fat_g": 5,
+    "leucine_g": 3.0
+   },
+   "steps_md": "1. Courgettes en rondelles au fond d'un plat, filets de colin encore surgelés par-dessus.\n2. Couvrir de tomates concassées, olives, câpres, herbes.\n3. Four 180 °C, 25 min : le colin cuit dans la sauce et en prend le goût.\n4. Servir bien nappé.",
+   "oven_temp_c": 180,
+   "kids_task": "Répartir les olives",
+   "storage": {
+    "mode": "frigo",
+    "keeps_days": 2,
+    "thaw_lead_h": 0
+   },
+   "reheat_steps": "2 min au micro-ondes, couvert"
+  },
+  {
+   "slug": "colin-gratine-moutarde-champignons",
+   "title": "Colin d'Alaska gratiné, sauce moutarde à l'ancienne et champignons",
+   "slots": [
+    "diner",
+    "dejeuner"
+   ],
+   "allowed_colors": [
+    "vert",
+    "jaune",
+    "rouge"
+   ],
+   "office_friendly": true,
+   "eaten_cold": false,
+   "protein_main": "poisson",
+   "appliance": "four_180",
+   "prep_active_min": 10,
+   "temps_cuisson_autonome_min": 25,
+   "batch_cooking": false,
+   "servings_famille": 4,
+   "yield_athlete_meals": 2,
+   "ingredients": [
+    {
+     "name": "filets de colin d'Alaska",
+     "quantity": 720,
+     "unit": "g",
+     "store": "picard",
+     "scope": "famille"
+    },
+    {
+     "name": "filets de colin d'Alaska",
+     "quantity": 50,
+     "unit": "g",
+     "store": "picard",
+     "scope": "athlete"
+    },
+    {
+     "name": "champignons émincés surgelés",
+     "quantity": 500,
+     "unit": "g",
+     "store": "picard",
+     "scope": "famille"
+    },
+    {
+     "name": "crème légère 15 %",
+     "quantity": 200,
+     "unit": "ml",
+     "store": "gms",
+     "scope": "famille"
+    },
+    {
+     "name": "moutarde à l'ancienne",
+     "quantity": 40,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille"
+    },
+    {
+     "name": "emmental râpé",
+     "quantity": 50,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille"
+    },
+    {
+     "name": "haricots verts extra-fins surgelés",
+     "quantity": 600,
+     "unit": "g",
+     "store": "picard",
+     "scope": "famille"
+    }
+   ],
+   "lego": {
+    "starch_options": [
+     "pomme_de_terre",
+     "riz_basmati"
+    ],
+    "instructions": "Féculent pesé à part selon la couleur du jour"
+   },
+   "crudites": false,
+   "macros_athlete": {
+    "protein_g": 39,
+    "carbs_g": 8,
+    "fat_g": 12,
+    "leucine_g": 3.0
+   },
+   "steps_md": "1. Champignons encore surgelés au fond du plat, filets de colin par-dessus.\n2. Crème et moutarde mélangées, emmental.\n3. Four 180 °C, 25 min, jusqu'à ce que le dessus soit doré.\n4. Haricots verts au Varoma 20 min.",
+   "oven_temp_c": 180,
+   "kids_task": "Parsemer l'emmental",
+   "extra_tasks": [
+    {
+     "label": "Haricots verts vapeur (Varoma)",
+     "appliance": "monsieur_cuisine",
+     "prep_active_min": 5,
+     "temps_cuisson_autonome_min": 30
+    }
+   ],
+   "storage": {
+    "mode": "frigo",
+    "keeps_days": 2,
+    "thaw_lead_h": 0
+   },
+   "reheat_steps": "2 min au micro-ondes, couvert"
+  },
+  {
+   "slug": "colin-beurre-citron-persil",
+   "title": "Colin d'Alaska au beurre citronné et persil, haricots verts",
+   "slots": [
+    "diner",
+    "dejeuner"
+   ],
+   "allowed_colors": [
+    "vert",
+    "jaune",
+    "rouge"
+   ],
+   "office_friendly": true,
+   "eaten_cold": false,
+   "protein_main": "poisson",
+   "appliance": "poele_fonte",
+   "prep_active_min": 15,
+   "temps_cuisson_autonome_min": 5,
+   "batch_cooking": false,
+   "servings_famille": 4,
+   "yield_athlete_meals": 2,
+   "ingredients": [
+    {
+     "name": "filets de colin d'Alaska",
+     "quantity": 900,
+     "unit": "g",
+     "store": "picard",
+     "scope": "famille"
+    },
+    {
+     "name": "filets de colin d'Alaska",
+     "quantity": 50,
+     "unit": "g",
+     "store": "picard",
+     "scope": "athlete"
+    },
+    {
+     "name": "beurre",
+     "quantity": 40,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille"
+    },
+    {
+     "name": "citron",
+     "quantity": 2,
+     "unit": "piece",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "persil",
+     "quantity": 1,
+     "unit": "piece",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "haricots verts extra-fins surgelés",
+     "quantity": 700,
+     "unit": "g",
+     "store": "picard",
+     "scope": "famille"
+    }
+   ],
+   "lego": {
+    "starch_options": [
+     "pomme_de_terre",
+     "riz_basmati"
+    ],
+    "instructions": "Féculent pesé à part selon la couleur du jour"
+   },
+   "crudites": false,
+   "macros_athlete": {
+    "protein_g": 39,
+    "carbs_g": 7,
+    "fat_g": 9,
+    "leucine_g": 3.0
+   },
+   "steps_md": "1. Haricots verts au Varoma 20 min.\n2. Filets de colin décongelés et bien séchés, 3 min par face à la poêle fonte.\n3. Beurre, jus de citron et persil : arroser 1 min (beurre mousseux).\n4. Napper et servir aussitôt.",
+   "kids_task": "Presser les citrons",
+   "extra_tasks": [
+    {
+     "label": "Haricots verts vapeur (Varoma)",
+     "appliance": "monsieur_cuisine",
+     "prep_active_min": 5,
+     "temps_cuisson_autonome_min": 30
+    }
+   ],
+   "storage": {
+    "mode": "frigo",
+    "keeps_days": 2,
+    "thaw_lead_h": 12
+   },
+   "reheat_steps": "1 min 30 au micro-ondes"
   }
  ]
 }

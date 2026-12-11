@@ -51,7 +51,7 @@ export async function saveSettingsAction(fd: FormData) {
       setSetting(db, "notify_conjoint", String(fd.get("notify_conjoint")));
       setSetting(db, "weekly_summary_day", Number(fd.get("weekly_summary_day") ?? 7));
       setSetting(db, "weekly_summary_time", String(fd.get("weekly_summary_time")));
-      setSetting(db, "batch_work_max_min", Number(fd.get("batch_work_max_min") ?? 120));
+      setSetting(db, "batch_work_max_min", Number(fd.get("batch_work_max_min") ?? 135));
       setSetting(db, "partner_lunch_weekday", fd.get("partner_lunch_weekday") === "on");
       setSetting(db, "partner_lunch_weekend", fd.get("partner_lunch_weekend") === "on");
       setSetting(db, "household", {
@@ -59,6 +59,8 @@ export async function saveSettingsAction(fd: FormData) {
         children: Number(fd.get("household_children")),
         childPortion: Number(fd.get("household_child_portion")),
         childrenLunchWeekdays: fd.getAll("children_lunch").map(Number).sort(),
+        adultMeatPortion: Number(fd.get("household_adult_meat")),
+        childMeatPortion: Number(fd.get("household_child_meat")),
       });
       setSetting(db, "evening_kitchen", {
         homeTown: String(fd.get("evening_home_town") ?? ""),

@@ -1,3 +1,4 @@
+import { canonicalLine, canonicalName, canonicalUnit } from "@/domain/ingredientCanon";
 import { RESOURCES, type BatchPlan } from "@/domain/batch";
 import { EVENING_RULES } from "@/domain/evening";
 import { eveningWorkMin, isAssembly, type Relaxation } from "@/domain/menu";
@@ -288,15 +289,16 @@ export function auditWeek(db: Db, week: IsoDate, now: LocalNow = fridayBefore(we
   const listed = new Map(stored.shopping.groups.flatMap((g) => g.items).map((i) => [`${norm(i.name)}|${i.unit}`, i.quantity]));
   for (const [id] of uses) {
     const r = byId.get(id)!;
-    for (const ing of r.ingredients) if (!ing.base && !listed.has(`${norm(ing.name)}|${ing.unit}`)) issue("COURSES", `« ${ing.name} » (${r.title}) absent de la liste`);
+    for (const ing of r.ingredients) if (!ing.base && !listed.has(`${norm(canonicalName(ing.name))}|${canonicalUnit(ing.name, ing.unit)}`)) issue("COURSES", `« ${ing.name} » (${r.title}) absent de la liste`);
   }
   for (const dish of b.dishes ?? [])
     if (dish.base) {
       const base = bySlug.get(dish.slug)!;
       const total = dish.base.cookedG + (dish.base.midweekG ?? 0);
       for (const ing of base.ingredients) {
-        const have = listed.get(`${norm(ing.name)}|${ing.unit}`) ?? 0;
-        const need = (ing.quantity * total) / base.base_yield_g!;
+        const line = canonicalLine(ing.name, ing.quantity, ing.unit);
+        const have = listed.get(`${norm(line.name)}|${line.unit}`) ?? 0;
+        const need = (line.quantity * total) / base.base_yield_g!;
         if (have + 10 < need) issue("COURSES", `« ${ing.name} » : ${have} sur la liste, ${Math.round(need)} nécessaires pour « ${base.title} »`);
       }
     }

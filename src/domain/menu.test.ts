@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { candidatesFor, catalogSize, dinnerReadyMin, DINNER_FINISH_MIN, choosePick, emptySlots, eveningWorkMin, generateWeekMenu, isAssembly, weekBatchLoad, eveningOverflow, overRepeatedSlots, hardCandidates, keptManualPicks, menuUsages, rankCandidates, swapPick, type MenuDay, type MenuRecipe } from "./menu";
+import { candidatesFor, catalogSize, dinnerReadyMin, DINNER_FINISH_MIN, choosePick, emptySlots, eveningWorkMin, generateWeekMenu, isAssembly, weekBatchLoad, eveningOverflow, overRepeatedSlots, hardCandidates, isTurkey, TURKEY_WEEK_MAX, keptManualPicks, menuUsages, rankCandidates, swapPick, type MenuDay, type MenuRecipe } from "./menu";
 import { batchFits, batchLoad } from "./batch";
 import { addDays } from "./time";
 import type { DayColor, MealSlot } from "./types";
@@ -186,6 +186,28 @@ describe("générateur de menu hebdomadaire", () => {
     expect(swapPick({ menu, weekStart: WEEK, days, recipes: [quiche, clafoutis], history: [], date: WEEK, slot: "diner" })[WEEK]!.diner.recipeId).toBeNull();
     const absent = week().map((d) => ({ ...d, partnerPresent: { diner: false } }));
     expect(generateWeekMenu({ weekStart: WEEK, days: absent, recipes: [quiche, clafoutis], history: [] })[WEEK]!.diner.recipeId).not.toBeNull();
+  });
+
+  it("le poisson se mange à quatre : jamais sur un repas où le conjoint est absent, même seul candidat", () => {
+    const colin = recipe({ slug: "colin", slots: ["diner", "dejeuner"], protein_main: "poisson" });
+    const poulet = recipe({ slug: "poulet", slots: ["diner", "dejeuner"], protein_main: "poulet" });
+    const day = { ...week()[0]!, partnerPresent: { diner: true, dejeuner: false } };
+    expect(hardCandidates([colin, poulet], day, "diner").map((r) => r.slug)).toEqual(["colin", "poulet"]);
+    expect(hardCandidates([colin, poulet], day, "dejeuner").map((r) => r.slug)).toEqual(["poulet"]);
+    const absent = week().map((d) => ({ ...d, partnerPresent: { diner: false, dejeuner: false } }));
+    const menu = generateWeekMenu({ weekStart: WEEK, days: absent, recipes: [colin], history: [] });
+    expect(Object.values(menu).every((d) => d.diner.recipeId === null && d.dejeuner.recipeId === null)).toBe(true);
+    expect(swapPick({ menu, weekStart: WEEK, days: absent, recipes: [colin], history: [], date: WEEK, slot: "diner" })[WEEK]!.diner.recipeId).toBeNull();
+  });
+
+  it("dinde : au plus 2 repas principaux par semaine, le 3e est signalé (titre « de dinde » compris)", () => {
+    const chili = recipe({ slug: "chili", title: "Chili doux de dinde aux haricots rouges", slots: ["diner", "dejeuner"], protein_main: "mixte" });
+    const roti = recipe({ slug: "roti", title: "Rôti de dinde", slots: ["diner", "dejeuner"], protein_main: "dinde" });
+    const poulet = recipe({ slug: "poulet", title: "Poulet rôti", slots: ["diner", "dejeuner"], protein_main: "poulet" });
+    expect(isTurkey(chili) && isTurkey(roti) && !isTurkey(poulet)).toBe(true);
+    const menu = generateWeekMenu({ weekStart: WEEK, days: week(), recipes: [chili, roti], history: [] });
+    const turkey = Object.values(menu).flatMap((d) => [d.dejeuner, d.diner]).filter((p) => p.recipeId !== null);
+    expect(turkey.filter((p) => p.relaxed.includes("dinde_2x")).length).toBe(turkey.length - TURKEY_WEEK_MAX);
   });
 
   it("créneau « lipides allégés » : uniquement des recettes ≤ 12 g de lipides", () => {
@@ -381,7 +403,7 @@ describe("relecture : remplissage le plus contraint d'abord, restes du batch, me
 
   it("rendement 2 : dîner J puis déjeuner J+1 (une préparation), sans badge de répétition", () => {
     const filet = recipe({ slug: "filet-l", protein_main: "porc", yield_athlete_meals: 2 });
-    const others = ["poulet", "boeuf", "dinde", "crevettes", "jambon", "moules", "poulet", "boeuf", "dinde", "crevettes", "jambon"].map((p, i) =>
+    const others = ["poulet", "moules", "dinde", "crevettes", "jambon", "moules", "poulet", "bulots", "dinde", "crevettes", "jambon"].map((p, i) =>
       recipe({ slug: `one-${i}`, protein_main: p as MenuRecipe["protein_main"], yield_athlete_meals: 1 }));
     const m = generateWeekMenu({ weekStart: WEEK, days: week().map((d) => ({ ...d, isOffice: false })), recipes: [filet, ...others], history: [] });
     const slots = Object.entries(m).flatMap(([d, s]) => (["dejeuner", "diner"] as const).filter((k) => s[k].recipeId === filet.id).map((k) => ({ d, k, relaxed: s[k].relaxed })));
@@ -870,5 +892,44 @@ describe("quantités de bases vues par le générateur (cuissons supplémentaire
     expect(eveningOverflow(menuOf([f20]), days, [f20])).toBe(5);
     expect(eveningOverflow(menuOf([null, f20]), days, [f20])).toBe(10);
     expect(eveningOverflow(menuOf([null, null, f20]), days, [f20])).toBe(0);
+  });
+});
+
+describe("viande rouge : 2 repas par semaine au maximum", () => {
+  it("catalogue complet, 4 semaines : viande rouge ≤ 2 repas, charcuterie ≤ 1, le reste en volaille, fruits de mer et légumineuses", async () => {
+    const { readFileSync } = await import("node:fs");
+    const { RecipeFileSchema } = await import("./recipe.schema");
+    const catalog = RecipeFileSchema.parse(JSON.parse(readFileSync("seed_recipes.json", "utf8"))).map((r, i) => ({ ...r, id: i + 1 })) as unknown as MenuRecipe[];
+    const byId = new Map(catalog.map((r) => [r.id, r]));
+    let history: { date: string; slot: MealSlot; recipeId: number }[] = [];
+    for (let w = 0; w < 4; w++) {
+      const start = addDays(WEEK, 7 * w);
+      const days = week().map((d, i) => ({ ...d, date: addDays(start, i) }));
+      const menu = generateWeekMenu({ weekStart: start, days, recipes: catalog, history });
+      const uses = menuUsages(menu);
+      const mainsOf = (ps: string[]) => uses.filter((u) => (u.slot === "dejeuner" || u.slot === "diner") && ps.includes(byId.get(u.recipeId)!.protein_main));
+      // OMS : viande rouge (bœuf et porc) 2 repas au plus, charcuterie (jambon) 1 au plus, volaille / mer / légumineuses majoritaires.
+      expect(mainsOf(["boeuf", "porc"]).length, `semaine ${start} : viande rouge`).toBeLessThanOrEqual(2);
+      expect(mainsOf(["jambon"]).length, `semaine ${start} : charcuterie`).toBeLessThanOrEqual(1);
+      expect(mainsOf(["poulet", "dinde", "crevettes", "moules", "mixte", "oeuf", "poisson"]).length, `semaine ${start} : volaille, mer, œufs, légumineuses, colin`).toBeGreaterThanOrEqual(10);
+      expect(Object.values(menu).flatMap((d) => [d.dejeuner, d.diner]).every((p) => p.recipeId !== null && !p.relaxed.includes("viande_rouge_2x") && !p.relaxed.includes("charcuterie_1x"))).toBe(true);
+      history = [...history, ...uses];
+    }
+  });
+  it("3e repas de bœuf choisi à la main : signalé sur le menu", () => {
+    const b1 = recipe({ slug: "boeuf-1", protein_main: "boeuf" }), b2 = recipe({ slug: "boeuf-2", protein_main: "boeuf" }), b3 = recipe({ slug: "boeuf-3", protein_main: "boeuf" });
+    const p = recipe({ slug: "poulet-1", protein_main: "poulet" });
+    const all = [b1, b2, b3, p];
+    const days = week();
+    const ranked = (usages: { date: string; slot: MealSlot; recipeId: number }[]) => rankCandidates({ recipes: all, day: days[4]!, slot: "diner", usages, seed: WEEK });
+    const two = [{ date: WEEK, slot: "diner" as const, recipeId: b1.id }, { date: addDays(WEEK, 2), slot: "diner" as const, recipeId: b2.id }];
+    const r = ranked(two);
+    expect(r[0]!.recipe.slug).toBe("poulet-1");
+    expect(r.find((c) => c.recipe.slug === "boeuf-3")!.relaxed).toContain("viande_rouge_2x");
+    // Le porc compte comme viande rouge (OMS).
+    const porc = recipe({ slug: "porc-1", protein_main: "porc" });
+    expect(rankCandidates({ recipes: [...all, porc], day: days[4]!, slot: "diner", usages: two, seed: WEEK }).find((c) => c.recipe.slug === "porc-1")!.relaxed).toContain("viande_rouge_2x");
+    // Un seul repas de bœuf déjà prévu : le 2e n'est pas signalé.
+    expect(ranked(two.slice(0, 1)).find((c) => c.recipe.slug === "boeuf-3")!.relaxed).not.toContain("viande_rouge_2x");
   });
 });

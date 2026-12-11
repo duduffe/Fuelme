@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { openDb, runMigrations } from "./client";
 import { countRecipes, listSosRecipes } from "./recipes";
-import { addNewCatalogRecipes, loadSeedIfEmpty } from "./seed";
+import { addNewCatalogRecipes, applyCatalogFixes, loadSeedIfEmpty, migrateBatchGoal } from "./seed";
 import { recipes } from "./schema";
 import { eq } from "drizzle-orm";
 import { getSetting, setSetting } from "./settings";
@@ -73,11 +73,59 @@ describe("mise à jour : nouvelles recettes du catalogue de départ", () => {
     h.db.update(recipes).set({ title: "Mon filet mignon modifié" }).where(eq(recipes.slug, "filet-mignon-basse-temp-moutarde")).run();
     const res = addNewCatalogRecipes(h.db, "./seed_recipes.json");
     expect(res.status).toBe("added");
-    expect(countRecipes(h.db)).toBe(79);
+    expect(countRecipes(h.db)).toBe(128);
     // Recette déjà présente : jamais remplacée.
     expect(h.db.select().from(recipes).where(eq(recipes.slug, "filet-mignon-basse-temp-moutarde")).get()!.title).toBe("Mon filet mignon modifié");
     // Redémarrage : plus rien à faire.
     expect(addNewCatalogRecipes(h.db, "./seed_recipes.json")).toMatchObject({ status: "skipped" });
+  });
+
+  it("correction du catalogue : fiche jamais modifiée remplacée, fiche modifiée gardée, une seule fois", () => {
+    const h = fresh();
+    loadSeedIfEmpty(h.db, "./seed_recipes.json");
+    const stale = (slug: string) => {
+      const row = h.db.select().from(recipes).where(eq(recipes.slug, slug)).get()!;
+      h.db.update(recipes).set({ ingredients: row.ingredients.map((i) => ({ ...i, name: i.name === "whey nature" ? "whey vanille" : i.name })) }).where(eq(recipes.id, row.id)).run();
+    };
+    stale("porridge-proteine-banane");
+    stale("shake-recup-lait-banane");
+    // L'Athlète a modifié le shake : il n'est pas touché.
+    h.db.update(recipes).set({ updatedAt: "2026-12-11T10:00:00.000Z" }).where(eq(recipes.slug, "shake-recup-lait-banane")).run();
+    const res = applyCatalogFixes(h.db, "./seed_recipes.json");
+    expect(res.kept).toEqual(["shake-recup-lait-banane"]);
+    expect(res.updated).toContain("porridge-proteine-banane");
+    const names = (slug: string) => h.db.select().from(recipes).where(eq(recipes.slug, slug)).get()!.ingredients.map((i) => i.name);
+    expect(names("porridge-proteine-banane")).toContain("whey nature");
+    expect(names("shake-recup-lait-banane")).toContain("whey vanille");
+    const row = h.db.select().from(recipes).where(eq(recipes.slug, "porridge-proteine-banane")).get()!;
+    expect(row.updatedAt).toBe(row.createdAt);
+    // Redémarrage : rien à refaire.
+    expect(applyCatalogFixes(h.db, "./seed_recipes.json")).toEqual({ updated: [], kept: [] });
+  });
+
+  it("objectif du batch : 120 min enregistré passe à 135 une seule fois, une autre valeur est gardée", () => {
+    const a = fresh();
+    setSetting(a.db, "batch_work_max_min", 120);
+    expect(migrateBatchGoal(a.db)).toBe(true);
+    expect(getSetting(a.db, "batch_work_max_min")).toBe(135);
+    // Remis à 120 ensuite par l'Athlète : son choix est respecté.
+    setSetting(a.db, "batch_work_max_min", 120);
+    expect(migrateBatchGoal(a.db)).toBe(false);
+    expect(getSetting(a.db, "batch_work_max_min")).toBe(120);
+    const b = fresh();
+    setSetting(b.db, "batch_work_max_min", 90);
+    expect(migrateBatchGoal(b.db)).toBe(false);
+    expect(getSetting(b.db, "batch_work_max_min")).toBe(90);
+  });
+
+  it("correction du catalogue : une fiche modifiée qui contient encore des blancs d'œufs en brique est quand même remplacée", () => {
+    const h = fresh();
+    loadSeedIfEmpty(h.db, "./seed_recipes.json");
+    const slug = "wrap-omelette-dinde";
+    const row = h.db.select().from(recipes).where(eq(recipes.slug, slug)).get()!;
+    h.db.update(recipes).set({ updatedAt: "2026-12-11T10:00:00.000Z", ingredients: [...row.ingredients, { ...row.ingredients[0]!, name: "blancs d'œufs (brique)", quantity: 200, unit: "g" }] }).where(eq(recipes.id, row.id)).run();
+    expect(applyCatalogFixes(h.db, "./seed_recipes.json").updated).toContain(slug);
+    expect(h.db.select().from(recipes).where(eq(recipes.slug, slug)).get()!.ingredients.some((i) => /blancs? d.œufs/.test(i.name))).toBe(false);
   });
 
   it("plat d'assemblage dont la base a été supprimée : pas ajouté (référence croisée)", () => {
@@ -96,7 +144,7 @@ describe("mise à jour : nouvelles recettes du catalogue de départ", () => {
     expect(addNewCatalogRecipes(h.db, "./seed_recipes.json")).toMatchObject({ status: "skipped" });
     h.db.delete(recipes).where(eq(recipes.slug, "moules-marinieres-legeres")).run();
     expect(addNewCatalogRecipes(h.db, "./seed_recipes.json")).toMatchObject({ status: "skipped" });
-    expect(countRecipes(h.db)).toBe(78);
+    expect(countRecipes(h.db)).toBe(127);
   });
 
   it("catalogue plus récent : seules les recettes jamais proposées sont ajoutées ; fichier absent ou invalide → démarrage normal", () => {
@@ -104,12 +152,12 @@ describe("mise à jour : nouvelles recettes du catalogue de départ", () => {
     loadSeedIfEmpty(h.db, "./src/test-fixtures/seed-minimal.json");
     expect(addNewCatalogRecipes(h.db, "./src/test-fixtures/seed-minimal.json")).toMatchObject({ status: "skipped" });
     const res = addNewCatalogRecipes(h.db, "./seed_recipes.json");
-    expect(res.status === "added" && res.slugs.length).toBe(74);
+    expect(res.status === "added" && res.slugs.length).toBe(123);
     expect(addNewCatalogRecipes(h.db, "./absent.json")).toMatchObject({ status: "skipped" });
     const bad = join(mkdtempSync(join(tmpdir(), "fuelme-")), "bad.json");
     writeFileSync(bad, "{ pas du json");
     expect(addNewCatalogRecipes(h.db, bad)).toMatchObject({ status: "skipped" });
-    expect(countRecipes(h.db)).toBe(79);
+    expect(countRecipes(h.db)).toBe(128);
   });
 });
 

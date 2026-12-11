@@ -75,7 +75,7 @@ export default async function MenuPage({ searchParams }: { searchParams: Promise
         </Card>
       )}
       {stored && canEdit && (
-        <p className="text-center text-xs text-zinc-500">Touche le nom d&apos;un plat pour en choisir un autre dans la liste, ou « Changer » pour passer au suivant.</p>
+        <p className="text-center text-xs text-zinc-500">Touche le nom d&apos;un plat pour ouvrir sa recette. « Changer » passe au plat suivant, « Choisir… » ouvre la liste.</p>
       )}
       {stored && week <= now.date && now.date <= addDays(week, 6) && now.date !== week && (
         <a href="#aujourdhui" className="mx-auto flex min-h-9 items-center rounded-full bg-zinc-100 px-3 text-sm font-medium dark:bg-zinc-800">↓ Aller à aujourd&apos;hui</a>
@@ -187,13 +187,15 @@ export default async function MenuPage({ searchParams }: { searchParams: Promise
                         return <span className={`ml-1.5 rounded-full px-1.5 py-0.5 text-[11px] font-medium ${recipe.batch_cooking || assembly ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-900 dark:text-emerald-200" : "bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300"}`}>{label}</span>;
                       })()}
                     </p>
-                    {canEdit && stored ? (
-                      // Athlète : toucher le nom du plat ouvre « Choisir un plat précis » (candidats compatibles).
+                    {canEdit && stored && !recipe ? (
                       <Link href={`/menu/choisir?w=${week}&d=${day.date}&slot=${slot}`} className="block font-medium leading-snug">
-                        {recipe ? <span className="line-clamp-2">{recipe.title}<span className="ml-1 text-zinc-400" aria-hidden>›</span></span> : <span className="text-sm font-normal text-zinc-400">Aucune recette — choisir… ›</span>}
+                        <span className="text-sm font-normal text-zinc-400">Aucune recette — choisir… ›</span>
                       </Link>
                     ) : recipe ? (
-                      <Link href={`/recettes/${recipe.id}`} className="line-clamp-2 font-medium leading-snug">{recipe.title}</Link>
+                      // Toucher le nom du plat ouvre sa recette (Athlète comme Conjoint) ; « Choisir… » est à droite.
+                      <Link href={`/recettes/${recipe.id}`} className="block font-medium leading-snug">
+                        <span className="line-clamp-2">{recipe.title}<span className="ml-1 text-zinc-400" aria-hidden>›</span></span>
+                      </Link>
                     ) : (
                       <p className="text-sm text-zinc-400">{stored ? "Aucune recette (compatible ou supprimée)" : "—"}</p>
                     )}
@@ -220,12 +222,19 @@ export default async function MenuPage({ searchParams }: { searchParams: Promise
                     </div>
                   </div>
                   {canEdit && stored && (
-                    <form action={swapMealAction} className="shrink-0">
-                      <input type="hidden" name="week" value={week} />
-                      <input type="hidden" name="date" value={day.date} />
-                      <input type="hidden" name="slot" value={slot} />
-                      <TapButton className="bg-zinc-100 dark:bg-zinc-800">Changer</TapButton>
-                    </form>
+                    <div className="flex shrink-0 flex-col items-stretch gap-1">
+                      <form action={swapMealAction}>
+                        <input type="hidden" name="week" value={week} />
+                        <input type="hidden" name="date" value={day.date} />
+                        <input type="hidden" name="slot" value={slot} />
+                        <TapButton className="w-full bg-zinc-100 dark:bg-zinc-800">Changer</TapButton>
+                      </form>
+                      {recipe && (
+                        <Link href={`/menu/choisir?w=${week}&d=${day.date}&slot=${slot}`} className="flex min-h-11 items-center justify-center rounded-xl border border-zinc-300 px-3 text-sm dark:border-zinc-700">
+                          Choisir…
+                        </Link>
+                      )}
+                    </div>
                   )}
                 </li>
               );

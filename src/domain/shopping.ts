@@ -1,6 +1,7 @@
 import { OFFICE_EXTRA_BOX, STARCH_INFO } from "./constants";
 import type { WeekMenu } from "./menu";
 import { STORE_LABELS, STORES, type Recipe } from "./recipe.schema";
+import { canonicalIngredient, canonicalLine, canonicalName, canonicalUnit } from "./ingredientCanon";
 import { normalizeText } from "./text";
 import { addDays, isoWeekday, type IsoDate } from "./time";
 import { MEAL_SLOTS, type MealSlot } from "./types";
@@ -20,6 +21,11 @@ export interface Preparation {
    * Absent : part famille × préparations (comportement historique).
    */
   familyFactor?: number;
+  /**
+   * Multiplicateur de la viande (protéine principale) de la part famille : portions de viande des
+   * présents ÷ assiettes de la fiche (voir `proteinFactor`). Absent : comme `familyFactor`.
+   */
+  proteinFactor?: number;
   /** Préparations couvrant les repas Athlète à la maison (supplément athlète). Absent : `preparations`. */
   athletePreparations?: number;
   /**
@@ -38,9 +44,29 @@ export interface Household {
   childPortion: number;
   /** Jours (1 = lundi … 7 = dimanche) où les enfants déjeunent à la maison. */
   childrenLunchWeekdays: readonly number[];
+  /**
+   * Portion de viande (protéine principale) d'un autre adulte et d'un enfant, en fraction de l'assiette
+   * Athlète de la fiche (calée sur ~40 g de protéines, soit 150–190 g de viande crue).
+   * Absents : `DEFAULT_MEAT_PORTIONS`.
+   */
+  adultMeatPortion?: number;
+  childMeatPortion?: number;
 }
 
-export const DEFAULT_HOUSEHOLD: Household = { adults: 2, children: 2, childPortion: 0.8, childrenLunchWeekdays: [3, 6, 7] };
+/**
+ * Viande : portion de chacun en fraction de l'assiette Athlète (≈ 40 g de protéines, ~170 g de viande crue).
+ * Autre adulte : 1 (le conjoint, sportif, a les mêmes besoins que l'Athlète). Enfant de 10 ans : 0,5, soit
+ * ≈ 85 g crus (65–70 g cuits, ~18 g de protéines) par repas ; l'OMS situe son besoin total à 0,91 g/kg/jour
+ * (32 à 35 g pour 35 à 38 kg), et le repère français va de 50 g à 4–6 ans à ~100 g vers 11 ans. Réglable (Réglages → Foyer).
+ */
+export const DEFAULT_MEAT_PORTIONS = { adult: 1, child: 0.5 } as const;
+
+export const DEFAULT_HOUSEHOLD = {
+  adults: 2, children: 2, childPortion: 0.8, childrenLunchWeekdays: [3, 6, 7],
+  adultMeatPortion: DEFAULT_MEAT_PORTIONS.adult, childMeatPortion: DEFAULT_MEAT_PORTIONS.child,
+} satisfies Household;
+
+
 
 /** Les enfants déjeunent-ils à la maison ce jour-là (Réglages) ? */
 export const familyLunchDay = (h: Household, date: IsoDate) => h.children > 0 && h.childrenLunchWeekdays.includes(isoWeekday(date));
@@ -59,6 +85,38 @@ export function occurrenceWeight(h: Household, date: IsoDate, slot: MealSlot, pa
   const partner = partnerPresent ? Math.max(0, h.adults - 1) : 0;
   const kids = slot === "diner" || h.childrenLunchWeekdays.includes(isoWeekday(date)) ? h.children * h.childPortion : 0;
   return athlete + partner + kids;
+}
+
+/** Portions de viande d'une occurrence, en assiettes Athlète : mêmes présents que `occurrenceWeight`. */
+export function occurrenceMeatWeight(h: Household, date: IsoDate, slot: MealSlot, partnerPresent: boolean, athletePresent = true): number {
+  const athlete = athletePresent ? 1 : 0;
+  if (slot === "petit_dejeuner" || slot === "collation") return athlete;
+  const partner = partnerPresent ? Math.max(0, h.adults - 1) * (h.adultMeatPortion ?? DEFAULT_MEAT_PORTIONS.adult) : 0;
+  const kids = slot === "diner" || h.childrenLunchWeekdays.includes(isoWeekday(date)) ? h.children * (h.childMeatPortion ?? DEFAULT_MEAT_PORTIONS.child) : 0;
+  return athlete + partner + kids;
+}
+
+/**
+ * Viande de la part famille sur la semaine = Σ portions de viande des présents ÷ assiettes de la fiche.
+ * La part famille d'une fiche contient `servings` assiettes au dîner + (`yield` − 1) restes Athlète,
+ * toutes de la taille de l'assiette Athlète (hors supplément) : diviser par ce nombre donne la viande
+ * d'une assiette, multipliée par ce que chacun mange vraiment.
+ */
+export function proteinFactor(occurrences: readonly { slot: MealSlot; meat: number }[], servings: number, yieldMeals: number): number {
+  const y = Math.max(1, yieldMeals);
+  const divisor = Math.max(1, servings) + y - 1;
+  return occurrences.reduce((s, o) => s + (o.slot === "dejeuner" || o.slot === "diner" ? o.meat / divisor : 1 / y), 0);
+}
+
+/**
+ * Ligne « viande » (protéine principale) d'une fiche : ligne famille achetée chez le boucher, ou qui a
+ * une ligne jumelle « supplément Athlète » du même nom (crevettes, jambon, base protéine…).
+ */
+export function isProteinLine(recipe: Pick<Recipe, "ingredients">, ing: Recipe["ingredients"][number]): boolean {
+  if (ing.scope !== "famille") return false;
+  if (ing.store === "ferme_collonges") return true;
+  const k = normalizeText(ing.name);
+  return recipe.ingredients.some((o) => o.scope === "athlete" && normalizeText(o.name) === k);
 }
 
 /**
@@ -89,7 +147,7 @@ export function weekPreparations(
   },
 ): Preparation[] {
   const byId = new Map(recipes.map((r) => [r.id, r]));
-  const occ = new Map<number, { date: IsoDate; slot: MealSlot; weight: number; athlete: boolean }[]>();
+  const occ = new Map<number, { date: IsoDate; slot: MealSlot; weight: number; meat: number; athlete: boolean }[]>();
   for (const [date, day] of Object.entries(menu))
     for (const slot of MEAL_SLOTS) {
       const id = day[slot]?.recipeId;
@@ -98,7 +156,8 @@ export function weekPreparations(
       // Déplacement : seuls le dîner familial et le déjeuner des enfants (jours réglés) sont servis à la maison.
       if (away && slot !== "diner" && !(slot === "dejeuner" && familyLunchDay(household!.household, date))) continue;
       const weight = household ? occurrenceWeight(household.household, date, slot, household.partnerPresent(date, slot), !away) : 1;
-      occ.set(id, [...(occ.get(id) ?? []), { date, slot, weight, athlete: !away }]);
+      const meat = household ? occurrenceMeatWeight(household.household, date, slot, household.partnerPresent(date, slot), !away) : 1;
+      occ.set(id, [...(occ.get(id) ?? []), { date, slot, weight, meat, athlete: !away }]);
     }
   return [...occ.entries()]
     .map(([id, list]) => {
@@ -121,6 +180,7 @@ export function weekPreparations(
       };
       if (household) {
         p.familyFactor = familyFactor(list, household.household, recipe.yield_athlete_meals);
+        p.proteinFactor = proteinFactor(list, recipe.servings_famille, recipe.yield_athlete_meals);
         p.athletePreparations = athletePreparations;
         // Batch : préparations à cuire = au moins la part famille (arrondie) ou les repas Athlète.
         p.preparations = Math.max(1, enlarged ? 1 : athletePreparations, Math.ceil(p.familyFactor - 1e-9));
@@ -157,7 +217,7 @@ export interface ShoppingGroup {
 }
 
 /** Clé d'un article de la liste de courses : nom normalisé + unité (agrégation, cases cochées, « Pas trouvé »). */
-export const shoppingKey = (name: string, unit: ShoppingItem["unit"]) => `${normalizeText(name).replace(/\s+/g, " ")}|${unit}`;
+export const shoppingKey = (name: string, unit: ShoppingItem["unit"]) => `${normalizeText(canonicalName(name)).replace(/\s+/g, " ")}|${canonicalUnit(name, unit)}`;
 
 /** Arrondi d'achat : au-dessus, par 10 g / 10 ml, à la pièce. */
 export function roundUp(q: number, unit: ShoppingItem["unit"]): number {
@@ -165,18 +225,22 @@ export function roundUp(q: number, unit: ShoppingItem["unit"]): number {
 }
 
 /** Multiplicateur d'un ingrédient : part famille × facteur foyer, supplément athlète × préparations Athlète. */
-export function ingredientFactor(p: Preparation, scope: "famille" | "athlete"): number {
-  return scope === "famille" ? (p.familyFactor ?? p.preparations) : (p.athletePreparations ?? p.preparations);
+export function ingredientFactor(p: Preparation, scope: "famille" | "athlete", protein = false): number {
+  if (scope === "athlete") return p.athletePreparations ?? p.preparations;
+  return (protein ? p.proteinFactor : undefined) ?? p.familyFactor ?? p.preparations;
 }
+
+/** Multiplicateur d'une ligne de la fiche (la viande de la part famille suit les portions de viande des présents). */
+export const lineFactor = (p: Preparation, ing: Recipe["ingredients"][number]) => ingredientFactor(p, ing.scope, isProteinLine(p.recipe, ing));
 
 /** Quantités à cuire d'un plat (batch) : les mêmes que celles de la liste de courses, arrondies à l'achat. */
 export function preparationIngredients(p: Preparation): { name: string; quantity: number; unit: ShoppingItem["unit"]; scope: "famille" | "athlete" }[] {
   return p.recipe.ingredients
-    .map((ing) => ({
+    .map((ing) => {
       // Ligne tirée d'une base : grammes cuits à prélever sur la base préparée au batch.
-      name: ing.base ? `${ing.name} (base cuite)` : ing.name,
-      unit: ing.unit, scope: ing.scope, quantity: roundUp(ing.quantity * ingredientFactor(p, ing.scope), ing.unit),
-    }))
+      const l = ing.base ? { name: `${ing.name} (base cuite)`, quantity: ing.quantity, unit: ing.unit } : canonicalLine(ing.name, ing.quantity, ing.unit, true);
+      return { name: l.name, unit: l.unit, scope: ing.scope, quantity: roundUp(l.quantity * lineFactor(p, ing), l.unit) };
+    })
     .filter((i) => i.quantity > 0);
 }
 
@@ -201,7 +265,10 @@ export function buildShoppingList(input: {
   bases?: readonly BaseNeedLike[];
 }): ShoppingGroup[] {
   const items = new Map<string, ShoppingItem>();
-  const add = (name: string, quantity: number, unit: ShoppingItem["unit"], store: Store, pantry: boolean, source: string) => {
+  const add = (rawName: string, rawQuantity: number, rawUnit: ShoppingItem["unit"], rawStore: Store, pantry: boolean, source: string) => {
+    // Forme d'achat unique : jamais le même produit sous deux noms ni dans deux magasins.
+    const { store } = canonicalIngredient(rawName, rawStore);
+    const { name, quantity, unit } = canonicalLine(rawName, rawQuantity, rawUnit);
     const key = shoppingKey(name, unit);
     const it = items.get(key);
     if (it) {
@@ -216,7 +283,7 @@ export function buildShoppingList(input: {
       // Ligne tirée d'une base : rien à acheter (les ingrédients de la base sont ajoutés plus bas).
       if (ing.base) continue;
       // Part famille selon les présents ; supplément athlète inchangé (× préparations).
-      add(ing.name, ing.quantity * ingredientFactor(p, ing.scope), ing.unit, ing.store, ing.pantry, p.recipe.title);
+      add(ing.name, ing.quantity * lineFactor(p, ing), ing.unit, ing.store, ing.pantry, p.recipe.title);
     }
   for (const b of input.bases ?? [])
     for (const ing of b.base.ingredients)
