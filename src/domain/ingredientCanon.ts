@@ -34,6 +34,7 @@ const RULES: readonly CanonRule[] = [
   { re: /^champignons?( de paris)?( eminces)?( surgeles)?$/, name: "champignons émincés surgelés", store: "picard" },
   { re: /^poivrons?( rouges?| verts?| jaunes?)?( en lanieres)?( surgeles)?$/, name: "poivrons en lanières surgelés", store: "picard" },
   { re: /^brocolis?( en fleurettes)?( surgeles?)?$/, name: "brocolis en fleurettes surgelés", store: "picard" },
+  { re: /^petits pois( doux)?( extra fins)?( surgeles)?$/, name: "petits pois doux extra-fins surgelés", store: "picard" },
   { re: /^pois gourmands?( surgeles)?$/, name: "pois gourmands surgelés", store: "picard" },
   // Aromates : coupés surgelés (boîtes de 100 g chez Picard), comptés en grammes (1 gousse ≈ 5 g, 1 échalote ≈ 25 g).
   { re: /^(gousses? d )?ail( frais| coupe)?( surgele)?$/, name: "ail coupé surgelé", store: "picard", perPieceG: 5 },

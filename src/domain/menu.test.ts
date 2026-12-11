@@ -381,7 +381,7 @@ describe("relecture : remplissage le plus contraint d'abord, restes du batch, me
 
   it("rendement 2 : dîner J puis déjeuner J+1 (une préparation), sans badge de répétition", () => {
     const filet = recipe({ slug: "filet-l", protein_main: "porc", yield_athlete_meals: 2 });
-    const others = ["poulet", "boeuf", "dinde", "crevettes", "jambon", "moules", "poulet", "boeuf", "dinde", "crevettes", "jambon"].map((p, i) =>
+    const others = ["poulet", "moules", "dinde", "crevettes", "jambon", "moules", "poulet", "bulots", "dinde", "crevettes", "jambon"].map((p, i) =>
       recipe({ slug: `one-${i}`, protein_main: p as MenuRecipe["protein_main"], yield_athlete_meals: 1 }));
     const m = generateWeekMenu({ weekStart: WEEK, days: week().map((d) => ({ ...d, isOffice: false })), recipes: [filet, ...others], history: [] });
     const slots = Object.entries(m).flatMap(([d, s]) => (["dejeuner", "diner"] as const).filter((k) => s[k].recipeId === filet.id).map((k) => ({ d, k, relaxed: s[k].relaxed })));
@@ -874,7 +874,7 @@ describe("quantités de bases vues par le générateur (cuissons supplémentaire
 });
 
 describe("viande rouge : 2 repas par semaine au maximum", () => {
-  it("catalogue complet : jamais plus de 2 déjeuners + dîners au bœuf sur 4 semaines, sans créneau vide en plus", async () => {
+  it("catalogue complet, 4 semaines : viande rouge ≤ 2 repas, charcuterie ≤ 1, le reste en volaille, fruits de mer et légumineuses", async () => {
     const { readFileSync } = await import("node:fs");
     const { RecipeFileSchema } = await import("./recipe.schema");
     const catalog = RecipeFileSchema.parse(JSON.parse(readFileSync("seed_recipes.json", "utf8"))).map((r, i) => ({ ...r, id: i + 1 })) as unknown as MenuRecipe[];
@@ -885,9 +885,12 @@ describe("viande rouge : 2 repas par semaine au maximum", () => {
       const days = week().map((d, i) => ({ ...d, date: addDays(start, i) }));
       const menu = generateWeekMenu({ weekStart: start, days, recipes: catalog, history });
       const uses = menuUsages(menu);
-      const red = uses.filter((u) => (u.slot === "dejeuner" || u.slot === "diner") && byId.get(u.recipeId)?.protein_main === "boeuf");
-      expect(red.length, `semaine ${start}`).toBeLessThanOrEqual(2);
-      expect(Object.values(menu).flatMap((d) => [d.dejeuner, d.diner]).every((p) => p.recipeId !== null && !p.relaxed.includes("viande_rouge_2x"))).toBe(true);
+      const mainsOf = (ps: string[]) => uses.filter((u) => (u.slot === "dejeuner" || u.slot === "diner") && ps.includes(byId.get(u.recipeId)!.protein_main));
+      // OMS : viande rouge (bœuf et porc) 2 repas au plus, charcuterie (jambon) 1 au plus, volaille / mer / légumineuses majoritaires.
+      expect(mainsOf(["boeuf", "porc"]).length, `semaine ${start} : viande rouge`).toBeLessThanOrEqual(2);
+      expect(mainsOf(["jambon"]).length, `semaine ${start} : charcuterie`).toBeLessThanOrEqual(1);
+      expect(mainsOf(["poulet", "dinde", "crevettes", "moules", "mixte"]).length, `semaine ${start} : volaille, mer, légumineuses`).toBeGreaterThanOrEqual(10);
+      expect(Object.values(menu).flatMap((d) => [d.dejeuner, d.diner]).every((p) => p.recipeId !== null && !p.relaxed.includes("viande_rouge_2x") && !p.relaxed.includes("charcuterie_1x"))).toBe(true);
       history = [...history, ...uses];
     }
   });
@@ -901,6 +904,9 @@ describe("viande rouge : 2 repas par semaine au maximum", () => {
     const r = ranked(two);
     expect(r[0]!.recipe.slug).toBe("poulet-1");
     expect(r.find((c) => c.recipe.slug === "boeuf-3")!.relaxed).toContain("viande_rouge_2x");
+    // Le porc compte comme viande rouge (OMS).
+    const porc = recipe({ slug: "porc-1", protein_main: "porc" });
+    expect(rankCandidates({ recipes: [...all, porc], day: days[4]!, slot: "diner", usages: two, seed: WEEK }).find((c) => c.recipe.slug === "porc-1")!.relaxed).toContain("viande_rouge_2x");
     // Un seul repas de bœuf déjà prévu : le 2e n'est pas signalé.
     expect(ranked(two.slice(0, 1)).find((c) => c.recipe.slug === "boeuf-3")!.relaxed).not.toContain("viande_rouge_2x");
   });

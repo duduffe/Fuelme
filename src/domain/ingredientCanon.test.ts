@@ -12,6 +12,7 @@ describe("forme d'achat unique d'un ingrédient", () => {
     expect(canonicalName("poivrons rouges en lanières surgelés")).toBe("poivrons en lanières surgelés");
     expect(canonicalName("brocoli")).toBe("brocolis en fleurettes surgelés");
     expect(canonicalIngredient("pois gourmands", "picard").name).toBe("pois gourmands surgelés");
+    expect(canonicalIngredient("petits pois", "gms")).toEqual({ name: "petits pois doux extra-fins surgelés", store: "picard" });
   });
   it("crudités et légumes qui restent frais : inchangés", () => {
     for (const n of ["carottes râpées", "oignon rouge cru", "courgettes", "courgette pelée", "tomates cerises", "patate douce", "poivre", "ail des ours", "oignons nouveaux"])

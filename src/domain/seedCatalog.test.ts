@@ -135,7 +135,8 @@ describe("catalogue de départ : un vrai batch, pas plus de 2 h de travail", () 
         // au moins 4 dîners de la semaine de travail.
         const prepared = (r: (typeof catalog)[number]) => r.batch_cooking || isAssembly(r);
         const dishes = used.filter((r) => prepared(r) && r.slots.includes("diner"));
-        expect(dishes.length, `semaine ${w + 1} : plats du batch`).toBeGreaterThanOrEqual(4);
+        // (3 suffisent depuis décembre 2026 : volaille et légumineuses d'abord, chaque plat du batch sert ses 3 repas.)
+        expect(dishes.length, `semaine ${w + 1} : plats du batch`).toBeGreaterThanOrEqual(3);
         const dinner = (i: number) => byId.get(menu[wd[i]!.date]!.diner.recipeId!)!;
         expect([0, 1, 2, 3, 4].filter((i) => prepared(dinner(i))).length, `semaine ${w + 1} : dîners du batch`).toBeGreaterThanOrEqual(4);
         // Week-end : cuisson du jour (ou finition d'une base).
@@ -185,11 +186,11 @@ describe("catalogue de départ : un vrai batch, pas plus de 2 h de travail", () 
 describe("catalogue de départ : bases, sauces et plats d'assemblage (étape 6)", () => {
   const bases = catalog.filter((r) => r.kind === "base");
   const assemblies = plain.filter((r) => isAssembly(r));
-  it("bases complètes (3 protéines, légumes fondants et croquants, 8 à 10 sauces) ; chaque base sert au moins un plat", () => {
+  it("bases complètes (au moins 3 protéines, légumes fondants et croquants, 8 à 14 sauces) ; chaque base sert au moins un plat", () => {
     const of = (t: string) => bases.filter((b) => b.base_type === t);
     expect(of("proteine").length).toBeGreaterThanOrEqual(3);
     expect(of("sauce").length).toBeGreaterThanOrEqual(8);
-    expect(of("sauce").length).toBeLessThanOrEqual(10);
+    expect(of("sauce").length).toBeLessThanOrEqual(14);
     const veg = of("legume").map((b) => richeProfile(b).digestion);
     expect(veg).toContain("douce");
     expect(veg).toContain("standard");

@@ -303,7 +303,7 @@ export interface MenuHistoryEntry {
  * allergie / allègement) : repères Riché (digestion douce avant une séance dure, approche d'une
  * compétition), surplus lipides, anti-répétition, alternance.
  */
-export type Relaxation = "digestion_avant_effort" | "approche_course" | "surplus_lipides" | "anti_repetition_14j" | "alternance_proteines" | "viande_rouge_2x";
+export type Relaxation = "digestion_avant_effort" | "approche_course" | "surplus_lipides" | "anti_repetition_14j" | "alternance_proteines" | "viande_rouge_2x" | "charcuterie_1x";
 
 const RICHE_RELAXATIONS: readonly Relaxation[] = ["digestion_avant_effort", "approche_course"];
 
@@ -340,9 +340,15 @@ export const ANTI_REPEAT_DAYS = 14;
 export const ROTATION_WEEKS = 8;
 /** Équilibre des familles de protéines : au-delà de 3 plats différents de la même famille dans la semaine, les autres familles passent devant. */
 export const FAMILY_WEEK_SOFT_MAX = 3;
-/** Viande rouge (bœuf) : au plus 2 repas principaux par semaine (demande de l'Athlète, décembre 2026). */
+/**
+ * Sources de protéines selon l'OMS (demande de l'Athlète, décembre 2026) : viande rouge (bœuf ET porc) au plus
+ * 2 repas principaux par semaine ; viande transformée (jambon) au plus 1.
+ */
 export const RED_MEAT_WEEK_MAX = 2;
-export const isRedMeat = (r: Pick<MenuRecipe, "protein_main"> | undefined) => r?.protein_main === "boeuf";
+export const PROCESSED_MEAT_WEEK_MAX = 1;
+export const isRedMeat = (r: Pick<MenuRecipe, "protein_main"> | undefined) => r?.protein_main === "boeuf" || r?.protein_main === "porc";
+const overCap = (relaxed: readonly Relaxation[]) => relaxed.includes("viande_rouge_2x") || relaxed.includes("charcuterie_1x");
+export const isProcessedMeat = (r: Pick<MenuRecipe, "protein_main"> | undefined) => r?.protein_main === "jambon";
 /** L'alternance des protéines s'applique aux repas principaux (déjeuner → dîner → déjeuner…). */
 const ALTERNATION_SLOTS: readonly MealSlot[] = ["dejeuner", "diner"];
 
@@ -461,11 +467,11 @@ export function relaxationsFor(
   if (fatSurplus(recipe, sameDay)) relaxed.push("surplus_lipides");
   if (nearest < ANTI_REPEAT_DAYS) relaxed.push("anti_repetition_14j");
   if (clash) relaxed.push("alternance_proteines");
-  // Viande rouge : ce repas serait le 3e (ou plus) de la semaine, restes compris.
-  if (isMain(slot) && isRedMeat(recipe)) {
-    const red = others.filter((u) => isMain(u.slot) && u.date >= from && u.date <= addDays(from, 6) && !(u.date === date && u.slot === slot) && isRedMeat(byId.get(u.recipeId))).length;
-    if (red >= RED_MEAT_WEEK_MAX) relaxed.push("viande_rouge_2x");
-  }
+  // Viande rouge : ce repas serait le 3e (ou plus) de la semaine, restes compris ; charcuterie : le 2e.
+  const weekCount = (is: typeof isRedMeat) =>
+    others.filter((u) => isMain(u.slot) && u.date >= from && u.date <= addDays(from, 6) && !(u.date === date && u.slot === slot) && is(byId.get(u.recipeId))).length;
+  if (isMain(slot) && isRedMeat(recipe) && weekCount(isRedMeat) >= RED_MEAT_WEEK_MAX) relaxed.push("viande_rouge_2x");
+  if (isMain(slot) && isProcessedMeat(recipe) && weekCount(isProcessedMeat) >= PROCESSED_MEAT_WEEK_MAX) relaxed.push("charcuterie_1x");
   return { relaxed, nearestDays: nearest };
 }
 
@@ -623,11 +629,15 @@ export function rankCandidates(input: {
       // Midi / soir : une réutilisation qui n'est pas un reste passe après les recettes fraîches.
       const reused = !small && !leftover && !extraBox && weekUses > 0;
       // Petit-déjeuner / collation : la cible de glucides d'abord, puis la recette la moins servie cette semaine.
-      return { recipe, relaxed, nearestDays, leftover, reused, riche: riche.length, redMeatDinner, familyOver: familyOver(recipe), rotation: Math.min(ROTATION_WEEKS, Math.floor(nearestDays / 7)), ...effortOf(recipe, leftover, extraBox), gap: carbGap(recipe, day, slot), small, weekUses: small ? weekUses : 0, tie: fnv1a(`${input.seed}|${current}|${recipe.slug}`) };
+      // Viande rouge : les 2 repas de la semaine viennent de préférence du même plat (dîner + boîte) plutôt que
+      // de deux plats du batch servis une fois chacun.
+      const redNew = isMain(slot) && isRedMeat(recipe) && weekUses === 0 &&
+        input.usages.some((u) => isMain(u.slot) && u.date >= from && u.date <= addDays(from, 6) && !(u.date === day.date && u.slot === slot) && u.recipeId !== recipe.id && isRedMeat(byId.get(u.recipeId)));
+      return { recipe, relaxed, nearestDays, leftover, reused, redNew, riche: riche.length, redMeatDinner, familyOver: familyOver(recipe), rotation: Math.min(ROTATION_WEEKS, Math.floor(nearestDays / 7)), ...effortOf(recipe, leftover, extraBox), gap: carbGap(recipe, day, slot), small, weekUses: small ? weekUses : 0, tie: fnv1a(`${input.seed}|${current}|${recipe.slug}`) };
     })
-    // Viande rouge : un 3e repas de bœuf passe après tout plat qui tient dans le temps de cuisine (soir + batch).
+    // Viande rouge / charcuterie au-delà du plafond de la semaine : le plat passe après tout plat qui tient dans le temps de cuisine (soir + batch).
     // S'il n'en existe aucun (semaine très chargée), le reste de bœuf redevient possible, signalé sur le menu.
-    .map((c, _i, all) => ({ ...c, redOver: c.relaxed.includes("viande_rouge_2x") && all.some((o) => !o.relaxed.includes("viande_rouge_2x") && o.over === 0) }))
+    .map((c, _i, all) => ({ ...c, redOver: overCap(c.relaxed) && all.some((o) => !overCap(o.relaxed) && o.over === 0) }))
     .sort(
       (a, b) =>
         // Cadre Riché d'abord : digestion douce avant une séance dure, approche d'une compétition.
@@ -642,6 +652,7 @@ export function rankCandidates(input: {
         a.effort - b.effort ||
         // Dernier recours : le plus petit dépassement (soir + batch), par paliers de 5 min.
         Math.round(a.over / 5) - Math.round(b.over / 5) ||
+        Number(a.redNew) - Number(b.redNew) ||
         Number(a.reused) - Number(b.reused) ||
         // Petit-déjeuner / collation : varier dans la semaine d'abord. À écart de glucides voisin (paliers de 15 g),
         // la recette la moins servie cette semaine passe avant celle servie la semaine précédente.
