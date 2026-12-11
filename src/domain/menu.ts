@@ -348,7 +348,10 @@ export const FAMILY_WEEK_SOFT_MAX = 3;
  */
 export const RED_MEAT_WEEK_MAX = 2;
 export const PROCESSED_MEAT_WEEK_MAX = 1;
-/** Poisson blanc en sauce : « de temps en temps », au plus 1 repas principal par semaine. */
+/**
+ * Poisson blanc en sauce : « de temps en temps », au plus 1 repas principal par semaine, et seulement sur un
+ * repas partagé avec le conjoint (contrainte dure dans `hardCandidates`).
+ */
 export const FISH_WEEK_MAX = 1;
 export const isFish = (r: Pick<MenuRecipe, "protein_main"> | undefined) => r?.protein_main === "poisson";
 /**
@@ -365,7 +368,8 @@ const ALTERNATION_SLOTS: readonly MealSlot[] = ["dejeuner", "diner"];
 
 /**
  * Contraintes dures : créneau, couleur, boîte bureau, hors fiches SOS, créneau allégé (≤ 12 g de lipides),
- * et verrou allergie : en présence du conjoint, jamais de recette « Sans conjoint (autres plats avec œufs) ».
+ * verrou allergie : en présence du conjoint, jamais de recette « Sans conjoint (autres plats avec œufs) » ;
+ * et, à l'inverse, le poisson seulement quand le conjoint est à table.
  */
 export function hardCandidates(recipes: readonly MenuRecipe[], day: MenuDay, slot: MealSlot): MenuRecipe[] {
   // Déplacement : petit-déjeuner, déjeuner et collation pris hors maison → rien à planifier.
@@ -383,6 +387,8 @@ export function hardCandidates(recipes: readonly MenuRecipe[], day: MenuDay, slo
       (!officeRequired || r.office_friendly) &&
       (!lowFat || r.macros_athlete.fat_g <= FAT_BUDGET.lowFatSlotMax) &&
       (!partner || r.egg_status !== "athlete_seule") &&
+      // Le poisson se mange à quatre : jamais sur un repas où le conjoint est absent.
+      (partner || !isFish(r)) &&
       // Fraîcheur : un plat du batch (frigo / sous vide) n'est plus servi au-delà de sa conservation.
       // Conservation non renseignée : pas de contrôle (la fiche recette le signale).
       // Cadre Riché : viande cuite ≤ 3 j au frigo, ≤ 5 j sous vide (`keepDays`).

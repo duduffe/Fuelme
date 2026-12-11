@@ -188,6 +188,18 @@ describe("générateur de menu hebdomadaire", () => {
     expect(generateWeekMenu({ weekStart: WEEK, days: absent, recipes: [quiche, clafoutis], history: [] })[WEEK]!.diner.recipeId).not.toBeNull();
   });
 
+  it("le poisson se mange à quatre : jamais sur un repas où le conjoint est absent, même seul candidat", () => {
+    const colin = recipe({ slug: "colin", slots: ["diner", "dejeuner"], protein_main: "poisson" });
+    const poulet = recipe({ slug: "poulet", slots: ["diner", "dejeuner"], protein_main: "poulet" });
+    const day = { ...week()[0]!, partnerPresent: { diner: true, dejeuner: false } };
+    expect(hardCandidates([colin, poulet], day, "diner").map((r) => r.slug)).toEqual(["colin", "poulet"]);
+    expect(hardCandidates([colin, poulet], day, "dejeuner").map((r) => r.slug)).toEqual(["poulet"]);
+    const absent = week().map((d) => ({ ...d, partnerPresent: { diner: false, dejeuner: false } }));
+    const menu = generateWeekMenu({ weekStart: WEEK, days: absent, recipes: [colin], history: [] });
+    expect(Object.values(menu).every((d) => d.diner.recipeId === null && d.dejeuner.recipeId === null)).toBe(true);
+    expect(swapPick({ menu, weekStart: WEEK, days: absent, recipes: [colin], history: [], date: WEEK, slot: "diner" })[WEEK]!.diner.recipeId).toBeNull();
+  });
+
   it("créneau « lipides allégés » : uniquement des recettes ≤ 12 g de lipides", () => {
     const gras = recipe({ slug: "gras", macros_athlete: { fat_g: 13 } });
     const maigre = recipe({ slug: "maigre", macros_athlete: { fat_g: 12 } });
