@@ -28,6 +28,14 @@ describe("forme d'achat unique d'un ingrédient", () => {
     expect(canonicalLine("citrons", 2, "piece")).toEqual({ name: "citron", quantity: 2, unit: "piece" });
     expect(canonicalUnit("œufs", "piece")).toBe("piece");
   });
+  it("herbes aromatiques : coupées surgelées chez Picard, en grammes", () => {
+    expect(canonicalIngredient("persil", "grand_frais")).toEqual({ name: "persil coupé surgelé", store: "picard" });
+    expect(canonicalLine("basilic", 3, "piece")).toEqual({ name: "basilic coupé surgelé", quantity: 75, unit: "g" });
+    expect(canonicalLine("ciboulette", 1, "piece")).toEqual({ name: "ciboulette coupée surgelée", quantity: 15, unit: "g" });
+    expect(canonicalLine("thym", 1, "piece")).toEqual({ name: "thym coupé surgelé", quantity: 5, unit: "g" });
+    // Herbes sèches et mélanges du placard : inchangés.
+    for (const n of ["herbes de Provence", "thym séché", "persillade"]) expect(canonicalName(n)).toBe(n);
+  });
   it("whey nature et blancs d'œufs liquides : pas en grande surface", () => {
     expect(canonicalIngredient("whey vanille", "gms")).toEqual({ name: "whey nature", store: "en_ligne" });
     expect(canonicalIngredient("blancs d'œufs (brique)", "gms")).toEqual({ name: "blancs d'œufs liquides", store: "en_ligne" });

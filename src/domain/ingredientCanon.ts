@@ -32,6 +32,15 @@ const RULES: readonly CanonRule[] = [
   // Aromates : coupés surgelés (boîtes de 100 g chez Picard), comptés en grammes (1 gousse ≈ 5 g, 1 échalote ≈ 25 g).
   { re: /^(gousses? d )?ail( frais| coupe)?( surgele)?$/, name: "ail coupé surgelé", store: "picard", perPieceG: 5 },
   { re: /^echalotes?( coupees?| ciselees?)?( surgelees?)?$/, name: "échalote coupée surgelée", store: "picard", perPieceG: 25 },
+  // Herbes aromatiques : coupées surgelées (boîtes de 50 g chez Picard). Une « pièce » de fiche = un bouquet
+  // tel qu'on s'en sert dans une recette (estimation), pas la botte entière du primeur.
+  { re: /^persil( plat| frise)?( frais| coupe)?( surgele)?$/, name: "persil coupé surgelé", store: "picard", perPieceG: 20 },
+  { re: /^basilic( frais| coupe)?( surgele)?$/, name: "basilic coupé surgelé", store: "picard", perPieceG: 25 },
+  { re: /^ciboulette( fraiche| coupee)?( surgelee)?$/, name: "ciboulette coupée surgelée", store: "picard", perPieceG: 15 },
+  { re: /^thym( frais| coupe)?( surgele)?$/, name: "thym coupé surgelé", store: "picard", perPieceG: 5 },
+  { re: /^menthe( douce)?( fraiche| coupee)?( surgelee)?$/, name: "menthe coupée surgelée", store: "picard", perPieceG: 15 },
+  { re: /^estragon( frais| coupe)?( surgele)?$/, name: "estragon coupé surgelé", store: "picard", perPieceG: 10 },
+  { re: /^aneth( fraiche?| coupee?)?( surgelee?)?$/, name: "aneth coupé surgelé", store: "picard", perPieceG: 10 },
   // Introuvables en grande surface.
   { re: /^whey( vanille| nature| neutre)?$/, name: "whey nature", store: "en_ligne" },
   { re: /^blancs? d oeufs?( liquides?)?( \(brique\)| en brique)?$/, name: "blancs d'œufs liquides", store: "en_ligne" },
