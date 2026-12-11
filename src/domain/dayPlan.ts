@@ -20,14 +20,16 @@ import {
   type CommuteMode,
   type GramTarget,
   type MealSchedule,
+  UNTIMED_DEFAULT_START,
+  WEEKEND_BREAKFAST,
 } from "./constants";
 import { LUTEAL_RULES } from "./luteal";
 import { RECOVERY_RULES, recoveryStatus } from "./recovery";
 import { computeJ1, workoutsForTonightsDinner, type J1Result } from "./j1";
 import { hardEffortsOf, mealWindows, type MealWindow } from "./riche";
 import { hrvIsLow, movementSlotTiming, movementStatus, proposeMovement } from "./movement";
-import { cardioBlocks, evaluateSessions, type EffortBlock, type SessionEval } from "./sessions";
-import { addDays, compareLocal, fromMinutes, toMinutes, type HHMM, type IsoDate, type LocalNow } from "./time";
+import { cardioBlocks, categorize, evaluateSessions, hasAssumedStart, type EffortBlock, type SessionEval } from "./sessions";
+import { addDays, compareLocal, fromMinutes, isoWeekday, toMinutes, type HHMM, type IsoDate, type LocalNow } from "./time";
 import {
   MEAL_SLOTS,
   type DayColor,
@@ -121,6 +123,11 @@ export interface DayPlan {
   recovery: { maintenance: boolean; degraded: string[] };
   /** Phase lutéale appliquée (jour avec séance cardio ou musculation). */
   luteal: { active: boolean; applied: boolean; notes: string[] };
+  /**
+   * Séances (cardio, musculation) sans heure dans intervals.icu et sans moment choisi : l'heure affichée est
+   * supposée (10h30). Aujourd'hui et demain, pour alerter assez tôt.
+   */
+  untimed?: { today: string[]; tomorrow: string[]; assumed: HHMM };
   /** Dîner repoussé par une séance : l'Athlète rentre tard (carte Conjoint). `null` sinon. */
   lateDinner?: { time: HHMM; planned: HHMM; session: string; sessionEnd: HHMM } | null;
 }
@@ -268,8 +275,12 @@ export function computeDayPlan(rawInput: DayPlanInput): DayPlan {
   // Voiture : pas de vélotaf aller / retour (ni tampon lié, ni shaker vestiaires, ni dîner décalé).
   const commute: CommuteMode = input.commute ?? "velotaf";
   const bike = input.office.today && commute === "velotaf";
-  const schedule = input.office.today ? schedules.office : schedules.remote;
-  const tomorrowSchedule = input.office.tomorrow ? schedules.office : schedules.remote;
+  // Week-end hors Bureau : réveil vers 9h30, le petit-déjeuner suit (les autres repas gardent leur heure).
+  const weekend = (d: IsoDate) => isoWeekday(d) >= 6;
+  const scheduleFor = (office: boolean, d: IsoDate): MealSchedule =>
+    office ? schedules.office : weekend(d) ? { ...schedules.remote, petit_dejeuner: WEEKEND_BREAKFAST } : schedules.remote;
+  const schedule = scheduleFor(input.office.today, input.date);
+  const tomorrowSchedule = scheduleFor(input.office.tomorrow, addDays(input.date, 1));
 
   // Vélotaf détecté seulement les jours de Bureau en vélo (en voiture, un HT court reste une séance).
   const bikeYesterday = input.office.yesterday && input.commuteAround?.yesterday !== "voiture";
@@ -672,6 +683,13 @@ export function computeDayPlan(rawInput: DayPlanInput): DayPlan {
     commute: input.office.today ? commute : null,
     classification,
     sessions,
+    untimed: {
+      today: sessions.filter((e) => (e.category === "cardio" || e.category === "strength") && hasAssumedStart(e.workout)).map((e) => e.workout.title),
+      tomorrow: input.workouts.tomorrow
+        .filter((w) => hasAssumedStart(w) && ["cardio", "strength"].includes(categorize(w, input.office.tomorrow)))
+        .map((w) => w.title),
+      assumed: UNTIMED_DEFAULT_START,
+    },
     lunchColor,
     dinnerColor,
     j1,

@@ -1,5 +1,5 @@
 import { J1_RULES } from "./constants";
-import { cardioBlocks, evaluateSessions, type SessionEval } from "./sessions";
+import { cardioBlocks, evaluateSessions, hasAssumedStart, type SessionEval } from "./sessions";
 import { toMinutes, type IsoDate } from "./time";
 import type { Workout } from "./types";
 
@@ -29,14 +29,16 @@ export interface J1Result {
 /** Règle d'anticipation J-1 : deux déclencheurs indépendants, appliqués au dîner seulement. */
 export function computeJ1(tomorrowEvals: readonly SessionEval[]): J1Result {
   const early = tomorrowEvals.find(
-    (e) => e.category === "cardio" && e.intense && toMinutes(e.start) < toMinutes(J1_RULES.intenseBefore),
+    // Sans heure ni moment choisi, l'heure est inconnue : par prudence, la séance intense reste traitée comme
+    // matinale pour le dîner de la veille (même si les repas du jour la placent à 10h30).
+    (e) => e.category === "cardio" && e.intense && (toMinutes(e.start) < toMinutes(J1_RULES.intenseBefore) || hasAssumedStart(e.workout)),
   );
   if (early) {
     const when = early.workout.startTime
       ? `à ${early.start}`
       : early.workout.timingOverride
         ? `(${early.workout.timingOverride})`
-        : "sans heure (présumée matinale)";
+        : "sans heure (peut-être matinale)";
     return {
       active: true,
       reason: `Demain : séance intense ${when} — « ${early.workout.title} »`,

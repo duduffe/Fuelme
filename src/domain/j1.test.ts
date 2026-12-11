@@ -15,7 +15,7 @@ describe("règle d'anticipation J-1", () => {
   it("séance intense à 10h00 ou plus tard → inactive", () => {
     expect(j1([tomorrow({ discipline: "ride", durationMin: 60, startTime: "10:00", title: "VO2 5x4" })]).active).toBe(false);
   });
-  it("séance intense sans heure → présumée matinale, même un jour de Bureau (Home-Trainer 6h)", () => {
+  it("séance intense sans heure → heure inconnue, dîner anticipé par prudence, même un jour de Bureau", () => {
     expect(j1([tomorrow({ discipline: "ride", durationMin: 60, title: "Seuil 3x10" })], true).active).toBe(true);
   });
   it("séance intense sans heure basculée en « soir » → inactive", () => {

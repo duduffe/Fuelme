@@ -17,14 +17,14 @@ export function SessionRow({ e, canEdit, canZap }: { e: SessionEval; canEdit: bo
   const w = e.workout;
   const skipped = w.status === "skipped";
   const untimedPlanned = w.startTime === null && w.status !== "completed";
-  const timing = w.timingOverride ?? "matin";
+  const timing = w.timingOverride ?? null;
   return (
     <li className="flex flex-col gap-2 border-t border-zinc-100 py-3 first:border-t-0 first:pt-0 last:pb-0 dark:border-zinc-800">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className={`font-semibold ${skipped ? "text-zinc-400 line-through" : ""}`}>{w.title}</p>
           <p className="text-sm text-zinc-500">
-            {w.startTime ?? `sans heure · ${TIMING_LABEL[timing].toLowerCase()} (${e.start})`} · {w.durationMin} min
+            {w.startTime ?? `sans heure · ${timing ? TIMING_LABEL[timing].toLowerCase() : "supposée"} (${e.start})`} · {w.durationMin} min
             {e.category !== "strength" && e.category !== "skipped" && <> · TSS {Math.round(e.tss)}</>}
           </p>
           <div className="mt-1 flex flex-wrap gap-1">

@@ -59,6 +59,9 @@ describe("moment d'une séance sans heure", () => {
     const { db, add } = setup();
     setOfficeDay(db, TODAY, false);
     const id = add({ startTime: null, discipline: "strength", title: "Muscu", tssPlanned: null, durationMin: 45 });
+    // Sans moment choisi : supposée à 10h30, pas de tampon à l'aube.
+    expect(loadDayPlan(db, TODAY, NOW).intakes.some((i) => i.kind === "tampon")).toBe(false);
+    expect(setWorkoutTiming(db, id, "matin").ok).toBe(true);
     expect(loadDayPlan(db, TODAY, NOW).intakes.some((i) => i.kind === "tampon")).toBe(true);
     expect(setWorkoutTiming(db, id, "midi").ok).toBe(true);
     const plan = loadDayPlan(db, TODAY, NOW);

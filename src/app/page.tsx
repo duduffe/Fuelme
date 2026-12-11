@@ -319,6 +319,15 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
         </Link>
       )}
 
+      {view === "athlete" && plan.untimed && plan.untimed.today.length + plan.untimed.tomorrow.length > 0 && (
+        <section role="alert" aria-label="Séances sans horaire" className="rounded-2xl border-2 border-amber-400 bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-200">
+          <p className="font-semibold">⏰ Séance sans horaire dans intervals.icu</p>
+          {plan.untimed.today.length > 0 && <p className="mt-1">{date === now.date ? "Aujourd'hui" : "Ce jour-là"} : {plan.untimed.today.map((t) => `« ${t} »`).join(", ")}</p>}
+          {plan.untimed.tomorrow.length > 0 && <p className="mt-1">{date === now.date ? "Demain" : "Le lendemain"} : {plan.untimed.tomorrow.map((t) => `« ${t} »`).join(", ")}</p>}
+          <p className="mt-1">En attendant, je la place à {plan.untimed.assumed.replace(":", " h ")}. Renseigne l&apos;heure dans intervals.icu, ou choisis Matin, Midi ou Soir sur la séance, pour que les heures des repas soient justes.</p>
+        </section>
+      )}
+
       <section className={`rounded-2xl px-4 py-2 ${COLOR_BG[c.color]}`} aria-label="Type de journée">
         <div className="flex flex-wrap items-center gap-2 text-sm">
           <span className="font-semibold">{COLOR_LABEL[c.color]}</span>

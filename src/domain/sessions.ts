@@ -5,6 +5,7 @@ import {
   NEGATION_RE,
   MOVEMENT_RULES,
   TSS_ESTIMATE_PER_HOUR,
+  UNTIMED_DEFAULT_START,
   UNTIMED_START,
 } from "./constants";
 import { normalizeText } from "./text";
@@ -42,7 +43,12 @@ export function hasIntensity(w: Pick<Workout, "title" | "description" | "isRace"
 }
 
 export function effectiveStart(w: Pick<Workout, "startTime" | "timingOverride">): HHMM {
-  return w.startTime ?? UNTIMED_START[w.timingOverride ?? "matin"];
+  return w.startTime ?? (w.timingOverride ? UNTIMED_START[w.timingOverride] : UNTIMED_DEFAULT_START);
+}
+
+/** Séance planifiée sans heure dans intervals.icu et sans moment choisi : son heure est une supposition (10h30). */
+export function hasAssumedStart(w: Pick<Workout, "startTime" | "timingOverride" | "status">): boolean {
+  return w.startTime === null && !w.timingOverride && w.status === "planned";
 }
 
 function within(t: HHMM, [from, to]: readonly [string, string]): boolean {

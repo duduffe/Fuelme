@@ -55,9 +55,19 @@ describe("tampon, post-effort, fueling", () => {
     expect(intake(p, "shaker")).toBeUndefined();
   });
 
-  it("séance sans heure → présumée à 6h00 (tampon 05h45)", () => {
+  it("séance sans heure → supposée à 10h30, jamais à 6h00 : aucune prise avant le petit-déjeuner", () => {
     const p = computeDayPlan(planInput({ workouts: { yesterday: [], today: [wo({ discipline: "swim", durationMin: 45, tssPlanned: 40 })], tomorrow: [] } }));
+    expect(p.sessions[0]).toMatchObject({ start: "10:30", end: "11:15" });
+    expect(intake(p, "tampon")).toBeUndefined();
+    expect(p.intakes[0]).toMatchObject({ kind: "petit_dejeuner", time: "07:30" });
+    expect(intake(p, "petit_dejeuner")?.postEffort).toBeFalsy();
+    expect(p.intakes.every((i) => i.time >= "07:30")).toBe(true);
+    expect(p.untimed).toEqual({ today: ["Séance"], tomorrow: [], assumed: "10:30" });
+  });
+  it("moment « Matin » choisi par l'Athlète → 6h00, tampon 05h45 (son choix, plus une supposition)", () => {
+    const p = computeDayPlan(planInput({ workouts: { yesterday: [], today: [wo({ discipline: "swim", durationMin: 45, tssPlanned: 40, timingOverride: "matin" })], tomorrow: [] } }));
     expect(intake(p, "tampon")?.time).toBe("05:45");
+    expect(p.untimed?.today).toEqual([]);
   });
 
   it("repas trop éloigné de la fin de séance → shaker à fin + 15 min", () => {
@@ -253,8 +263,8 @@ describe("mouvement quotidien dans le plan", () => {
 });
 
 describe("repas pendant une séance", () => {
-  it("sortie de 3 h sans heure (présumée 06h00) → petit-déjeuner décalé à la fin, en post-effort", () => {
-    const w = wo({ discipline: "ride", durationMin: 180, tssPlanned: 150, title: "Sortie longue" });
+  it("sortie de 3 h le matin (moment « Matin », 06h00) → petit-déjeuner décalé à la fin, en post-effort", () => {
+    const w = wo({ discipline: "ride", durationMin: 180, tssPlanned: 150, title: "Sortie longue", timingOverride: "matin" });
     const p = computeDayPlan(planInput({ workouts: { yesterday: [], today: [w], tomorrow: [] } }));
     expect(intake(p, "petit_dejeuner")).toMatchObject({ time: "09:00", postEffort: true });
     expect(intake(p, "tampon")?.time).toBe("05:45");
@@ -333,8 +343,11 @@ describe("séance sans heure : bascule Matin / Midi / Soir", () => {
     expect(intake(p, "tampon")).toBeUndefined();
     expect(intake(p, "dejeuner")).toMatchObject({ time: "13:00", postEffort: true });
   });
-  it("matin (défaut) → tampon 05h45", () => {
-    expect(intake(computeDayPlan(planInput({ workouts: { yesterday: [], today: [swim(null)], tomorrow: [] } })), "tampon")?.time).toBe("05:45");
+  it("matin choisi → tampon 05h45 ; aucun moment choisi → 10h30, pas de tampon à l'aube", () => {
+    expect(intake(computeDayPlan(planInput({ workouts: { yesterday: [], today: [swim("matin")], tomorrow: [] } })), "tampon")?.time).toBe("05:45");
+    const p = computeDayPlan(planInput({ workouts: { yesterday: [], today: [swim(null)], tomorrow: [] } }));
+    expect(p.sessions[0]!.start).toBe("10:30");
+    expect(intake(p, "tampon")).toBeUndefined();
   });
   it("séance intense de demain basculée à midi → pas d'anticipation J-1", () => {
     const w = wo({ date: "2026-12-02", discipline: "ride", durationMin: 60, title: "VO2", timingOverride: "midi" });
@@ -803,5 +816,60 @@ describe("cadre Riché dans le plan du jour", () => {
     expect(intake(p, "dejeuner")?.riche).toEqual({ raceSoon: "Triathlon M" });
     expect(notes(p, "diner")).toContain("Approche de « Triathlon M » (Riché) : sans gluten, lait de vache ni pommes de terre (riz basmati)");
     expect(intake(p, "petit_dejeuner")?.riche).toBeUndefined(); // 07h30 → 49 h 30 avant
+  });
+});
+
+describe("séance sans heure et week-end (Athlète, 11 décembre 2026)", () => {
+  const SAT = "2026-12-12";
+  const SUN = "2026-12-13";
+  const day = (date: string, today: Parameters<typeof wo>[0][], office = false, tomorrow: Parameters<typeof wo>[0][] = []) =>
+    computeDayPlan(planInput({
+      date, now: { date, time: "05:00" }, office: { yesterday: false, today: office, tomorrow: false },
+      workouts: { yesterday: [], today: today.map((w) => wo({ ...w, date })), tomorrow: tomorrow.map((w) => wo({ ...w, date: "2026-12-13" })) },
+    }));
+  const times = (p: ReturnType<typeof computeDayPlan>) => p.intakes.map((i) => `${i.time} ${i.kind}${i.postEffort ? " post" : ""}`);
+
+  it("samedi, séance d'1 h sans heure : petit-déjeuner 9h30 AVANT la séance de 10h30, rien avant", () => {
+    const p = day(SAT, [{ discipline: "ride", durationMin: 60, tssPlanned: 60, title: "Standing and Climbing [3]" }]);
+    expect(p.sessions[0]).toMatchObject({ start: "10:30", end: "11:30" });
+    expect(times(p)).toEqual(["09:30 petit_dejeuner", "11:45 shaker post", "12:30 dejeuner", "16:30 collation", "19:30 diner"]);
+    expect(p.untimed?.today).toEqual(["Standing and Climbing [3]"]);
+  });
+  it("dimanche, sortie de 3 h sans heure : petit-déjeuner 9h30, déjeuner à la fin de la sortie (13h30) en post-effort", () => {
+    const p = day(SUN, [{ discipline: "ride", durationMin: 180, tssPlanned: 150 }]);
+    expect(times(p)).toEqual(["09:30 petit_dejeuner", "13:30 dejeuner post", "16:30 collation", "19:30 diner"]);
+  });
+  it("week-end sans séance : petit-déjeuner à 9h30 (réveil vers 9h30)", () => {
+    expect(times(day(SAT, []))).toEqual(["09:30 petit_dejeuner", "12:30 dejeuner", "16:30 collation", "19:30 diner"]);
+  });
+  it("week-end, séance avec un vrai horaire (8h00) : l'horaire est respecté, tampon 7h45, petit-déjeuner après", () => {
+    const p = day(SAT, [{ discipline: "ride", durationMin: 60, tssPlanned: 60, startTime: "08:00" }]);
+    expect(times(p)).toEqual(["07:45 tampon", "09:30 petit_dejeuner post", "12:30 dejeuner", "16:30 collation", "19:30 diner"]);
+    expect(p.untimed?.today).toEqual([]);
+  });
+  it("semaine, télétravail, sans heure : 10h30, première prise = petit-déjeuner de 7h30", () => {
+    const p = day("2026-12-15", [{ discipline: "ride", durationMin: 60, tssPlanned: 60 }]);
+    expect(p.sessions[0]!.start).toBe("10:30");
+    expect(p.intakes[0]).toMatchObject({ kind: "petit_dejeuner", time: "07:30" });
+    expect(p.intakes.some((i) => i.time < "07:30")).toBe(false);
+  });
+  it("semaine, Bureau, sans heure : 10h30, petit-déjeuner de 8h30 non décalé", () => {
+    const p = day("2026-12-15", [{ discipline: "ride", durationMin: 60, tssPlanned: 60 }], true);
+    expect(p.sessions.find((e) => e.category === "cardio")!.start).toBe("10:30");
+    expect(intake(p, "petit_dejeuner")).toMatchObject({ time: "08:30" });
+    expect(intake(p, "petit_dejeuner")?.postEffort).toBeFalsy();
+  });
+  it("semaine, vrai horaire à 6h00 : inchangé (tampon 5h45)", () => {
+    const p = day("2026-12-15", [{ discipline: "ride", durationMin: 60, tssPlanned: 60, startTime: "06:00" }]);
+    expect(intake(p, "tampon")?.time).toBe("05:45");
+  });
+  it("alerte : séances de demain sans heure listées dès la veille ; zappée, réalisée ou minutée exclues", () => {
+    const p = day(SAT, [], false, [
+      { discipline: "ride", durationMin: 90, title: "Sortie longue" },
+      { discipline: "strength", durationMin: 45, title: "Muscu", timingOverride: "soir" },
+      { discipline: "run", durationMin: 50, title: "Footing", startTime: "09:00" },
+      { discipline: "swim", durationMin: 45, title: "Natation zappée", status: "skipped" },
+    ]);
+    expect(p.untimed).toEqual({ today: [], tomorrow: ["Sortie longue"], assumed: "10:30" });
   });
 });

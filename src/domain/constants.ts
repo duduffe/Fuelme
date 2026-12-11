@@ -77,8 +77,13 @@ export const J1_RULES = {
   zapCutoff: "19:00" as HHMM,
 } as const;
 
-/** Heure présumée d'une séance sans heure. */
+/** Heure présumée d'une séance sans heure, quand l'Athlète a choisi un moment (Matin / Midi / Soir). */
 export const UNTIMED_START: Record<SessionTiming, HHMM> = { matin: "06:00", midi: "12:15", soir: "18:00" };
+/**
+ * Séance sans heure et sans moment choisi : 10h30 (Athlète, 11 décembre 2026 : « quand une séance n'a pas
+ * d'horaire, ne pas considérer que je la fais à 6h du matin, surtout un week-end. Considérer 10h30 »).
+ */
+export const UNTIMED_DEFAULT_START: HHMM = "10:30";
 
 export interface GramTarget {
   value: number;
@@ -181,6 +186,9 @@ export const POST_EFFORT = {
 } as const;
 
 export type MealSchedule = Record<MealSlot, HHMM>;
+
+/** Week-end hors Bureau : réveil vers 9h30 (Athlète, 11 décembre 2026), petit-déjeuner à 9h30. */
+export const WEEKEND_BREAKFAST: HHMM = "09:30";
 
 export const MEAL_SCHEDULE: { office: MealSchedule; remote: MealSchedule } = {
   office: { petit_dejeuner: "08:30", dejeuner: "12:30", collation: "17:00", diner: "19:30" },
