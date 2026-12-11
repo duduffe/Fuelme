@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { candidatesFor, catalogSize, dinnerReadyMin, DINNER_FINISH_MIN, choosePick, emptySlots, eveningWorkMin, generateWeekMenu, isAssembly, weekBatchLoad, eveningOverflow, overRepeatedSlots, hardCandidates, keptManualPicks, menuUsages, rankCandidates, swapPick, type MenuDay, type MenuRecipe } from "./menu";
+import { candidatesFor, catalogSize, dinnerReadyMin, DINNER_FINISH_MIN, choosePick, emptySlots, eveningWorkMin, generateWeekMenu, isAssembly, weekBatchLoad, eveningOverflow, overRepeatedSlots, hardCandidates, isTurkey, TURKEY_WEEK_MAX, keptManualPicks, menuUsages, rankCandidates, swapPick, type MenuDay, type MenuRecipe } from "./menu";
 import { batchFits, batchLoad } from "./batch";
 import { addDays } from "./time";
 import type { DayColor, MealSlot } from "./types";
@@ -198,6 +198,16 @@ describe("générateur de menu hebdomadaire", () => {
     const menu = generateWeekMenu({ weekStart: WEEK, days: absent, recipes: [colin], history: [] });
     expect(Object.values(menu).every((d) => d.diner.recipeId === null && d.dejeuner.recipeId === null)).toBe(true);
     expect(swapPick({ menu, weekStart: WEEK, days: absent, recipes: [colin], history: [], date: WEEK, slot: "diner" })[WEEK]!.diner.recipeId).toBeNull();
+  });
+
+  it("dinde : au plus 2 repas principaux par semaine, le 3e est signalé (titre « de dinde » compris)", () => {
+    const chili = recipe({ slug: "chili", title: "Chili doux de dinde aux haricots rouges", slots: ["diner", "dejeuner"], protein_main: "mixte" });
+    const roti = recipe({ slug: "roti", title: "Rôti de dinde", slots: ["diner", "dejeuner"], protein_main: "dinde" });
+    const poulet = recipe({ slug: "poulet", title: "Poulet rôti", slots: ["diner", "dejeuner"], protein_main: "poulet" });
+    expect(isTurkey(chili) && isTurkey(roti) && !isTurkey(poulet)).toBe(true);
+    const menu = generateWeekMenu({ weekStart: WEEK, days: week(), recipes: [chili, roti], history: [] });
+    const turkey = Object.values(menu).flatMap((d) => [d.dejeuner, d.diner]).filter((p) => p.recipeId !== null);
+    expect(turkey.filter((p) => p.relaxed.includes("dinde_2x")).length).toBe(turkey.length - TURKEY_WEEK_MAX);
   });
 
   it("créneau « lipides allégés » : uniquement des recettes ≤ 12 g de lipides", () => {

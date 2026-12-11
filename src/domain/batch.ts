@@ -17,7 +17,7 @@ export const PHASES = [
 export type Phase = (typeof PHASES)[number]["phase"];
 
 /** Objectif par défaut : pas plus de 2 h de travail pour l'Athlète (les cuissons peuvent finir seules après). */
-export const BATCH_WORK_MAX_MIN = 120;
+export const BATCH_WORK_MAX_MIN = 135;
 
 /** Parc électroménager : nombre d'unités utilisables en parallèle. */
 export const RESOURCES = {

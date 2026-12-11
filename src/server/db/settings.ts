@@ -58,7 +58,7 @@ export const SETTINGS_SCHEMA = {
   weekly_summary_day: z.number().int().min(1).max(7).default(7),
   weekly_summary_time: hhmm.default("14:30"),
   /** Batch-cooking : travail maximal de l'Athlète (min) ; le menu choisit ses plats pour tenir dedans. */
-  batch_work_max_min: z.number().int().min(45).max(300).default(120),
+  batch_work_max_min: z.number().int().min(45).max(300).default(135),
   /** Recettes du catalogue de départ déjà proposées à cette base (slugs) : jamais rajoutées une seconde fois. */
   seed_catalog_seen: z.array(z.string()).max(5000).default([]),
   /** Corrections du catalogue de départ déjà appliquées à cette base (identifiants) : une seule fois chacune. */

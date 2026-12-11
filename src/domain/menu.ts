@@ -305,7 +305,7 @@ export interface MenuHistoryEntry {
  * allergie / allègement) : repères Riché (digestion douce avant une séance dure, approche d'une
  * compétition), surplus lipides, anti-répétition, alternance.
  */
-export type Relaxation = "digestion_avant_effort" | "approche_course" | "surplus_lipides" | "anti_repetition_14j" | "alternance_proteines" | "viande_rouge_2x" | "charcuterie_1x" | "poisson_1x";
+export type Relaxation = "digestion_avant_effort" | "approche_course" | "surplus_lipides" | "anti_repetition_14j" | "alternance_proteines" | "viande_rouge_2x" | "charcuterie_1x" | "poisson_1x" | "dinde_2x";
 
 const RICHE_RELAXATIONS: readonly Relaxation[] = ["digestion_avant_effort", "approche_course"];
 
@@ -361,7 +361,12 @@ export const isFish = (r: Pick<MenuRecipe, "protein_main"> | undefined) => r?.pr
 export const VEGETARIAN_WEEK_TARGET = 2;
 export const isVegetarianMain = (r: Pick<MenuRecipe, "protein_main"> | undefined) => r?.protein_main === "oeuf";
 export const isRedMeat = (r: Pick<MenuRecipe, "protein_main"> | undefined) => r?.protein_main === "boeuf" || r?.protein_main === "porc";
-const overCap = (relaxed: readonly Relaxation[]) => relaxed.includes("viande_rouge_2x") || relaxed.includes("charcuterie_1x") || relaxed.includes("poisson_1x");
+/** Dinde : « je ne suis pas fan de dinde, je ne veux pas en manger toute la semaine » (Athlète, 11 décembre 2026) : au plus 2 repas principaux par semaine. */
+export const TURKEY_WEEK_MAX = 2;
+/** Dinde en protéine principale, ou annoncée dans le titre (« Chili doux de dinde aux haricots rouges », protéine « mixte »). */
+export const isTurkey = (r: Pick<MenuRecipe, "protein_main" | "title"> | undefined) => r?.protein_main === "dinde" || /\bdinde\b/i.test(r?.title ?? "");
+const overCap = (relaxed: readonly Relaxation[]) =>
+  relaxed.includes("viande_rouge_2x") || relaxed.includes("charcuterie_1x") || relaxed.includes("poisson_1x") || relaxed.includes("dinde_2x");
 export const isProcessedMeat = (r: Pick<MenuRecipe, "protein_main"> | undefined) => r?.protein_main === "jambon";
 /** L'alternance des protéines s'applique aux repas principaux (déjeuner → dîner → déjeuner…). */
 const ALTERNATION_SLOTS: readonly MealSlot[] = ["dejeuner", "diner"];
@@ -485,11 +490,12 @@ export function relaxationsFor(
   if (nearest < ANTI_REPEAT_DAYS) relaxed.push("anti_repetition_14j");
   if (clash) relaxed.push("alternance_proteines");
   // Viande rouge : ce repas serait le 3e (ou plus) de la semaine, restes compris ; charcuterie : le 2e.
-  const weekCount = (is: typeof isRedMeat) =>
+  const weekCount = (is: (r: MenuRecipe | undefined) => boolean) =>
     others.filter((u) => isMain(u.slot) && u.date >= from && u.date <= addDays(from, 6) && !(u.date === date && u.slot === slot) && is(byId.get(u.recipeId))).length;
   if (isMain(slot) && isRedMeat(recipe) && weekCount(isRedMeat) >= RED_MEAT_WEEK_MAX) relaxed.push("viande_rouge_2x");
   if (isMain(slot) && isProcessedMeat(recipe) && weekCount(isProcessedMeat) >= PROCESSED_MEAT_WEEK_MAX) relaxed.push("charcuterie_1x");
   if (isMain(slot) && isFish(recipe) && weekCount(isFish) >= FISH_WEEK_MAX) relaxed.push("poisson_1x");
+  if (isMain(slot) && isTurkey(recipe) && weekCount(isTurkey) >= TURKEY_WEEK_MAX) relaxed.push("dinde_2x");
   return { relaxed, nearestDays: nearest };
 }
 

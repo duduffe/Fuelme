@@ -3148,7 +3148,7 @@
    "protein_main": "mixte",
    "appliance": "monsieur_cuisine",
    "prep_active_min": 10,
-   "temps_cuisson_autonome_min": 35,
+   "temps_cuisson_autonome_min": 40,
    "batch_cooking": true,
    "servings_famille": 4,
    "ingredients": [
@@ -3184,7 +3184,7 @@
     "keeps_days": 5,
     "thaw_lead_h": 0
    },
-   "steps_md": "1. Courgettes en demi-rondelles épaisses, sans peau si avant une séance dure.\n2. 1 L d'eau chaude (bouilloire) dans le bol ; Varoma : carottes et haricots encore surgelés dans le panier profond, courgettes sur le plateau. Compter 10 min de montée en vapeur puis 25 min (légumes bien tendres). Une fournée = 1,1 kg de légumes au plus, sans tasser.\n3. Égoutter, laisser refroidir à découvert.\n4. Peser par repas, sous vide ; se réchauffent 2 min au micro-ondes.",
+   "steps_md": "1. Courgettes en demi-rondelles épaisses, sans peau si avant une séance dure.\n2. 1 L d'eau chaude (bouilloire) dans le bol ; Varoma : carottes et haricots encore surgelés dans le panier profond, courgettes sur le plateau. Compter 10 min de montée en vapeur puis 30 min (légumes bien tendres ; le panier plein cuit lentement). Une fournée = 1,1 kg de légumes au plus.\n3. Égoutter, laisser refroidir à découvert.\n4. Peser par repas, sous vide ; se réchauffent 2 min au micro-ondes.",
    "kids_task": "Couper les courgettes (couteau à bout rond)"
   },
   {

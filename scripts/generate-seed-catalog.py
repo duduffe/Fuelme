@@ -304,8 +304,8 @@ base("base-porc-effiloche", "Porc effiloché nature, cuisson lente (base)", "pro
 base("base-legumes-vapeur-fondants", "Légumes vapeur fondants : carottes, courgettes, haricots verts (base)", "legume", "monsieur_cuisine",
   [ing("carottes en rondelles surgelées", 400, store=PI), ing("courgettes", 400), ing("haricots verts extra-fins surgelés", 300, store=PI)],
   [("carotte", 400), ("legume", 700)], 1050,
-  "1. Courgettes en demi-rondelles épaisses, sans peau si avant une séance dure.\n2. 1 L d'eau chaude (bouilloire) dans le bol ; Varoma : carottes et haricots encore surgelés dans le panier profond, courgettes sur le plateau. Compter 10 min de montée en vapeur puis 25 min (légumes bien tendres). Une fournée = 1,1 kg de légumes au plus, sans tasser.\n3. Égoutter, laisser refroidir à découvert.\n4. Peser par repas, sous vide ; se réchauffent 2 min au micro-ondes.",
-  active=10, auto=35, kids="Couper les courgettes (couteau à bout rond)")
+  "1. Courgettes en demi-rondelles épaisses, sans peau si avant une séance dure.\n2. 1 L d'eau chaude (bouilloire) dans le bol ; Varoma : carottes et haricots encore surgelés dans le panier profond, courgettes sur le plateau. Compter 10 min de montée en vapeur puis 30 min (légumes bien tendres ; le panier plein cuit lentement). Une fournée = 1,1 kg de légumes au plus.\n3. Égoutter, laisser refroidir à découvert.\n4. Peser par repas, sous vide ; se réchauffent 2 min au micro-ondes.",
+  active=10, auto=40, kids="Couper les courgettes (couteau à bout rond)")
 base("base-legumes-wok-precuits", "Légumes pour le wok, précuits croquants : brocoli, poivrons, pois gourmands (base)", "legume", "monsieur_cuisine",
   [ing("brocoli", 300), ing("poivrons", 300), ing("pois gourmands", 200, store=PI), ing("oignons rouges", 100)],
   [("legume", 800), ("oignon", 100)], 875,
