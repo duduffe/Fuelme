@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { CalendarEvent } from "./partner";
-import { workModeFromAgenda, WORK_MODE_RULES } from "./workMode";
+import { isTravelTitle, workModeFromAgenda, WORK_MODE_RULES } from "./workMode";
 
 const R = WORK_MODE_RULES.remoteKeywords;
 const O = WORK_MODE_RULES.officeKeywords;
@@ -63,6 +63,24 @@ describe("mode Déplacement", () => {
     expect(m([allDay("Voyage", "2026-12-01", "2026-12-04")])).toBe("travel");
     expect(m([timed("Voyage")])).toBe("travel");
     expect(m([timed("Réserver voyage", "12:00", "12:45")])).toBeNull();
+  });
+
+  it("minuté : titre qui commence par le mot-clé, sur chaque jour couvert (fin à minuit exclue)", () => {
+    const trip: CalendarEvent = { uid: "x", summary: "Déplacement Client X", start: { date: "2026-12-02", time: "06:00" }, end: { date: "2026-12-03", time: "20:40" } };
+    expect(m([trip], "2026-12-01")).toBeNull();
+    expect(m([trip], "2026-12-02")).toBe("travel");
+    expect(m([trip], "2026-12-03")).toBe("travel");
+    expect(m([trip], "2026-12-04")).toBeNull();
+    expect(m([timed("Voyage Lyon")])).toBe("travel");
+    expect(m([timed("Déplacements clients")])).toBe("travel");
+    const midnight: CalendarEvent = { ...trip, end: { date: "2026-12-03", time: "00:00" } };
+    expect(m([midnight], "2026-12-03")).toBeNull();
+    // Mot-clé ailleurs dans le titre, annulé, ou mot plus long : ignoré.
+    expect(m([timed("Préparer déplacement Lyon")])).toBeNull();
+    expect(m([timed("Déplacement annulé")])).toBeNull();
+    expect(m([timed("Voyageur")])).toBeNull();
+    expect(isTravelTitle("Déplacement Client X")).toBe(true);
+    expect(isTravelTitle("Préparer déplacement")).toBe(false);
   });
   it("priorité : Télétravail > Déplacement > Bureau", () => {
     expect(m([allDay("Déplacement"), allDay("Congés")])).toBe("remote");

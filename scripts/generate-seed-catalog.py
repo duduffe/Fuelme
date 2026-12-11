@@ -12,9 +12,10 @@ C = {  # protéines, glucides, lipides pour 100 g
  "tomate": (1, 3, 0.2), "coulis": (1.5, 6, 0.3), "carotte": (0.8, 7, 0.2), "champignon": (3, 1, 0.3), "oignon": (1.2, 7, 0.1),
  "emmental": (28, 0, 29), "mozzarella": (18, 2, 19), "parmesan": (36, 0, 28), "creme15": (2.5, 4, 15), "haricots_rouges": (8.5, 14, 0.5),
  "mais": (3, 17, 1.5), "soja": (8, 8, 0), "moutarde": (6, 3, 10), "oeuf": (12.5, 0.7, 10), "cacao": (20, 12, 20), "patate_douce": (1.6, 18, 0.1),
+ "blanc_oeuf": (10.5, 0.8, 0.1), "kiwi": (1.1, 11, 0.6),
  "fromage_frais_leger": (8, 3, 8), "vin_blanc": (0, 1, 0), "citron": (0.5, 3, 0.2), "salade": (1.3, 1.5, 0.2), "rien": (0, 0, 0),
 }
-LEU = {"whey": 0.105, "skyr": 0.095, "fb0": 0.095, "cottage": 0.095, "lait": 0.095}
+LEU = {"oeuf": 0.086, "blanc_oeuf": 0.087, "whey": 0.105, "skyr": 0.095, "fb0": 0.095, "cottage": 0.095, "lait": 0.095}
 ALL = ["vert", "jaune", "rouge"]
 def macros(portion):
     p = c = f = leu = 0.0
@@ -83,7 +84,7 @@ main("poulet-airfry-paprika-citron", "Poulet Air Fry paprika-citron, brocoli vap
   [ing("filets de poulet", "FAM", store=FC), ing("filets de poulet", "ATH", store=FC, scope="athlete"), ing("brocoli", 800), ing("citron", 1, "piece"),
    ing("paprika doux", 5, store=GMS, pantry=True), ing("huile d'olive", 20, "ml", GMS, pantry=True)],
   [("poulet", 170), ("legume", 200), ("huile", 5)],
-  "1. Mariner le poulet 10 min : paprika, jus de citron, huile, sel.\n2. Air Fry 200 °C, 16 à 18 min en retournant à mi-cuisson.\n3. Brocoli au Varoma 15 min.\n4. Trancher, répartir, mettre en boîtes.",
+  "1. Mariner le poulet 10 min : paprika, jus de citron, huile, sel.\n2. Air Fry 200 °C, 16 à 18 min en retournant à mi-cuisson.\n3. Pendant ce temps, brocoli au Varoma 20 min.\n4. Trancher, répartir, mettre en boîtes.",
   oven=200, auto=18, extra=varoma("Brocoli vapeur (Varoma)"), kids="Presser le citron et badigeonner la marinade", starch=("riz_basmati", "quinoa"))
 main("boeuf-saute-wok-poivrons", "Bœuf sauté au wok, poivrons et oignons", "boeuf", "wok_inox",
   [ing("rumsteck en lanières", "FAM", store=FC), ing("rumsteck en lanières", "ATH", store=FC, scope="athlete"), ing("poivrons", 600), ing("oignons", 200),
@@ -452,6 +453,64 @@ solo("fromage-blanc-banane-granola", "Fromage blanc, banane et granola", "collat
 solo("shake-recup-lait-banane", "Shake lait, whey et banane", "collation", "whey",
   [ing("whey vanille", 20, store=GMS, scope="athlete"), ing("lait demi-écrémé", 300, "ml", GMS, "athlete"), ing("banane", 1, "piece", scope="athlete")],
   [("whey", 20), ("lait", 300), ("banane", 110)], "1. Mixer lait, whey et banane au blender.\n2. Boire frais ; au bureau, shaker avec la banane à croquer à côté.", colors=("jaune", "rouge"), appliance="blender")
+
+# ---------------- Œufs au petit-déjeuner et en collation (décembre 2026 : plus de variété, omelettes) ----------------
+# Athlète seule (petit-déjeuner et collation ne sont jamais partagés) : « Sans conjoint » d'office.
+# Trois recettes sans gluten ni lait de vache, utilisables dans les 48 h avant une course A (cadre Riché).
+EGG = "athlete_seule"
+solo("omelette-jambon-champignons-pain-complet", "Omelette jambon-champignons, pain complet et kiwi", "petit_dejeuner", "oeuf",
+  [ing("blancs d'œufs (brique)", 150, store=GMS, scope="athlete"), ing("œufs", 2, "piece", GMS, "athlete"), ing("jambon blanc supérieur dégraissé", 30, store=GMS, scope="athlete"),
+   ing("champignons de Paris", 100, scope="athlete"), ing("pain complet", 50, store=GMS, scope="athlete"), ing("kiwi", 1, "piece", scope="athlete")],
+  [("blanc_oeuf", 150), ("oeuf", 110), ("jambon", 30), ("champignon", 100), ("pain_complet", 50), ("kiwi", 90)],
+  "1. Champignons émincés 4 min à la poêle bien chaude, sans huile (ils rendent leur eau).\n2. Battre les œufs et les blancs, verser sur les champignons, jambon en lanières.\n3. Cuire 3 min à feu doux, plier en deux.\n4. Servir avec le pain complet et le kiwi.",
+  colors=("vert", "jaune"), office=False, appliance="poele_fonte", active=10, egg=EGG, cold=False)
+solo("oeufs-brouilles-tomate-galettes-de-riz", "Œufs brouillés à la tomate, galettes de riz et banane", "petit_dejeuner", "oeuf",
+  [ing("blancs d'œufs (brique)", 200, store=GMS, scope="athlete"), ing("œufs", 2, "piece", GMS, "athlete"), ing("tomates", 150, scope="athlete"),
+   ing("galettes de riz", 3, "piece", GMS, "athlete"), ing("banane", 1, "piece", scope="athlete")],
+  [("blanc_oeuf", 200), ("oeuf", 110), ("tomate", 150), ("galette_riz", 27), ("banane", 80)],
+  "1. Tomates en dés 3 min à la poêle, sans huile.\n2. Ajouter les œufs et les blancs battus, remuer à feu doux 3 min : les œufs restent moelleux.\n3. Servir sur les galettes de riz, banane à côté.\n4. Sans gluten ni lait de vache.",
+  colors=("vert", "jaune"), office=False, appliance="poele_fonte", active=8, egg=EGG, cold=False)
+solo("omelette-roulee-courgette-patate-douce", "Omelette roulée à la courgette, patate douce et banane", "petit_dejeuner", "oeuf",
+  [ing("blancs d'œufs (brique)", 200, store=GMS, scope="athlete"), ing("œufs", 2, "piece", GMS, "athlete"), ing("courgette pelée", 100, scope="athlete"),
+   ing("patate douce", 280, scope="athlete"), ing("banane", 1, "piece", scope="athlete")],
+  [("blanc_oeuf", 200), ("oeuf", 110), ("legume", 100), ("patate_douce", 250), ("banane", 120)],
+  "1. Patate douce pelée en dés : 6 min au micro-ondes, couverte, avec 2 c. à s. d'eau (ou cuite la veille).\n2. Courgette pelée râpée, 4 min à la poêle avec 1 c. à s. d'eau, sans huile : elle doit être fondante.\n3. Verser les œufs et les blancs battus, cuire 3 min à feu doux, rouler.\n4. Servir avec la patate douce et la banane. Sans gluten ni lait de vache : convient avant une compétition.",
+  colors=("jaune", "rouge"), office=False, appliance="poele_fonte", active=12, egg=EGG, cold=False)
+solo("boite-oeufs-durs-dinde-pain-complet", "Boîte œufs durs, dinde, pain complet et pomme", "petit_dejeuner", "oeuf",
+  [ing("blanc de dinde en tranches", 90, store=GMS, scope="athlete"), ing("œufs", 2, "piece", GMS, "athlete"), ing("pain complet", 60, store=GMS, scope="athlete"),
+   ing("pomme", 1, "piece", scope="athlete")],
+  [("blanc_dinde_tranche", 90), ("oeuf", 110), ("pain_complet", 60), ("pomme", 130)],
+  "1. Œufs durs : 10 min dans l'eau bouillante, eau froide, écaler (se cuisent par 6, 4 jours au frais).\n2. Dans la boîte : œufs durs coupés en deux, dinde roulée, pain complet.\n3. Pomme à côté. Se mange froid au bureau.",
+  colors=("vert", "jaune"), active=5, auto=10, egg=EGG)
+solo("wrap-omelette-dinde", "Wrap omelette et dinde", "petit_dejeuner", "oeuf",
+  [ing("blanc de dinde en tranches", 85, store=GMS, scope="athlete"), ing("œufs", 1, "piece", GMS, "athlete"), ing("blancs d'œufs (brique)", 100, store=GMS, scope="athlete"),
+   ing("wraps au blé complet", 1, "piece", GMS, "athlete"), ing("tomates", 60, scope="athlete"), ing("pomme", 1, "piece", scope="athlete")],
+  [("blanc_dinde_tranche", 85), ("oeuf", 55), ("blanc_oeuf", 100), ("wrap", 60), ("tomate", 60), ("pomme", 130)],
+  "1. La veille : battre l'œuf et les blancs, cuire en omelette fine 2 min par face à la poêle, laisser refroidir.\n2. Poser l'omelette sur le wrap, dinde et rondelles de tomate, rouler serré dans du papier.\n3. Une nuit au frais ; se mange froid au bureau, pomme à côté.",
+  colors=("vert", "jaune"), appliance="poele_fonte", active=8, egg=EGG)
+solo("muffins-omelette-jambon-courgette", "Muffins d'omelette jambon-courgette, galettes de riz et banane", "petit_dejeuner", "oeuf",
+  [ing("œufs", 6, "piece", GMS, "athlete"), ing("blancs d'œufs (brique)", 560, store=GMS, scope="athlete"), ing("jambon blanc supérieur dégraissé", 200, store=GMS, scope="athlete"),
+   ing("courgette pelée", 240, scope="athlete"), ing("galettes de riz", 12, "piece", GMS, "athlete"), ing("banane", 4, "piece", scope="athlete")],
+  [("oeuf", 82), ("blanc_oeuf", 140), ("jambon", 50), ("legume", 60), ("galette_riz", 27), ("banane", 100)],
+  "1. Four à 180 °C. Courgette pelée râpée et pressée, jambon en dés.\n2. Battre les œufs et les blancs, ajouter courgette et jambon, poivrer.\n3. Répartir dans 12 moules à muffins en silicone, 20 min au four.\n4. Par portion : 3 muffins, 3 galettes de riz, 1 banane. Froids ou 45 s au micro-ondes.\n5. Sans gluten ni lait de vache. 3 jours au frais, ou congelés par 3.",
+  colors=("vert", "jaune"), appliance="four_180", oven=180, active=10, auto=20, yield_=4, weekly=4, batch=True, egg=EGG, storage=("frigo", 3, 0))
+solo("pain-perdu-proteine-banane", "Pain perdu protéiné à la banane", "petit_dejeuner", "oeuf",
+  [ing("skyr 0 %", 200, store=GMS, scope="athlete"), ing("œufs", 2, "piece", GMS, "athlete"), ing("pain complet", 80, store=GMS, scope="athlete"),
+   ing("lait demi-écrémé", 50, "ml", GMS, "athlete"), ing("banane", 1, "piece", scope="athlete"), ing("miel", 15, store=GMS, scope="athlete", pantry=True)],
+  [("skyr", 200), ("oeuf", 110), ("pain_complet", 80), ("lait", 50), ("banane", 130), ("miel", 15)],
+  "1. Battre les œufs avec le lait, y tremper les tranches de pain 1 min par face.\n2. Dorer à la poêle 2 min par face, sans matière grasse ajoutée.\n3. Servir avec la banane en rondelles, le miel et le skyr à côté.",
+  colors=("jaune", "rouge"), office=False, appliance="poele_fonte", active=10, egg=EGG, cold=False)
+solo("oeufs-durs-dinde-galettes-de-riz", "Œufs durs, dinde et galettes de riz", "collation", "oeuf",
+  [ing("blanc de dinde en tranches", 60, store=GMS, scope="athlete"), ing("œufs", 2, "piece", GMS, "athlete"), ing("galettes de riz", 2, "piece", GMS, "athlete"),
+   ing("tomates cerises", 80, scope="athlete")],
+  [("blanc_dinde_tranche", 60), ("oeuf", 110), ("galette_riz", 18), ("tomate", 80)],
+  "1. Œufs durs cuits d'avance (10 min, 4 jours au frais).\n2. Dans la boîte : œufs durs, dinde roulée, tomates cerises.\n3. Galettes de riz à part. Sans gluten ni lait de vache.",
+  colors=("vert", "jaune"), auto=10, egg=EGG)
+solo("dinde-banane-galettes-de-riz", "Roulés de dinde, banane et galettes de riz", "collation", "dinde",
+  [ing("blanc de dinde en tranches", 130, store=GMS, scope="athlete"), ing("banane", 1, "piece", scope="athlete"), ing("galettes de riz", 3, "piece", GMS, "athlete")],
+  [("blanc_dinde_tranche", 130), ("banane", 120), ("galette_riz", 27)],
+  "1. Rouler les tranches de dinde.\n2. Banane mûre et galettes de riz à côté.\n3. Sans gluten ni lait de vache : la collation d'avant compétition.",
+  colors=("jaune", "rouge"))
 
 seed = json.load(open(sys.argv[1]))
 keep = [r for r in seed["recipes"]]

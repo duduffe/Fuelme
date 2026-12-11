@@ -4,12 +4,19 @@ import { BottomNav } from "@/components/BottomNav";
 import { APPLIANCE_LABEL, formatT } from "@/components/labels";
 import { Badge, Card, formatDay } from "@/components/ui";
 import { formatQuantity } from "@/domain/shopping";
-import { parseWeek, WeekNav } from "@/components/WeekNav";
+import { parseWeek, WeekHeader } from "@/components/WeekNav";
+import { weekSteps } from "@/domain/weekNav";
 import { isoWeekday, weekStart } from "@/domain/time";
 import { localNow } from "@/server/guard";
 import { getSetting } from "@/server/db/settings";
 import { getDb } from "@/server/runtime";
-import { defaultMenuWeek, liveWeek } from "@/server/services/menu";
+import { defaultMenuWeek, liveWeek, weekAffectedMeals, weekProgress } from "@/server/services/menu";
+import { WeekFixes } from "@/components/WeekFixes";
+import { TapButton } from "@/components/TapButton";
+import { toggleNotCookedAction } from "../menu/actions";
+import { listRecipes } from "@/server/services/recipes";
+import { BatchRunbook } from "@/components/BatchRunbook";
+import { batchRunbook } from "@/domain/batchRunbook";
 import { currentRole } from "@/server/session";
 
 export const dynamic = "force-dynamic";
@@ -17,19 +24,30 @@ export const dynamic = "force-dynamic";
 const hm = (min: number) => `${Math.floor(min / 60)} h ${String(min % 60).padStart(2, "0")}`;
 
 export default async function BatchPage({ searchParams }: { searchParams: Promise<{ w?: string }> }) {
-  if (!(await currentRole())) redirect("/login");
+  const role = await currentRole();
+  if (!role) redirect("/login");
   const week = parseWeek((await searchParams).w, defaultMenuWeek(localNow().date), weekStart);
-  const plan = liveWeek(getDb(), week, localNow())?.batch;
+  const live = liveWeek(getDb(), week, localNow());
+  const plan = live?.batch;
+  const notCooked = new Set(live?.shopping.notCooked ?? []);
+  const affected = live ? weekAffectedMeals(getDb(), live, localNow()) : [];
+  const canEdit = role === "athlete";
   const goal = getSetting(getDb(), "batch_work_max_min");
+  // Vue « Cuisiner » de chaque recette (étapes, minuteurs).
+  const recipes = listRecipes(getDb());
+  const idBySlug = new Map(recipes.map((r) => [r.slug, r.id]));
+  // Déroulé pas à pas : tâches dans l'ordre réel avec les étapes de chaque fiche.
+  const runbook = plan ? batchRunbook(plan, new Map(recipes.map((r) => [r.slug, r]))) : [];
+  const cookHref = (slug: string | null) => (slug && idBySlug.has(slug) ? `/recettes/${idBySlug.get(slug)}` : null);
 
   return (
     <div className="flex flex-col gap-4 pb-24">
       <h1 className="text-2xl font-bold">Batch-cooking</h1>
-      <WeekNav base="/batch" week={week} />
+      <WeekHeader base="/batch" week={week} today={localNow().date} {...weekSteps(weekProgress(live), week, localNow().date)} />
       {!plan ? (
         <Card>
-          <p>Pas encore de menu pour cette semaine.</p>
-          <Link href={`/menu?w=${week}`} className="mt-2 inline-block text-sky-600 underline">Générer le menu</Link>
+          <p>Le batch se calcule à partir du menu, et cette semaine n&apos;en a pas encore.</p>
+          <Link href={`/menu?w=${week}`} className="mt-3 flex min-h-11 items-center justify-center rounded-xl bg-zinc-900 font-medium text-white dark:bg-zinc-100 dark:text-zinc-900">Étape 1 : aller au menu</Link>
         </Card>
       ) : (
         <>
@@ -69,16 +87,23 @@ export default async function BatchPage({ searchParams }: { searchParams: Promis
               </Card>
             );
           })()}
+          <WeekFixes week={week} meals={affected} canEdit={canEdit} />
           {plan.dishes && plan.dishes.length > 0 && (
             <Card>
               <h2 className="font-semibold">Quantités à cuire pendant le batch</h2>
-              <p className="text-xs text-zinc-500">Ajustées aux présents de la semaine (avec le mini-batch du mercredi : mêmes quantités que la liste de courses). Touche un plat pour voir ses pesées.</p>
+              <p className="text-xs text-zinc-500">
+                Ajustées aux présents de la semaine (avec le mini-batch du mercredi : mêmes quantités que la liste de courses). Touche un plat pour voir ses pesées.
+                {canEdit && " Un plat n'a pas pu être fait ? « Pas cuisiné » signale ses repas pour les remplacer."}
+              </p>
               <ul className="mt-2 flex flex-col divide-y divide-zinc-100 dark:divide-zinc-800">
-                {plan.dishes.filter((d) => d.batch !== false && (!d.base || d.base.cookedG > 0)).map((d) => (
-                  <li key={d.slug}>
-                    <details>
+                {plan.dishes.filter((d) => d.batch !== false && (!d.base || d.base.cookedG > 0)).map((d) => {
+                  const rid = idBySlug.get(d.slug);
+                  const skipped = rid !== undefined && notCooked.has(rid);
+                  return (
+                  <li key={d.slug} className="flex items-start gap-2">
+                    <details className="min-w-0 flex-1">
                     <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 font-medium">
-                      <span>{d.base && <Badge tone="ok">Base</Badge>} {d.title}</span>
+                      <span className={skipped ? "text-zinc-400 line-through" : ""}>{d.base && <Badge tone="ok">Base</Badge>} {d.title}</span>
                       <span className="shrink-0 text-xs font-normal text-zinc-500">
                         {d.base ? `${formatQuantity(d.base.cookedG, "g")} cuits` : `${d.ingredients.length} ingrédients`}
                       </span>
@@ -107,8 +132,19 @@ export default async function BatchPage({ searchParams }: { searchParams: Promis
                       ))}
                     </ul>
                     </details>
+                    {canEdit && rid !== undefined && (
+                      <form action={toggleNotCookedAction}>
+                        <input type="hidden" name="week" value={week} />
+                        <input type="hidden" name="recipe" value={rid} />
+                        <TapButton pressed={skipped} ariaLabel={`${d.title} : pas cuisiné`} className={`shrink-0 px-2 text-xs ${skipped ? "bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-200" : "bg-zinc-100 dark:bg-zinc-800"}`}>
+                          {skipped ? "✕ Pas cuisiné" : "Pas cuisiné"}
+                        </TapButton>
+                      </form>
+                    )}
+                    {!canEdit && skipped && <span className="shrink-0 pt-3 text-xs text-rose-600">pas cuisiné</span>}
                   </li>
-                ))}
+                  );
+                })}
               </ul>
             </Card>
           )}
@@ -151,7 +187,7 @@ export default async function BatchPage({ searchParams }: { searchParams: Promis
               <ul className="mt-2 flex flex-col gap-1 text-sm">
                 {plan.dishes.filter((d) => d.batch === false && d.assembly).map((d) => (
                   <li key={d.slug} className="flex justify-between gap-2">
-                    <span>{d.title}</span>
+                    {cookHref(d.slug) ? <Link href={cookHref(d.slug)!} className="text-sky-700 dark:text-sky-400">{d.title} ›</Link> : <span>{d.title}</span>}
                     <span className="shrink-0 tabular-nums text-zinc-500">≈ {d.cookMin} min</span>
                   </li>
                 ))}
@@ -165,13 +201,22 @@ export default async function BatchPage({ searchParams }: { searchParams: Promis
               <ul className="mt-2 flex flex-col gap-1 text-sm">
                 {plan.dishes.filter((d) => d.batch === false && !d.assembly && (d.cookMin ?? 0) > 5).map((d) => (
                   <li key={d.slug} className="flex justify-between gap-2">
-                    <span>{d.title}</span>
+                    {cookHref(d.slug) ? <Link href={cookHref(d.slug)!} className="text-sky-700 dark:text-sky-400">{d.title} ›</Link> : <span>{d.title}</span>}
                     <span className="shrink-0 tabular-nums text-zinc-500">≈ {d.cookMin} min</span>
                   </li>
                 ))}
               </ul>
             </Card>
           )}
+          {runbook.length > 0 && (
+            <section>
+              <h2 className="mb-2 font-semibold">Déroulé pas à pas</h2>
+              <BatchRunbook week={week} items={runbook} hrefs={Object.fromEntries([...idBySlug].map(([slug, id]) => [slug, `/recettes/${id}`]))} serverTimers={role === "athlete"} shortcut={getSetting(getDb(), "iphone_timer_shortcut")} />
+            </section>
+          )}
+          <details>
+            <summary className="min-h-11 cursor-pointer text-sm font-medium text-zinc-600 dark:text-zinc-400">Vue par appareil (4 phases)</summary>
+            <div className="mt-2 flex flex-col gap-4">
           {plan.phases.map((ph) => (
             <Card key={ph.phase}>
               <h2 className="font-semibold">Phase {ph.phase}{ph.tasks.length > 0 ? ` — ${formatT(ph.offsetMin)}` : ""} · {ph.title}</h2>
@@ -184,7 +229,9 @@ export default async function BatchPage({ searchParams }: { searchParams: Promis
                     <li key={t.id} className="flex gap-3">
                       <span className="w-14 shrink-0 pt-0.5 text-sm font-semibold tabular-nums">{formatT(t.start)}</span>
                       <div className="min-w-0">
-                        <p className="font-medium">{t.label}</p>
+                        <p className="font-medium">
+                          {cookHref(t.recipeSlug) ? <Link href={cookHref(t.recipeSlug)!} className="text-sky-700 dark:text-sky-400">{t.label} ›</Link> : t.label}
+                        </p>
                         <p className="text-xs text-zinc-500">
                           {APPLIANCE_LABEL[t.appliance]}{t.ovenTempC && !APPLIANCE_LABEL[t.appliance].includes("°C") ? ` ${t.ovenTempC} °C` : ""} · actif {t.activeMin} min
                           {t.autonomousMin > 0 && ` · autonome ${t.autonomousMin} min`} · fin {formatT(t.end)}
@@ -197,9 +244,11 @@ export default async function BatchPage({ searchParams }: { searchParams: Promis
               )}
             </Card>
           ))}
+            </div>
+          </details>
         </>
       )}
-      <BottomNav active="/batch" />
+      <BottomNav active="/batch" week={week} />
     </div>
   );
 }

@@ -5,7 +5,9 @@ import { RELAX_LABEL } from "@/components/labels";
 import { SLOT_LABEL } from "@/components/labels";
 import { TapButton } from "@/components/TapButton";
 import { Badge, Card, COLOR_DOT, COLOR_LABEL, formatDay } from "@/components/ui";
-import { parseWeek, WeekNav } from "@/components/WeekNav";
+import { parseWeek, WeekHeader } from "@/components/WeekNav";
+import { dayName, weekSteps } from "@/domain/weekNav";
+import { ConfirmSubmit } from "@/components/ConfirmSubmit";
 import { addDays, isoWeekday, weekStart } from "@/domain/time";
 import { catalogSize, emptySlots, eveningWorkMin, isAssembly, overRepeatedSlots } from "@/domain/menu";
 import { keepDays } from "@/domain/riche";
@@ -13,7 +15,7 @@ import { MEAL_SLOTS } from "@/domain/types";
 import { localNow } from "@/server/guard";
 import { getSetting } from "@/server/db/settings";
 import { getDb } from "@/server/runtime";
-import { allergyConflicts, defaultMenuWeek, liveWeek, menuDays, menuHistory, staleSlots } from "@/server/services/menu";
+import { allergyConflicts, defaultMenuWeek, liveWeek, menuDays, menuHistory, staleSlots, weekProgress } from "@/server/services/menu";
 import { listRecipes } from "@/server/services/recipes";
 import { currentRole } from "@/server/session";
 import { loadPresence } from "@/server/partner";
@@ -55,20 +57,28 @@ export default async function MenuPage({ searchParams }: { searchParams: Promise
     <div className="flex flex-col gap-4 pb-24">
       <h1 className="text-2xl font-bold">Menu de la semaine</h1>
       {flash && <FlashBanner message={flash} />}
-      <WeekNav base="/menu" week={week} />
-      {canEdit && (
-        <form action={generateMenuAction}>
-          <input type="hidden" name="week" value={week} />
-          <TapButton className="w-full bg-zinc-900 text-base text-white dark:bg-zinc-100 dark:text-zinc-900">
-            {stored ? "↻ Régénérer tout le menu" : "Générer le menu"}
-          </TapButton>
-        </form>
+      <WeekHeader base="/menu" week={week} today={now.date} {...weekSteps(weekProgress(stored), week, now.date)} />
+      {!stored && (
+        <Card className="border-2 border-amber-400">
+          <h2 className="font-semibold">Étape 1 : générer le menu</h2>
+          <p className="mt-1 text-sm">
+            {canEdit
+              ? "Fuelme choisit les repas de la semaine selon tes séances, le bureau, la présence du conjoint et le temps de batch. Tu pourras ensuite changer chaque plat."
+              : "Le menu de cette semaine n'est pas encore généré (profil Athlète)."}
+          </p>
+          {canEdit && (
+            <form action={generateMenuAction} className="mt-3">
+              <input type="hidden" name="week" value={week} />
+              <TapButton className="w-full bg-zinc-900 text-base text-white dark:bg-zinc-100 dark:text-zinc-900">✨ Générer le menu de la semaine</TapButton>
+            </form>
+          )}
+        </Card>
       )}
-      {stored && (
-        <div className="grid grid-cols-2 gap-2">
-          <Link href={`/courses?w=${week}`} className="flex min-h-11 items-center justify-center rounded-xl bg-zinc-100 text-sm font-medium dark:bg-zinc-800">🛒 Liste de courses</Link>
-          <Link href={`/batch?w=${week}`} className="flex min-h-11 items-center justify-center rounded-xl bg-zinc-100 text-sm font-medium dark:bg-zinc-800">⏱ Batch-cooking</Link>
-        </div>
+      {stored && canEdit && (
+        <p className="text-center text-xs text-zinc-500">Touche le nom d&apos;un plat pour en choisir un autre dans la liste, ou « Changer » pour passer au suivant.</p>
+      )}
+      {stored && week <= now.date && now.date <= addDays(week, 6) && now.date !== week && (
+        <a href="#aujourdhui" className="mx-auto flex min-h-9 items-center rounded-full bg-zinc-100 px-3 text-sm font-medium dark:bg-zinc-800">↓ Aller à aujourd&apos;hui</a>
       )}
       {stored && (() => {
         const goal = getSetting(db, "batch_work_max_min");
@@ -131,13 +141,18 @@ export default async function MenuPage({ searchParams }: { searchParams: Promise
       {repeated.size > 0 && (
         <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-200">
           ⚠ {repeated.size} repas reprennent un plat déjà cuisiné cette semaine (menu créé avant la règle « une préparation par plat ») :
-          appuie sur « Régénérer tout le menu » pour corriger le menu et la liste de courses.
+          appuie sur « Tout régénérer » en bas de page pour corriger le menu et la liste de courses.
         </p>
       )}
-      {days.map((day) => (
-        <Card key={day.date}>
+      {stored && days.map((day) => (
+        <Card key={day.date} id={day.date === now.date ? "aujourdhui" : undefined} className={day.date === now.date ? "ring-2 ring-zinc-900 dark:ring-zinc-100" : day.date < now.date ? "opacity-60" : ""}>
           <div className="mb-2 flex items-center justify-between">
-            <h2 className="font-semibold">{formatDay(day.date, isoWeekday(day.date))}</h2>
+            <h2 className="font-semibold">
+              {formatDay(day.date, isoWeekday(day.date))}
+              {dayName(day.date, now.date) && (
+                <span className={`ml-2 rounded-full px-2 py-0.5 text-xs font-medium ${day.date === now.date ? "bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900" : "bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300"}`}>{dayName(day.date, now.date)}</span>
+              )}
+            </h2>
             <div className="flex items-center gap-2 text-sm">
               <span className="flex items-center gap-1 rounded-full bg-zinc-100 px-2 py-0.5 text-xs font-medium dark:bg-zinc-800">
                 <span className={`h-2.5 w-2.5 rounded-full ${COLOR_DOT[day.colors.dejeuner]}`} aria-hidden />
@@ -218,7 +233,19 @@ export default async function MenuPage({ searchParams }: { searchParams: Promise
           </ul>
         </Card>
       ))}
-      <BottomNav active="/menu" />
+      {stored && canEdit && (
+        <form action={generateMenuAction} className="text-center">
+          <input type="hidden" name="week" value={week} />
+          <ConfirmSubmit
+            message="Régénérer le menu ? Les plats à venir seront rechoisis (tes choix manuels encore compatibles et les jours passés sont gardés)."
+            className="min-h-11 rounded-xl border border-zinc-300 px-4 text-sm font-medium text-zinc-700 dark:border-zinc-700 dark:text-zinc-300"
+          >
+            ↻ Tout régénérer
+          </ConfirmSubmit>
+          <p className="mt-1 text-xs text-zinc-500">Pour repartir d&apos;un nouveau menu. Pour un seul plat, utilise « Changer ».</p>
+        </form>
+      )}
+      <BottomNav active="/menu" week={week} />
     </div>
   );
 }

@@ -10,6 +10,10 @@ import { convertRecipe, deleteRecipe, duplicateRecipe, importFromPreview, previe
 import { parseRecipeFileText, type ImportPreview } from "@/domain/recipeImport";
 import { readFileSync } from "node:fs";
 import { getEnv } from "@/server/env";
+import { parseSteps } from "@/domain/cookView";
+import { fireDueCookTimers, startCookTimer, stopCookTimer } from "@/server/services/cookTimers";
+import { getRecipe } from "@/server/services/recipes";
+import { getNotifier } from "@/server/telegram/notifier";
 
 export type RecipeFormState = { issues: Issue[] } | null;
 export type ImportState = (ImportResult & { parseError?: undefined }) | { ok: false; issues: Issue[]; parseError?: string } | null;
@@ -46,7 +50,7 @@ export async function convertRecipeAction(_prev: RecipeFormState, fd: FormData):
   const res = convertRecipe(getDb(), id, indexes);
   if (!res.ok) return { issues: res.issues };
   refreshMenus();
-  redirect(`/recettes/${id}?converted=1`);
+  redirect(`/recettes/${id}/modifier?converted=1`);
 }
 
 export async function deleteRecipeAction(fd: FormData) {
@@ -60,11 +64,11 @@ export async function duplicateRecipeAction(fd: FormData) {
   await requireRole();
   const copy = duplicateRecipe(getDb(), z.coerce.number().int().positive().parse(fd.get("id")));
   revalidatePath("/recettes");
-  redirect(copy ? `/recettes/${copy}` : "/recettes");
+  redirect(copy ? `/recettes/${copy}/modifier` : "/recettes");
 }
 
 /**
- * Catalogue de départ livré avec l'application (65 recettes dans les cibles, dont les bases du batch) : ajoute
+ * Catalogue de départ livré avec l'application (79 recettes dans les cibles, dont les bases du batch) : ajoute
  * celles qui manquent, sans jamais toucher aux recettes déjà présentes.
  */
 export async function importStarterAction(_prev: ImportState, _fd: FormData): Promise<ImportState> {
@@ -110,3 +114,25 @@ export async function importValidRecipesAction(_prev: ImportState, fd: FormData)
   return res;
 }
 
+
+/**
+ * Minuteur de la vue « Cuisiner » : gardé côté serveur pour prévenir par Telegram à l'heure de fin, même
+ * écran verrouillé. Le libellé vient de la fiche (jamais du navigateur). `false` : Telegram non configuré.
+ */
+export async function startCookTimerAction(recipeId: number, stepN: number, minutes: number): Promise<boolean> {
+  await requireRole();
+  const recipe = getRecipe(getDb(), recipeId);
+  const step = recipe ? parseSteps(recipe.steps_md).find((s) => s.n === stepN) : undefined;
+  if (!recipe || !step || !step.timers.includes(minutes)) return false;
+  const endsAt = Date.now() + minutes * 60_000;
+  const key = `${recipeId}:${stepN}:${minutes}`;
+  startCookTimer(getDb(), { key, label: `${recipe.title} — étape ${stepN} (${minutes} min) : ${step.text}`.slice(0, 300), endsAt });
+  // À l'heure exacte ; la vérification de chaque minute rattrape un redémarrage du serveur.
+  setTimeout(() => void fireDueCookTimers(getDb(), getNotifier(), Date.now()).catch(() => undefined), minutes * 60_000 + 500).unref?.();
+  return !!getNotifier()?.chatIds.athlete;
+}
+
+export async function stopCookTimerAction(recipeId: number, stepN: number, minutes: number): Promise<void> {
+  await requireRole();
+  stopCookTimer(getDb(), `${recipeId}:${stepN}:${minutes}`);
+}

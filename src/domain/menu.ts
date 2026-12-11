@@ -102,6 +102,12 @@ const starchOf = (r: MenuRecipe): Starch | null => (r.starch_included ? null : (
 /** Finition express d'un dîner (min) : possible même un soir sans temps libre avant le dîner. */
 export const DINNER_FINISH_MIN = 10;
 
+/** Minutes de préparation possibles avant le dîner (`Infinity` : pas de contrôle). */
+export function dinnerReadyMin(day: Pick<MenuDay, "eveningFreeMin" | "reheatOnly">): number {
+  if (day.reheatOnly) return 0;
+  return day.eveningFreeMin === undefined ? Infinity : Math.max(DINNER_FINISH_MIN, day.eveningFreeMin);
+}
+
 /** Travail ajouté au batch regroupé par paliers de 10 min : en dessous, les autres critères priment. */
 export const BATCH_ADDED_STEP_MIN = 10;
 /**
@@ -123,6 +129,8 @@ export interface BatchBudget {
 
 /** Petit-déjeuner / collation sans réglage : au plus 3 fois par semaine (variété), ou le rendement. */
 export const DEFAULT_SMALL_MEAL_WEEKLY_MAX = 3;
+/** Petit-déjeuner / collation : écart à la cible de glucides regroupé par paliers (g) avant de départager par la variété. */
+const SMALL_MEAL_GAP_STEP_G = 15;
 
 /** Répartition des glucides HORS féculents Lego entre les prises (petit-déjeuner et collation portent l'écart entre couleurs). */
 export const CARB_SHARE: Record<MealSlot, number> = { petit_dejeuner: 0.45, dejeuner: 0.15, collation: 0.25, diner: 0.15 };
@@ -268,6 +276,8 @@ export interface MenuDay {
    * Absent : pas de contrôle.
    */
   eveningFreeMin?: number;
+  /** Soir sans cuisine (activités) : le dîner est prêt à réchauffer (0 min de préparation avant le dîner). */
+  reheatOnly?: boolean;
   /** Temps de cuisine de la veille au soir (boîte bureau d'un plat d'assemblage). Absent : pas de contrôle (ex. lundi : veille = batch). */
   prevEveningMin?: number;
   /** Le lendemain est un jour Bureau : sa boîte (plat d'assemblage) s'assemble ce soir. */
@@ -511,7 +521,7 @@ export function rankCandidates(input: {
       const next = addDays(day.date, 1);
       const box = boxWork(r, recipeAt(next, "dejeuner"), day.nextDayOffice ?? false);
       // Dîner prêt à l'heure : sa préparation tient dans le temps libre avant le dîner (finition express toujours possible).
-      const before = day.eveningFreeMin === undefined ? Infinity : Math.max(DINNER_FINISH_MIN, day.eveningFreeMin);
+      const before = dinnerReadyMin(day);
       return Math.max(0, eveningWorkMin(r) + box - day.eveningMin, eveningWorkMin(r) - before);
     }
     if (officeLunch(day, slot) && isAssembly(r) && !leftover && day.prevEveningMin !== undefined) {
@@ -605,7 +615,7 @@ export function rankCandidates(input: {
       // Midi / soir : une réutilisation qui n'est pas un reste passe après les recettes fraîches.
       const reused = !small && !leftover && !extraBox && weekUses > 0;
       // Petit-déjeuner / collation : la cible de glucides d'abord, puis la recette la moins servie cette semaine.
-      return { recipe, relaxed, nearestDays, leftover, reused, riche: riche.length, redMeatDinner, familyOver: familyOver(recipe), rotation: Math.min(ROTATION_WEEKS, Math.floor(nearestDays / 7)), ...effortOf(recipe, leftover, extraBox), gap: carbGap(recipe, day, slot), weekUses: small ? weekUses : 0, tie: fnv1a(`${input.seed}|${current}|${recipe.slug}`) };
+      return { recipe, relaxed, nearestDays, leftover, reused, riche: riche.length, redMeatDinner, familyOver: familyOver(recipe), rotation: Math.min(ROTATION_WEEKS, Math.floor(nearestDays / 7)), ...effortOf(recipe, leftover, extraBox), gap: carbGap(recipe, day, slot), small, weekUses: small ? weekUses : 0, tie: fnv1a(`${input.seed}|${current}|${recipe.slug}`) };
     })
     .sort(
       (a, b) =>
@@ -620,6 +630,9 @@ export function rankCandidates(input: {
         // Dernier recours : le plus petit dépassement (soir + batch), par paliers de 5 min.
         Math.round(a.over / 5) - Math.round(b.over / 5) ||
         Number(a.reused) - Number(b.reused) ||
+        // Petit-déjeuner / collation : varier dans la semaine d'abord. À écart de glucides voisin (paliers de 15 g),
+        // la recette la moins servie cette semaine passe avant celle servie la semaine précédente.
+        (a.small ? Math.round(a.gap / SMALL_MEAL_GAP_STEP_G) - Math.round(b.gap / SMALL_MEAL_GAP_STEP_G) || a.weekUses - b.weekUses : 0) ||
         Number(a.relaxed.includes("anti_repetition_14j")) - Number(b.relaxed.includes("anti_repetition_14j")) ||
         // Semaine trop chargée (2e passe) : le moins de travail ajouté au batch avant l'alternance et la rotation.
         (input.frugal ? a.addedMin - b.addedMin : 0) ||
@@ -786,7 +799,7 @@ export function eveningOverflow(menu: WeekMenu, days: readonly MenuDay[], recipe
     const work = dinner && !usages.some((u) => u.recipeId === dinner.id && u.slot === "dejeuner" && u.date === day.date) ? eveningWorkMin(dinner) : 0;
     const lunch = at(addDays(day.date, 1), "dejeuner");
     const box = day.nextDayOffice && lunch && isAssembly(lunch) && lunch.id !== dinner?.id ? eveningWorkMin(lunch) : 0;
-    const before = day.eveningFreeMin === undefined ? Infinity : Math.max(DINNER_FINISH_MIN, day.eveningFreeMin);
+    const before = dinnerReadyMin(day);
     over += Math.max(0, work + box - day.eveningMin, work - before);
   }
   return over;
@@ -816,11 +829,14 @@ export function swapPick(input: {
   date: IsoDate;
   slot: MealSlot;
   batch?: BatchBudget;
+  /** Plats écartés (« Pas trouvé », « Pas cuisiné » : voir `replacementExclusions`). */
+  exclude?: ReadonlySet<number>;
 }): WeekMenu {
   const day = input.days.find((d) => d.date === input.date);
   if (!day) return input.menu;
   const others = [...input.history, ...menuUsages(input.menu)].filter((u) => !(u.date === input.date && u.slot === input.slot));
-  const ranked = rankCandidates({ recipes: input.recipes, day, slot: input.slot, usages: others, seed: input.weekStart, batch: input.batch });
+  const ranked = rankCandidates({ recipes: input.recipes, day, slot: input.slot, usages: others, seed: input.weekStart, batch: input.batch })
+    .filter((c) => !input.exclude?.has(c.recipe.id));
   if (ranked.length === 0) return input.menu;
   const current = input.menu[input.date]?.[input.slot]?.recipeId ?? null;
   const i = ranked.findIndex((c) => c.recipe.id === current);
@@ -841,9 +857,12 @@ export function candidatesFor(input: {
   history: readonly MenuHistoryEntry[];
   slot: MealSlot;
   batch?: BatchBudget;
+  /** Plats écartés (« Pas trouvé », « Pas cuisiné »). */
+  exclude?: ReadonlySet<number>;
 }): { recipe: MenuRecipe; relaxed: Relaxation[] }[] {
   const others = [...input.history, ...menuUsages(input.menu)].filter((u) => !(u.date === input.day.date && u.slot === input.slot));
-  return rankCandidates({ recipes: input.recipes, day: input.day, slot: input.slot, usages: others, seed: input.weekStart, batch: input.batch });
+  return rankCandidates({ recipes: input.recipes, day: input.day, slot: input.slot, usages: others, seed: input.weekStart, batch: input.batch })
+    .filter((c) => !input.exclude?.has(c.recipe.id));
 }
 
 /**

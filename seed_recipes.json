@@ -478,7 +478,7 @@
     "fat_g": 8,
     "leucine_g": 3.0
    },
-   "steps_md": "1. Mariner le poulet 10 min : paprika, jus de citron, huile, sel.\n2. Air Fry 200 °C, 16 à 18 min en retournant à mi-cuisson.\n3. Brocoli au Varoma 15 min.\n4. Trancher, répartir, mettre en boîtes.",
+   "steps_md": "1. Mariner le poulet 10 min : paprika, jus de citron, huile, sel.\n2. Air Fry 200 °C, 16 à 18 min en retournant à mi-cuisson.\n3. Pendant ce temps, brocoli au Varoma 20 min.\n4. Trancher, répartir, mettre en boîtes.",
    "oven_temp_c": 200,
    "kids_task": "Presser le citron et badigeonner la marinade",
    "extra_tasks": [
@@ -4995,7 +4995,7 @@
     "protein_g": 39,
     "carbs_g": 39,
     "fat_g": 9,
-    "leucine_g": 3.4
+    "leucine_g": 3.6
    },
    "steps_md": "1. Mixer avoine, 300 g de skyr, œufs, whey, levure (pâte à pancakes).\n2. Cuire 12 pancakes à la poêle fonte, 2 min par face.\n3. Par portion : 3 pancakes + 75 g de skyr + fruits rouges.\n4. Se congèlent par 3 ; 1 min au grille-pain.",
    "storage": {
@@ -5455,6 +5455,606 @@
     "leucine_g": 3.2
    },
    "steps_md": "1. Mixer lait, whey et banane au blender.\n2. Boire frais ; au bureau, shaker avec la banane à croquer à côté."
+  },
+  {
+   "slug": "omelette-jambon-champignons-pain-complet",
+   "title": "Omelette jambon-champignons, pain complet et kiwi",
+   "slots": [
+    "petit_dejeuner"
+   ],
+   "allowed_colors": [
+    "vert",
+    "jaune"
+   ],
+   "office_friendly": false,
+   "eaten_cold": false,
+   "protein_main": "oeuf",
+   "appliance": "poele_fonte",
+   "prep_active_min": 10,
+   "temps_cuisson_autonome_min": 0,
+   "batch_cooking": false,
+   "servings_famille": 1,
+   "yield_athlete_meals": 1,
+   "weekly_max": 3,
+   "ingredients": [
+    {
+     "name": "blancs d'œufs (brique)",
+     "quantity": 100,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
+    },
+    {
+     "name": "œufs",
+     "quantity": 2,
+     "unit": "piece",
+     "store": "gms",
+     "scope": "athlete"
+    },
+    {
+     "name": "jambon blanc supérieur dégraissé",
+     "quantity": 30,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
+    },
+    {
+     "name": "champignons de Paris",
+     "quantity": 100,
+     "unit": "g",
+     "store": "grand_frais",
+     "scope": "athlete"
+    },
+    {
+     "name": "pain complet",
+     "quantity": 50,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
+    },
+    {
+     "name": "kiwi",
+     "quantity": 1,
+     "unit": "piece",
+     "store": "grand_frais",
+     "scope": "athlete"
+    }
+   ],
+   "macros_athlete": {
+    "protein_g": 39,
+    "carbs_g": 35,
+    "fat_g": 14,
+    "leucine_g": 3.2
+   },
+   "steps_md": "1. Champignons émincés 4 min à la poêle bien chaude, sans huile (ils rendent leur eau).\n2. Battre les œufs et les blancs, verser sur les champignons, jambon en lanières.\n3. Cuire 3 min à feu doux, plier en deux.\n4. Servir avec le pain complet et le kiwi.",
+   "egg_status": "athlete_seule"
+  },
+  {
+   "slug": "oeufs-brouilles-tomate-galettes-de-riz",
+   "title": "Œufs brouillés à la tomate, galettes de riz et banane",
+   "slots": [
+    "petit_dejeuner"
+   ],
+   "allowed_colors": [
+    "vert",
+    "jaune"
+   ],
+   "office_friendly": false,
+   "eaten_cold": false,
+   "protein_main": "oeuf",
+   "appliance": "poele_fonte",
+   "prep_active_min": 8,
+   "temps_cuisson_autonome_min": 0,
+   "batch_cooking": false,
+   "servings_famille": 1,
+   "yield_athlete_meals": 1,
+   "weekly_max": 3,
+   "ingredients": [
+    {
+     "name": "blancs d'œufs (brique)",
+     "quantity": 200,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
+    },
+    {
+     "name": "œufs",
+     "quantity": 2,
+     "unit": "piece",
+     "store": "gms",
+     "scope": "athlete"
+    },
+    {
+     "name": "tomates",
+     "quantity": 150,
+     "unit": "g",
+     "store": "grand_frais",
+     "scope": "athlete"
+    },
+    {
+     "name": "galettes de riz",
+     "quantity": 3,
+     "unit": "piece",
+     "store": "gms",
+     "scope": "athlete"
+    },
+    {
+     "name": "banane",
+     "quantity": 1,
+     "unit": "piece",
+     "store": "grand_frais",
+     "scope": "athlete"
+    }
+   ],
+   "macros_athlete": {
+    "protein_g": 39,
+    "carbs_g": 44,
+    "fat_g": 13,
+    "leucine_g": 3.3
+   },
+   "steps_md": "1. Tomates en dés 3 min à la poêle, sans huile.\n2. Ajouter les œufs et les blancs battus, remuer à feu doux 3 min : les œufs restent moelleux.\n3. Servir sur les galettes de riz, banane à côté.\n4. Sans gluten ni lait de vache.",
+   "egg_status": "athlete_seule"
+  },
+  {
+   "slug": "omelette-roulee-courgette-patate-douce",
+   "title": "Omelette roulée à la courgette, patate douce et banane",
+   "slots": [
+    "petit_dejeuner"
+   ],
+   "allowed_colors": [
+    "jaune",
+    "rouge"
+   ],
+   "office_friendly": false,
+   "eaten_cold": false,
+   "protein_main": "oeuf",
+   "appliance": "poele_fonte",
+   "prep_active_min": 12,
+   "temps_cuisson_autonome_min": 0,
+   "batch_cooking": false,
+   "servings_famille": 1,
+   "yield_athlete_meals": 1,
+   "weekly_max": 3,
+   "ingredients": [
+    {
+     "name": "blancs d'œufs (brique)",
+     "quantity": 165,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
+    },
+    {
+     "name": "œufs",
+     "quantity": 2,
+     "unit": "piece",
+     "store": "gms",
+     "scope": "athlete"
+    },
+    {
+     "name": "courgette pelée",
+     "quantity": 100,
+     "unit": "g",
+     "store": "grand_frais",
+     "scope": "athlete"
+    },
+    {
+     "name": "patate douce",
+     "quantity": 280,
+     "unit": "g",
+     "store": "grand_frais",
+     "scope": "athlete"
+    },
+    {
+     "name": "banane",
+     "quantity": 1,
+     "unit": "piece",
+     "store": "grand_frais",
+     "scope": "athlete"
+    }
+   ],
+   "macros_athlete": {
+    "protein_g": 39,
+    "carbs_g": 75,
+    "fat_g": 12,
+    "leucine_g": 3.2
+   },
+   "steps_md": "1. Patate douce pelée en dés : 6 min au micro-ondes, couverte, avec 2 c. à s. d'eau (ou cuite la veille).\n2. Courgette pelée râpée, 4 min à la poêle avec 1 c. à s. d'eau, sans huile : elle doit être fondante.\n3. Verser les œufs et les blancs battus, cuire 3 min à feu doux, rouler.\n4. Servir avec la patate douce et la banane. Sans gluten ni lait de vache : convient avant une compétition.",
+   "egg_status": "athlete_seule"
+  },
+  {
+   "slug": "boite-oeufs-durs-dinde-pain-complet",
+   "title": "Boîte œufs durs, dinde, pain complet et pomme",
+   "slots": [
+    "petit_dejeuner"
+   ],
+   "allowed_colors": [
+    "vert",
+    "jaune"
+   ],
+   "office_friendly": true,
+   "eaten_cold": true,
+   "protein_main": "oeuf",
+   "appliance": "aucun",
+   "prep_active_min": 5,
+   "temps_cuisson_autonome_min": 10,
+   "batch_cooking": false,
+   "servings_famille": 1,
+   "yield_athlete_meals": 1,
+   "weekly_max": 3,
+   "ingredients": [
+    {
+     "name": "blanc de dinde en tranches",
+     "quantity": 95,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
+    },
+    {
+     "name": "œufs",
+     "quantity": 2,
+     "unit": "piece",
+     "store": "gms",
+     "scope": "athlete"
+    },
+    {
+     "name": "pain complet",
+     "quantity": 60,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
+    },
+    {
+     "name": "pomme",
+     "quantity": 1,
+     "unit": "piece",
+     "store": "grand_frais",
+     "scope": "athlete"
+    }
+   ],
+   "macros_athlete": {
+    "protein_g": 39,
+    "carbs_g": 44,
+    "fat_g": 14,
+    "leucine_g": 3.1
+   },
+   "steps_md": "1. Œufs durs : 10 min dans l'eau bouillante, eau froide, écaler (se cuisent par 6, 4 jours au frais).\n2. Dans la boîte : œufs durs coupés en deux, dinde roulée, pain complet.\n3. Pomme à côté. Se mange froid au bureau.",
+   "egg_status": "athlete_seule"
+  },
+  {
+   "slug": "wrap-omelette-dinde",
+   "title": "Wrap omelette et dinde",
+   "slots": [
+    "petit_dejeuner"
+   ],
+   "allowed_colors": [
+    "vert",
+    "jaune"
+   ],
+   "office_friendly": true,
+   "eaten_cold": true,
+   "protein_main": "oeuf",
+   "appliance": "poele_fonte",
+   "prep_active_min": 8,
+   "temps_cuisson_autonome_min": 0,
+   "batch_cooking": false,
+   "servings_famille": 1,
+   "yield_athlete_meals": 1,
+   "weekly_max": 3,
+   "ingredients": [
+    {
+     "name": "blanc de dinde en tranches",
+     "quantity": 75,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
+    },
+    {
+     "name": "œufs",
+     "quantity": 1,
+     "unit": "piece",
+     "store": "gms",
+     "scope": "athlete"
+    },
+    {
+     "name": "blancs d'œufs (brique)",
+     "quantity": 100,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
+    },
+    {
+     "name": "wraps au blé complet",
+     "quantity": 1,
+     "unit": "piece",
+     "store": "gms",
+     "scope": "athlete"
+    },
+    {
+     "name": "tomates",
+     "quantity": 60,
+     "unit": "g",
+     "store": "grand_frais",
+     "scope": "athlete"
+    },
+    {
+     "name": "pomme",
+     "quantity": 1,
+     "unit": "piece",
+     "store": "grand_frais",
+     "scope": "athlete"
+    }
+   ],
+   "macros_athlete": {
+    "protein_g": 40,
+    "carbs_g": 48,
+    "fat_g": 11,
+    "leucine_g": 3.2
+   },
+   "steps_md": "1. La veille : battre l'œuf et les blancs, cuire en omelette fine 2 min par face à la poêle, laisser refroidir.\n2. Poser l'omelette sur le wrap, dinde et rondelles de tomate, rouler serré dans du papier.\n3. Une nuit au frais ; se mange froid au bureau, pomme à côté.",
+   "egg_status": "athlete_seule"
+  },
+  {
+   "slug": "muffins-omelette-jambon-courgette",
+   "title": "Muffins d'omelette jambon-courgette, galettes de riz et banane",
+   "slots": [
+    "petit_dejeuner"
+   ],
+   "allowed_colors": [
+    "vert",
+    "jaune"
+   ],
+   "office_friendly": true,
+   "eaten_cold": true,
+   "protein_main": "oeuf",
+   "appliance": "four_180",
+   "prep_active_min": 10,
+   "temps_cuisson_autonome_min": 20,
+   "batch_cooking": true,
+   "servings_famille": 1,
+   "yield_athlete_meals": 4,
+   "weekly_max": 4,
+   "ingredients": [
+    {
+     "name": "œufs",
+     "quantity": 6,
+     "unit": "piece",
+     "store": "gms",
+     "scope": "athlete"
+    },
+    {
+     "name": "blancs d'œufs (brique)",
+     "quantity": 560,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
+    },
+    {
+     "name": "jambon blanc supérieur dégraissé",
+     "quantity": 200,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
+    },
+    {
+     "name": "courgette pelée",
+     "quantity": 240,
+     "unit": "g",
+     "store": "grand_frais",
+     "scope": "athlete"
+    },
+    {
+     "name": "galettes de riz",
+     "quantity": 12,
+     "unit": "piece",
+     "store": "gms",
+     "scope": "athlete"
+    },
+    {
+     "name": "banane",
+     "quantity": 4,
+     "unit": "piece",
+     "store": "grand_frais",
+     "scope": "athlete"
+    }
+   ],
+   "macros_athlete": {
+    "protein_g": 40,
+    "carbs_g": 46,
+    "fat_g": 11,
+    "leucine_g": 3.3
+   },
+   "steps_md": "1. Four à 180 °C. Courgette pelée râpée et pressée, jambon en dés.\n2. Battre les œufs et les blancs, ajouter courgette et jambon, poivrer.\n3. Répartir dans 12 moules à muffins en silicone, 20 min au four.\n4. Par portion : 3 muffins, 3 galettes de riz, 1 banane. Froids ou 45 s au micro-ondes.\n5. Sans gluten ni lait de vache. 3 jours au frais, ou congelés par 3.",
+   "egg_status": "athlete_seule",
+   "oven_temp_c": 180,
+   "storage": {
+    "mode": "frigo",
+    "keeps_days": 3,
+    "thaw_lead_h": 0
+   }
+  },
+  {
+   "slug": "pain-perdu-proteine-banane",
+   "title": "Pain perdu protéiné à la banane",
+   "slots": [
+    "petit_dejeuner"
+   ],
+   "allowed_colors": [
+    "jaune",
+    "rouge"
+   ],
+   "office_friendly": false,
+   "eaten_cold": false,
+   "protein_main": "oeuf",
+   "appliance": "poele_fonte",
+   "prep_active_min": 10,
+   "temps_cuisson_autonome_min": 0,
+   "batch_cooking": false,
+   "servings_famille": 1,
+   "yield_athlete_meals": 1,
+   "weekly_max": 3,
+   "ingredients": [
+    {
+     "name": "skyr 0 %",
+     "quantity": 150,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
+    },
+    {
+     "name": "œufs",
+     "quantity": 2,
+     "unit": "piece",
+     "store": "gms",
+     "scope": "athlete"
+    },
+    {
+     "name": "pain complet",
+     "quantity": 80,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
+    },
+    {
+     "name": "lait demi-écrémé",
+     "quantity": 50,
+     "unit": "ml",
+     "store": "gms",
+     "scope": "athlete"
+    },
+    {
+     "name": "banane",
+     "quantity": 1,
+     "unit": "piece",
+     "store": "grand_frais",
+     "scope": "athlete"
+    },
+    {
+     "name": "miel",
+     "quantity": 15,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete",
+     "pantry": true
+    }
+   ],
+   "macros_athlete": {
+    "protein_g": 39,
+    "carbs_g": 83,
+    "fat_g": 14,
+    "leucine_g": 3.4
+   },
+   "steps_md": "1. Battre les œufs avec le lait, y tremper les tranches de pain 1 min par face.\n2. Dorer à la poêle 2 min par face, sans matière grasse ajoutée.\n3. Servir avec la banane en rondelles, le miel et le skyr à côté.",
+   "egg_status": "athlete_seule"
+  },
+  {
+   "slug": "oeufs-durs-dinde-galettes-de-riz",
+   "title": "Œufs durs, dinde et galettes de riz",
+   "slots": [
+    "collation"
+   ],
+   "allowed_colors": [
+    "vert",
+    "jaune"
+   ],
+   "office_friendly": true,
+   "eaten_cold": true,
+   "protein_main": "oeuf",
+   "appliance": "aucun",
+   "prep_active_min": 5,
+   "temps_cuisson_autonome_min": 10,
+   "batch_cooking": false,
+   "servings_famille": 1,
+   "yield_athlete_meals": 1,
+   "weekly_max": 3,
+   "ingredients": [
+    {
+     "name": "blanc de dinde en tranches",
+     "quantity": 75,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
+    },
+    {
+     "name": "œufs",
+     "quantity": 2,
+     "unit": "piece",
+     "store": "gms",
+     "scope": "athlete"
+    },
+    {
+     "name": "galettes de riz",
+     "quantity": 2,
+     "unit": "piece",
+     "store": "gms",
+     "scope": "athlete"
+    },
+    {
+     "name": "tomates cerises",
+     "quantity": 80,
+     "unit": "g",
+     "store": "grand_frais",
+     "scope": "athlete"
+    }
+   ],
+   "macros_athlete": {
+    "protein_g": 32,
+    "carbs_g": 18,
+    "fat_g": 13,
+    "leucine_g": 2.6
+   },
+   "steps_md": "1. Œufs durs cuits d'avance (10 min, 4 jours au frais).\n2. Dans la boîte : œufs durs, dinde roulée, tomates cerises.\n3. Galettes de riz à part. Sans gluten ni lait de vache.",
+   "egg_status": "athlete_seule"
+  },
+  {
+   "slug": "dinde-banane-galettes-de-riz",
+   "title": "Roulés de dinde, banane et galettes de riz",
+   "slots": [
+    "collation"
+   ],
+   "allowed_colors": [
+    "jaune",
+    "rouge"
+   ],
+   "office_friendly": true,
+   "eaten_cold": true,
+   "protein_main": "dinde",
+   "appliance": "aucun",
+   "prep_active_min": 5,
+   "temps_cuisson_autonome_min": 0,
+   "batch_cooking": false,
+   "servings_famille": 1,
+   "yield_athlete_meals": 1,
+   "weekly_max": 3,
+   "ingredients": [
+    {
+     "name": "blanc de dinde en tranches",
+     "quantity": 135,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
+    },
+    {
+     "name": "banane",
+     "quantity": 1,
+     "unit": "piece",
+     "store": "grand_frais",
+     "scope": "athlete"
+    },
+    {
+     "name": "galettes de riz",
+     "quantity": 3,
+     "unit": "piece",
+     "store": "gms",
+     "scope": "athlete"
+    }
+   ],
+   "macros_athlete": {
+    "protein_g": 32,
+    "carbs_g": 47,
+    "fat_g": 3,
+    "leucine_g": 2.4
+   },
+   "steps_md": "1. Rouler les tranches de dinde.\n2. Banane mûre et galettes de riz à côté.\n3. Sans gluten ni lait de vache : la collation d'avant compétition."
   }
  ]
 }

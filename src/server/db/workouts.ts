@@ -34,6 +34,7 @@ export function toDomainWorkout(row: Row, override: OverrideRow | null): Workout
     status,
     skippedAt: status === "skipped" ? skippedAt : null,
     commuteFlag: row.commuteFlag,
+    unplanned: row.eventId === null && status === "completed",
   };
 }
 

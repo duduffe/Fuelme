@@ -55,6 +55,18 @@ describe("séries de réussites depuis la base", () => {
     expect(motivationLines(db, loadDayPlan(db, TODAY, now), now, "soir").some((l) => l.startsWith("🏅"))).toBe(false);
   });
 
+  it("course à pied prévue mais pas faite : le mouvement du jour n'est pas compté (constat : série à 2 sans rien faire)", () => {
+    const { db } = setup();
+    for (const offset of [-2, -1]) {
+      const d = addDays(TODAY, offset);
+      db.insert(workouts).values({ eventId: `p${offset}`, date: d, startTime: "18:00", title: "Footing", discipline: "run", durationMin: 45, tssPlanned: 40, status: "planned" }).run();
+    }
+    expect(loadStreaks(db, at("09:00")).find((s) => s.id === "mouvement")!.current).toBe(0);
+    // Réalisée la veille : le footing couvre le mouvement, la série reprend.
+    db.insert(workouts).values({ eventId: null, date: addDays(TODAY, -1), startTime: "18:05", title: "Course à pied", discipline: "run", durationMin: 42, tssPlanned: null, status: "completed" }).run();
+    expect(loadStreaks(db, at("09:00")).find((s) => s.id === "mouvement")!.current).toBe(1);
+  });
+
   it("séance prévue hier et pas faite : la série de séances repart de zéro", () => {
     const { db } = setup();
     db.insert(workouts).values({ eventId: "a", date: addDays(TODAY, -2), startTime: "18:00", title: "Natation", discipline: "swim", durationMin: 45, tssPlanned: 40, status: "completed" }).run();

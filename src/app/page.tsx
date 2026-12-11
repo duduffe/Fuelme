@@ -24,11 +24,13 @@ import { getDb } from "@/server/runtime";
 import { mealLogsFor } from "@/server/services/day";
 import { loadEaTrend } from "@/server/services/ea";
 import { earnedRewards, loadMotivation, mantraFor } from "@/server/services/motivation";
-import { allergyConflicts, athleteRecipesForDate, oilAdviceFor, recipesForDate } from "@/server/services/menu";
+import { allergyConflicts, athleteRecipesForDate, defaultMenuWeek, getWeek, oilAdviceFor, recipesForDate, weekProgress } from "@/server/services/menu";
+import { dayName, weekName, weekSteps } from "@/domain/weekNav";
 import { loadPresence } from "@/server/partner";
 import { eveningKitchenFor } from "@/server/evening";
 import { baseThawFor, eveningTasksFor } from "@/server/eveningTasks";
-import type { EveningTask } from "@/domain/eveningTasks";
+import { fuelingText } from "@/domain/fuelingText";
+import { eveningHeadline, type EveningTask } from "@/domain/eveningTasks";
 
 import type { EveningKitchen } from "@/domain/evening";
 import { AllergyBanner } from "@/components/Partner";
@@ -128,15 +130,17 @@ const COOK_LABEL: Record<EveningKitchen["who"], string> = {
 };
 
 function EveningCard({ k, plan }: { k: EveningKitchen & { agendaKnown: boolean }; plan: { tasks: EveningTask[]; totalMin: number } }) {
+  const head = eveningHeadline(plan.totalMin, k.minutes, k.level);
   return (
     <Card>
-      <h2 className="font-semibold">🍳 Ce soir en cuisine : {k.minutes} min</h2>
+      <h2 className="font-semibold">🍳 {head.title}</h2>
       <p className="mt-1 text-sm">
-        {k.level === "cuisine" ? "Cuisson du jour possible" : "Assemblage : plat prêt à finir + boîte du lendemain"}
+        {head.available}
         {k.who !== "personne" && <> · en cuisine : {COOK_LABEL[k.who]}</>}
       </p>
       <p className="mt-1 text-xs text-zinc-500 tabular-nums">
         {k.freeMin} min libres entre {k.window.from} et le dîner ({k.window.to})
+        {k.who === "les_deux" && k.athleteFreeMin < k.freeMin && <>, dont {k.athleteFreeMin} min pour toi (le reste : ton conjoint)</>}
       </p>
       {plan.tasks.length > 0 && (
         <>
@@ -144,7 +148,7 @@ function EveningCard({ k, plan }: { k: EveningKitchen & { agendaKnown: boolean }
             {plan.tasks.map((t) => (
               <li key={t.text} className="flex gap-2">
                 <span aria-hidden>{TASK_ICON[t.kind]}</span>
-                <span>{t.text}</span>
+                {t.recipeId ? <Link href={`/recettes/${t.recipeId}`} className="text-sky-700 dark:text-sky-400">{t.text} ›</Link> : <span>{t.text}</span>}
               </li>
             ))}
           </ul>
@@ -232,6 +236,13 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
   const sync = getSetting(db, "intervals_sync_status");
   const syncConfigured = intervalsClientFromEnv(env) !== null;
   const canEdit = role === "athlete";
+  // « À faire » : prochaine étape de la semaine à préparer (la suivante à partir du vendredi).
+  const todo = (() => {
+    if (!canEdit || date !== now.date) return null;
+    const target = defaultMenuWeek(now.date);
+    const step = weekSteps(weekProgress(getWeek(db, target)), target, now.date).steps.find((x) => x.state === "todo");
+    return step ? { week: target, step } : null;
+  })();
   const zappable = (day: string) => day === now.date || day === addDays(now.date, 1);
   const c = plan.classification;
   const flash = await readFlash();
@@ -278,15 +289,35 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
       </header>
 
       <nav className="flex items-center justify-between">
-        <Link href={`/?d=${addDays(date, -1)}`} className="flex min-h-11 min-w-11 items-center justify-center text-2xl" aria-label="Jour précédent">‹</Link>
-        <div className="text-center">
-          <p className="font-semibold">{formatDay(date, isoWeekday(date))}</p>
-          {date !== now.date && <Link href="/" className="text-sm text-sky-600">Revenir à aujourd'hui</Link>}
+        <div className="flex">
+          <Link href={`/?d=${addDays(date, -7)}`} className="flex min-h-11 min-w-11 items-center justify-center text-2xl" aria-label="Semaine précédente" title="Semaine précédente">«</Link>
+          <Link href={`/?d=${addDays(date, -1)}`} className="flex min-h-11 min-w-11 items-center justify-center text-2xl" aria-label="Jour précédent" title="Jour précédent">‹</Link>
         </div>
-        <Link href={`/?d=${tomorrow}`} className="flex min-h-11 min-w-11 items-center justify-center text-2xl" aria-label="Jour suivant">›</Link>
+        <div className="text-center leading-tight">
+          {dayName(date, now.date) && <p className="text-xs font-semibold uppercase tracking-wide text-zinc-500">{dayName(date, now.date)}</p>}
+          <p className="text-lg font-semibold">{formatDay(date, isoWeekday(date))}</p>
+        </div>
+        <div className="flex">
+          <Link href={`/?d=${tomorrow}`} className="flex min-h-11 min-w-11 items-center justify-center text-2xl" aria-label="Jour suivant" title="Jour suivant">›</Link>
+          <Link href={`/?d=${addDays(date, 7)}`} className="flex min-h-11 min-w-11 items-center justify-center text-2xl" aria-label="Semaine suivante" title="Semaine suivante">»</Link>
+        </div>
       </nav>
 
+      {date !== now.date && (
+        <Link href="/" className="mx-auto flex min-h-9 items-center rounded-full bg-sky-100 px-3 text-sm font-medium text-sky-800 dark:bg-sky-950 dark:text-sky-200">↩ Revenir à aujourd&apos;hui</Link>
+      )}
+
       <WeekStrip days={week} selected={date} today={now.date} canEdit={canEdit} />
+
+      {todo && (
+        <Link href={`/${todo.step.id}?w=${todo.week}`} className="flex items-center justify-between gap-3 rounded-2xl border-2 border-amber-400 bg-amber-50 p-3 text-amber-900 dark:bg-amber-950 dark:text-amber-200">
+          <span>
+            <span className="block text-xs font-semibold uppercase tracking-wide">À faire · {weekName(todo.week, now.date).toLowerCase()}</span>
+            <span className="block font-semibold">Étape {todo.step.n} sur 3 : {todo.step.id === "menu" ? "générer le menu" : todo.step.id === "courses" ? "faire les courses" : "préparer le batch"}</span>
+          </span>
+          <span aria-hidden className="text-2xl">›</span>
+        </Link>
+      )}
 
       <section className={`rounded-3xl p-5 ${COLOR_BG[c.color]}`}>
         <div className="flex flex-wrap items-center gap-2 text-sm opacity-80">
@@ -336,11 +367,20 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
             <p className="mt-1">{TRAVEL.anchors}</p>
           </div>
         )}
-        {view === "athlete" && plan.intraFueling.map((f) => (
-          <p key={f.workoutId} className="mt-2 text-sm">
-            Fueling « {f.title} » : {f.carbsPerHour.join("–")} g/h glucides ({f.totalCarbsG.join("–")} g) + {f.sodiumMgPerL.join("–")} mg/L sodium
-          </p>
-        ))}
+        {view === "athlete" && plan.intraFueling.map((f) => {
+          const t = fuelingText(f);
+          return (
+            <div key={f.workoutId} className="mt-2 text-sm">
+              <p className="font-medium">⚡ {t.title}</p>
+              <p>{t.carbs}</p>
+              <p>{t.sodium}</p>
+              <details className="text-xs opacity-80">
+                <summary className="cursor-pointer py-1">Comment doser le sodium ?</summary>
+                <p>{t.sodiumHelp}</p>
+              </details>
+            </div>
+          );
+        })}
         {view === "athlete" && (
           <div className="mt-3 grid grid-cols-3 gap-2" aria-label="Cibles du jour">
             <Target label="Protéines" value={`${plan.targets.proteinG.join("–")} g`} extra={plan.targets.effortProteinG > 0 ? `+ ${plan.targets.effortProteinG} g d'effort` : null} />

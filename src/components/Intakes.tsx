@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Intake } from "@/domain/dayPlan";
 import { mealAction } from "@/app/day-actions";
 import type { MealLogStatus } from "@/server/services/day";
@@ -38,7 +39,7 @@ export function IntakeRow({ i, logKey, date, log, canEdit, recipe, presence, nex
         {i.protein.value > 0 && <span className="shrink-0 text-sm tabular-nums">{i.protein.value} g prot.{i.carbsG > 0 && ` · ${i.carbsG} g gluc.`}</span>}
       </div>
       {recipe && (
-        <a href={`/recettes/${recipe.id}`} className="mt-1 block font-medium text-sky-700 dark:text-sky-400">{recipe.title}</a>
+        <Link href={`/recettes/${recipe.id}`} className="mt-1 block font-medium text-sky-700 dark:text-sky-400">{recipe.title}</Link>
       )}
       {recipe && i.cookedVegInsteadOfRaw && recipe.cooked_veg_swap && (
         <p className="text-sm">Légumes cuits : {recipe.cooked_veg_swap}</p>

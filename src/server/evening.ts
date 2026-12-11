@@ -29,6 +29,7 @@ export function eveningKitchenFor(db: Db, date: IsoDate, plan: DayPlan): Evening
       ...getSetting(db, "athlete_remote_keywords"),
       ...getSetting(db, "athlete_travel_keywords"),
     ],
+    travelKeywords: getSetting(db, "athlete_travel_keywords"),
     rules,
   });
   return { ...res, agendaKnown };

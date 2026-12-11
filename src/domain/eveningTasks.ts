@@ -13,6 +13,8 @@ export interface EveningTask {
   text: string;
   /** Minutes de cuisine (0 : réchauffage, portion en plus, sortie du congélateur). */
   min: number;
+  /** Recette à ouvrir en vue « Cuisiner » (dîner, boîte). */
+  recipeId?: number;
 }
 
 type TaskRecipe = Pick<MenuRecipe, "id" | "title" | "batch_cooking" | "prep_active_min" | "temps_cuisson_autonome_min" | "ingredients" | "kind">;
@@ -43,9 +45,9 @@ export function eveningTasks(input: {
   const d = input.dinner;
   if (d) {
     const min = eveningWorkMin(d as MenuRecipe);
-    if (isAssembly(d as MenuRecipe)) tasks.push({ kind: "diner", text: `Dîner : finir « ${d.title} »${basesLine(d, input.baseTitles)} (≈ ${min} min)`, min });
-    else if (d.batch_cooking === false) tasks.push({ kind: "diner", text: `Dîner : cuisiner « ${d.title} » (≈ ${min} min)`, min });
-    else tasks.push({ kind: "diner", text: `Dîner : réchauffer « ${d.title} » (plat du batch)`, min: 0 });
+    if (isAssembly(d as MenuRecipe)) tasks.push({ kind: "diner", text: `Dîner : finir « ${d.title} »${basesLine(d, input.baseTitles)} (≈ ${min} min)`, min, recipeId: d.id });
+    else if (d.batch_cooking === false) tasks.push({ kind: "diner", text: `Dîner : cuisiner « ${d.title} » (≈ ${min} min)`, min, recipeId: d.id });
+    else tasks.push({ kind: "diner", text: `Dîner : réchauffer « ${d.title} » (plat du batch)`, min: 0, recipeId: d.id });
   }
 
   for (const m of input.midweekTonight ?? [])
@@ -66,8 +68,19 @@ export function eveningTasks(input: {
     if (d && l.id === d.id) tasks.push({ kind: "boite", text: `Boîte de demain : mettre une portion de « ${l.title} » de côté ce soir`, min: 0 });
     else if (isAssembly(l as MenuRecipe)) {
       const min = eveningWorkMin(l as MenuRecipe);
-      tasks.push({ kind: "boite", text: `Assembler la boîte de demain : « ${l.title} »${basesLine(l, input.baseTitles)} (≈ ${min} min)`, min });
+      tasks.push({ kind: "boite", text: `Assembler la boîte de demain : « ${l.title} »${basesLine(l, input.baseTitles)} (≈ ${min} min)`, min, recipeId: l.id });
     }
   }
   return { tasks, totalMin: tasks.reduce((s, t) => s + t.min, 0) };
+}
+
+/**
+ * Titre et sous-titre de la carte « Ce soir » : le titre donne le temps de cuisine PRÉVU (tâches du soir),
+ * jamais le temps disponible, qui passe en sous-titre (un « 60 min » en titre se lisait comme une heure de
+ * cuisine un soir où il n'y a qu'un plat à réchauffer).
+ */
+export function eveningHeadline(plannedMin: number, availableMin: number, level: "assemblage" | "cuisine"): { title: string; available: string } {
+  const title = plannedMin > 0 ? `Ce soir en cuisine : ${plannedMin} min` : "Ce soir : rien à cuisiner";
+  const available = `Temps disponible : ${availableMin} min${level === "cuisine" ? " (cuisson du jour possible)" : ""}`;
+  return { title, available };
 }

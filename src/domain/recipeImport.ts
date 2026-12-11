@@ -42,7 +42,9 @@ const FIELD_LABEL: Record<string, string> = {
   kind: "type", base: "base", base_type: "type de base", base_yield_g: "poids cuit obtenu",
 };
 
-function readablePath(path: readonly PropertyKey[]): string {
+/** Chemin d'erreur lisible (« ingrédients › n°3 › nom ») ; accepte aussi « ingredients.2.name ». */
+export function readablePath(path: readonly PropertyKey[] | string): string {
+  if (typeof path === "string") path = path ? path.split(".").map((p) => (/^\d+$/.test(p) ? Number(p) : p)) : [];
   return path
     .map((p) => (typeof p === "number" ? `n°${p + 1}` : (FIELD_LABEL[String(p)] ?? String(p))))
     .join(" › ");

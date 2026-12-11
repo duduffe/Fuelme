@@ -42,7 +42,7 @@ function streakDays(db: Db, now: LocalNow, from: IsoDate, to: IsoDate, todayPlan
       mealsOnPlan: logs.filter((l) => l.date === date && MEAL_SLOTS.includes(l.slot as MealSlot) && l.status !== "hors_plan").length,
       sessionsPlanned: sessions.length,
       sessionsDone: sessions.filter((e) => isSession(e.category) && e.workout.status === "completed").length,
-      movementDone: plan.movement.status === "done" || plan.movement.mode === "covered",
+      movementDone: plan.movement.status === "done",
     });
   }
   return days;

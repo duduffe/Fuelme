@@ -2,8 +2,8 @@ import { EVENING_OFFICE_SESSION } from "./constants";
 import type { CalendarEvent } from "./partner";
 import type { SessionEval } from "./sessions";
 import { normalizeText } from "./text";
-import { fromMinutes, toMinutes, type HHMM, type IsoDate } from "./time";
-import { WORK_MODE_RULES } from "./workMode";
+import { fromMinutes, isoWeekday, toMinutes, type HHMM, type IsoDate } from "./time";
+import { isTravelTitle, WORK_MODE_RULES } from "./workMode";
 
 /**
  * Temps de cuisine du soir : minutes où au moins un adulte est à la maison et libre entre le début
@@ -30,6 +30,11 @@ export interface EveningRules {
   windowStart: HHMM;
   /** Retour du bureau, en vélotaf comme en voiture. */
   officeHomeAt: HHMM;
+  /**
+   * Soirs sans cuisine (jours ISO, 1 = lundi) : activités des enfants, personne en cuisine avant le
+   * dîner → dîner prêt à réchauffer ; le minimum garanti reste pour la boîte, après le dîner.
+   */
+  noCookWeekdays: readonly number[];
 }
 
 export const EVENING_RULES: EveningRules = {
@@ -40,6 +45,8 @@ export const EVENING_RULES: EveningRules = {
   cookMin: 30,
   windowStart: "17:00",
   officeHomeAt: "19:10",
+  // Décision de l'Athlète (décembre 2026) : « jeudi et vendredi, c'est sûr que ce n'est pas possible à cause des activités ».
+  noCookWeekdays: [4, 5],
 };
 
 /** Après une séance : douche avant de passer en cuisine (min). */
@@ -70,6 +77,10 @@ export interface EveningKitchen {
   level: "assemblage" | "cuisine";
   /** Qui peut être en cuisine avant le dîner. */
   who: EveningCook;
+  /** Dont minutes où l'Athlète elle-même est libre (le reste repose sur le conjoint). */
+  athleteFreeMin: number;
+  /** Soir sans cuisine (réglage) : dîner prêt à réchauffer, rien avant le dîner. */
+  reheatOnly: boolean;
   window: { from: HHMM; to: HHMM };
   trips: EveningTrip[];
   reasons: string[];
@@ -98,19 +109,21 @@ function spanOn(e: CalendarEvent, date: IsoDate): { from: number; to: number } |
 /**
  * Trajets du soir : événements minutés de l'agenda hors de la commune, trajets compris.
  * Ignorés : journées entières, titres annulés / reportés, et les événements Bureau / Télétravail /
- * Déplacement (titre entier = mot-clé), déjà traités par le mode du jour.
+ * Déplacement (titre entier = mot-clé ; Déplacement : titre qui commence par le mot-clé), déjà
+ * traités par le mode du jour.
  */
 export function eveningTrips(
   date: IsoDate,
   events: readonly CalendarEvent[],
   rules: Pick<EveningRules, "homeTown" | "travelMin">,
   workKeywords: readonly string[] = [],
+  travelKeywords: readonly string[] = WORK_MODE_RULES.travelKeywords,
 ): (EveningTrip & { fromMin: number; toMin: number })[] {
   const work = new Set(workKeywords.map(clean));
   const out: (EveningTrip & { fromMin: number; toMin: number })[] = [];
   for (const e of events) {
     const title = clean(e.summary);
-    if (WORK_MODE_RULES.cancelledRe.test(title) || work.has(title)) continue;
+    if (WORK_MODE_RULES.cancelledRe.test(title) || work.has(title) || isTravelTitle(e.summary, travelKeywords)) continue;
     if (isHomeTown(e.location, rules.homeTown)) continue;
     const span = spanOn(e, date);
     if (!span) continue;
@@ -165,15 +178,18 @@ export function eveningKitchen(input: {
   athleteBusy: readonly BusySpan[];
   partnerHome: boolean;
   workKeywords?: readonly string[];
+  /** Mots-clés Déplacement : un événement dont le titre commence par l'un d'eux n'est pas un trajet du soir. */
+  travelKeywords?: readonly string[];
   rules?: EveningRules;
 }): EveningKitchen {
   const rules = input.rules ?? EVENING_RULES;
   const from = toMinutes(rules.windowStart);
   const to = Math.max(from, toMinutes(input.dinnerTime));
-  const trips = eveningTrips(input.date, input.events, rules, input.workKeywords).filter((t) => t.toMin > from && t.fromMin < to);
+  const trips = eveningTrips(input.date, input.events, rules, input.workKeywords, input.travelKeywords).filter((t) => t.toMin > from && t.fromMin < to);
   let free = 0;
   let athleteFreeMin = 0;
-  for (let t = from; t < to; t++) {
+  const reheatOnly = rules.noCookWeekdays.includes(isoWeekday(input.date));
+  for (let t = reheatOnly ? to : from; t < to; t++) {
     const athlete = input.athleteBusy.some((b) => t >= b.from && t < b.to) ? 0 : 1;
     const partner = input.partnerHome ? 1 : 0;
     const needed = trips.filter((x) => t >= x.fromMin && t < x.toMin).length;
@@ -190,10 +206,13 @@ export function eveningKitchen(input: {
   for (const b of input.athleteBusy) if (b.to > from && b.from < to) reasons.push(b.label);
   if (!input.partnerHome) reasons.push("Conjoint absent ce soir");
   for (const t of trips) reasons.push(`« ${t.summary} » à ${t.location} : départ ${t.from}, retour ${t.to}`);
+  if (reheatOnly) reasons.push("Soir d'activités : dîner prêt à réchauffer");
   if (free < rules.baseMin) reasons.push(`Soir chargé : ${rules.baseMin} min d'assemblage, après le dîner s'il le faut`);
   return {
     minutes,
     freeMin: free,
+    athleteFreeMin,
+    reheatOnly,
     level: minutes >= rules.cookMin ? "cuisine" : "assemblage",
     who,
     window: { from: fromMinutes(from), to: fromMinutes(to) },

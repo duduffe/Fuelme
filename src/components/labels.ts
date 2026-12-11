@@ -63,3 +63,10 @@ export const RELAX_LABEL = {
   anti_repetition_14j: "Déjà servi < 14 j",
   alternance_proteines: "Même protéine qu'au repas voisin",
 } as const;
+
+/** « Four 200 °C » : la température réelle de la fiche remplace celle du nom de l'appareil. */
+export function applianceWithTemp(appliance: BatchAppliance, ovenTempC: number | null | undefined): string {
+  const label = APPLIANCE_LABEL[appliance];
+  if (!ovenTempC) return label;
+  return /\d+ °C/.test(label) ? label.replace(/\d+ °C/, `${ovenTempC} °C`) : `${label} · ${ovenTempC} °C`;
+}

@@ -43,6 +43,19 @@ describe("mode Déplacement (SQLite)", () => {
     expect(officeDayInfo(db, "2026-12-10").mode).toBe("office");
   });
 
+  it("événement minuté sur plusieurs jours (« Déplacement Client X », mer. 06:00 → jeu. 20:40) : chaque jour couvert", async () => {
+    const db = fresh();
+    const feed = [
+      "BEGIN:VCALENDAR", "BEGIN:VEVENT", "UID:dc", "DTSTART;TZID=Europe/Paris:20261209T060000", "DTEND;TZID=Europe/Paris:20261210T204000",
+      "SUMMARY:Déplacement Client X", "LOCATION:Paris", "END:VEVENT", "END:VCALENDAR",
+    ].join("\r\n");
+    await syncAthleteCalendar(db, "https://cal/x.ics", "2026-12-07", "Europe/Paris", vi.fn(async () => new Response(feed)) as unknown as typeof fetch);
+    expect(officeDayInfo(db, "2026-12-08").mode).toBe("office");
+    expect(officeDayInfo(db, "2026-12-09")).toMatchObject({ mode: "travel", source: "agenda", reason: "« Déplacement Client X »" });
+    expect(officeDayInfo(db, "2026-12-10").mode).toBe("travel");
+    expect(officeDayInfo(db, "2026-12-11").mode).toBe("office");
+  });
+
   it("menu : dîner familial seul, verrou actif ; courses sans féculents Lego Athlète ce jour-là", () => {
     const db = fresh();
     setWorkMode(db, "2026-12-08", "travel");

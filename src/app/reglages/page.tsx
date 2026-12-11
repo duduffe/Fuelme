@@ -224,6 +224,15 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
             </label>
           ))}
           <label className="mt-4 flex flex-col gap-1 text-sm">
+            <span className="font-semibold">Minuteur de cuisine : nom du raccourci iPhone (facultatif)</span>
+            <input type="text" name="iphone_timer_shortcut" maxLength={60} defaultValue={getSetting(db, "iphone_timer_shortcut")} placeholder="Minuteur FuelMe" className={input} />
+          </label>
+          <p className="mt-1 text-xs text-zinc-500">
+            Une page web ne peut pas lancer seule le minuteur de l&apos;iPhone. À faire une fois : app Raccourcis → « + » → action
+            « Démarrer le minuteur » → durée : « Entrée du raccourci », en minutes → nomme-le comme ci-dessus. Ensuite, le bouton ⏱ d&apos;une
+            étape lance le vrai minuteur. Sans raccourci : message Telegram à la fin du minuteur, même écran verrouillé.
+          </p>
+          <label className="mt-4 flex flex-col gap-1 text-sm">
             <span className="font-semibold">Mes plaisirs à gagner (une ligne par palier : « jours : plaisir »)</span>
             <textarea name="streak_rewards" rows={5} defaultValue={formatRewards(getSetting(db, "streak_rewards"))}
               placeholder="7 : Une soirée film" className={`${input} py-2`} />
@@ -311,6 +320,18 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
               <input type="time" name="evening_office_home_at" defaultValue={evening.officeHomeAt} required className={input} />
             </label>
           </div>
+          <p className="mt-3 text-sm">Soirs sans cuisine (activités des enfants)</p>
+          <div className="mt-1 grid grid-cols-7 gap-1">
+            {DAYS.map((label, i) => (
+              <label key={label} className="flex min-h-11 cursor-pointer flex-col items-center justify-center rounded-xl bg-zinc-100 text-sm has-[:checked]:bg-sky-600 has-[:checked]:text-white dark:bg-zinc-800">
+                <input type="checkbox" name="evening_no_cook" value={i + 1} defaultChecked={evening.noCookWeekdays.includes(i + 1)} className="sr-only" />
+                {label}
+              </label>
+            ))}
+          </div>
+          <p className="mt-1 text-xs text-zinc-500">
+            Ces soirs-là, le dîner est un plat du batch ou un reste à réchauffer ; la boîte du lendemain s'assemble après le dîner (minimum du soir).
+          </p>
           <label className="mt-3 flex min-h-11 items-start gap-3 text-sm">
             <input type="checkbox" name="midweek_batch" defaultChecked={getSetting(db, "midweek_batch")} className="mt-0.5 h-5 w-5" />
             <span>
@@ -343,7 +364,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
             Aujourd'hui : {luteal.active ? `phase lutéale (${luteal.source === "manuel" ? "forcée" : "intervals.icu"})` : "hors phase lutéale"}.
             {luteal.mode === "on" && forcedAt && <> Retour à Auto le {addDays(forcedAt, 14).split("-").reverse().join("/")}.</>}
             {" "}Auto = phase lue dans intervals.icu (peut manquer avec un stérilet hormonal). Les jours d'entraînement : +10 g de glucides au tampon,
-            +5 g au shaker s'il est réglé sous 40 g, sodium 700–1 000 mg/L, +500 ml d'eau.
+            +5 g au shaker s'il est réglé sous 40 g, sodium 700–1 000 mg/L (350–500 mg par bidon de 500 ml), +500 ml d'eau.
           </p>
         </Card>
 

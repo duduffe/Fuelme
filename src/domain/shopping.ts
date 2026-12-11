@@ -156,6 +156,9 @@ export interface ShoppingGroup {
   items: ShoppingItem[];
 }
 
+/** Clé d'un article de la liste de courses : nom normalisé + unité (agrégation, cases cochées, « Pas trouvé »). */
+export const shoppingKey = (name: string, unit: ShoppingItem["unit"]) => `${normalizeText(name).replace(/\s+/g, " ")}|${unit}`;
+
 /** Arrondi d'achat : au-dessus, par 10 g / 10 ml, à la pièce. */
 export function roundUp(q: number, unit: ShoppingItem["unit"]): number {
   return unit === "piece" ? Math.ceil(q - 1e-9) : Math.ceil(q / 10 - 1e-9) * 10;
@@ -199,7 +202,7 @@ export function buildShoppingList(input: {
 }): ShoppingGroup[] {
   const items = new Map<string, ShoppingItem>();
   const add = (name: string, quantity: number, unit: ShoppingItem["unit"], store: Store, pantry: boolean, source: string) => {
-    const key = `${normalizeText(name).replace(/\s+/g, " ")}|${unit}`;
+    const key = shoppingKey(name, unit);
     const it = items.get(key);
     if (it) {
       it.quantity += quantity;
@@ -242,14 +245,14 @@ export function formatQuantity(q: number, unit: ShoppingItem["unit"]): string {
 
 /**
  * Export des articles RESTANT À ACHETER : hors fonds de placard, hors « Déjà à la maison », hors
- * « Dans le chariot ». Une ligne par article, préfixée par l'enseigne (Raccourci Apple « Rappels » :
+ * « Dans le chariot », hors « Pas trouvé ». Une ligne par article, préfixée par l'enseigne (Raccourci Apple « Rappels » :
  * une ligne = un rappel).
  */
 export function shoppingExport(
   groups: readonly ShoppingGroup[],
-  marks: { checked: readonly string[]; home?: readonly string[] },
+  marks: { checked: readonly string[]; home?: readonly string[]; missing?: readonly string[] },
 ): string[] {
-  const skip = new Set([...marks.checked, ...(marks.home ?? [])]);
+  const skip = new Set([...marks.checked, ...(marks.home ?? []), ...(marks.missing ?? [])]);
   return groups.flatMap((g) =>
     g.items.filter((i) => !i.pantry && !skip.has(i.key)).map((i) => `[${g.label}] ${i.name} — ${formatQuantity(i.quantity, i.unit)}`),
   );

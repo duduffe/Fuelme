@@ -15,8 +15,10 @@ export interface Issue {
 }
 export type SaveResult = { ok: true; id: number; warnings: LintWarning[] } | { ok: false; issues: Issue[] };
 
+/** Champ vide (formulaire) : « À remplir » plutôt que le message brut du validateur. */
+const EMPTY_RE = /(null|undefined) reçu|received (null|undefined)/i;
 const toIssues = (issues: readonly { path: readonly PropertyKey[]; message: string }[]): Issue[] =>
-  issues.map((i) => ({ path: i.path.map(String).join("."), message: i.message }));
+  issues.map((i) => ({ path: i.path.map(String).join("."), message: EMPTY_RE.test(i.message) ? "À remplir" : i.message }));
 
 export function listRecipes(db: Db): RecipeWithId[] {
   return db.select().from(recipes).all().map(rowToRecipe).sort((a, b) => a.title.localeCompare(b.title, "fr"));

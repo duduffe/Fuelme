@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { candidatesFor, catalogSize, choosePick, emptySlots, eveningWorkMin, generateWeekMenu, isAssembly, weekBatchLoad, eveningOverflow, overRepeatedSlots, hardCandidates, keptManualPicks, menuUsages, rankCandidates, swapPick, type MenuDay, type MenuRecipe } from "./menu";
+import { candidatesFor, catalogSize, dinnerReadyMin, DINNER_FINISH_MIN, choosePick, emptySlots, eveningWorkMin, generateWeekMenu, isAssembly, weekBatchLoad, eveningOverflow, overRepeatedSlots, hardCandidates, keptManualPicks, menuUsages, rankCandidates, swapPick, type MenuDay, type MenuRecipe } from "./menu";
 import { batchFits, batchLoad } from "./batch";
 import { addDays } from "./time";
 import type { DayColor, MealSlot } from "./types";
@@ -756,6 +756,21 @@ describe("audit par scénarios : variété, dîner prêt à l'heure, batch réel
     expect(rank([f15, f10], day(1, { eveningMin: 15, eveningFreeMin: 0 }), "diner").map((c) => c.recipe.slug)).toEqual(["saute-10", "saute-15"]);
     // Temps libre suffisant avant le dîner : aucun des deux n'est relégué (jamais de créneau vide dans les deux cas).
     expect(rank([f15, f10], day(1, { eveningMin: 15, eveningFreeMin: 0 }), "diner")).toHaveLength(2);
+  });
+
+  it("soir d'activités (jeudi, vendredi) : dîner à réchauffer, une finition de 10 min passe en dernier recours", () => {
+    const f10 = fresh("saute-10", { prep_active_min: 10, protein_main: "boeuf" });
+    const mijote = fresh("mijote", {
+      batch_cooking: true, appliance: "four_180", oven_temp_c: 180, prep_active_min: 10, temps_cuisson_autonome_min: 60,
+      storage: { mode: "sous_vide", keeps_days: 5, thaw_lead_h: 0 }, protein_main: "boeuf",
+    });
+    const d = day(3, { eveningMin: 15, eveningFreeMin: 0, reheatOnly: true });
+    const ranked = rank([f10, mijote], d, "diner");
+    expect(ranked.map((c) => c.recipe.slug)).toEqual(["mijote", "saute-10"]); // jamais de créneau vide
+    expect(dinnerReadyMin(d)).toBe(0);
+    expect(dinnerReadyMin({ eveningFreeMin: 0 })).toBe(DINNER_FINISH_MIN);
+    expect(dinnerReadyMin({})).toBe(Infinity);
+    expect(eveningOverflow({ [d.date]: { diner: { recipeId: f10.id } } } as never, [d], [f10])).toBe(10);
   });
 
   it("alternance des protéines : un reste ne dispense plus de l'alternance avec un AUTRE plat voisin", () => {
