@@ -159,12 +159,6 @@ main("chili-doux-boeuf-haricots", "Chili doux au bœuf et haricots rouges", "boe
   [("rumsteck", 170), ("haricots_rouges", 100), ("tomate", 160), ("legume", 60), ("oignon", 30)],
   "1. Saisir le bœuf en cubes dans la Doufeu.\n2. Ajouter oignons, poivrons, tomates, cumin.\n3. Couvercle rempli de glaçons, 2 h à feu doux.\n4. Haricots rouges 15 min avant la fin.",
   active=20, auto=120, yield_=3, storage=("congelateur", 60, 12), kids="Rincer les haricots rouges", starch=("riz_basmati",))
-main("poulet-basquaise-doufeu", "Poulet basquaise à la Doufeu", "poulet", "cocotte_doufeu",
-  [ing("hauts de cuisse de poulet sans peau", "FAM", store=FC), ing("filets de poulet", "ATH", store=FC, scope="athlete"), ing("poivrons", 600), ing("tomates concassées", 600, store=GMS),
-   ing("oignons", 200), ing("huile d'olive", 15, "ml", GMS, pantry=True)],
-  [("poulet", 175), ("legume", 150), ("tomate", 150), ("oignon", 40), ("huile", 6)],
-  "1. Dorer le poulet dans la Doufeu.\n2. Ajouter oignons et poivrons émincés, puis les tomates.\n3. Couvercle rempli de glaçons, 1 h 15 à feu doux.\n4. Désosser si besoin avant de mettre en boîtes.",
-  active=20, auto=75, yield_=3, storage=("congelateur", 60, 12), kids="Couper les poivrons en lanières (couteau à bout rond)", starch=("riz_basmati", "pomme_de_terre"))
 main("boulettes-dinde-sauce-tomate", "Boulettes de dinde au four, sauce tomate", "dinde", "four_180",
   [ing("dinde hachée", "FAM", store=FC), ing("dinde hachée", "ATH", store=FC, scope="athlete"), ing("flocons d'avoine", 60, store=GMS, pantry=True), ing("coulis de tomate", 500, store=GMS),
    ing("courgettes", 600), ing("herbes de Provence", 5, store=GMS, pantry=True)],
@@ -431,9 +425,6 @@ assembly("porc-effiloche-barbecue-legumes-vapeur", "Porc effiloché sauce barbec
 assembly("porc-aigre-doux-ananas-legumes-wok", "Porc aigre-doux à l'ananas, légumes croquants au wok", "porc", "wok_inox", E, W, "sauce-aigre-douce-ananas", 60,
   "1. Wok très chaud, légumes précuits 3 min.\n2. Porc effiloché et sauce aigre-douce, 3 min.\n3. Servir aussitôt.\n4. Boîte bureau : assembler la veille au soir.",
   starch=("riz_basmati",))
-assembly("poulet-poivrons-paprika-legumes-vapeur", "Poulet basquaise express, sauce poivrons-paprika fumé", "poulet", "poele_fonte", P, V, "sauce-poivrons-paprika-fume", 70,
-  "1. Chauffer la sauce poivrons 2 min.\n2. Poulet effiloché, 4 min à couvert.\n3. Légumes vapeur 2 min au micro-ondes.\n4. Boîte bureau : assembler la veille au soir.",
-  starch=("riz_basmati", "patate_douce"))
 assembly("dinde-moutarde-ancienne-legumes-vapeur", "Dinde à la moutarde à l'ancienne, légumes vapeur", "dinde", "poele_fonte", D, V, "sauce-moutarde-ancienne", 40,
   "1. Tiédir la sauce moutarde 2 min sans bouillir.\n2. Tranches de dinde, 3 min à couvert.\n3. Légumes vapeur 2 min au micro-ondes.\n4. Boîte bureau : assembler la veille au soir.",
   starch=("riz_basmati", "pomme_de_terre", "pates_semi_completes"))

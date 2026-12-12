@@ -7,6 +7,7 @@ import { RecipeFileSchema, RecipeSchema, type Recipe } from "@/domain/recipe.sch
 import type { Db } from "../db/client";
 import { recipeToRow, rowToRecipe } from "../db/recipes";
 import { recipes, weeklyMenus } from "../db/schema";
+import { getSetting, setSetting } from "../db/settings";
 
 export type RecipeWithId = Recipe & { id: number };
 export interface Issue {
@@ -196,4 +197,28 @@ export function importFromPreview(db: Db, preview: ImportPreview, overwrite: boo
 /** Export JSON du catalogue (même format que seed_recipes.json). */
 export function exportRecipes(db: Db): { version: 1; recipes: Recipe[] } {
   return { version: 1, recipes: listRecipes(db).map(({ id: _, ...r }) => r) };
+}
+
+/**
+ * Fiches retirées du catalogue de départ à la demande de l'Athlète (« Enlève toutes les recettes à la basquaise »,
+ * 12 décembre 2026) : supprimées une seule fois des installations existantes, comme une suppression à la main
+ * (le créneau d'un menu enregistré devient vide, à « Changer »). Une fiche modifiée à la main est gardée.
+ * `seed_catalog_seen` garde leur slug : elles ne reviennent pas.
+ */
+export const CATALOG_REMOVALS = [
+  { id: "2026-12-retrait-basquaise", slugs: ["poulet-basquaise-doufeu", "poulet-poivrons-paprika-legumes-vapeur"] },
+] as const;
+
+export function applyCatalogRemovals(db: Db, removals: readonly { id: string; slugs: readonly string[] }[] = CATALOG_REMOVALS): string[] {
+  const done = getSetting(db, "seed_catalog_fixes");
+  const todo = removals.filter((r) => !done.includes(r.id));
+  if (todo.length === 0) return [];
+  const removed: string[] = [];
+  for (const slug of todo.flatMap((r) => r.slugs)) {
+    const row = db.select().from(recipes).where(eq(recipes.slug, slug)).get();
+    if (!row || row.updatedAt !== row.createdAt) continue;
+    if (deleteRecipe(db, row.id)) removed.push(slug);
+  }
+  setSetting(db, "seed_catalog_fixes", [...done, ...todo.map((r) => r.id)].sort());
+  return removed;
 }

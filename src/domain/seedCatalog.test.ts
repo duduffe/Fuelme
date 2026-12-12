@@ -322,7 +322,15 @@ describe("catalogue de départ : bases, sauces et plats d'assemblage (étape 6)"
         ...d, date: addDays(ws, i), batchAgeDays: i + 1, cookFresh: i >= 5, eveningMin: EVENINGS[i]!, prevEveningMin: i > 0 ? EVENINGS[i - 1] : undefined,
         nextDayOffice: office[i + 1] ?? false,
       }));
-      const menu = generateWeekMenu({ weekStart: ws, days, recipes: plain, history, batch: { maxWorkMin: BATCH_WORK_MAX_MIN } });
+      // Comme le serveur (`generateWeek`) : si le batch mesuré dépasse l'objectif, nouvel essai avec un budget réduit du dépassement.
+      let menu = generateWeekMenu({ weekStart: ws, days, recipes: plain, history, batch: { maxWorkMin: BATCH_WORK_MAX_MIN } });
+      for (let t = 0, budget = BATCH_WORK_MAX_MIN; t < 3; t++) {
+        const over = weekBatchLoad(menu, plain).activeMin - BATCH_WORK_MAX_MIN;
+        if (over <= 0) break;
+        budget -= over;
+        const retry = generateWeekMenu({ weekStart: ws, days, recipes: plain, history, batch: { maxWorkMin: budget } });
+        if (weekBatchLoad(retry, plain).activeMin < weekBatchLoad(menu, plain).activeMin) menu = retry;
+      }
       expect(emptySlots(menu, days), `semaine ${w + 1}`).toEqual({ petit_dejeuner: 0, dejeuner: 0, collation: 0, diner: 0 });
       const used = [...new Set(menuUsages(menu).map((u) => byId.get(u.recipeId)!))];
       seen += used.filter((r) => isAssembly(r)).length;
@@ -330,6 +338,7 @@ describe("catalogue de départ : bases, sauces et plats d'assemblage (étape 6)"
       const mains = menuUsages(menu).filter((u) => u.slot === "dejeuner" || u.slot === "diner").map((u) => byId.get(u.recipeId)!);
       const starches = mains.filter((r) => !r.starch_included).map((r) => r.lego.starch_options[0] ?? "riz_basmati");
       const load = batchLoad([...used.filter((r) => r.batch_cooking), ...usedBases], starches);
+      if (load.activeMin > BATCH_WORK_MAX_MIN) console.log("DBG", w, starches.join(","), used.filter((r) => r.batch_cooking).map((r) => r.slug + " " + r.prep_active_min).join(" | "), "BASES", usedBases.map((b) => b.slug).join(" | "), JSON.stringify(weekBatchLoad(menu, plain)));
       expect(load.activeMin, `semaine ${w + 1} : travail`).toBeLessThanOrEqual(BATCH_WORK_MAX_MIN);
       for (const d of days.filter((x) => x.isOffice)) {
         const lunch = byId.get(menu[d.date]!.dejeuner.recipeId!)!;

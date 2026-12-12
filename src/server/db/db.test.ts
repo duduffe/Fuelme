@@ -8,6 +8,7 @@ import { addNewCatalogRecipes, applyCatalogFixes, loadSeedIfEmpty, migrateBatchG
 import { recipes } from "./schema";
 import { eq } from "drizzle-orm";
 import { getSetting, setSetting } from "./settings";
+import { applyCatalogRemovals } from "../services/recipes";
 
 const fresh = () => {
   const h = openDb(":memory:");
@@ -67,13 +68,29 @@ describe("chargement du seed", () => {
 });
 
 describe("mise à jour : nouvelles recettes du catalogue de départ", () => {
+  it("fiches retirées du catalogue : supprimées une seule fois, une fiche modifiée à la main est gardée, et elles ne reviennent pas", () => {
+    const h = fresh();
+    loadSeedIfEmpty(h.db, "./src/test-fixtures/seed-minimal.json");
+    const [x, y] = h.db.select().from(recipes).all();
+    h.db.update(recipes).set({ updatedAt: "2030-01-01T00:00:00.000Z" }).where(eq(recipes.id, y!.id)).run();
+    const before = countRecipes(h.db);
+    expect(applyCatalogRemovals(h.db, [{ id: "test-retrait", slugs: [x!.slug, y!.slug, "inconnue"] }])).toEqual([x!.slug]);
+    expect(countRecipes(h.db)).toBe(before - 1);
+    expect(applyCatalogRemovals(h.db, [{ id: "test-retrait", slugs: [y!.slug] }])).toEqual([]);
+    // Le catalogue réel ne contient plus aucune recette à la basquaise.
+    const full = fresh();
+    loadSeedIfEmpty(full.db, "./seed_recipes.json");
+    expect(full.db.select().from(recipes).all().filter((r) => /basquaise|poireau/i.test(r.title))).toEqual([]);
+    expect(applyCatalogRemovals(full.db)).toEqual([]);
+  });
+
   it("base existante (5 recettes du premier démarrage) : le catalogue complet arrive tout seul, sans rien remplacer", () => {
     const h = fresh();
     loadSeedIfEmpty(h.db, "./src/test-fixtures/seed-minimal.json");
     h.db.update(recipes).set({ title: "Mon filet mignon modifié" }).where(eq(recipes.slug, "filet-mignon-basse-temp-moutarde")).run();
     const res = addNewCatalogRecipes(h.db, "./seed_recipes.json");
     expect(res.status).toBe("added");
-    expect(countRecipes(h.db)).toBe(142);
+    expect(countRecipes(h.db)).toBe(140);
     // Recette déjà présente : jamais remplacée.
     expect(h.db.select().from(recipes).where(eq(recipes.slug, "filet-mignon-basse-temp-moutarde")).get()!.title).toBe("Mon filet mignon modifié");
     // Redémarrage : plus rien à faire.
@@ -157,7 +174,7 @@ describe("mise à jour : nouvelles recettes du catalogue de départ", () => {
     expect(addNewCatalogRecipes(h.db, "./seed_recipes.json")).toMatchObject({ status: "skipped" });
     h.db.delete(recipes).where(eq(recipes.slug, "moules-marinieres-legeres")).run();
     expect(addNewCatalogRecipes(h.db, "./seed_recipes.json")).toMatchObject({ status: "skipped" });
-    expect(countRecipes(h.db)).toBe(141);
+    expect(countRecipes(h.db)).toBe(139);
   });
 
   it("catalogue plus récent : seules les recettes jamais proposées sont ajoutées ; fichier absent ou invalide → démarrage normal", () => {
@@ -165,12 +182,12 @@ describe("mise à jour : nouvelles recettes du catalogue de départ", () => {
     loadSeedIfEmpty(h.db, "./src/test-fixtures/seed-minimal.json");
     expect(addNewCatalogRecipes(h.db, "./src/test-fixtures/seed-minimal.json")).toMatchObject({ status: "skipped" });
     const res = addNewCatalogRecipes(h.db, "./seed_recipes.json");
-    expect(res.status === "added" && res.slugs.length).toBe(137);
+    expect(res.status === "added" && res.slugs.length).toBe(135);
     expect(addNewCatalogRecipes(h.db, "./absent.json")).toMatchObject({ status: "skipped" });
     const bad = join(mkdtempSync(join(tmpdir(), "fuelme-")), "bad.json");
     writeFileSync(bad, "{ pas du json");
     expect(addNewCatalogRecipes(h.db, bad)).toMatchObject({ status: "skipped" });
-    expect(countRecipes(h.db)).toBe(142);
+    expect(countRecipes(h.db)).toBe(140);
   });
 });
 

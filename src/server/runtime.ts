@@ -1,4 +1,5 @@
 import { getDbHandle, runMigrations, type Db } from "./db/client";
+import { applyCatalogRemovals } from "./services/recipes";
 import { addNewCatalogRecipes, applyCatalogFixes, migrateBatchGoal, migrateBreakfastTimes, loadSeedIfEmpty } from "./db/seed";
 import { pinSources, setPins } from "./auth/pins";
 import { CONNECTION_KEYS, connectionStatus, saveConnections } from "./connections";
@@ -27,6 +28,8 @@ export function bootstrap(): void {
   const fixed = applyCatalogFixes(handle.db, env.SEED_PATH);
   if (fixed.updated.length + fixed.kept.length > 0)
     console.info(`[fuelme] catalogue de départ : ${fixed.updated.length} fiche(s) corrigée(s), ${fixed.kept.length} laissée(s) telle(s) quelle(s) (modifiées à la main)`);
+  const removed = applyCatalogRemovals(handle.db);
+  if (removed.length > 0) console.info(`[fuelme] catalogue de départ : ${removed.length} fiche(s) retirée(s) à la demande de l'Athlète`);
   if (migrateBatchGoal(handle.db)) console.info("[fuelme] objectif du batch : 120 → 135 min");
   if (migrateBreakfastTimes(handle.db)) console.info("[fuelme] petit-déjeuner : heures par défaut mises à jour (7 h 50 à la maison, 8 h 20 au Bureau)");
   // Clé secrète neuve à côté d'une base qui contient déjà des PIN ou des connexions : la clé d'origine
