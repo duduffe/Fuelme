@@ -370,6 +370,22 @@ export const isTurkey = (r: Pick<MenuRecipe, "protein_main" | "title"> | undefin
 const overCap = (relaxed: readonly Relaxation[]) =>
   relaxed.includes("viande_rouge_2x") || relaxed.includes("charcuterie_1x") || relaxed.includes("poisson_1x") || relaxed.includes("dinde_2x");
 export const isProcessedMeat = (r: Pick<MenuRecipe, "protein_main"> | undefined) => r?.protein_main === "jambon";
+/**
+ * Charcuterie de toute la semaine, petits-déjeuners et collations compris (Athlète, 12 décembre 2026 : « en
+ * respectant l'OMS ») : jambon et blanc de volaille en tranches sont des viandes transformées (classées cancérogènes
+ * par le CIRC / OMS ; repère français : 150 g par semaine au plus). Grammes dans la part de l'Athlète.
+ */
+export const PROCESSED_MEAT_WEEK_MAX_G = 150;
+const PROCESSED_MEAT_RE = /jambon|en tranches|bacon|lardon|saucisse|chorizo|knack/i;
+export function processedMeatG(r: Pick<MenuRecipe, "ingredients" | "yield_athlete_meals"> & { servings_famille?: number } | undefined): number {
+  if (!r?.ingredients) return 0;
+  let g = 0;
+  for (const i of r.ingredients as readonly { name: string; quantity?: number; unit?: string; scope?: string }[]) {
+    if (!PROCESSED_MEAT_RE.test(i.name) || i.unit === "piece" || !i.quantity) continue;
+    g += i.scope === "athlete" ? i.quantity / Math.max(1, r.yield_athlete_meals ?? 1) : i.quantity / Math.max(1, r.servings_famille ?? 4);
+  }
+  return Math.round(g);
+}
 /** L'alternance des protéines s'applique aux repas principaux (déjeuner → dîner → déjeuner…). */
 const ALTERNATION_SLOTS: readonly MealSlot[] = ["dejeuner", "diner"];
 
@@ -496,6 +512,14 @@ export function relaxationsFor(
     others.filter((u) => isMain(u.slot) && u.date >= from && u.date <= addDays(from, 6) && !(u.date === date && u.slot === slot) && is(byId.get(u.recipeId))).length;
   if (isMain(slot) && isRedMeat(recipe) && weekCount(isRedMeat) >= RED_MEAT_WEEK_MAX) relaxed.push("viande_rouge_2x");
   if (isMain(slot) && isProcessedMeat(recipe) && weekCount(isProcessedMeat) >= PROCESSED_MEAT_WEEK_MAX) relaxed.push("charcuterie_1x");
+  // Charcuterie en grammes sur tous les créneaux : ce repas ferait dépasser 150 g dans la semaine.
+  const pm = processedMeatG(recipe);
+  if (pm > 0 && !relaxed.includes("charcuterie_1x")) {
+    const week = others
+      .filter((u) => u.date >= from && u.date <= addDays(from, 6) && !(u.date === date && u.slot === slot))
+      .reduce((n, u) => n + processedMeatG(byId.get(u.recipeId)), 0);
+    if (week + pm > PROCESSED_MEAT_WEEK_MAX_G) relaxed.push("charcuterie_1x");
+  }
   if (isMain(slot) && isFish(recipe) && weekCount(isFish) >= FISH_WEEK_MAX) relaxed.push("poisson_1x");
   if (isMain(slot) && isTurkey(recipe) && weekCount(isTurkey) >= TURKEY_WEEK_MAX) relaxed.push("dinde_2x");
   return { relaxed, nearestDays: nearest };

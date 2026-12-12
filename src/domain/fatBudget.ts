@@ -76,7 +76,11 @@ export function oilMargin(fatBySlot: Partial<Record<MealSlot, number>>, lowFatSl
     const short = tbsp * FAT_BUDGET.tablespoonG < FAT_BUDGET.omega3MinG ? " (plats déjà riches : oméga-3 incomplets)" : "";
     return {
       ...base, status: "huile", tablespoons: tbsp,
-      text: `Bons lipides : ~${fmt(tbsp)} c. à s. d'huile de colza, lin ou noix, à cru (oméga-3), ${where}${short}`,
+      // Au-delà de 2 c. à s. (oméga-3), le reste se prend au choix : fromage, avocat, noix (« on peut aussi prendre
+      // du fromage », Athlète, 12 décembre 2026) plutôt que 4 à 5 cuillerées d'huile par jour.
+      text: tbsp > 2
+        ? `Bons lipides : 2 c. à s. d'huile de colza, lin ou noix, à cru (oméga-3), ${where} ; puis ~${fmt((tbsp - 2) * FAT_BUDGET.tablespoonG)} g de lipides au choix : 30 g de fromage (9 g), ½ avocat (15 g), 20 g de noix (13 g) ou 1 c. à s. d'huile (10 g)`
+        : `Bons lipides : ~${fmt(tbsp)} c. à s. d'huile de colza, lin ou noix, à cru (oméga-3), ${where}${short}`,
     };
   }
   return { ...base, status: "quota", tablespoons: null, slots: [], text: "Plafond lipides atteint via les plats → pas d'huile ajoutée" };

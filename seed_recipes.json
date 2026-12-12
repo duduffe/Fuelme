@@ -5267,14 +5267,14 @@
    "ingredients": [
     {
      "name": "whey nature",
-     "quantity": 25,
+     "quantity": 30,
      "unit": "g",
      "store": "en_ligne",
      "scope": "athlete"
     },
     {
      "name": "flocons d'avoine",
-     "quantity": 70,
+     "quantity": 55,
      "unit": "g",
      "store": "gms",
      "scope": "athlete"
@@ -5303,10 +5303,10 @@
     }
    ],
    "macros_athlete": {
-    "protein_g": 39,
-    "carbs_g": 85,
-    "fat_g": 9,
-    "leucine_g": 3.6
+    "protein_g": 41,
+    "carbs_g": 76,
+    "fat_g": 8,
+    "leucine_g": 4.0
    },
    "steps_md": "1. Avoine + lait, 2 min 30 au micro-ondes.\n2. Hors du feu, incorporer la whey nature (jamais avant : elle coagule) ; cannelle ou arôme au choix.\n3. Banane en rondelles, miel."
   },
@@ -5639,6 +5639,117 @@
    "steps_md": "1. Mixer lait, whey nature et banane au blender (arôme au choix : cacao, cannelle, vanille).\n2. Boire frais ; au bureau, shaker avec la banane à croquer à côté."
   },
   {
+   "slug": "cottage-poire-noix",
+   "title": "Cottage cheese, poire et noix",
+   "slots": [
+    "collation"
+   ],
+   "allowed_colors": [
+    "vert",
+    "jaune"
+   ],
+   "office_friendly": true,
+   "eaten_cold": true,
+   "protein_main": "skyr",
+   "appliance": "aucun",
+   "prep_active_min": 5,
+   "temps_cuisson_autonome_min": 0,
+   "batch_cooking": false,
+   "servings_famille": 1,
+   "yield_athlete_meals": 1,
+   "weekly_max": 3,
+   "ingredients": [
+    {
+     "name": "cottage cheese",
+     "quantity": 310,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
+    },
+    {
+     "name": "poire",
+     "quantity": 1,
+     "unit": "piece",
+     "store": "grand_frais",
+     "scope": "athlete"
+    },
+    {
+     "name": "cerneaux de noix",
+     "quantity": 10,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
+    }
+   ],
+   "macros_athlete": {
+    "protein_g": 39,
+    "carbs_g": 19,
+    "fat_g": 19,
+    "leucine_g": 3.7
+   },
+   "steps_md": "1. Cottage cheese dans une boîte.\n2. Poire en dés, noix concassées (oméga-3).\n3. Se transporte au bureau."
+  },
+  {
+   "slug": "fromage-blanc-cacao-whey-poire",
+   "title": "Fromage blanc au cacao, whey et poire",
+   "slots": [
+    "collation"
+   ],
+   "allowed_colors": [
+    "vert",
+    "jaune",
+    "rouge"
+   ],
+   "office_friendly": true,
+   "eaten_cold": true,
+   "protein_main": "skyr",
+   "appliance": "aucun",
+   "prep_active_min": 5,
+   "temps_cuisson_autonome_min": 0,
+   "batch_cooking": false,
+   "servings_famille": 1,
+   "yield_athlete_meals": 1,
+   "weekly_max": 3,
+   "ingredients": [
+    {
+     "name": "fromage blanc 0 %",
+     "quantity": 285,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
+    },
+    {
+     "name": "whey nature",
+     "quantity": 20,
+     "unit": "g",
+     "store": "en_ligne",
+     "scope": "athlete"
+    },
+    {
+     "name": "cacao non sucré",
+     "quantity": 5,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete",
+     "pantry": true
+    },
+    {
+     "name": "poire",
+     "quantity": 1,
+     "unit": "piece",
+     "store": "grand_frais",
+     "scope": "athlete"
+    }
+   ],
+   "macros_athlete": {
+    "protein_g": 39,
+    "carbs_g": 26,
+    "fat_g": 2,
+    "leucine_g": 3.8
+   },
+   "steps_md": "1. Mélanger le fromage blanc, la whey nature et le cacao.\n2. Poire en dés par-dessus, ou à croquer à côté.\n3. Se prépare la veille pour le bureau."
+  },
+  {
    "slug": "omelette-jambon-champignons-pain-complet",
    "title": "Omelette jambon-champignons, pain complet et kiwi",
    "slots": [
@@ -5845,7 +5956,7 @@
   },
   {
    "slug": "boite-oeufs-durs-dinde-pain-complet",
-   "title": "Boîte œufs durs, dinde, pain complet et pomme",
+   "title": "Boîte œufs durs, skyr, pain complet et pomme",
    "slots": [
     "petit_dejeuner"
    ],
@@ -5865,8 +5976,8 @@
    "weekly_max": 3,
    "ingredients": [
     {
-     "name": "blanc de dinde en tranches",
-     "quantity": 95,
+     "name": "skyr 0 %",
+     "quantity": 190,
      "unit": "g",
      "store": "gms",
      "scope": "athlete"
@@ -5894,17 +6005,17 @@
     }
    ],
    "macros_athlete": {
-    "protein_g": 40,
-    "carbs_g": 41,
-    "fat_g": 14,
-    "leucine_g": 3.2
+    "protein_g": 39,
+    "carbs_g": 49,
+    "fat_g": 13,
+    "leucine_g": 3.4
    },
-   "steps_md": "1. Œufs durs : 10 min dans l'eau bouillante, eau froide, écaler (se cuisent par 6, 4 jours au frais).\n2. Dans la boîte : œufs durs coupés en deux, dinde roulée, pain complet.\n3. Pomme à côté. Se mange froid au bureau.",
+   "steps_md": "1. Œufs durs : 10 min dans l'eau bouillante, eau froide, écaler (se cuisent par 6, 4 jours au frais).\n2. Dans la boîte : œufs durs coupés en deux, pain complet ; skyr dans un pot.\n3. Pomme à côté. Se mange froid au bureau.",
    "egg_status": "athlete_seule"
   },
   {
    "slug": "wrap-omelette-dinde",
-   "title": "Wrap omelette et dinde",
+   "title": "Wrap omelette et cottage cheese",
    "slots": [
     "petit_dejeuner"
    ],
@@ -5924,8 +6035,8 @@
    "weekly_max": 3,
    "ingredients": [
     {
-     "name": "blanc de dinde en tranches",
-     "quantity": 135,
+     "name": "skyr 0 %",
+     "quantity": 140,
      "unit": "g",
      "store": "gms",
      "scope": "athlete"
@@ -5934,6 +6045,13 @@
      "name": "œufs",
      "quantity": 1,
      "unit": "piece",
+     "store": "gms",
+     "scope": "athlete"
+    },
+    {
+     "name": "cottage cheese",
+     "quantity": 100,
+     "unit": "g",
      "store": "gms",
      "scope": "athlete"
     },
@@ -5960,12 +6078,12 @@
     }
    ],
    "macros_athlete": {
-    "protein_g": 41,
-    "carbs_g": 50,
-    "fat_g": 11,
-    "leucine_g": 3.2
+    "protein_g": 39,
+    "carbs_g": 57,
+    "fat_g": 13,
+    "leucine_g": 3.5
    },
-   "steps_md": "1. La veille : battre l'œuf, cuire en omelette fine 2 min par face à la poêle, laisser refroidir.\n2. Poser l'omelette sur le wrap, dinde et rondelles de tomate, rouler serré dans du papier.\n3. Une nuit au frais ; se mange froid au bureau, pomme à côté.",
+   "steps_md": "1. La veille : battre l'œuf, cuire en omelette fine 2 min par face à la poêle, laisser refroidir.\n2. Tartiner le wrap de cottage cheese, poser l'omelette et les rondelles de tomate, rouler serré dans du papier.\n3. Une nuit au frais ; se mange froid au bureau, avec le skyr et la pomme.",
    "egg_status": "athlete_seule"
   },
   {
@@ -6063,7 +6181,7 @@
    "ingredients": [
     {
      "name": "skyr 0 %",
-     "quantity": 145,
+     "quantity": 155,
      "unit": "g",
      "store": "gms",
      "scope": "athlete"
@@ -6077,7 +6195,7 @@
     },
     {
      "name": "pain complet",
-     "quantity": 80,
+     "quantity": 70,
      "unit": "g",
      "store": "gms",
      "scope": "athlete"
@@ -6098,7 +6216,7 @@
     },
     {
      "name": "miel",
-     "quantity": 15,
+     "quantity": 10,
      "unit": "g",
      "store": "gms",
      "scope": "athlete",
@@ -6107,9 +6225,9 @@
    ],
    "macros_athlete": {
     "protein_g": 39,
-    "carbs_g": 80,
+    "carbs_g": 72,
     "fat_g": 14,
-    "leucine_g": 3.3
+    "leucine_g": 3.4
    },
    "steps_md": "1. Battre les œufs avec le lait, y tremper les tranches de pain 1 min par face.\n2. Dorer à la poêle 2 min par face, sans matière grasse ajoutée.\n3. Servir avec la banane en rondelles, le miel et le skyr à côté.",
    "egg_status": "athlete_seule"
@@ -6171,6 +6289,65 @@
     "leucine_g": 3.2
    },
    "steps_md": "1. Œufs durs cuits d'avance (10 min, 4 jours au frais).\n2. Dans la boîte : œufs durs, dinde roulée, tomates cerises.\n3. Galettes de riz à part. Sans gluten ni lait de vache.",
+   "egg_status": "athlete_seule"
+  },
+  {
+   "slug": "oeufs-durs-skyr-tomates-cerises",
+   "title": "Œufs durs, skyr aux herbes et tomates cerises",
+   "slots": [
+    "collation"
+   ],
+   "allowed_colors": [
+    "vert",
+    "jaune"
+   ],
+   "office_friendly": true,
+   "eaten_cold": true,
+   "protein_main": "oeuf",
+   "appliance": "aucun",
+   "prep_active_min": 5,
+   "temps_cuisson_autonome_min": 10,
+   "batch_cooking": false,
+   "servings_famille": 1,
+   "yield_athlete_meals": 1,
+   "weekly_max": 3,
+   "ingredients": [
+    {
+     "name": "skyr 0 %",
+     "quantity": 230,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
+    },
+    {
+     "name": "œufs",
+     "quantity": 2,
+     "unit": "piece",
+     "store": "gms",
+     "scope": "athlete"
+    },
+    {
+     "name": "tomates cerises",
+     "quantity": 100,
+     "unit": "g",
+     "store": "grand_frais",
+     "scope": "athlete"
+    },
+    {
+     "name": "galettes de riz",
+     "quantity": 2,
+     "unit": "piece",
+     "store": "gms",
+     "scope": "athlete"
+    }
+   ],
+   "macros_athlete": {
+    "protein_g": 39,
+    "carbs_g": 27,
+    "fat_g": 12,
+    "leucine_g": 3.5
+   },
+   "steps_md": "1. Œufs durs cuits d'avance (10 min, 4 jours au frais).\n2. Skyr salé, poivré, herbes (ciboulette ou herbes de Provence) : il sert de sauce.\n3. Dans la boîte : œufs durs, tomates cerises, skyr aux herbes ; galettes de riz à part.",
    "egg_status": "athlete_seule"
   },
   {

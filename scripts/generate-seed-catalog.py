@@ -13,7 +13,7 @@ C = {  # protéines, glucides, lipides pour 100 g. Contrôlé le 12/12/2026 cont
  "tomate": (1, 3, 0.2), "coulis": (2, 7.6, 0.2), "carotte": (0.8, 5.2, 0.3), "champignon": (2.1, 1.8, 0.4), "oignon": (1.2, 7, 0.1),
  "emmental": (28, 0, 29), "mozzarella": (16.1, 0.7, 17.7), "parmesan": (30.5, 1.1, 31), "creme15": (2.6, 5.9, 15), "haricots_rouges": (9.6, 12.3, 0.6),
  "mais": (3, 17, 1.5), "soja": (7.3, 1.7, 0), "moutarde": (6, 3, 10), "oeuf": (12.5, 0.7, 10), "cacao": (20, 12, 20), "patate_douce": (1.7, 16.3, 0.15),
- "blanc_oeuf": (10.5, 0.8, 0.1), "kiwi": (1.1, 11, 0.6),
+ "blanc_oeuf": (10.5, 0.8, 0.1), "kiwi": (1.1, 11, 0.6), "poire": (0.4, 11, 0.3), "noix": (14.3, 6.9, 67),
  "fromage_frais_leger": (10.6, 5.1, 7.5), "vin_blanc": (0, 1, 0), "citron": (0.5, 3, 0.2), "salade": (1.3, 1.5, 0.2), "rien": (0, 0, 0),
 }
 # Part de leucine dans les protéines (g pour 100 g de protéines ÷ 100). Viandes : base USDA 2023 reprise par
@@ -459,9 +459,9 @@ solo("tartines-jambon-fromage-blanc-pomme", "Tartines complètes jambon, fromage
   [("jambon", 100), ("pain_complet", 80), ("fb0", 150), ("pomme", 150)],
   "1. Tartiner le pain de fromage blanc, poser le jambon.\n2. Pomme en quartiers.\n3. Version bureau : pain et garniture séparés.", colors=("jaune", "rouge"))
 solo("porridge-proteine-banane", "Porridge protéiné à la banane", "petit_dejeuner", "whey",
-  [ing("whey nature", 25, store=WEB, scope="athlete"), ing("flocons d'avoine", 70, store=GMS, scope="athlete"), ing("lait demi-écrémé", 220, "ml", GMS, "athlete"),
+  [ing("whey nature", 25, store=WEB, scope="athlete"), ing("flocons d'avoine", 55, store=GMS, scope="athlete"), ing("lait demi-écrémé", 220, "ml", GMS, "athlete"),
    ing("banane", 1, "piece", scope="athlete"), ing("miel", 10, store=GMS, scope="athlete", pantry=True)],
-  [("whey", 25), ("avoine", 70), ("lait", 220), ("banane", 120), ("miel", 10)],
+  [("whey", 25), ("avoine", 55), ("lait", 220), ("banane", 120), ("miel", 10)],
   "1. Avoine + lait, 2 min 30 au micro-ondes.\n2. Hors du feu, incorporer la whey nature (jamais avant : elle coagule) ; cannelle ou arôme au choix.\n3. Banane en rondelles, miel.", colors=("jaune", "rouge"), cold=False)
 solo("smoothie-bowl-banane-granola", "Smoothie bowl banane-fruits rouges et granola", "petit_dejeuner", "skyr",
   [ing("skyr 0 %", 220, store=GMS, scope="athlete"), ing("whey nature", 15, store=WEB, scope="athlete"), ing("banane", 1, "piece", scope="athlete"),
@@ -486,6 +486,15 @@ solo("shake-recup-lait-banane", "Shake lait, whey et banane", "collation", "whey
   [ing("whey nature", 20, store=WEB, scope="athlete"), ing("lait demi-écrémé", 300, "ml", GMS, "athlete"), ing("banane", 1, "piece", scope="athlete")],
   [("whey", 20), ("lait", 300), ("banane", 110)], "1. Mixer lait, whey nature et banane au blender (arôme au choix : cacao, cannelle, vanille).\n2. Boire frais ; au bureau, shaker avec la banane à croquer à côté.", colors=("jaune", "rouge"), appliance="blender")
 
+# Collations sans charcuterie (12 décembre 2026, repère OMS : 150 g de viande transformée par semaine au plus,
+# blanc de dinde en tranches compris) : de quoi tenir la semaine, jours Verts compris, sans jambon ni dinde en tranches.
+solo("cottage-poire-noix", "Cottage cheese, poire et noix", "collation", "skyr",
+  [ing("cottage cheese", 300, store=GMS, scope="athlete"), ing("poire", 1, "piece", scope="athlete"), ing("cerneaux de noix", 10, store=GMS, scope="athlete")],
+  [("cottage", 300), ("poire", 120), ("noix", 10)], "1. Cottage cheese dans une boîte.\n2. Poire en dés, noix concassées (oméga-3).\n3. Se transporte au bureau.", colors=("vert", "jaune"))
+solo("fromage-blanc-cacao-whey-poire", "Fromage blanc au cacao, whey et poire", "collation", "skyr",
+  [ing("fromage blanc 0 %", 300, store=GMS, scope="athlete"), ing("whey nature", 20, store=WEB, scope="athlete"), ing("cacao non sucré", 5, store=GMS, scope="athlete", pantry=True), ing("poire", 1, "piece", scope="athlete")],
+  [("fb0", 300), ("whey", 20), ("cacao", 5), ("poire", 120)], "1. Mélanger le fromage blanc, la whey nature et le cacao.\n2. Poire en dés par-dessus, ou à croquer à côté.\n3. Se prépare la veille pour le bureau.")
+
 # ---------------- Œufs au petit-déjeuner et en collation (décembre 2026 : plus de variété, omelettes) ----------------
 # Athlète seule (petit-déjeuner et collation ne sont jamais partagés) : « Sans conjoint » d'office.
 # Trois recettes sans gluten ni lait de vache, utilisables dans les 48 h avant une course A (cadre Riché).
@@ -508,17 +517,17 @@ solo("omelette-roulee-courgette-patate-douce", "Omelette roulée courgette-dinde
   [("blanc_dinde_tranche", 85), ("oeuf", 110), ("legume", 100), ("patate_douce", 275), ("banane", 120)],
   "1. Patate douce pelée en dés : 6 min au micro-ondes, couverte, avec 2 c. à s. d'eau (ou cuite la veille).\n2. Courgette pelée râpée, 4 min à la poêle avec 1 c. à s. d'eau, sans huile : elle doit être fondante.\n3. Verser les œufs battus, cuire 3 min à feu doux, poser la dinde, rouler.\n4. Servir avec la patate douce et la banane. Sans gluten ni lait de vache : convient avant une compétition.",
   colors=("jaune", "rouge"), office=False, appliance="poele_fonte", active=12, egg=EGG, cold=False)
-solo("boite-oeufs-durs-dinde-pain-complet", "Boîte œufs durs, dinde, pain complet et pomme", "petit_dejeuner", "oeuf",
-  [ing("blanc de dinde en tranches", 90, store=GMS, scope="athlete"), ing("œufs", 2, "piece", GMS, "athlete"), ing("pain complet", 60, store=GMS, scope="athlete"),
+solo("boite-oeufs-durs-dinde-pain-complet", "Boîte œufs durs, skyr, pain complet et pomme", "petit_dejeuner", "oeuf",
+  [ing("skyr 0 %", 200, store=GMS, scope="athlete"), ing("œufs", 2, "piece", GMS, "athlete"), ing("pain complet", 60, store=GMS, scope="athlete"),
    ing("pomme", 1, "piece", scope="athlete")],
-  [("blanc_dinde_tranche", 90), ("oeuf", 110), ("pain_complet", 60), ("pomme", 130)],
-  "1. Œufs durs : 10 min dans l'eau bouillante, eau froide, écaler (se cuisent par 6, 4 jours au frais).\n2. Dans la boîte : œufs durs coupés en deux, dinde roulée, pain complet.\n3. Pomme à côté. Se mange froid au bureau.",
+  [("skyr", 200), ("oeuf", 110), ("pain_complet", 60), ("pomme", 130)],
+  "1. Œufs durs : 10 min dans l'eau bouillante, eau froide, écaler (se cuisent par 6, 4 jours au frais).\n2. Dans la boîte : œufs durs coupés en deux, pain complet ; skyr dans un pot.\n3. Pomme à côté. Se mange froid au bureau.",
   colors=("vert", "jaune"), active=5, auto=10, egg=EGG)
-solo("wrap-omelette-dinde", "Wrap omelette et dinde", "petit_dejeuner", "oeuf",
-  [ing("blanc de dinde en tranches", 85, store=GMS, scope="athlete"), ing("œufs", 1, "piece", GMS, "athlete"),
+solo("wrap-omelette-dinde", "Wrap omelette et cottage cheese", "petit_dejeuner", "oeuf",
+  [ing("skyr 0 %", 150, store=GMS, scope="athlete"), ing("œufs", 1, "piece", GMS, "athlete"), ing("cottage cheese", 100, store=GMS, scope="athlete"),
    ing("wraps au blé complet", 1, "piece", GMS, "athlete"), ing("tomates", 60, scope="athlete"), ing("pomme", 1, "piece", scope="athlete")],
-  [("blanc_dinde_tranche", 120), ("oeuf", 55), ("wrap", 60), ("tomate", 60), ("pomme", 130)],
-  "1. La veille : battre l'œuf, cuire en omelette fine 2 min par face à la poêle, laisser refroidir.\n2. Poser l'omelette sur le wrap, dinde et rondelles de tomate, rouler serré dans du papier.\n3. Une nuit au frais ; se mange froid au bureau, pomme à côté.",
+  [("skyr", 150), ("oeuf", 55), ("cottage", 100), ("wrap", 60), ("tomate", 60), ("pomme", 130)],
+  "1. La veille : battre l'œuf, cuire en omelette fine 2 min par face à la poêle, laisser refroidir.\n2. Tartiner le wrap de cottage cheese, poser l'omelette et les rondelles de tomate, rouler serré dans du papier.\n3. Une nuit au frais ; se mange froid au bureau, avec le skyr et la pomme.",
   colors=("vert", "jaune"), appliance="poele_fonte", active=8, egg=EGG)
 solo("muffins-omelette-jambon-courgette", "Muffins d'omelette jambon-courgette, galettes de riz et banane", "petit_dejeuner", "oeuf",
   [ing("œufs", 6, "piece", GMS, "athlete"), ing("jambon blanc supérieur dégraissé", 540, store=GMS, scope="athlete"),
@@ -527,9 +536,9 @@ solo("muffins-omelette-jambon-courgette", "Muffins d'omelette jambon-courgette, 
   "1. Four à 180 °C. Courgette pelée râpée et pressée, jambon en dés.\n2. Battre les œufs, ajouter courgette et jambon, poivrer.\n3. Répartir dans 12 moules à muffins en silicone, 20 min au four.\n4. Par portion : 3 muffins, 3 galettes de riz, 1 banane. Froids ou 45 s au micro-ondes.\n5. Sans gluten ni lait de vache. 3 jours au frais, ou congelés par 3.",
   colors=("vert", "jaune"), appliance="four_180", oven=180, active=10, auto=20, yield_=4, weekly=4, batch=True, egg=EGG, storage=("frigo", 3, 0))
 solo("pain-perdu-proteine-banane", "Pain perdu protéiné à la banane", "petit_dejeuner", "oeuf",
-  [ing("skyr 0 %", 200, store=GMS, scope="athlete"), ing("œufs", 2, "piece", GMS, "athlete"), ing("pain complet", 80, store=GMS, scope="athlete"),
-   ing("lait demi-écrémé", 50, "ml", GMS, "athlete"), ing("banane", 1, "piece", scope="athlete"), ing("miel", 15, store=GMS, scope="athlete", pantry=True)],
-  [("skyr", 200), ("oeuf", 110), ("pain_complet", 80), ("lait", 50), ("banane", 130), ("miel", 15)],
+  [ing("skyr 0 %", 200, store=GMS, scope="athlete"), ing("œufs", 2, "piece", GMS, "athlete"), ing("pain complet", 70, store=GMS, scope="athlete"),
+   ing("lait demi-écrémé", 50, "ml", GMS, "athlete"), ing("banane", 1, "piece", scope="athlete"), ing("miel", 10, store=GMS, scope="athlete", pantry=True)],
+  [("skyr", 200), ("oeuf", 110), ("pain_complet", 70), ("lait", 50), ("banane", 130), ("miel", 10)],
   "1. Battre les œufs avec le lait, y tremper les tranches de pain 1 min par face.\n2. Dorer à la poêle 2 min par face, sans matière grasse ajoutée.\n3. Servir avec la banane en rondelles, le miel et le skyr à côté.",
   colors=("jaune", "rouge"), office=False, appliance="poele_fonte", active=10, egg=EGG, cold=False)
 solo("oeufs-durs-dinde-galettes-de-riz", "Œufs durs, dinde et galettes de riz", "collation", "oeuf",
@@ -537,6 +546,11 @@ solo("oeufs-durs-dinde-galettes-de-riz", "Œufs durs, dinde et galettes de riz",
    ing("tomates cerises", 80, scope="athlete")],
   [("blanc_dinde_tranche", 60), ("oeuf", 110), ("galette_riz", 18), ("tomate", 80)],
   "1. Œufs durs cuits d'avance (10 min, 4 jours au frais).\n2. Dans la boîte : œufs durs, dinde roulée, tomates cerises.\n3. Galettes de riz à part. Sans gluten ni lait de vache.",
+  colors=("vert", "jaune"), auto=10, egg=EGG)
+solo("oeufs-durs-skyr-tomates-cerises", "Œufs durs, skyr aux herbes et tomates cerises", "collation", "oeuf",
+  [ing("skyr 0 %", 250, store=GMS, scope="athlete"), ing("œufs", 2, "piece", GMS, "athlete"), ing("tomates cerises", 100, scope="athlete"), ing("galettes de riz", 2, "piece", GMS, "athlete")],
+  [("skyr", 250), ("oeuf", 110), ("tomate", 100), ("galette_riz", 18)],
+  "1. Œufs durs cuits d'avance (10 min, 4 jours au frais).\n2. Skyr salé, poivré, herbes (ciboulette ou herbes de Provence) : il sert de sauce.\n3. Dans la boîte : œufs durs, tomates cerises, skyr aux herbes ; galettes de riz à part.",
   colors=("vert", "jaune"), auto=10, egg=EGG)
 solo("dinde-banane-galettes-de-riz", "Roulés de dinde, banane et galettes de riz", "collation", "dinde",
   [ing("blanc de dinde en tranches", 130, store=GMS, scope="athlete"), ing("banane", 1, "piece", scope="athlete"), ing("galettes de riz", 3, "piece", GMS, "athlete")],

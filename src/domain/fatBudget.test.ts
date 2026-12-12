@@ -5,7 +5,7 @@ describe("Marge Huile Crue (cadre Riché : 75 g visés, plafond 80 g, 2 c. à s.
   it("cible 75 g : cuillères d'huile de colza / lin / noix crue, arrondies à la demi-cuillère, midi/soir", () => {
     expect(oilMargin({ petit_dejeuner: 3, dejeuner: 12, collation: 9, diner: 14 }, [])).toMatchObject({
       sumFatG: 38, marginG: 37, status: "huile", tablespoons: 3.5,
-      text: "Bons lipides : ~3,5 c. à s. d'huile de colza, lin ou noix, à cru (oméga-3), à répartir midi/soir",
+      text: "Bons lipides : 2 c. à s. d'huile de colza, lin ou noix, à cru (oméga-3), à répartir midi/soir ; puis ~15 g de lipides au choix : 30 g de fromage (9 g), ½ avocat (15 g), 20 g de noix (13 g) ou 1 c. à s. d'huile (10 g)",
     });
   });
   it("au moins 2 c. à s. (oméga-3) tant que le plafond de 80 g le permet", () => {

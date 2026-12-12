@@ -5,6 +5,7 @@ import { baseNeeds, type MidweekInput } from "@/domain/bases";
 import { eveningTasks } from "@/domain/eveningTasks";
 import { COOKED_STARCH_CARB_RATIO } from "@/domain/constants";
 import { slotCarbTargets, annotateMenu, candidatesFor, choosePick, keptManualPicks, hardCandidates, generateWeekMenu, menuUsages, weekBatchLoad, eveningOverflow, officeBoxReady, swapPick, ROTATION_WEEKS, type MenuDay, type MenuHistoryEntry, type WeekMenu } from "@/domain/menu";
+import { weekExtras } from "@/domain/courses";
 import { shoppingExport, buildShoppingList, familyLunchDay, starchNeeds, weekPreparations, type ShoppingGroup, type Starch } from "@/domain/shopping";
 import { addDays, isoWeekday, weekStart as mondayOf, type IsoDate, type LocalNow } from "@/domain/time";
 import { MEAL_SLOTS, type MealSlot } from "@/domain/types";
@@ -233,7 +234,13 @@ function derive(db: Db, menu: WeekMenu, recipes: readonly RecipeWithId[], now: L
   const dates = Object.keys(menu).sort();
   const monday = dates.length ? mondayOf(dates[0]!) : null;
   const bases = monday ? baseNeeds(preparations, recipes, monday, midweekFor(db, menu, recipes, monday, now)) : [];
-  const groups = buildShoppingList({ preparations, starchCookedG, bases });
+  // Hors fiches : entrées de crudités, huile à cru, Clear Whey et compotes des tampons, d'après le plan de chaque jour.
+  const byRecipeId = new Map(recipes.map((r) => [r.id, r]));
+  const extras = weekExtras(dates.map((date) => ({
+    plan: loadDayPlan(db, date, now),
+    recipes: Object.fromEntries((["dejeuner", "diner"] as const).map((slot) => [slot, byRecipeId.get(menu[date]![slot].recipeId ?? -1) ?? null])),
+  })));
+  const groups = buildShoppingList({ preparations, starchCookedG, bases, extras });
   const keys = new Set(groups.flatMap((g) => g.items.map((i) => i.key)));
   return {
     shopping: {

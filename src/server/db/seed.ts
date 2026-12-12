@@ -146,6 +146,12 @@ export const CATALOG_FIXES: readonly { id: string; slugs: readonly string[]; for
       "colin-provencale-tomate-olives", "colin-gratine-moutarde-champignons", "colin-beurre-citron-persil",
     ],
   },
+  {
+    // 12 décembre 2026, repère OMS sur la viande transformée : deux petits-déjeuners aux œufs sans blanc de dinde en
+    // tranches (skyr, cottage cheese) ; porridge et pain perdu un peu moins sucrés (jours Rouges dans la cible).
+    id: "2026-12-charcuterie-oms",
+    slugs: ["boite-oeufs-durs-dinde-pain-complet", "wrap-omelette-dinde", "porridge-proteine-banane", "pain-perdu-proteine-banane"],
+  },
 ];
 
 export type CatalogFixResult = { updated: string[]; kept: string[] };

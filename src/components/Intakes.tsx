@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { mealCourses } from "@/domain/courses";
 import type { Intake } from "@/domain/dayPlan";
 import { mealAction } from "@/app/day-actions";
 import type { MealLogStatus } from "@/server/services/day";
@@ -28,12 +29,13 @@ export function IntakeRow({ i, logKey, date, log, loggedAt, canEdit, changeHref,
   canEdit: boolean;
   /** Lien « Changer ce repas » : liste des plats possibles pour ce créneau (Menu → Choisir). */
   changeHref?: string;
-  recipe?: { id: number; title: string; cooked_veg_swap: string | null; starch_included?: boolean; lego?: { instructions: string; starch_options?: readonly StarchKind[] } };
+  recipe?: { id: number; title: string; cooked_veg_swap: string | null; starch_included?: boolean; ingredients?: readonly { name: string; quantity: number }[]; yield_athlete_meals?: number; lego?: { instructions: string; starch_options?: readonly StarchKind[] } };
   presence?: PartnerPresence;
   /** Prochaine prise à venir aujourd'hui : mise en avant. */
   next?: boolean;
 }) {
   const starchKind = recipe?.lego?.starch_options?.[0] ?? null;
+  const { dessert } = mealCourses(i, recipe);
   const isMeal = i.kind !== "tampon" && i.kind !== "tampon_seance" && i.kind !== "shaker" && i.kind !== "pont";
   return (
     <li className={`rounded-2xl border bg-white p-4 shadow-sm dark:bg-zinc-900 ${log ? "border-green-300 dark:border-green-900" : next ? "border-sky-500 ring-2 ring-sky-500/30" : "border-zinc-200 dark:border-zinc-800"}`}>
@@ -75,6 +77,7 @@ export function IntakeRow({ i, logKey, date, log, loggedAt, canEdit, changeHref,
       {i.notes.map((n) => (recipe?.starch_included && n.startsWith("Vert entretien") ? n.replace(/ : \d+ g de féculents ce soir ;/, " :") : n)).map((n) => (
         <p key={n} className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">{n}</p>
       ))}
+      {dessert && <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">{dessert}</p>}
       {canEdit && (
         <form action={mealAction} className="mt-3 flex gap-1" aria-label="Cocher cette prise">
           <input type="hidden" name="date" value={date} />

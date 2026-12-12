@@ -1,4 +1,6 @@
 import { cookLine, type ConjointCard } from "@/domain/conjoint";
+import { mealCourses } from "@/domain/courses";
+import { dairyDessertG, officeBag } from "@/domain/daySummary";
 import { starchPortionG } from "@/domain/starchPortion";
 import { fuelingText } from "@/domain/fuelingText";
 import type { EveningTask } from "@/domain/eveningTasks";
@@ -12,7 +14,7 @@ import { isoWeekday, toMinutes, type LocalNow } from "@/domain/time";
 import type { MealSlot } from "@/domain/types";
 import { COLOR_EMOJI, COLOR_NAME, esc, type InlineKeyboard, type OutgoingMessage } from "./format";
 
-type R = Pick<Recipe, "title"> & { lego?: Pick<Recipe["lego"], "starch_options" | "instructions">; starch_included?: boolean };
+type R = Pick<Recipe, "title"> & { lego?: Pick<Recipe["lego"], "starch_options" | "instructions">; starch_included?: boolean; ingredients?: readonly { name: string; quantity: number }[]; yield_athlete_meals?: number };
 export type DayRecipes = Partial<Record<MealSlot, R>>;
 
 const DAYS = ["", "lun.", "mar.", "mer.", "jeu.", "ven.", "sam.", "dim."];
@@ -44,6 +46,10 @@ function intakeLine(i: Intake, recipes: DayRecipes): string {
   const flags = [i.lowFat ? "pauvre en graisses" : null, i.cookedVegInsteadOfRaw ? "légumes cuits" : null].filter(Boolean);
   if (flags.length) line += ` (${flags.join(", ")})`;
   if (i.kind === "tampon" || i.kind === "tampon_seance" || i.kind === "pont") line += `\n    <i>${esc(i.notes[0] ?? "")}</i>`;
+  // Repas en deux temps au moins : entrée de crudités (note du plan), laitage ou fruit en dessert.
+  const c = mealCourses(i, r);
+  if (c.entree) line += "\n    <i>Entrée : crudités + huile de colza à cru</i>";
+  if (c.dessert) line += `\n    <i>${esc(c.dessert)}</i>`;
   return line;
 }
 
@@ -110,15 +116,8 @@ export function morningBrief(
     lines.push(`⚡ ${t.title}`, `   ${t.carbs}`, `   ${t.sodium}`);
   }
   if (plan.isOfficeDay) {
-    const bag = [
-      ...(["petit_dejeuner", "dejeuner", "collation"] as const).map((s) => {
-        const i = plan.intakes.find((x) => x.kind === s);
-        const r = recipes[s];
-        return `☐ ${i?.label ?? s}${r ? ` : ${esc(r.title)}` : ""}${i?.starch && !r?.starch_included ? ` + ${starchPortionG(i.starch.value, r?.lego?.starch_options[0])} g féculents` : ""}`;
-      }),
-      ...plan.intakes.filter((i) => i.kind === "shaker").slice(0, 1).map((i) => `☐ Shaker + ${clearWheyPowderG(i.protein.value)} g de Clear Whey (${i.protein.value} g de protéines)`),
-      ...(plan.intakes.some((i) => i.kind === "pont") || plan.intraFueling.length ? ["☐ Gels / boisson glucidique"] : []),
-    ];
+    // Même contenu que « Dans mon sac » de l'appli (`officeBag`) : dessert laitier, tampons, shaker, glucides de séance, électrolytes.
+    const bag = officeBag(plan, recipes).map((l) => `☐ ${esc(l)}`);
     lines.push("", "<b>Sac bureau</b>", ...bag);
   }
   const m = plan.movement;
@@ -199,6 +198,8 @@ export function preparationLines(tomorrow: DayPlan, card: ConjointCard, recipes:
     out.push(
       `🍱 Boîte bureau${r ? ` : ${esc(r.title)}` : " (pas de plat planifié)"}${r?.starch_included ? " (plat complet, féculent inclus)" : lunch?.starch ? ` + peser ${starchPortionG(lunch.starch.value, starch)} g de ${esc((starch ? STARCH_INFO[starch].label : "féculents").toLowerCase())} cuits (${COLOR_NAME[lunch.starch.color]})` : ""}${boxTask ? (boxTask.min > 0 ? ` — à assembler ce soir (≈ ${boxTask.min} min)` : " — mettre de côté une portion du dîner") : ""}`,
     );
+    const dessert = dairyDessertG(r);
+    if (dessert > 0) out.push(`🥛 Dessert du déjeuner : ${dessert} g de skyr ou de fromage blanc (ou 1 yaourt, ou 20 g de fromage), pour la leucine`);
     for (const slot of ["petit_dejeuner", "collation"] as const) {
       const x = recipes[slot];
       if (x) out.push(`🥡 ${slot === "petit_dejeuner" ? "Petit-déjeuner" : "Collation"} à emporter : ${esc(x.title)}`);
@@ -217,6 +218,7 @@ export function preparationLines(tomorrow: DayPlan, card: ConjointCard, recipes:
     const t = fuelingText({ ...f, title: esc(f.title) });
     out.push(`⚡ ${t.title} : ${f.totalCarbsG.join("–")} g de glucides (gels / boisson) ; ${t.sodium.replace("Sodium : ", "sodium ")}`);
   }
+  if (tomorrow.isOfficeDay && !tomorrow.isTravelDay) out.push("💧 Électrolytes dans le sac");
   return out.length ? ["<b>À préparer pour demain</b>", ...out] : ["Rien de particulier à préparer pour demain"];
 }
 

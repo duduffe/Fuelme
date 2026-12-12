@@ -37,12 +37,17 @@ export function eveningTasks(input: {
   midweekTonight?: readonly { title: string; grams: number; activeMin: number; autonomousMin: number; rounds?: number }[];
   /** Mini-batch demain : bases protéines dont la viande crue doit être au frigo. */
   midweekTomorrowProteins?: readonly string[];
+  /** Cuisson du jour de demain dont la viande a été congelée à l'achat (servie à partir du mercredi). */
+  tomorrowFrozenMeat?: readonly string[];
   /** Repas de l'Athlète demain (tous créneaux) : œufs durs à cuire la veille. */
   tomorrowMeals?: readonly Pick<TaskRecipe, "title" | "batch_cooking" | "ingredients">[];
 }): { tasks: EveningTask[]; totalMin: number } {
   const tasks: EveningTask[] = [];
   for (const b of input.frozenBases)
     if (b.grams > 0) tasks.push({ kind: "decongeler", text: `Sortir ${formatQuantity(b.grams, "g")} de « ${b.title} » du congélateur (pour demain)`, min: 0 });
+
+  for (const t of input.tomorrowFrozenMeat ?? [])
+    tasks.push({ kind: "decongeler", text: `Sortir du congélateur la viande de « ${t} » (demain), si tu l'as congelée à l'achat`, min: 0 });
 
   const d = input.dinner;
   if (d) {

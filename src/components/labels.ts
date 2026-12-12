@@ -64,7 +64,7 @@ export const RELAX_LABEL = {
   alternance_proteines: "Même protéine qu'au repas voisin",
   viande_rouge_2x: "Viande rouge plus de 3 fois",
   dinde_2x: "Dinde plus de 2 fois",
-  charcuterie_1x: "Charcuterie plus d'une fois",
+  charcuterie_1x: "Charcuterie : plus de 150 g cette semaine",
   poisson_1x: "Poisson plus d'une fois",
 } as const;
 
