@@ -16,8 +16,13 @@ C = {  # protéines, glucides, lipides pour 100 g. Contrôlé le 12/12/2026 cont
  "blanc_oeuf": (10.5, 0.8, 0.1), "kiwi": (1.1, 11, 0.6),
  "fromage_frais_leger": (10.6, 5.1, 7.5), "vin_blanc": (0, 1, 0), "citron": (0.5, 3, 0.2), "salade": (1.3, 1.5, 0.2), "rien": (0, 0, 0),
 }
-LEU = {"oeuf": 0.086, "blanc_oeuf": 0.087, "whey": 0.105, "skyr": 0.095, "fb0": 0.095, "cottage": 0.095, "lait": 0.095}
+# Part de leucine dans les protéines. Recoupé le 12/12/2026 avec des valeurs USDA publiées : œuf 8,6 %, lait 9,5 %,
+# cottage 10 %, isolat de whey 12 % (10,5 % retenus), poulet 8,0 à 8,3 %, lentilles cuites 7,3 %, haricots ≈ 8 %.
+# Défaut prudent pour le reste : 7,8 % (viandes, poissons, fromages), 7 % (végétaux).
+LEU = {"oeuf": 0.086, "blanc_oeuf": 0.087, "whey": 0.105, "skyr": 0.095, "fb0": 0.095, "cottage": 0.095, "lait": 0.095,
+       "poulet": 0.08, "cuisse_poulet": 0.08, "haricots_rouges": 0.08, "haricots_blancs": 0.08, "lentilles_cuites": 0.073, "lentilles_seches": 0.073}
 ALL = ["vert", "jaune", "rouge"]
+LEU_MIN, P_MAX = 3.2, 42  # seuil de leucine par prise (Athlète, 12/12/2026), plafond de protéines par prise
 def macros(portion):
     p = c = f = leu = 0.0
     for key, g in portion:
@@ -44,7 +49,7 @@ def main(slug, title, protein, appliance, ings, portion, steps, *, oven=None, ac
     if slug != "moules-marinieres-legeres" and not fixed:
         portion = tune(portion, 39)
         # Leucine ≥ 3 g par assiette (légumineuses moins riches que la viande) : un peu plus de la protéine principale, sans dépasser 41 g.
-        while macros(portion)["leucine_g"] < 3.0 and macros([(portion[0][0], portion[0][1] + 5)] + list(portion[1:]))["protein_g"] <= 40:
+        while macros(portion)["leucine_g"] < LEU_MIN and macros([(portion[0][0], portion[0][1] + 5)] + list(portion[1:]))["protein_g"] <= P_MAX:
             portion = [(portion[0][0], portion[0][1] + 5)] + list(portion[1:])
     m = portion[0][1]
     supp = 25 if not complete else 20
@@ -69,12 +74,11 @@ def main(slug, title, protein, appliance, ings, portion, steps, *, oven=None, ac
 
 def solo(slug, title, slot, protein, ings, portion, steps, *, colors=ALL, office=True, appliance="aucun", active=5, auto=0, yield_=1, weekly=3,
          batch=False, egg=None, cold=True, oven=None, storage=None):
-    target = 39 if slot == "petit_dejeuner" else 32
+    target = 39  # collation comprise : 4 prises par jour à 40 g, toutes au-dessus du seuil de leucine
     if yield_ == 1:
         portion = tune(portion, target)
-        # Seuil de leucine : 3 g au petit-déjeuner, 2,5 g à la collation (prise de 25 à 35 g de protéines) ;
-        # un peu plus de la protéine principale si besoin, sans dépasser 41 g / 35 g de protéines.
-        leu_min, p_max = (3.0, 41) if slot == "petit_dejeuner" else (2.5, 35)
+        # Seuil de leucine (3,2 g) : un peu plus de la protéine principale si besoin, sans dépasser 42 g de protéines.
+        leu_min, p_max = LEU_MIN, P_MAX
         while macros(portion)["leucine_g"] < leu_min and macros([(portion[0][0], portion[0][1] + 5)] + list(portion[1:]))["protein_g"] <= p_max:
             portion = [(portion[0][0], portion[0][1] + 5)] + list(portion[1:])
         ings[0]["quantity"] = portion[0][1] if ings[0]["unit"] != "piece" else ings[0]["quantity"]
@@ -148,10 +152,10 @@ main("papillote-poulet-citron-courgettes", "Papillote de poulet citron-courgette
   "1. Une papillote par personne : poulet, rondelles de courgette, tomates cerises, citron, thym.\n2. Fermer hermétiquement.\n3. Four 180 °C, 25 min.\n4. Très pauvre en graisses : idéal avant une grosse séance.",
   oven=180, active=15, auto=25, kids="Garnir sa propre papillote", starch=("riz_basmati", "pomme_de_terre"))
 main("moules-marinieres-legeres", "Moules marinières légères", "moules", "monsieur_cuisine",
-  [ing("moules de bouchot", 3200, store=GF), ing("échalotes", 4, "piece"), ing("vin blanc sec", 150, "ml", GMS),
+  [ing("moules de bouchot", 3300, store=GF), ing("échalotes", 4, "piece"), ing("vin blanc sec", 150, "ml", GMS),
    ing("persil", 1, "piece"), ing("salade verte", 1, "piece")],
-  [("moules", 225), ("oignon", 30), ("vin_blanc", 30), ("salade", 60)],
-  "1. Gratter et rincer les moules.\n2. Échalotes + vin blanc au Monsieur Cuisine, puis moules au Varoma 12 min.\n3. Persil haché, servir aussitôt.\n4. Ta part : environ 850 g de moules avec leurs coquilles, soit 225 g de chair cuite (la chair fait un quart à un tiers du poids).\n5. Ne se garde pas : dîner du jour uniquement.",
+  [("moules", 240), ("oignon", 30), ("vin_blanc", 30), ("salade", 60)],
+  "1. Gratter et rincer les moules.\n2. Échalotes + vin blanc au Monsieur Cuisine, puis moules au Varoma 12 min.\n3. Persil haché, servir aussitôt.\n4. Ta part : environ 900 g de moules avec leurs coquilles, soit 240 g de chair cuite (la chair fait un quart à un tiers du poids).\n5. Ne se garde pas : dîner du jour uniquement.",
   slots=("diner",), yield_=1, office=False, active=20, auto=12, batch=False, storage=None, reheat=None, crud=True, swap="Courgettes vapeur (Varoma)",
   kids="Trier les moules ouvertes", starch=("pomme_de_terre",), lego="Pommes de terre vapeur pesées à part (frites maison Air Fry pour les enfants)")
 main("gratin-jambon-brocoli-skyr", "Gratin de jambon et brocoli, sauce skyr-emmental", "jambon", "four_180",
@@ -502,9 +506,9 @@ solo("wrap-omelette-dinde", "Wrap omelette et dinde", "petit_dejeuner", "oeuf",
   "1. La veille : battre l'œuf, cuire en omelette fine 2 min par face à la poêle, laisser refroidir.\n2. Poser l'omelette sur le wrap, dinde et rondelles de tomate, rouler serré dans du papier.\n3. Une nuit au frais ; se mange froid au bureau, pomme à côté.",
   colors=("vert", "jaune"), appliance="poele_fonte", active=8, egg=EGG)
 solo("muffins-omelette-jambon-courgette", "Muffins d'omelette jambon-courgette, galettes de riz et banane", "petit_dejeuner", "oeuf",
-  [ing("œufs", 6, "piece", GMS, "athlete"), ing("jambon blanc supérieur dégraissé", 480, store=GMS, scope="athlete"),
+  [ing("œufs", 6, "piece", GMS, "athlete"), ing("jambon blanc supérieur dégraissé", 540, store=GMS, scope="athlete"),
    ing("courgette pelée", 240, scope="athlete"), ing("galettes de riz", 12, "piece", GMS, "athlete"), ing("banane", 4, "piece", scope="athlete")],
-  [("oeuf", 82), ("jambon", 120), ("legume", 60), ("galette_riz", 27), ("banane", 100)],
+  [("oeuf", 82), ("jambon", 135), ("legume", 60), ("galette_riz", 27), ("banane", 100)],
   "1. Four à 180 °C. Courgette pelée râpée et pressée, jambon en dés.\n2. Battre les œufs, ajouter courgette et jambon, poivrer.\n3. Répartir dans 12 moules à muffins en silicone, 20 min au four.\n4. Par portion : 3 muffins, 3 galettes de riz, 1 banane. Froids ou 45 s au micro-ondes.\n5. Sans gluten ni lait de vache. 3 jours au frais, ou congelés par 3.",
   colors=("vert", "jaune"), appliance="four_180", oven=180, active=10, auto=20, yield_=4, weekly=4, batch=True, egg=EGG, storage=("frigo", 3, 0))
 solo("pain-perdu-proteine-banane", "Pain perdu protéiné à la banane", "petit_dejeuner", "oeuf",
@@ -722,9 +726,9 @@ main("oeufs-durs-provencale-haricots-blancs", "Œufs durs à la provençale, har
   "1. Œufs durs : 10 min à l'eau bouillante, écaler.\n2. Oignons et poivrons encore surgelés 5 min dans le bol, tomates, herbes : 15 min à 100 °C, sens inverse.\n3. Haricots blancs rincés, 5 min.\n4. Œufs durs coupés en deux posés dans la sauce, emmental. Un dîner + une boîte (3 jours au frais).",
   active=20, auto=25, yield_=2, fixed=True, kids="Écaler les œufs durs", starch=("riz_basmati", "semoule"), colors=("vert", "jaune"), complete=True)
 main("shakshuka-haricots-blancs", "Shakshuka aux haricots blancs (œufs pochés dans la sauce tomate-poivrons)", "oeuf", "poele_fonte",
-  [ing("œufs", 12, "piece", GMS), ing("haricots blancs cuits", 600, store=GMS), ing("tomates concassées", 800, store=GMS), ing("poivrons en lanières surgelés", 400, store=PI),
+  [ing("œufs", 12, "piece", GMS), ing("haricots blancs cuits", 720, store=GMS), ing("tomates concassées", 800, store=GMS), ing("poivrons en lanières surgelés", 400, store=PI),
    ing("oignons émincés surgelés", 150, store=PI), ing("emmental râpé", 40, store=GMS), ing("paprika doux", 5, store=GMS, pantry=True), ing("cumin", 3, store=GMS, pantry=True)],
-  [("oeuf", 165), ("haricots_blancs", 150), ("tomate", 160), ("legume", 80), ("oignon", 30), ("emmental", 10)],
+  [("oeuf", 165), ("haricots_blancs", 180), ("tomate", 160), ("legume", 80), ("oignon", 30), ("emmental", 10)],
   "1. Oignons et poivrons encore surgelés 6 min à la poêle fonte.\n2. Tomates, épices, haricots blancs rincés : 8 min.\n3. Creuser des puits, casser les œufs, couvrir 6 min (blancs pris).\n4. Emmental, servir aussitôt. Ne se garde pas.",
   active=20, auto=6, yield_=1, batch=False, office=False, fixed=True, egg=ALONE, kids="Rincer les haricots blancs", colors=("vert", "jaune"), complete=True)
 main("frittata-courgettes-cottage", "Frittata au four, courgettes et cottage cheese", "oeuf", "four_180",

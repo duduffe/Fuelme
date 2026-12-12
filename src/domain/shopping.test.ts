@@ -52,8 +52,8 @@ describe("liste de courses", () => {
     expect(item("filets de poulet")).toMatchObject({ quantity: 1050 });
   });
 
-  it("agrège un même ingrédient entre recettes, sous sa forme d'achat unique (brocoli : muffins 300 g + batch express 600 g, surgelé)", () => {
-    expect(item("brocolis en fleurettes surgelés")).toMatchObject({ quantity: 900, store: "picard", sources: ["Muffins salés jambon-brocoli", "SOS Batch express 35 min : poulet Air Fry, brocoli vapeur & riz"] });
+  it("agrège un même ingrédient entre recettes, sous sa forme d'achat unique (brocoli : muffins 400 g + batch express 600 g, surgelé)", () => {
+    expect(item("brocolis en fleurettes surgelés")).toMatchObject({ quantity: 1000, store: "picard", sources: ["Muffins salés jambon-brocoli", "SOS Batch express 35 min : poulet Air Fry, brocoli vapeur & riz"] });
   });
 
   it("féculents Lego : grammes crus = cuits / rendement, arrondis à 10 g au-dessus", () => {
@@ -69,7 +69,7 @@ describe("liste de courses", () => {
   });
 
   it("pièces arrondies à l'unité supérieure", () => {
-    expect(item("œufs")).toMatchObject({ quantity: 6, unit: "piece" });
+    expect(item("œufs")).toMatchObject({ quantity: 8, unit: "piece" });
   });
 });
 

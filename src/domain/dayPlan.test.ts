@@ -13,9 +13,9 @@ describe("plan du jour — structure", () => {
     expect(intake(p, "dejeuner")?.starch).toMatchObject({ value: 90, range: [80, 100], color: "vert" });
     expect(intake(p, "diner")?.starch?.value).toBe(90);
     expect(intake(p, "petit_dejeuner")?.starch).toBeNull();
-    expect(intake(p, "collation")?.protein.value).toBe(30);
+    expect(intake(p, "collation")?.protein.value).toBe(40);
     expect(intake(p, "dejeuner")?.protein.value).toBe(40);
-    expect(p.targets).toMatchObject({ proteinG: [145, 160], plateCarbsG: [120, 145], fatG: [70, 80], effortCarbsG: [0, 0] });
+    expect(p.targets).toMatchObject({ proteinG: [150, 170], plateCarbsG: [120, 145], fatG: [70, 80], effortCarbsG: [0, 0] });
   });
 
   it("protéines planifiées dans la cible 145–160 g", () => {
@@ -579,7 +579,7 @@ describe("protocole périménopause : tampon différencié et shaker réglable",
     const w = wo({ discipline: "ride", durationMin: 60, startTime: "06:00", tssPlanned: 45 });
     const base = planInput({ workouts: { yesterday: [], today: [w], tomorrow: [] } });
     const p40 = computeDayPlan(base);
-    expect(p40.targets.proteinG).toEqual([145, 160]);
+    expect(p40.targets.proteinG).toEqual([150, 170]);
     // Petit-déjeuner à 07h30 = 30 min après la fin → couvre la fenêtre (40 g ≥ 40 g) : pas de shaker.
     expect(intake(p40, "shaker")).toBeUndefined();
     expect(p40.targets.effortProteinG).toBe(15);

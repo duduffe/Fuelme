@@ -123,35 +123,35 @@
    "ingredients": [
     {
      "name": "œufs",
-     "quantity": 6,
+     "quantity": 8,
      "unit": "piece",
      "store": "gms",
      "scope": "famille"
     },
     {
      "name": "jambon blanc supérieur dégraissé",
-     "quantity": 240,
+     "quantity": 320,
      "unit": "g",
      "store": "gms",
      "scope": "famille"
     },
     {
      "name": "skyr 0 %",
-     "quantity": 300,
+     "quantity": 400,
      "unit": "g",
      "store": "gms",
      "scope": "famille"
     },
     {
      "name": "brocoli",
-     "quantity": 300,
+     "quantity": 400,
      "unit": "g",
      "store": "grand_frais",
      "scope": "famille"
     },
     {
      "name": "farine semi-complète",
-     "quantity": 120,
+     "quantity": 160,
      "unit": "g",
      "store": "gms",
      "scope": "famille",
@@ -167,10 +167,10 @@
     }
    ],
    "macros_athlete": {
-    "protein_g": 30,
-    "carbs_g": 18,
-    "fat_g": 9,
-    "leucine_g": 3
+    "protein_g": 40,
+    "carbs_g": 24,
+    "fat_g": 12,
+    "leucine_g": 4
    },
    "storage": {
     "mode": "frigo",
@@ -421,7 +421,7 @@
    "ingredients": [
     {
      "name": "filets de poulet",
-     "quantity": 620,
+     "quantity": 650,
      "unit": "g",
      "store": "ferme_collonges",
      "scope": "famille"
@@ -473,10 +473,10 @@
    },
    "crudites": false,
    "macros_athlete": {
-    "protein_g": 40,
+    "protein_g": 41,
     "carbs_g": 8,
     "fat_g": 8,
-    "leucine_g": 3.0
+    "leucine_g": 3.2
    },
    "steps_md": "1. Mariner le poulet 10 min : paprika, jus de citron, huile, sel.\n2. Air Fry 200 °C, 16 à 18 min en retournant à mi-cuisson.\n3. Pendant ce temps, brocoli au Varoma 20 min.\n4. Trancher, répartir, mettre en boîtes.",
    "oven_temp_c": 200,
@@ -520,7 +520,7 @@
    "ingredients": [
     {
      "name": "rumsteck en lanières",
-     "quantity": 600,
+     "quantity": 650,
      "unit": "g",
      "store": "ferme_collonges",
      "scope": "famille"
@@ -572,10 +572,10 @@
    },
    "crudites": false,
    "macros_athlete": {
-    "protein_g": 39,
+    "protein_g": 41,
     "carbs_g": 10,
     "fat_g": 9,
-    "leucine_g": 3.0
+    "leucine_g": 3.2
    },
    "steps_md": "1. Émincer poivrons et oignons.\n2. Saisir le bœuf 2 min à feu vif dans le wok, réserver.\n3. Sauter les légumes 5 min, remettre le bœuf, sauce soja.\n4. Servir aussitôt ; boîtes pour le lendemain.",
    "kids_task": "Équeuter les poivrons",
@@ -610,7 +610,7 @@
    "ingredients": [
     {
      "name": "escalopes de dinde",
-     "quantity": 550,
+     "quantity": 600,
      "unit": "g",
      "store": "ferme_collonges",
      "scope": "famille"
@@ -660,10 +660,10 @@
    },
    "crudites": false,
    "macros_athlete": {
-    "protein_g": 40,
+    "protein_g": 42,
     "carbs_g": 10,
     "fat_g": 8,
-    "leucine_g": 3.0
+    "leucine_g": 3.2
    },
    "steps_md": "1. Dorer la dinde émincée à la poêle fonte, 6 min.\n2. Ajouter les champignons, 5 min.\n3. Moutarde + crème, laisser épaissir 3 min.\n4. Haricots verts au Varoma 20 min.",
    "kids_task": "Essuyer et couper les champignons",
@@ -706,7 +706,7 @@
    "ingredients": [
     {
      "name": "crevettes crues décortiquées",
-     "quantity": 680,
+     "quantity": 750,
      "unit": "g",
      "store": "picard",
      "scope": "famille"
@@ -757,10 +757,10 @@
    },
    "crudites": false,
    "macros_athlete": {
-    "protein_g": 39,
+    "protein_g": 42,
     "carbs_g": 8,
     "fat_g": 7,
-    "leucine_g": 3.0
+    "leucine_g": 3.2
    },
    "steps_md": "1. Décongeler les crevettes la veille au réfrigérateur.\n2. Sauter les courgettes en demi-lunes 6 min, réserver.\n3. Crevettes 3 min à feu vif avec l'ail, persil haché.\n4. Mélanger et servir.",
    "kids_task": "Effeuiller le persil",
@@ -795,7 +795,7 @@
    "ingredients": [
     {
      "name": "steak haché 5 %",
-     "quantity": 780,
+     "quantity": 840,
      "unit": "g",
      "store": "ferme_collonges",
      "scope": "famille"
@@ -844,10 +844,10 @@
    },
    "crudites": false,
    "macros_athlete": {
-    "protein_g": 39,
+    "protein_g": 41,
     "carbs_g": 17,
     "fat_g": 11,
-    "leucine_g": 3.0
+    "leucine_g": 3.2
    },
    "steps_md": "1. Mixer carottes et oignons au Monsieur Cuisine, faire revenir 5 min.\n2. Ajouter la viande, 5 min.\n3. Coulis, 20 min à 100 °C, vitesse 1.\n4. Répartir, parmesan au moment de servir.",
    "kids_task": "Éplucher les carottes",
@@ -882,7 +882,7 @@
    "ingredients": [
     {
      "name": "bœuf à braiser maigre",
-     "quantity": 540,
+     "quantity": 570,
      "unit": "g",
      "store": "ferme_collonges",
      "scope": "famille"
@@ -939,10 +939,10 @@
    },
    "crudites": false,
    "macros_athlete": {
-    "protein_g": 40,
+    "protein_g": 41,
     "carbs_g": 22,
     "fat_g": 4,
-    "leucine_g": 3.0
+    "leucine_g": 3.2
    },
    "steps_md": "1. Saisir le bœuf en cubes dans la Doufeu.\n2. Ajouter oignons, poivrons, tomates, cumin.\n3. Couvercle rempli de glaçons, 2 h à feu doux.\n4. Haricots rouges 15 min avant la fin.",
    "kids_task": "Rincer les haricots rouges",
@@ -977,7 +977,7 @@
    "ingredients": [
     {
      "name": "hauts de cuisse de poulet sans peau",
-     "quantity": 720,
+     "quantity": 750,
      "unit": "g",
      "store": "ferme_collonges",
      "scope": "famille"
@@ -1028,10 +1028,10 @@
    },
    "crudites": false,
    "macros_athlete": {
-    "protein_g": 39,
+    "protein_g": 40,
     "carbs_g": 13,
     "fat_g": 9,
-    "leucine_g": 3.0
+    "leucine_g": 3.2
    },
    "steps_md": "1. Dorer le poulet dans la Doufeu.\n2. Ajouter oignons et poivrons émincés, puis les tomates.\n3. Couvercle rempli de glaçons, 1 h 15 à feu doux.\n4. Désosser si besoin avant de mettre en boîtes.",
    "kids_task": "Couper les poivrons en lanières (couteau à bout rond)",
@@ -1066,7 +1066,7 @@
    "ingredients": [
     {
      "name": "dinde hachée",
-     "quantity": 630,
+     "quantity": 720,
      "unit": "g",
      "store": "ferme_collonges",
      "scope": "famille"
@@ -1118,10 +1118,10 @@
    },
    "crudites": false,
    "macros_athlete": {
-    "protein_g": 39,
+    "protein_g": 42,
     "carbs_g": 21,
-    "fat_g": 3,
-    "leucine_g": 3.0
+    "fat_g": 4,
+    "leucine_g": 3.2
    },
    "steps_md": "1. Mélanger dinde hachée, flocons d'avoine mixés, herbes, sel.\n2. Former 20 boulettes, four 180 °C 18 min.\n3. Courgettes rôties sur la seconde plaque (Dual Cook).\n4. Napper de coulis chaud.",
    "oven_temp_c": 180,
@@ -1157,7 +1157,7 @@
    "ingredients": [
     {
      "name": "filets de poulet",
-     "quantity": 600,
+     "quantity": 650,
      "unit": "g",
      "store": "ferme_collonges",
      "scope": "famille"
@@ -1208,10 +1208,10 @@
    },
    "crudites": false,
    "macros_athlete": {
-    "protein_g": 38,
+    "protein_g": 41,
     "carbs_g": 9,
     "fat_g": 3,
-    "leucine_g": 3.0
+    "leucine_g": 3.2
    },
    "steps_md": "1. Une papillote par personne : poulet, rondelles de courgette, tomates cerises, citron, thym.\n2. Fermer hermétiquement.\n3. Four 180 °C, 25 min.\n4. Très pauvre en graisses : idéal avant une grosse séance.",
    "oven_temp_c": 180,
@@ -1246,7 +1246,7 @@
    "ingredients": [
     {
      "name": "moules de bouchot",
-     "quantity": 3200,
+     "quantity": 3300,
      "unit": "g",
      "store": "grand_frais",
      "scope": "famille"
@@ -1288,12 +1288,12 @@
    },
    "crudites": true,
    "macros_athlete": {
-    "protein_g": 40,
-    "carbs_g": 15,
+    "protein_g": 42,
+    "carbs_g": 16,
     "fat_g": 5,
-    "leucine_g": 3.1
+    "leucine_g": 3.3
    },
-   "steps_md": "1. Gratter et rincer les moules.\n2. Échalotes + vin blanc au Monsieur Cuisine, puis moules au Varoma 12 min.\n3. Persil haché, servir aussitôt.\n4. Ta part : environ 850 g de moules avec leurs coquilles, soit 225 g de chair cuite (la chair fait un quart à un tiers du poids).\n5. Ne se garde pas : dîner du jour uniquement.",
+   "steps_md": "1. Gratter et rincer les moules.\n2. Échalotes + vin blanc au Monsieur Cuisine, puis moules au Varoma 12 min.\n3. Persil haché, servir aussitôt.\n4. Ta part : environ 900 g de moules avec leurs coquilles, soit 240 g de chair cuite (la chair fait un quart à un tiers du poids).\n5. Ne se garde pas : dîner du jour uniquement.",
    "cooked_veg_swap": "Courgettes vapeur (Varoma)",
    "kids_task": "Trier les moules ouvertes"
   },
@@ -1321,7 +1321,7 @@
    "ingredients": [
     {
      "name": "jambon blanc supérieur dégraissé",
-     "quantity": 400,
+     "quantity": 420,
      "unit": "g",
      "store": "gms",
      "scope": "famille"
@@ -1372,10 +1372,10 @@
    },
    "crudites": false,
    "macros_athlete": {
-    "protein_g": 39,
+    "protein_g": 40,
     "carbs_g": 12,
     "fat_g": 9,
-    "leucine_g": 3.1
+    "leucine_g": 3.2
    },
    "steps_md": "1. Brocoli vapeur 10 min.\n2. Rouler le jambon autour des fleurettes, ranger dans le plat.\n3. Napper de skyr détendu à la moutarde, emmental.\n4. Four 180 °C, 20 min.",
    "oven_temp_c": 180,
@@ -1411,7 +1411,7 @@
    "ingredients": [
     {
      "name": "filet mignon de porc",
-     "quantity": 700,
+     "quantity": 750,
      "unit": "g",
      "store": "ferme_collonges",
      "scope": "famille"
@@ -1470,10 +1470,10 @@
    },
    "crudites": false,
    "macros_athlete": {
-    "protein_g": 39,
+    "protein_g": 41,
     "carbs_g": 9,
-    "fat_g": 10,
-    "leucine_g": 3.0
+    "fat_g": 11,
+    "leucine_g": 3.2
    },
    "steps_md": "1. Émincer le porc, tailler les carottes en bâtonnets.\n2. Saisir le porc 3 min, réserver.\n3. Carottes et pois gourmands 6 min, gingembre râpé.\n4. Remettre le porc, sauce soja.",
    "kids_task": "Écosser les pois gourmands",
@@ -1508,7 +1508,7 @@
    "ingredients": [
     {
      "name": "steak haché 5 %",
-     "quantity": 680,
+     "quantity": 720,
      "unit": "g",
      "store": "ferme_collonges",
      "scope": "famille"
@@ -1559,10 +1559,10 @@
    },
    "crudites": true,
    "macros_athlete": {
-    "protein_g": 39,
+    "protein_g": 41,
     "carbs_g": 4,
     "fat_g": 12,
-    "leucine_g": 3.0
+    "leucine_g": 3.2
    },
    "steps_md": "1. Cuire les steaks à la poêle fonte, 3 min par face.\n2. Dresser les bols : salade, tomates, cornichons.\n3. Émietter le steak chaud, emmental.\n4. Sauce : skyr + moutarde (facultatif).",
    "cooked_veg_swap": "Courgettes poêlées à la place des crudités",
@@ -1598,7 +1598,7 @@
    "ingredients": [
     {
      "name": "escalopes de dinde",
-     "quantity": 620,
+     "quantity": 680,
      "unit": "g",
      "store": "ferme_collonges",
      "scope": "famille"
@@ -1649,10 +1649,10 @@
    },
    "crudites": false,
    "macros_athlete": {
-    "protein_g": 40,
+    "protein_g": 42,
     "carbs_g": 10,
     "fat_g": 8,
-    "leucine_g": 3.1
+    "leucine_g": 3.2
    },
    "steps_md": "1. Légumes en dés, huile, sel : four 180 °C 30 min.\n2. Dinde en aiguillettes sur la seconde plaque, 15 min.\n3. Assembler en bols avec les lentilles.\n4. Se mange chaud ou froid.",
    "oven_temp_c": 180,
@@ -1687,7 +1687,7 @@
    "ingredients": [
     {
      "name": "filets de poulet",
-     "quantity": 720,
+     "quantity": 780,
      "unit": "g",
      "store": "ferme_collonges",
      "scope": "famille"
@@ -1738,10 +1738,10 @@
    },
    "crudites": false,
    "macros_athlete": {
-    "protein_g": 39,
+    "protein_g": 41,
     "carbs_g": 15,
     "fat_g": 3,
-    "leucine_g": 3.0
+    "leucine_g": 3.2
    },
    "steps_md": "1. Tout mettre dans la Doufeu : filets entiers, coulis, poivrons et oignons encore surgelés, paprika, sel.\n2. Couvercle rempli de glaçons, 1 h 30 à feu doux, sans surveillance.\n3. Effilocher à la fourchette dans la sauce.\n4. Un dîner + deux boîtes ; se congèle très bien.",
    "kids_task": "Effilocher le poulet à la fourchette",
@@ -1776,7 +1776,7 @@
    "ingredients": [
     {
      "name": "rôti de filet de dinde",
-     "quantity": 690,
+     "quantity": 750,
      "unit": "g",
      "store": "ferme_collonges",
      "scope": "famille"
@@ -1828,10 +1828,10 @@
    },
    "crudites": false,
    "macros_athlete": {
-    "protein_g": 39,
+    "protein_g": 41,
     "carbs_g": 8,
     "fat_g": 7,
-    "leucine_g": 3.0
+    "leucine_g": 3.2
    },
    "steps_md": "1. Badigeonner le rôti de moutarde, herbes, huile, sel.\n2. Four 100 °C, 2 h (sonde : 68 °C à cœur), sans surveillance.\n3. Laisser reposer, trancher finement.\n4. Haricots verts réchauffés le jour même (3 min au micro-ondes). Se mange chaud ou froid.",
    "oven_temp_c": 100,
@@ -1866,7 +1866,7 @@
    "ingredients": [
     {
      "name": "aiguillettes de poulet",
-     "quantity": 720,
+     "quantity": 750,
      "unit": "g",
      "store": "ferme_collonges",
      "scope": "famille"
@@ -1925,10 +1925,10 @@
    },
    "crudites": false,
    "macros_athlete": {
-    "protein_g": 39,
+    "protein_g": 40,
     "carbs_g": 11,
     "fat_g": 8,
-    "leucine_g": 3.0
+    "leucine_g": 3.2
    },
    "steps_md": "1. Légumes en gros morceaux sur la plaque, huile, herbes, sel.\n2. Poser les aiguillettes par-dessus.\n3. Four 200 °C, 30 min, sans y toucher.\n4. Répartir : un dîner + deux boîtes (frigo 3 jours).",
    "oven_temp_c": 200,
@@ -1964,7 +1964,7 @@
    "ingredients": [
     {
      "name": "bœuf à braiser maigre en cubes",
-     "quantity": 870,
+     "quantity": 930,
      "unit": "g",
      "store": "ferme_collonges",
      "scope": "famille"
@@ -2015,10 +2015,10 @@
    },
    "crudites": false,
    "macros_athlete": {
-    "protein_g": 39,
+    "protein_g": 41,
     "carbs_g": 16,
     "fat_g": 12,
-    "leucine_g": 3.0
+    "leucine_g": 3.2
    },
    "steps_md": "1. Saisir le bœuf 5 min dans la Doufeu.\n2. Ajouter carottes et oignons encore surgelés, tomates, thym, un verre d'eau.\n3. Couvercle rempli de glaçons, 3 h à feu doux, sans surveillance.\n4. Un dîner + deux boîtes ; se congèle très bien.",
    "kids_task": "Remplir le couvercle de glaçons",
@@ -2053,7 +2053,7 @@
    "ingredients": [
     {
      "name": "sauté de dinde en cubes",
-     "quantity": 720,
+     "quantity": 780,
      "unit": "g",
      "store": "ferme_collonges",
      "scope": "famille"
@@ -2104,10 +2104,10 @@
    },
    "crudites": false,
    "macros_athlete": {
-    "protein_g": 39,
+    "protein_g": 41,
     "carbs_g": 6,
     "fat_g": 8,
-    "leucine_g": 3.0
+    "leucine_g": 3.2
    },
    "steps_md": "1. Oignons 3 min dans le bol, puis la dinde 5 min.\n2. Ajouter les champignons encore surgelés : 25 min à 100 °C, sens inverse, vitesse 1.\n3. Crème et moutarde en fin de cuisson.\n4. Un dîner + deux boîtes ; se congèle très bien.",
    "kids_task": "Verser les champignons dans le bol",
@@ -2142,7 +2142,7 @@
    "ingredients": [
     {
      "name": "filet mignon de porc",
-     "quantity": 810,
+     "quantity": 870,
      "unit": "g",
      "store": "ferme_collonges",
      "scope": "famille"
@@ -2193,10 +2193,10 @@
    },
    "crudites": false,
    "macros_athlete": {
-    "protein_g": 39,
+    "protein_g": 41,
     "carbs_g": 10,
-    "fat_g": 6,
-    "leucine_g": 3.0
+    "fat_g": 7,
+    "leucine_g": 3.2
    },
    "steps_md": "1. Oignons 3 min dans le bol, puis le porc émincé 5 min.\n2. Ajouter poivrons encore surgelés, tomates, paprika : 30 min à 100 °C, sens inverse, vitesse 1.\n3. Rectifier l'assaisonnement.\n4. Un dîner + deux boîtes ; se congèle très bien.",
    "kids_task": "Verser les poivrons dans le bol",
@@ -2231,7 +2231,7 @@
    "ingredients": [
     {
      "name": "filet mignon de porc",
-     "quantity": 930,
+     "quantity": 990,
      "unit": "g",
      "store": "ferme_collonges",
      "scope": "famille"
@@ -2292,10 +2292,10 @@
    },
    "crudites": false,
    "macros_athlete": {
-    "protein_g": 39,
+    "protein_g": 42,
     "carbs_g": 10,
-    "fat_g": 9,
-    "leucine_g": 3.1
+    "fat_g": 10,
+    "leucine_g": 3.2
    },
    "steps_md": "1. Pommes et oignons en quartiers dans un plat, huile, thym, sel.\n2. Filets mignons entiers badigeonnés de moutarde, posés par-dessus.\n3. Four 180 °C, 35 min (sonde : 63 °C à cœur), sans y toucher ; reposer 5 min, trancher.\n4. Un dîner + deux boîtes (sous vide, 5 jours).",
    "oven_temp_c": 180,
@@ -2331,7 +2331,7 @@
    "ingredients": [
     {
      "name": "filet mignon de porc en médaillons",
-     "quantity": 780,
+     "quantity": 840,
      "unit": "g",
      "store": "ferme_collonges",
      "scope": "famille"
@@ -2391,10 +2391,10 @@
    },
    "crudites": false,
    "macros_athlete": {
-    "protein_g": 39,
+    "protein_g": 41,
     "carbs_g": 11,
     "fat_g": 11,
-    "leucine_g": 3.0
+    "leucine_g": 3.2
    },
    "steps_md": "1. Légumes en gros morceaux sur la plaque, huile, sel.\n2. Médaillons de porc roulés dans le paprika, posés par-dessus.\n3. Four 200 °C, 25 min, sans y toucher.\n4. Répartir : un dîner + deux boîtes (frigo 3 jours).",
    "oven_temp_c": 200,
@@ -2430,7 +2430,7 @@
    "ingredients": [
     {
      "name": "sauté de porc maigre en cubes",
-     "quantity": 870,
+     "quantity": 930,
      "unit": "g",
      "store": "ferme_collonges",
      "scope": "famille"
@@ -2483,10 +2483,10 @@
    },
    "crudites": false,
    "macros_athlete": {
-    "protein_g": 39,
+    "protein_g": 41,
     "carbs_g": 13,
     "fat_g": 7,
-    "leucine_g": 3.0
+    "leucine_g": 3.2
    },
    "steps_md": "1. Tout mettre dans un plat à four avec couvercle : porc, carottes et oignons encore surgelés, bouillon, thym, sel.\n2. Four 180 °C, 1 h à couvert, sans surveillance.\n3. Rectifier l'assaisonnement.\n4. Un dîner + deux boîtes ; se congèle très bien.",
    "oven_temp_c": 180,
@@ -2522,7 +2522,7 @@
    "ingredients": [
     {
      "name": "bœuf haché 5 % MG",
-     "quantity": 870,
+     "quantity": 930,
      "unit": "g",
      "store": "ferme_collonges",
      "scope": "famille"
@@ -2575,10 +2575,10 @@
    },
    "crudites": false,
    "macros_athlete": {
-    "protein_g": 39,
+    "protein_g": 41,
     "carbs_g": 15,
-    "fat_g": 9,
-    "leucine_g": 3.0
+    "fat_g": 10,
+    "leucine_g": 3.2
    },
    "steps_md": "1. Mélanger bœuf, flocons d'avoine, herbes, sel ; former des boulettes (les flocons servent de liant).\n2. Coulis et oignons dans un plat, boulettes par-dessus.\n3. Four 200 °C, 20 min, sans y toucher.\n4. Un dîner + deux boîtes ; se congèle très bien.",
    "oven_temp_c": 200,
@@ -2614,7 +2614,7 @@
    "ingredients": [
     {
      "name": "bœuf haché 5 % MG",
-     "quantity": 780,
+     "quantity": 870,
      "unit": "g",
      "store": "ferme_collonges",
      "scope": "famille"
@@ -2666,10 +2666,10 @@
    },
    "crudites": false,
    "macros_athlete": {
-    "protein_g": 39,
+    "protein_g": 42,
     "carbs_g": 12,
     "fat_g": 9,
-    "leucine_g": 3.0
+    "leucine_g": 3.2
    },
    "steps_md": "1. Sauteuse très chaude, sans matière grasse : bœuf haché 5 min en égrenant.\n2. Ajouter oignons et haricots verts encore surgelés, tomates, herbes, sel.\n3. Couvrir, 15 min à feu doux, sans surveillance.\n4. Un dîner + deux boîtes ; se congèle très bien.",
    "kids_task": "Verser les haricots verts dans la sauteuse",
@@ -2704,7 +2704,7 @@
    "ingredients": [
     {
      "name": "steak haché 5 %",
-     "quantity": 620,
+     "quantity": 680,
      "unit": "g",
      "store": "ferme_collonges",
      "scope": "famille"
@@ -2751,10 +2751,10 @@
    },
    "crudites": false,
    "macros_athlete": {
-    "protein_g": 39,
+    "protein_g": 41,
     "carbs_g": 46,
-    "fat_g": 11,
-    "leucine_g": 3.0
+    "fat_g": 12,
+    "leucine_g": 3.2
    },
    "steps_md": "1. Patate douce vapeur 20 min, écraser avec le lait.\n2. Faire revenir oignons et viande.\n3. Monter : viande, purée, emmental.\n4. Four 180 °C, 20 min. Portion Athlète : environ 1/5 du plat + supplément.",
    "oven_temp_c": 180,
@@ -2853,10 +2853,10 @@
    },
    "crudites": false,
    "macros_athlete": {
-    "protein_g": 39,
+    "protein_g": 40,
     "carbs_g": 67,
     "fat_g": 11,
-    "leucine_g": 3.1
+    "leucine_g": 3.2
    },
    "steps_md": "1. Pétrir farine, skyr, levure, sel (KitchenAid, 3 min) : pâte sans repos.\n2. Étaler 2 pizzas, coulis, jambon, champignons, mozzarella.\n3. Four 220 °C, 12 min (deux niveaux Dual Cook).\n4. Part Athlète : 1/5 des pizzas + jambon supplémentaire.",
    "oven_temp_c": 220,
@@ -2887,7 +2887,7 @@
    "ingredients": [
     {
      "name": "filets de poulet",
-     "quantity": 400,
+     "quantity": 420,
      "unit": "g",
      "store": "ferme_collonges",
      "scope": "famille"
@@ -2941,10 +2941,10 @@
    },
    "crudites": true,
    "macros_athlete": {
-    "protein_g": 39,
+    "protein_g": 40,
     "carbs_g": 75,
     "fat_g": 9,
-    "leucine_g": 3.0
+    "leucine_g": 3.2
    },
    "steps_md": "1. Poulet en aiguillettes, Air Fry 200 °C 12 min.\n2. Sauce : skyr, citron, herbes.\n3. Garnir 2 wraps par adulte : crudités, poulet, sauce.\n4. Rouler serré dans du papier : parfait en boîte bureau.",
    "oven_temp_c": 200,
@@ -3987,7 +3987,7 @@
    "ingredients": [
     {
      "name": "poulet rôti nature",
-     "quantity": 540,
+     "quantity": 570,
      "unit": "g",
      "store": "gms",
      "scope": "famille",
@@ -4027,10 +4027,10 @@
    },
    "crudites": false,
    "macros_athlete": {
-    "protein_g": 39,
+    "protein_g": 41,
     "carbs_g": 12,
     "fat_g": 6,
-    "leucine_g": 3.0
+    "leucine_g": 3.2
    },
    "steps_md": "1. Chauffer la sauce tomate 2 min à la sauteuse.\n2. Ajouter le poulet effiloché, 4 min à couvert.\n3. Légumes vapeur 2 min au micro-ondes.\n4. Boîte bureau : tout dans la même boîte, la veille au soir.",
    "kids_task": "Effilocher le poulet",
@@ -4065,7 +4065,7 @@
    "ingredients": [
     {
      "name": "poulet rôti nature",
-     "quantity": 540,
+     "quantity": 570,
      "unit": "g",
      "store": "gms",
      "scope": "famille",
@@ -4105,10 +4105,10 @@
    },
    "crudites": false,
    "macros_athlete": {
-    "protein_g": 40,
+    "protein_g": 41,
     "carbs_g": 13,
     "fat_g": 4,
-    "leucine_g": 3.1
+    "leucine_g": 3.2
    },
    "steps_md": "1. Wok très chaud, légumes précuits 3 min.\n2. Poulet tranché et sauce teriyaki, 2 min en remuant.\n3. Graines de sésame (facultatif).\n4. Boîte bureau : assembler la veille au soir.",
    "kids_task": "Verser la sauce et remuer",
@@ -4143,7 +4143,7 @@
    "ingredients": [
     {
      "name": "dinde basse température nature",
-     "quantity": 540,
+     "quantity": 570,
      "unit": "g",
      "store": "gms",
      "scope": "famille",
@@ -4183,10 +4183,10 @@
    },
    "crudites": false,
    "macros_athlete": {
-    "protein_g": 40,
+    "protein_g": 41,
     "carbs_g": 9,
-    "fat_g": 6,
-    "leucine_g": 3.1
+    "fat_g": 7,
+    "leucine_g": 3.2
    },
    "steps_md": "1. Chauffer la sauce champignons 2 min.\n2. Tranches de dinde dans la sauce, 3 min à couvert, sans bouillir.\n3. Légumes vapeur 2 min au micro-ondes.\n4. Boîte bureau : assembler la veille au soir.",
    "storage": {
@@ -4220,7 +4220,7 @@
    "ingredients": [
     {
      "name": "dinde basse température nature",
-     "quantity": 540,
+     "quantity": 600,
      "unit": "g",
      "store": "gms",
      "scope": "famille",
@@ -4260,10 +4260,10 @@
    },
    "crudites": false,
    "macros_athlete": {
-    "protein_g": 39,
+    "protein_g": 42,
     "carbs_g": 10,
     "fat_g": 5,
-    "leucine_g": 3.0
+    "leucine_g": 3.2
    },
    "steps_md": "1. Chauffer la sauce citron-herbes 2 min.\n2. Tranches de dinde dans la sauce, 3 min à couvert.\n3. Légumes vapeur 2 min au micro-ondes.\n4. Très pauvre en graisses : le plat des veilles de séance dure.",
    "storage": {
@@ -4298,7 +4298,7 @@
    "ingredients": [
     {
      "name": "porc effiloché nature",
-     "quantity": 570,
+     "quantity": 630,
      "unit": "g",
      "store": "gms",
      "scope": "famille",
@@ -4338,10 +4338,10 @@
    },
    "crudites": false,
    "macros_athlete": {
-    "protein_g": 38,
+    "protein_g": 41,
     "carbs_g": 15,
-    "fat_g": 13,
-    "leucine_g": 3.0
+    "fat_g": 14,
+    "leucine_g": 3.2
    },
    "steps_md": "1. Porc effiloché et sauce barbecue à la sauteuse, 5 min.\n2. Légumes vapeur 2 min au micro-ondes.\n3. Version wrap pour les enfants (facultatif).\n4. Boîte bureau : assembler la veille au soir.",
    "kids_task": "Mélanger le porc et la sauce",
@@ -4376,7 +4376,7 @@
    "ingredients": [
     {
      "name": "porc effiloché nature",
-     "quantity": 570,
+     "quantity": 630,
      "unit": "g",
      "store": "gms",
      "scope": "famille",
@@ -4415,10 +4415,10 @@
    },
    "crudites": false,
    "macros_athlete": {
-    "protein_g": 39,
+    "protein_g": 42,
     "carbs_g": 19,
-    "fat_g": 13,
-    "leucine_g": 3.0
+    "fat_g": 14,
+    "leucine_g": 3.2
    },
    "steps_md": "1. Wok très chaud, légumes précuits 3 min.\n2. Porc effiloché et sauce aigre-douce, 3 min.\n3. Servir aussitôt.\n4. Boîte bureau : assembler la veille au soir.",
    "storage": {
@@ -4452,7 +4452,7 @@
    "ingredients": [
     {
      "name": "poulet rôti nature",
-     "quantity": 510,
+     "quantity": 570,
      "unit": "g",
      "store": "gms",
      "scope": "famille",
@@ -4492,10 +4492,10 @@
    },
    "crudites": false,
    "macros_athlete": {
-    "protein_g": 39,
+    "protein_g": 42,
     "carbs_g": 11,
     "fat_g": 6,
-    "leucine_g": 3.0
+    "leucine_g": 3.2
    },
    "steps_md": "1. Chauffer la sauce poivrons 2 min.\n2. Poulet effiloché, 4 min à couvert.\n3. Légumes vapeur 2 min au micro-ondes.\n4. Boîte bureau : assembler la veille au soir.",
    "storage": {
@@ -4529,7 +4529,7 @@
    "ingredients": [
     {
      "name": "dinde basse température nature",
-     "quantity": 540,
+     "quantity": 600,
      "unit": "g",
      "store": "gms",
      "scope": "famille",
@@ -4570,10 +4570,10 @@
    },
    "crudites": false,
    "macros_athlete": {
-    "protein_g": 39,
+    "protein_g": 42,
     "carbs_g": 9,
-    "fat_g": 7,
-    "leucine_g": 3.0
+    "fat_g": 8,
+    "leucine_g": 3.3
    },
    "steps_md": "1. Tiédir la sauce moutarde 2 min sans bouillir.\n2. Tranches de dinde, 3 min à couvert.\n3. Légumes vapeur 2 min au micro-ondes.\n4. Boîte bureau : assembler la veille au soir.",
    "storage": {
@@ -4607,7 +4607,7 @@
    "ingredients": [
     {
      "name": "poulet rôti nature",
-     "quantity": 540,
+     "quantity": 600,
      "unit": "g",
      "store": "gms",
      "scope": "famille",
@@ -4647,10 +4647,10 @@
    },
    "crudites": false,
    "macros_athlete": {
-    "protein_g": 39,
+    "protein_g": 42,
     "carbs_g": 10,
     "fat_g": 7,
-    "leucine_g": 3.0
+    "leucine_g": 3.2
    },
    "steps_md": "1. Chauffer la sauce provençale 2 min.\n2. Poulet effiloché, 4 min à couvert.\n3. Légumes vapeur 2 min au micro-ondes.\n4. Boîte bureau : assembler la veille au soir.",
    "storage": {
@@ -4684,7 +4684,7 @@
    "ingredients": [
     {
      "name": "poulet rôti nature",
-     "quantity": 540,
+     "quantity": 600,
      "unit": "g",
      "store": "gms",
      "scope": "famille",
@@ -4725,10 +4725,10 @@
    },
    "crudites": false,
    "macros_athlete": {
-    "protein_g": 39,
+    "protein_g": 42,
     "carbs_g": 7,
-    "fat_g": 12,
-    "leucine_g": 3.0
+    "fat_g": 13,
+    "leucine_g": 3.3
    },
    "steps_md": "1. Poulet et légumes vapeur 2 min au micro-ondes (ou froids).\n2. Pesto ajouté sur l'assiette, jamais chauffé.\n3. Féculent tiède à côté.\n4. Boîte bureau : pesto dans un petit pot à part.",
    "storage": {
@@ -5013,7 +5013,7 @@
    "ingredients": [
     {
      "name": "jambon blanc supérieur dégraissé",
-     "quantity": 100,
+     "quantity": 105,
      "unit": "g",
      "store": "gms",
      "scope": "athlete"
@@ -5041,10 +5041,10 @@
     }
    ],
    "macros_athlete": {
-    "protein_g": 39,
+    "protein_g": 40,
     "carbs_g": 58,
     "fat_g": 5,
-    "leucine_g": 3.1
+    "leucine_g": 3.2
    },
    "steps_md": "1. Tartiner le pain de fromage blanc, poser le jambon.\n2. Pomme en quartiers.\n3. Version bureau : pain et garniture séparés."
   },
@@ -5202,7 +5202,7 @@
    "ingredients": [
     {
      "name": "skyr 0 %",
-     "quantity": 285,
+     "quantity": 355,
      "unit": "g",
      "store": "gms",
      "scope": "athlete"
@@ -5223,10 +5223,10 @@
     }
    ],
    "macros_athlete": {
-    "protein_g": 32,
-    "carbs_g": 25,
+    "protein_g": 39,
+    "carbs_g": 28,
     "fat_g": 9,
-    "leucine_g": 3.0
+    "leucine_g": 3.6
    },
    "steps_md": "1. Skyr et compote dans une boîte.\n2. Amandes à part pour le croquant."
   },
@@ -5253,7 +5253,7 @@
    "ingredients": [
     {
      "name": "cottage cheese",
-     "quantity": 165,
+     "quantity": 225,
      "unit": "g",
      "store": "gms",
      "scope": "athlete"
@@ -5274,10 +5274,10 @@
     }
    ],
    "macros_athlete": {
-    "protein_g": 32,
-    "carbs_g": 25,
-    "fat_g": 8,
-    "leucine_g": 2.8
+    "protein_g": 39,
+    "carbs_g": 26,
+    "fat_g": 11,
+    "leucine_g": 3.5
    },
    "steps_md": "1. Tartiner les galettes de cottage cheese.\n2. Ajouter le jambon.\n3. Au bureau : assembler au dernier moment."
   },
@@ -5305,7 +5305,7 @@
    "ingredients": [
     {
      "name": "blanc de dinde en tranches",
-     "quantity": 115,
+     "quantity": 155,
      "unit": "g",
      "store": "gms",
      "scope": "athlete"
@@ -5333,10 +5333,10 @@
     }
    ],
    "macros_athlete": {
-    "protein_g": 33,
+    "protein_g": 41,
     "carbs_g": 34,
-    "fat_g": 7,
-    "leucine_g": 2.5
+    "fat_g": 8,
+    "leucine_g": 3.2
    },
    "steps_md": "1. Tartiner le wrap de fromage frais.\n2. Dinde, bâtonnets de concombre, rouler serré.\n3. Tient 24 h au frais."
   },
@@ -5363,7 +5363,7 @@
    "ingredients": [
     {
      "name": "fromage blanc 0 %",
-     "quantity": 385,
+     "quantity": 485,
      "unit": "g",
      "store": "gms",
      "scope": "athlete"
@@ -5384,10 +5384,10 @@
     }
    ],
    "macros_athlete": {
-    "protein_g": 32,
-    "carbs_g": 58,
+    "protein_g": 39,
+    "carbs_g": 62,
     "fat_g": 3,
-    "leucine_g": 2.9
+    "leucine_g": 3.6
    },
    "steps_md": "1. Fromage blanc dans une boîte.\n2. Banane en rondelles, muesli à part.\n3. Goûter des jours de grosse séance."
   },
@@ -5414,7 +5414,7 @@
    "ingredients": [
     {
      "name": "whey nature",
-     "quantity": 25,
+     "quantity": 35,
      "unit": "g",
      "store": "en_ligne",
      "scope": "athlete"
@@ -5435,10 +5435,10 @@
     }
    ],
    "macros_athlete": {
-    "protein_g": 32,
+    "protein_g": 41,
     "carbs_g": 37,
     "fat_g": 5,
-    "leucine_g": 3.2
+    "leucine_g": 4.1
    },
    "steps_md": "1. Mixer lait, whey nature et banane au blender (arôme au choix : cacao, cannelle, vanille).\n2. Boire frais ; au bureau, shaker avec la banane à croquer à côté."
   },
@@ -5538,7 +5538,7 @@
    "ingredients": [
     {
      "name": "blanc de dinde en tranches",
-     "quantity": 100,
+     "quantity": 105,
      "unit": "g",
      "store": "gms",
      "scope": "athlete"
@@ -5573,10 +5573,10 @@
     }
    ],
    "macros_athlete": {
-    "protein_g": 39,
+    "protein_g": 40,
     "carbs_g": 43,
     "fat_g": 14,
-    "leucine_g": 3.1
+    "leucine_g": 3.2
    },
    "steps_md": "1. Tomates en dés 3 min à la poêle, sans huile.\n2. Ajouter la dinde en lanières puis les œufs battus, remuer à feu doux 3 min : les œufs restent moelleux.\n3. Servir sur les galettes de riz, banane à côté.\n4. Sans gluten ni lait de vache.",
    "egg_status": "athlete_seule"
@@ -5604,7 +5604,7 @@
    "ingredients": [
     {
      "name": "blanc de dinde en tranches",
-     "quantity": 80,
+     "quantity": 85,
      "unit": "g",
      "store": "gms",
      "scope": "athlete"
@@ -5639,10 +5639,10 @@
     }
    ],
    "macros_athlete": {
-    "protein_g": 39,
+    "protein_g": 40,
     "carbs_g": 74,
-    "fat_g": 13,
-    "leucine_g": 3.1
+    "fat_g": 14,
+    "leucine_g": 3.2
    },
    "steps_md": "1. Patate douce pelée en dés : 6 min au micro-ondes, couverte, avec 2 c. à s. d'eau (ou cuite la veille).\n2. Courgette pelée râpée, 4 min à la poêle avec 1 c. à s. d'eau, sans huile : elle doit être fondante.\n3. Verser les œufs battus, cuire 3 min à feu doux, poser la dinde, rouler.\n4. Servir avec la patate douce et la banane. Sans gluten ni lait de vache : convient avant une compétition.",
    "egg_status": "athlete_seule"
@@ -5670,7 +5670,7 @@
    "ingredients": [
     {
      "name": "blanc de dinde en tranches",
-     "quantity": 90,
+     "quantity": 95,
      "unit": "g",
      "store": "gms",
      "scope": "athlete"
@@ -5698,10 +5698,10 @@
     }
    ],
    "macros_athlete": {
-    "protein_g": 39,
+    "protein_g": 40,
     "carbs_g": 41,
     "fat_g": 14,
-    "leucine_g": 3.1
+    "leucine_g": 3.2
    },
    "steps_md": "1. Œufs durs : 10 min dans l'eau bouillante, eau froide, écaler (se cuisent par 6, 4 jours au frais).\n2. Dans la boîte : œufs durs coupés en deux, dinde roulée, pain complet.\n3. Pomme à côté. Se mange froid au bureau.",
    "egg_status": "athlete_seule"
@@ -5729,7 +5729,7 @@
    "ingredients": [
     {
      "name": "blanc de dinde en tranches",
-     "quantity": 125,
+     "quantity": 135,
      "unit": "g",
      "store": "gms",
      "scope": "athlete"
@@ -5764,10 +5764,10 @@
     }
    ],
    "macros_athlete": {
-    "protein_g": 39,
+    "protein_g": 41,
     "carbs_g": 50,
     "fat_g": 11,
-    "leucine_g": 3.1
+    "leucine_g": 3.2
    },
    "steps_md": "1. La veille : battre l'œuf, cuire en omelette fine 2 min par face à la poêle, laisser refroidir.\n2. Poser l'omelette sur le wrap, dinde et rondelles de tomate, rouler serré dans du papier.\n3. Une nuit au frais ; se mange froid au bureau, pomme à côté.",
    "egg_status": "athlete_seule"
@@ -5802,7 +5802,7 @@
     },
     {
      "name": "jambon blanc supérieur dégraissé",
-     "quantity": 480,
+     "quantity": 540,
      "unit": "g",
      "store": "gms",
      "scope": "athlete"
@@ -5830,10 +5830,10 @@
     }
    ],
    "macros_athlete": {
-    "protein_g": 39,
+    "protein_g": 42,
     "carbs_g": 46,
-    "fat_g": 13,
-    "leucine_g": 3.1
+    "fat_g": 14,
+    "leucine_g": 3.3
    },
    "steps_md": "1. Four à 180 °C. Courgette pelée râpée et pressée, jambon en dés.\n2. Battre les œufs, ajouter courgette et jambon, poivrer.\n3. Répartir dans 12 moules à muffins en silicone, 20 min au four.\n4. Par portion : 3 muffins, 3 galettes de riz, 1 banane. Froids ou 45 s au micro-ondes.\n5. Sans gluten ni lait de vache. 3 jours au frais, ou congelés par 3.",
    "egg_status": "athlete_seule",
@@ -5941,7 +5941,7 @@
    "ingredients": [
     {
      "name": "blanc de dinde en tranches",
-     "quantity": 75,
+     "quantity": 115,
      "unit": "g",
      "store": "gms",
      "scope": "athlete"
@@ -5969,10 +5969,10 @@
     }
    ],
    "macros_athlete": {
-    "protein_g": 32,
+    "protein_g": 40,
     "carbs_g": 18,
-    "fat_g": 13,
-    "leucine_g": 2.6
+    "fat_g": 14,
+    "leucine_g": 3.2
    },
    "steps_md": "1. Œufs durs cuits d'avance (10 min, 4 jours au frais).\n2. Dans la boîte : œufs durs, dinde roulée, tomates cerises.\n3. Galettes de riz à part. Sans gluten ni lait de vache.",
    "egg_status": "athlete_seule"
@@ -6000,7 +6000,7 @@
    "ingredients": [
     {
      "name": "blanc de dinde en tranches",
-     "quantity": 140,
+     "quantity": 180,
      "unit": "g",
      "store": "gms",
      "scope": "athlete"
@@ -6021,10 +6021,10 @@
     }
    ],
    "macros_athlete": {
-    "protein_g": 33,
+    "protein_g": 41,
     "carbs_g": 46,
     "fat_g": 4,
-    "leucine_g": 2.5
+    "leucine_g": 3.2
    },
    "steps_md": "1. Rouler les tranches de dinde.\n2. Banane mûre et galettes de riz à côté.\n3. Sans gluten ni lait de vache : la collation d'avant compétition."
   },
@@ -6482,7 +6482,7 @@
    "ingredients": [
     {
      "name": "boulettes de dinde au four",
-     "quantity": 600,
+     "quantity": 660,
      "unit": "g",
      "store": "gms",
      "scope": "famille",
@@ -6522,10 +6522,10 @@
    },
    "crudites": false,
    "macros_athlete": {
-    "protein_g": 38,
+    "protein_g": 41,
     "carbs_g": 15,
     "fat_g": 4,
-    "leucine_g": 3.0
+    "leucine_g": 3.2
    },
    "steps_md": "1. Chauffer la sauce 2 min à la sauteuse.\n2. Ajouter les boulettes, 3 à 4 min à couvert, sans bouillir.\n3. Légumes vapeur 2 min au micro-ondes.\n4. Boîte bureau : assembler la veille au soir.",
    "kids_task": "Compter les boulettes par assiette",
@@ -6560,7 +6560,7 @@
    "ingredients": [
     {
      "name": "boulettes de dinde au four",
-     "quantity": 600,
+     "quantity": 660,
      "unit": "g",
      "store": "gms",
      "scope": "famille",
@@ -6600,10 +6600,10 @@
    },
    "crudites": false,
    "macros_athlete": {
-    "protein_g": 39,
+    "protein_g": 42,
     "carbs_g": 13,
     "fat_g": 5,
-    "leucine_g": 3.0
+    "leucine_g": 3.2
    },
    "steps_md": "1. Chauffer la sauce 2 min à la sauteuse.\n2. Ajouter les boulettes, 3 à 4 min à couvert, sans bouillir.\n3. Ratatouille 2 min au micro-ondes.\n4. Boîte bureau : assembler la veille au soir.",
    "storage": {
@@ -6637,7 +6637,7 @@
    "ingredients": [
     {
      "name": "boulettes de dinde au four",
-     "quantity": 600,
+     "quantity": 660,
      "unit": "g",
      "store": "gms",
      "scope": "famille",
@@ -6677,10 +6677,10 @@
    },
    "crudites": false,
    "macros_athlete": {
-    "protein_g": 39,
+    "protein_g": 42,
     "carbs_g": 13,
     "fat_g": 5,
-    "leucine_g": 3.0
+    "leucine_g": 3.2
    },
    "steps_md": "1. Chauffer la sauce 2 min à la sauteuse.\n2. Ajouter les boulettes, 3 à 4 min à couvert, sans bouillir.\n3. Légumes vapeur 2 min au micro-ondes.\n4. Boîte bureau : assembler la veille au soir.",
    "storage": {
@@ -6714,7 +6714,7 @@
    "ingredients": [
     {
      "name": "boulettes de dinde au four",
-     "quantity": 600,
+     "quantity": 660,
      "unit": "g",
      "store": "gms",
      "scope": "famille",
@@ -6754,10 +6754,10 @@
    },
    "crudites": false,
    "macros_athlete": {
-    "protein_g": 39,
+    "protein_g": 42,
     "carbs_g": 15,
     "fat_g": 7,
-    "leucine_g": 3.0
+    "leucine_g": 3.2
    },
    "steps_md": "1. Chauffer la sauce 2 min à la sauteuse.\n2. Ajouter les boulettes, 3 à 4 min à couvert, sans bouillir.\n3. Légumes rôtis 2 min au micro-ondes.\n4. Boîte bureau : assembler la veille au soir.",
    "storage": {
@@ -6791,7 +6791,7 @@
    "ingredients": [
     {
      "name": "boulettes de dinde au four",
-     "quantity": 600,
+     "quantity": 660,
      "unit": "g",
      "store": "gms",
      "scope": "famille",
@@ -6831,10 +6831,10 @@
    },
    "crudites": false,
    "macros_athlete": {
-    "protein_g": 39,
+    "protein_g": 42,
     "carbs_g": 16,
     "fat_g": 3,
-    "leucine_g": 3.0
+    "leucine_g": 3.2
    },
    "steps_md": "1. Wok très chaud, légumes précuits 3 min.\n2. Ajouter les boulettes et la sauce, 2 min en remuant.\n3. Servir aussitôt.\n4. Boîte bureau : assembler la veille au soir.",
    "storage": {
@@ -6868,7 +6868,7 @@
    "ingredients": [
     {
      "name": "poulet rôti nature",
-     "quantity": 540,
+     "quantity": 570,
      "unit": "g",
      "store": "gms",
      "scope": "famille",
@@ -6908,10 +6908,10 @@
    },
    "crudites": false,
    "macros_athlete": {
-    "protein_g": 40,
+    "protein_g": 41,
     "carbs_g": 15,
     "fat_g": 7,
-    "leucine_g": 3.1
+    "leucine_g": 3.2
    },
    "steps_md": "1. Chauffer la sauce 2 min à la sauteuse.\n2. Ajouter le poulet effiloché, 3 à 4 min à couvert, sans bouillir.\n3. Légumes rôtis 2 min au micro-ondes.\n4. Boîte bureau : assembler la veille au soir.",
    "kids_task": "Napper le poulet de sauce",
@@ -6946,7 +6946,7 @@
    "ingredients": [
     {
      "name": "poulet rôti nature",
-     "quantity": 540,
+     "quantity": 570,
      "unit": "g",
      "store": "gms",
      "scope": "famille",
@@ -6986,10 +6986,10 @@
    },
    "crudites": false,
    "macros_athlete": {
-    "protein_g": 40,
+    "protein_g": 41,
     "carbs_g": 10,
     "fat_g": 4,
-    "leucine_g": 3.1
+    "leucine_g": 3.2
    },
    "steps_md": "1. Wok très chaud, légumes précuits 3 min.\n2. Ajouter le poulet effiloché et la sauce, 2 min en remuant.\n3. Servir aussitôt.\n4. Boîte bureau : assembler la veille au soir.",
    "storage": {
@@ -7023,7 +7023,7 @@
    "ingredients": [
     {
      "name": "poulet rôti nature",
-     "quantity": 540,
+     "quantity": 600,
      "unit": "g",
      "store": "gms",
      "scope": "famille",
@@ -7063,10 +7063,10 @@
    },
    "crudites": false,
    "macros_athlete": {
-    "protein_g": 39,
+    "protein_g": 42,
     "carbs_g": 9,
-    "fat_g": 6,
-    "leucine_g": 3.0
+    "fat_g": 7,
+    "leucine_g": 3.2
    },
    "steps_md": "1. Chauffer la sauce 2 min à la sauteuse.\n2. Ajouter le poulet effiloché, 3 à 4 min à couvert, sans bouillir.\n3. Ratatouille 2 min au micro-ondes.\n4. Boîte bureau : assembler la veille au soir.",
    "storage": {
@@ -7100,7 +7100,7 @@
    "ingredients": [
     {
      "name": "poulet rôti nature",
-     "quantity": 450,
+     "quantity": 480,
      "unit": "g",
      "store": "gms",
      "scope": "famille",
@@ -7140,10 +7140,10 @@
    },
    "crudites": false,
    "macros_athlete": {
-    "protein_g": 40,
+    "protein_g": 41,
     "carbs_g": 11,
     "fat_g": 6,
-    "leucine_g": 3.0
+    "leucine_g": 3.2
    },
    "steps_md": "1. Le poulet effiloché et Légumes rôtis : 2 min au micro-ondes, ou froids.\n2. Sauce ajoutée froide sur l'assiette, jamais chauffée.\n3. Féculent tiède à côté.\n4. Boîte bureau : sauce dans un petit pot à part.",
    "storage": {
@@ -7176,7 +7176,7 @@
    "ingredients": [
     {
      "name": "poulet rôti nature",
-     "quantity": 540,
+     "quantity": 570,
      "unit": "g",
      "store": "gms",
      "scope": "famille",
@@ -7216,10 +7216,10 @@
    },
    "crudites": false,
    "macros_athlete": {
-    "protein_g": 40,
+    "protein_g": 41,
     "carbs_g": 9,
     "fat_g": 7,
-    "leucine_g": 3.1
+    "leucine_g": 3.2
    },
    "steps_md": "1. Chauffer la sauce 2 min à la sauteuse.\n2. Ajouter le poulet effiloché, 3 à 4 min à couvert, sans bouillir.\n3. Légumes vapeur 2 min au micro-ondes.\n4. Boîte bureau : assembler la veille au soir.",
    "storage": {
@@ -7253,7 +7253,7 @@
    "ingredients": [
     {
      "name": "poulet rôti nature",
-     "quantity": 510,
+     "quantity": 570,
      "unit": "g",
      "store": "gms",
      "scope": "famille",
@@ -7293,10 +7293,10 @@
    },
    "crudites": false,
    "macros_athlete": {
-    "protein_g": 38,
+    "protein_g": 41,
     "carbs_g": 11,
-    "fat_g": 9,
-    "leucine_g": 3.0
+    "fat_g": 10,
+    "leucine_g": 3.2
    },
    "steps_md": "1. Chauffer la sauce 2 min à la sauteuse.\n2. Ajouter le poulet effiloché, 3 à 4 min à couvert, sans bouillir.\n3. Légumes rôtis 2 min au micro-ondes.\n4. Boîte bureau : assembler la veille au soir.",
    "storage": {
@@ -7330,7 +7330,7 @@
    "ingredients": [
     {
      "name": "poulet rôti nature",
-     "quantity": 540,
+     "quantity": 570,
      "unit": "g",
      "store": "gms",
      "scope": "famille",
@@ -7370,10 +7370,10 @@
    },
    "crudites": false,
    "macros_athlete": {
-    "protein_g": 39,
+    "protein_g": 41,
     "carbs_g": 11,
-    "fat_g": 6,
-    "leucine_g": 3.0
+    "fat_g": 7,
+    "leucine_g": 3.2
    },
    "steps_md": "1. Chauffer la sauce 2 min à la sauteuse.\n2. Ajouter le poulet effiloché, 3 à 4 min à couvert, sans bouillir.\n3. Ratatouille 2 min au micro-ondes.\n4. Boîte bureau : assembler la veille au soir.",
    "storage": {
@@ -7407,7 +7407,7 @@
    "ingredients": [
     {
      "name": "poulet rôti nature",
-     "quantity": 540,
+     "quantity": 600,
      "unit": "g",
      "store": "gms",
      "scope": "famille",
@@ -7447,10 +7447,10 @@
    },
    "crudites": false,
    "macros_athlete": {
-    "protein_g": 39,
+    "protein_g": 42,
     "carbs_g": 13,
     "fat_g": 5,
-    "leucine_g": 3.0
+    "leucine_g": 3.2
    },
    "steps_md": "1. Chauffer la sauce 2 min à la sauteuse.\n2. Ajouter le poulet effiloché, 3 à 4 min à couvert, sans bouillir.\n3. Légumes vapeur 2 min au micro-ondes.\n4. Boîte bureau : assembler la veille au soir.",
    "storage": {
@@ -7484,7 +7484,7 @@
    "ingredients": [
     {
      "name": "dinde basse température nature",
-     "quantity": 540,
+     "quantity": 570,
      "unit": "g",
      "store": "gms",
      "scope": "famille",
@@ -7524,10 +7524,10 @@
    },
    "crudites": false,
    "macros_athlete": {
-    "protein_g": 40,
+    "protein_g": 41,
     "carbs_g": 10,
     "fat_g": 4,
-    "leucine_g": 3.1
+    "leucine_g": 3.2
    },
    "steps_md": "1. Wok très chaud, légumes précuits 3 min.\n2. Ajouter les tranches de dinde et la sauce, 2 min en remuant.\n3. Servir aussitôt.\n4. Boîte bureau : assembler la veille au soir.",
    "storage": {
@@ -7561,7 +7561,7 @@
    "ingredients": [
     {
      "name": "poulet rôti nature",
-     "quantity": 450,
+     "quantity": 510,
      "unit": "g",
      "store": "gms",
      "scope": "famille",
@@ -7601,10 +7601,10 @@
    },
    "crudites": false,
    "macros_athlete": {
-    "protein_g": 39,
+    "protein_g": 42,
     "carbs_g": 9,
     "fat_g": 4,
-    "leucine_g": 3.0
+    "leucine_g": 3.2
    },
    "steps_md": "1. Le poulet effiloché et Légumes vapeur : 2 min au micro-ondes, ou froids.\n2. Sauce ajoutée froide sur l'assiette, jamais chauffée.\n3. Féculent tiède à côté.\n4. Boîte bureau : sauce dans un petit pot à part.",
    "storage": {
@@ -7638,7 +7638,7 @@
    "ingredients": [
     {
      "name": "dinde basse température nature",
-     "quantity": 540,
+     "quantity": 570,
      "unit": "g",
      "store": "gms",
      "scope": "famille",
@@ -7678,10 +7678,10 @@
    },
    "crudites": false,
    "macros_athlete": {
-    "protein_g": 40,
+    "protein_g": 41,
     "carbs_g": 11,
-    "fat_g": 8,
-    "leucine_g": 3.1
+    "fat_g": 9,
+    "leucine_g": 3.2
    },
    "steps_md": "1. Chauffer la sauce 2 min à la sauteuse.\n2. Ajouter les tranches de dinde, 3 à 4 min à couvert, sans bouillir.\n3. Légumes rôtis 2 min au micro-ondes.\n4. Boîte bureau : assembler la veille au soir.",
    "storage": {
@@ -7715,7 +7715,7 @@
    "ingredients": [
     {
      "name": "poulet rôti nature",
-     "quantity": 540,
+     "quantity": 570,
      "unit": "g",
      "store": "gms",
      "scope": "famille",
@@ -7755,10 +7755,10 @@
    },
    "crudites": false,
    "macros_athlete": {
-    "protein_g": 40,
+    "protein_g": 41,
     "carbs_g": 9,
     "fat_g": 14,
-    "leucine_g": 3.1
+    "leucine_g": 3.2
    },
    "steps_md": "1. Le poulet effiloché et Légumes rôtis : 2 min au micro-ondes, ou froids.\n2. Sauce ajoutée froide sur l'assiette, jamais chauffée.\n3. Féculent tiède à côté.\n4. Boîte bureau : sauce dans un petit pot à part.",
    "storage": {
@@ -7791,7 +7791,7 @@
    "ingredients": [
     {
      "name": "dinde basse température nature",
-     "quantity": 510,
+     "quantity": 570,
      "unit": "g",
      "store": "gms",
      "scope": "famille",
@@ -7831,10 +7831,10 @@
    },
    "crudites": false,
    "macros_athlete": {
-    "protein_g": 39,
+    "protein_g": 42,
     "carbs_g": 11,
-    "fat_g": 5,
-    "leucine_g": 3.0
+    "fat_g": 6,
+    "leucine_g": 3.2
    },
    "steps_md": "1. Chauffer la sauce 2 min à la sauteuse.\n2. Ajouter les tranches de dinde, 3 à 4 min à couvert, sans bouillir.\n3. Légumes vapeur 2 min au micro-ondes.\n4. Boîte bureau : assembler la veille au soir.",
    "storage": {
@@ -7868,7 +7868,7 @@
    "ingredients": [
     {
      "name": "dinde basse température nature",
-     "quantity": 540,
+     "quantity": 570,
      "unit": "g",
      "store": "gms",
      "scope": "famille",
@@ -7908,10 +7908,10 @@
    },
    "crudites": false,
    "macros_athlete": {
-    "protein_g": 39,
+    "protein_g": 41,
     "carbs_g": 12,
     "fat_g": 5,
-    "leucine_g": 3.0
+    "leucine_g": 3.2
    },
    "steps_md": "1. Chauffer la sauce 2 min à la sauteuse.\n2. Ajouter les tranches de dinde, 3 à 4 min à couvert, sans bouillir.\n3. Légumes vapeur 2 min au micro-ondes.\n4. Boîte bureau : assembler la veille au soir.",
    "storage": {
@@ -7945,7 +7945,7 @@
    "ingredients": [
     {
      "name": "boulettes de dinde au four",
-     "quantity": 600,
+     "quantity": 660,
      "unit": "g",
      "store": "gms",
      "scope": "famille",
@@ -7985,10 +7985,10 @@
    },
    "crudites": false,
    "macros_athlete": {
-    "protein_g": 39,
-    "carbs_g": 14,
+    "protein_g": 41,
+    "carbs_g": 15,
     "fat_g": 5,
-    "leucine_g": 3.0
+    "leucine_g": 3.2
    },
    "steps_md": "1. Chauffer la sauce 2 min à la sauteuse.\n2. Ajouter les boulettes, 3 à 4 min à couvert, sans bouillir.\n3. Ratatouille 2 min au micro-ondes.\n4. Boîte bureau : assembler la veille au soir.",
    "storage": {
@@ -8021,7 +8021,7 @@
    "ingredients": [
     {
      "name": "dinde hachée",
-     "quantity": 540,
+     "quantity": 600,
      "unit": "g",
      "store": "ferme_collonges",
      "scope": "famille"
@@ -8087,10 +8087,10 @@
    },
    "crudites": false,
    "macros_athlete": {
-    "protein_g": 39,
+    "protein_g": 42,
     "carbs_g": 19,
     "fat_g": 3,
-    "leucine_g": 3.0
+    "leucine_g": 3.2
    },
    "steps_md": "1. Oignons encore surgelés 3 min dans le bol, puis la dinde hachée 5 min.\n2. Poivrons surgelés, tomates, épices : 25 min à 100 °C, sens inverse, vitesse 1.\n3. Haricots rouges rincés, 5 min de plus.\n4. Un dîner + deux boîtes ; se congèle très bien.",
    "kids_task": "Rincer les haricots rouges",
@@ -8123,7 +8123,7 @@
    "ingredients": [
     {
      "name": "hauts de cuisse de poulet sans peau",
-     "quantity": 660,
+     "quantity": 690,
      "unit": "g",
      "store": "ferme_collonges",
      "scope": "famille"
@@ -8183,10 +8183,10 @@
    },
    "crudites": false,
    "macros_athlete": {
-    "protein_g": 40,
+    "protein_g": 41,
     "carbs_g": 29,
     "fat_g": 8,
-    "leucine_g": 3.0
+    "leucine_g": 3.2
    },
    "steps_md": "1. Dorer le poulet 5 min dans la Doufeu.\n2. Lentilles rincées, carottes et oignons encore surgelés, bouillon, thym.\n3. Couvercle rempli de glaçons, 45 min à feu doux, sans surveillance.\n4. Un dîner + deux boîtes ; se congèle très bien.",
    "kids_task": "Remplir le couvercle de glaçons",
@@ -8219,7 +8219,7 @@
    "ingredients": [
     {
      "name": "dinde hachée",
-     "quantity": 570,
+     "quantity": 630,
      "unit": "g",
      "store": "ferme_collonges",
      "scope": "famille"
@@ -8278,10 +8278,10 @@
    },
    "crudites": false,
    "macros_athlete": {
-    "protein_g": 39,
+    "protein_g": 42,
     "carbs_g": 27,
     "fat_g": 3,
-    "leucine_g": 3.0
+    "leucine_g": 3.2
    },
    "steps_md": "1. Oignons et carottes encore surgelés mixés 5 s, puis 3 min à 100 °C.\n2. Dinde hachée 5 min, puis coulis, lentilles corail rincées, 300 ml d'eau, herbes.\n3. 25 min à 100 °C, sens inverse, vitesse 1 : les lentilles fondent dans la sauce.\n4. Un dîner + deux boîtes ; se congèle très bien.",
    "kids_task": "Verser les lentilles corail",
@@ -8316,7 +8316,7 @@
    "ingredients": [
     {
      "name": "filets de poulet",
-     "quantity": 780,
+     "quantity": 810,
      "unit": "g",
      "store": "ferme_collonges",
      "scope": "famille"
@@ -8389,10 +8389,10 @@
    },
    "crudites": false,
    "macros_athlete": {
-    "protein_g": 39,
+    "protein_g": 40,
     "carbs_g": 10,
     "fat_g": 7,
-    "leucine_g": 3.0
+    "leucine_g": 3.2
    },
    "steps_md": "1. Poulet en gros cubes, carottes, champignons et oignons encore surgelés, bouillon : tout dans la Doufeu.\n2. Couvercle rempli de glaçons, 45 min à feu doux, sans surveillance.\n3. Fécule délayée, crème et jus de citron, 3 min.\n4. Un dîner + deux boîtes (frigo 3 jours, ou congélateur).",
    "kids_task": "Remplir le couvercle de glaçons",
@@ -8427,7 +8427,7 @@
    "ingredients": [
     {
      "name": "hauts de cuisse de poulet sans peau",
-     "quantity": 930,
+     "quantity": 960,
      "unit": "g",
      "store": "ferme_collonges",
      "scope": "famille"
@@ -8485,10 +8485,10 @@
    },
    "crudites": false,
    "macros_athlete": {
-    "protein_g": 39,
+    "protein_g": 40,
     "carbs_g": 7,
     "fat_g": 10,
-    "leucine_g": 3.0
+    "leucine_g": 3.2
    },
    "steps_md": "1. Dorer le poulet 5 min dans la Doufeu, déglacer au vin blanc.\n2. Champignons et oignons encore surgelés, tomates, thym.\n3. Couvercle rempli de glaçons, 40 min à feu doux.\n4. Un dîner + deux boîtes ; se congèle très bien.",
    "kids_task": "Remplir le couvercle de glaçons",
@@ -8523,7 +8523,7 @@
    "ingredients": [
     {
      "name": "hauts de cuisse de poulet sans peau",
-     "quantity": 900,
+     "quantity": 960,
      "unit": "g",
      "store": "ferme_collonges",
      "scope": "famille"
@@ -8581,10 +8581,10 @@
    },
    "crudites": false,
    "macros_athlete": {
-    "protein_g": 39,
+    "protein_g": 41,
     "carbs_g": 8,
-    "fat_g": 12,
-    "leucine_g": 3.0
+    "fat_g": 13,
+    "leucine_g": 3.2
    },
    "steps_md": "1. Dorer le poulet 5 min dans la Doufeu.\n2. Oignons encore surgelés, courgettes en gros dés, olives, citron en quartiers, bouillon.\n3. Couvercle rempli de glaçons, 40 min à feu doux.\n4. Un dîner + deux boîtes (frigo 3 jours, ou congélateur).",
    "kids_task": "Remplir le couvercle de glaçons",
@@ -8619,7 +8619,7 @@
    "ingredients": [
     {
      "name": "dinde hachée",
-     "quantity": 630,
+     "quantity": 690,
      "unit": "g",
      "store": "ferme_collonges",
      "scope": "famille"
@@ -8669,10 +8669,10 @@
    },
    "crudites": false,
    "macros_athlete": {
-    "protein_g": 39,
+    "protein_g": 41,
     "carbs_g": 20,
     "fat_g": 3,
-    "leucine_g": 3.0
+    "leucine_g": 3.2
    },
    "steps_md": "1. Oignons encore surgelés 3 min, puis la dinde hachée 5 min.\n2. Carottes et petits pois encore surgelés, coulis, un verre d'eau.\n3. 20 min à 100 °C, sens inverse, vitesse 1.\n4. Un dîner + deux boîtes ; se congèle très bien.",
    "kids_task": "Verser les petits pois dans le bol",
@@ -8707,7 +8707,7 @@
    "ingredients": [
     {
      "name": "crevettes crues décortiquées",
-     "quantity": 620,
+     "quantity": 650,
      "unit": "g",
      "store": "picard",
      "scope": "famille"
@@ -8773,10 +8773,10 @@
    },
    "crudites": false,
    "macros_athlete": {
-    "protein_g": 40,
+    "protein_g": 41,
     "carbs_g": 17,
     "fat_g": 5,
-    "leucine_g": 3.0
+    "leucine_g": 3.2
    },
    "steps_md": "1. Décongeler les crevettes la veille au réfrigérateur.\n2. Ail 1 min dans l'huile, tomates et paprika 8 min.\n3. Haricots blancs rincés, 3 min ; crevettes, 3 min.\n4. Persil, servir aussitôt.",
    "kids_task": "Rincer les haricots blancs",
@@ -8811,7 +8811,7 @@
    "ingredients": [
     {
      "name": "crevettes crues décortiquées",
-     "quantity": 680,
+     "quantity": 720,
      "unit": "g",
      "store": "picard",
      "scope": "famille"
@@ -8870,10 +8870,10 @@
    },
    "crudites": false,
    "macros_athlete": {
-    "protein_g": 39,
+    "protein_g": 41,
     "carbs_g": 8,
     "fat_g": 6,
-    "leucine_g": 3.0
+    "leucine_g": 3.2
    },
    "steps_md": "1. Décongeler les crevettes la veille au réfrigérateur.\n2. Brocoli encore surgelé 6 min au wok, à couvert, avec 3 c. à s. d'eau.\n3. Crevettes, ail et gingembre râpés, 3 min à feu vif.\n4. Sauce soja hors du feu.",
    "kids_task": "Verser la sauce soja",
@@ -8908,7 +8908,7 @@
    "ingredients": [
     {
      "name": "filets de poulet",
-     "quantity": 620,
+     "quantity": 650,
      "unit": "g",
      "store": "ferme_collonges",
      "scope": "famille"
@@ -8960,10 +8960,10 @@
    },
    "crudites": false,
    "macros_athlete": {
-    "protein_g": 39,
+    "protein_g": 40,
     "carbs_g": 8,
     "fat_g": 7,
-    "leucine_g": 3.0
+    "leucine_g": 3.2
    },
    "steps_md": "1. Haricots verts au Varoma 20 min.\n2. Filets ouverts en escalopes fines, à la poêle fonte, 3 min par face.\n3. Déglacer au jus de citron, câpres, 1 min.\n4. Napper et servir.",
    "kids_task": "Presser les citrons",
@@ -9006,7 +9006,7 @@
    "ingredients": [
     {
      "name": "aiguillettes de poulet",
-     "quantity": 600,
+     "quantity": 650,
      "unit": "g",
      "store": "ferme_collonges",
      "scope": "famille"
@@ -9059,10 +9059,10 @@
    },
    "crudites": false,
    "macros_athlete": {
-    "protein_g": 39,
+    "protein_g": 41,
     "carbs_g": 14,
-    "fat_g": 6,
-    "leucine_g": 3.0
+    "fat_g": 7,
+    "leucine_g": 3.2
    },
    "steps_md": "1. Mélanger miel, moutarde et huile ; enrober les aiguillettes.\n2. Air Fry 190 °C, 10 min, retourner à mi-cuisson.\n3. Brocoli au Varoma 15 min.\n4. Servir aussitôt.",
    "oven_temp_c": 190,
@@ -9106,7 +9106,7 @@
    "ingredients": [
     {
      "name": "filets de poulet",
-     "quantity": 620,
+     "quantity": 680,
      "unit": "g",
      "store": "ferme_collonges",
      "scope": "famille"
@@ -9172,10 +9172,10 @@
    },
    "crudites": false,
    "macros_athlete": {
-    "protein_g": 39,
+    "protein_g": 41,
     "carbs_g": 9,
     "fat_g": 7,
-    "leucine_g": 3.0
+    "leucine_g": 3.2
    },
    "steps_md": "1. Poulet en lanières, 5 min au wok très chaud, réserver.\n2. Carottes et pois gourmands encore surgelés, 6 min à couvert.\n3. Poulet, ail et gingembre râpés, 2 min.\n4. Sauce soja hors du feu.",
    "kids_task": "Verser la sauce soja",
@@ -9210,7 +9210,7 @@
    "ingredients": [
     {
      "name": "dinde hachée",
-     "quantity": 550,
+     "quantity": 580,
      "unit": "g",
      "store": "ferme_collonges",
      "scope": "famille"
@@ -9269,10 +9269,10 @@
    },
    "crudites": true,
    "macros_athlete": {
-    "protein_g": 39,
+    "protein_g": 40,
     "carbs_g": 6,
     "fat_g": 3,
-    "leucine_g": 3.1
+    "leucine_g": 3.2
    },
    "steps_md": "1. Former 5 steaks de dinde hachée, saler.\n2. Poêle fonte, 4 min par face (bien cuits à cœur).\n3. Sauce : skyr et moutarde.\n4. Bol : salade, tomates, cornichons, steak émietté, sauce.",
    "cooked_veg_swap": "Haricots verts vapeur à la place de la salade et des tomates",
@@ -9308,7 +9308,7 @@
    "ingredients": [
     {
      "name": "filets de poulet",
-     "quantity": 620,
+     "quantity": 650,
      "unit": "g",
      "store": "ferme_collonges",
      "scope": "famille"
@@ -9366,10 +9366,10 @@
    },
    "crudites": false,
    "macros_athlete": {
-    "protein_g": 39,
+    "protein_g": 40,
     "carbs_g": 8,
     "fat_g": 7,
-    "leucine_g": 3.0
+    "leucine_g": 3.2
    },
    "steps_md": "1. Poulet en lanières, 5 min à la poêle fonte, réserver.\n2. Courgettes en demi-lunes, 6 min ; tomates cerises et ail, 2 min.\n3. Remettre le poulet, 1 min.\n4. Basilic hors du feu.",
    "kids_task": "Effeuiller le basilic",
@@ -9455,7 +9455,7 @@
     "protein_g": 39,
     "carbs_g": 27,
     "fat_g": 17,
-    "leucine_g": 3.2
+    "leucine_g": 3.3
    },
    "steps_md": "1. Lentilles rincées dans 1 L d'eau chaude : 30 min à 100 °C, sens inverse, vitesse 1. Pendant ce temps, œufs durs 10 min à l'eau bouillante (casserole).\n2. Égoutter, refroidir ; écaler les œufs durs.\n3. Sauce : skyr, moutarde, ciboulette, sel.\n4. Boîtes : lentilles, œufs durs coupés en deux, tomates cerises ; sauce à part. 3 jours au frais.",
    "starch_included": true,
@@ -9535,7 +9535,7 @@
     "protein_g": 40,
     "carbs_g": 30,
     "fat_g": 24,
-    "leucine_g": 3.1
+    "leucine_g": 3.2
    },
    "steps_md": "1. Œufs durs : 10 min à l'eau bouillante, écaler. Lentilles : 30 min au Monsieur Cuisine (1 L d'eau chaude, 100 °C, sens inverse).\n2. Plat à gratin : lentilles, brocoli encore surgelé, œufs durs coupés en deux.\n3. Crème légère et moutarde mélangées par-dessus.\n4. Four 180 °C, 20 min. Un dîner + une boîte (3 jours au frais).",
    "oven_temp_c": 180,
@@ -9637,7 +9637,7 @@
     "protein_g": 39,
     "carbs_g": 33,
     "fat_g": 21,
-    "leucine_g": 3.1
+    "leucine_g": 3.2
    },
    "steps_md": "1. Œufs durs : 10 min à l'eau bouillante, écaler.\n2. Oignons et poivrons encore surgelés 5 min dans le bol, tomates, herbes : 15 min à 100 °C, sens inverse.\n3. Haricots blancs rincés, 5 min.\n4. Œufs durs coupés en deux posés dans la sauce, emmental. Un dîner + une boîte (3 jours au frais).",
    "starch_included": true,
@@ -9679,7 +9679,7 @@
     },
     {
      "name": "haricots blancs cuits",
-     "quantity": 600,
+     "quantity": 720,
      "unit": "g",
      "store": "gms",
      "scope": "famille"
@@ -9735,10 +9735,10 @@
    },
    "crudites": false,
    "macros_athlete": {
-    "protein_g": 38,
-    "carbs_g": 31,
+    "protein_g": 40,
+    "carbs_g": 35,
     "fat_g": 21,
-    "leucine_g": 3.0
+    "leucine_g": 3.3
    },
    "steps_md": "1. Oignons et poivrons encore surgelés 6 min à la poêle fonte.\n2. Tomates, épices, haricots blancs rincés : 8 min.\n3. Creuser des puits, casser les œufs, couvrir 6 min (blancs pris).\n4. Emmental, servir aussitôt. Ne se garde pas.",
    "starch_included": true,
@@ -9894,7 +9894,7 @@
     "protein_g": 40,
     "carbs_g": 33,
     "fat_g": 20,
-    "leucine_g": 3.1
+    "leucine_g": 3.2
    },
    "steps_md": "1. Lentilles : 25 min au Monsieur Cuisine (ou reste du batch).\n2. Champignons encore surgelés à la poêle fonte jusqu'à évaporation, 8 min.\n3. Œufs battus par-dessus, 3 min, plier.\n4. Persil ; lentilles tièdes à côté.",
    "starch_included": true,
@@ -9939,7 +9939,7 @@
    "ingredients": [
     {
      "name": "filets de colin d'Alaska",
-     "quantity": 900,
+     "quantity": 950,
      "unit": "g",
      "store": "picard",
      "scope": "famille"
@@ -9998,10 +9998,10 @@
    },
    "crudites": false,
    "macros_athlete": {
-    "protein_g": 39,
+    "protein_g": 41,
     "carbs_g": 9,
     "fat_g": 5,
-    "leucine_g": 3.0
+    "leucine_g": 3.2
    },
    "steps_md": "1. Courgettes en rondelles au fond d'un plat, filets de colin encore surgelés par-dessus.\n2. Couvrir de tomates concassées, olives, câpres, herbes.\n3. Four 180 °C, 25 min : le colin cuit dans la sauce et en prend le goût.\n4. Servir bien nappé.",
    "oven_temp_c": 180,
@@ -10037,7 +10037,7 @@
    "ingredients": [
     {
      "name": "filets de colin d'Alaska",
-     "quantity": 750,
+     "quantity": 820,
      "unit": "g",
      "store": "picard",
      "scope": "famille"
@@ -10094,10 +10094,10 @@
    },
    "crudites": false,
    "macros_athlete": {
-    "protein_g": 39,
+    "protein_g": 42,
     "carbs_g": 9,
     "fat_g": 12,
-    "leucine_g": 3.0
+    "leucine_g": 3.2
    },
    "steps_md": "1. Champignons encore surgelés au fond du plat, filets de colin par-dessus.\n2. Crème et moutarde mélangées, emmental.\n3. Four 180 °C, 25 min, jusqu'à ce que le dessus soit doré.\n4. Haricots verts au Varoma 20 min.",
    "oven_temp_c": 180,
@@ -10141,7 +10141,7 @@
    "ingredients": [
     {
      "name": "filets de colin d'Alaska",
-     "quantity": 900,
+     "quantity": 950,
      "unit": "g",
      "store": "picard",
      "scope": "famille"
@@ -10191,10 +10191,10 @@
    },
    "crudites": false,
    "macros_athlete": {
-    "protein_g": 39,
+    "protein_g": 41,
     "carbs_g": 7,
     "fat_g": 9,
-    "leucine_g": 3.0
+    "leucine_g": 3.2
    },
    "steps_md": "1. Haricots verts au Varoma 20 min.\n2. Filets de colin décongelés et bien séchés, 3 min par face à la poêle fonte.\n3. Beurre, jus de citron et persil : arroser 1 min (beurre mousseux).\n4. Napper et servir aussitôt.",
    "kids_task": "Presser les citrons",

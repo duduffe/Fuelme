@@ -115,15 +115,21 @@ export const DAILY_PLATE_CARBS: Record<DayColor, readonly [number, number]> = {
 };
 
 export const PROTEIN = {
-  dailyRange: [145, 160] as const,
-  mainMeal: { value: 40, range: [35, 40] } as GramTarget,
-  collation: { value: 30, range: [25, 35] } as GramTarget,
+  /**
+   * Quatre prises par jour à 40 g de protéines, chacune au-dessus du seuil de leucine, espacées d'environ 4 h
+   * (Athlète, 12 décembre 2026 : « ma cible est à 40 g justement pour passer ce leucine trigger […] il me faut
+   * 4 de ces leucine trigger par jour, espacés de 4 h »). La collation est donc une prise complète, comme un repas.
+   */
+  dailyRange: [150, 170] as const,
+  mainMeal: { value: 40, range: [35, 42] } as GramTarget,
+  collation: { value: 40, range: [35, 42] } as GramTarget,
   /** Tampon anti-cortisol (protocole périménopause) : 15 g. */
   buffer: { value: 15, range: [15, 15] } as GramTarget,
   /** Shaker post-effort : réglable de 30 à 40 g, 40 g par défaut (≥ 3 g de leucine). */
   postEffort: { value: 40, range: [30, 40] } as GramTarget,
   shakerSetting: { min: 30, max: 40, default: 40 },
-  leucineMinG: 3,
+  /** Seuil de leucine par prise : bas de la fourchette de l'Athlète (3,2 à 3,7 g). */
+  leucineMinG: 3.2,
 } as const;
 
 /** Part de glucides dans les féculents cuits (≈ riz, pâtes, pommes de terre). */

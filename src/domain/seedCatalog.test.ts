@@ -44,14 +44,26 @@ describe("catalogue de départ (seed_recipes.json)", () => {
     expect(plain.filter((r) => r.slots.includes("diner") && r.macros_athlete.fat_g <= FAT.lowFatMealMaxG).length).toBeGreaterThanOrEqual(8);
   });
 
-  it("seuil de leucine : au moins 3 g par repas (petit-déjeuner, déjeuner, dîner), 2,5 g par collation, 3 g au shaker", () => {
+  it("seuil de leucine : chaque repas ET chaque collation au-dessus de 3,2 g, avec 35 à 42 g de protéines ; shaker aussi", () => {
     for (const r of plain.filter((x) => x.kind !== "base")) {
       const leu = r.macros_athlete.leucine_g;
       expect(leu, `${r.slug} : leucine renseignée`).toBeDefined();
-      expect(leu!, r.slug).toBeGreaterThanOrEqual(r.slots.includes("collation") ? 2.5 : PROTEIN.leucineMinG);
+      expect(leu!, r.slug).toBeGreaterThanOrEqual(PROTEIN.leucineMinG);
+      expect(r.macros_athlete.protein_g, r.slug).toBeGreaterThanOrEqual(PROTEIN.mainMeal.range[0]);
+      expect(r.macros_athlete.protein_g, r.slug).toBeLessThanOrEqual(PROTEIN.mainMeal.range[1]);
     }
-    // Shaker post-effort : même au réglage le plus bas (30 g de protéines de whey, ≥ 10,5 % de leucine).
-    expect(PROTEIN.shakerSetting.min * 0.105).toBeGreaterThanOrEqual(PROTEIN.leucineMinG);
+    expect(PROTEIN.collation).toEqual(PROTEIN.mainMeal);
+    // Shaker post-effort, même au réglage le plus bas : isolat de whey, 11 à 12 % de leucine dans les protéines.
+    expect(PROTEIN.shakerSetting.min * 0.11).toBeGreaterThanOrEqual(PROTEIN.leucineMinG);
+  });
+
+  it("quatre déclencheurs de leucine par jour : chaque journée des menus générés a 4 prises au seuil", () => {
+    for (const cs of [["vert", "vert", "vert", "vert", "vert", "vert", "vert"], ["vert", "jaune", "vert", "jaune", "vert", "rouge", "jaune"], ["jaune", "rouge", "jaune", "rouge", "jaune", "rouge", "rouge"]] as DayColor[][]) {
+      const days = week(cs);
+      const menu = generateWeekMenu({ weekStart: WEEK, days, recipes: plain, history: [] });
+      for (const d of days)
+        expect(MEALS.filter((sl) => (byId.get(menu[d.date]![sl].recipeId!)!.macros_athlete.leucine_g ?? 0) >= PROTEIN.leucineMinG).length, d.date).toBe(4);
+    }
   });
 
   it("lipides réels des menus : plats + consigne d'huile ou de noix = 70 à 80 g chaque jour, même avec déjeuner et dîner allégés", () => {

@@ -8,7 +8,7 @@ import { DAILY_PLATE_CARBS, EA_RULES, FAT, INTRA_FUELING, PROTEIN } from "./cons
  * 600 kcal/h pour une sortie longue ; vélotaf 50 min les jours de séance.
  */
 const FFM = 50.4;
-const PLATE_PROTEIN_G = 150;
+const PLATE_PROTEIN_G = 160; // 4 prises à 40 g
 const TAMPON = 15, SHAKER = 40;
 const VELOTAF = 50 * EA_RULES.kcalPerMinFallback;
 const mid = ([a, b]: readonly [number, number]) => (a + b) / 2;
@@ -20,7 +20,7 @@ const ea = (d: { color: "vert" | "jaune" | "rouge"; effortProteinG?: number; eff
 };
 
 describe("aucune journée type sous 30 kcal/kg de masse maigre", () => {
-  it("protéines des plats : 150 g dans la cible", () => {
+  it("protéines des plats : 160 g dans la cible", () => {
     expect(PLATE_PROTEIN_G).toBeGreaterThanOrEqual(PROTEIN.dailyRange[0]);
   });
   it.each([
