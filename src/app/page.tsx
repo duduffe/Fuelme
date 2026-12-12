@@ -471,9 +471,6 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
         <ConjointCardView card={card} />
       ) : (
         <>
-          <Link href="/sos" className="flex min-h-12 items-center justify-center rounded-2xl bg-amber-400 font-semibold text-zinc-900 active:scale-[0.98]">
-            🆘 SOS Imprévu
-          </Link>
 
           {/* Chronologie du jour : prises et séances à leur heure, la séance avec son ravitaillement. */}
           <ul className="flex flex-col gap-3" aria-label="Chronologie du jour">
@@ -484,6 +481,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
                 <SessionRow key={`s-${t.session.workout.id}`} e={t.session} canEdit={canEdit} canZap={zappable(date)} timeline fueling={fuelingFor(t.session.workout.id)} />
               ) : (
                 <IntakeRow key={logKeys[t.k]} i={plan.intakes[t.k]!} logKey={logKeys[t.k]!} date={date} log={logs.get(logKeys[t.k]!)} loggedAt={logTimes.get(logKeys[t.k]!)} canEdit={canEdit} next={t.k === nextIndex}
+                  changeHref={plan.intakes[t.k]!.kind in recipesToday && recipesToday[plan.intakes[t.k]!.kind as keyof typeof recipesToday] ? `/menu/choisir?w=${monday}&d=${date}&slot=${plan.intakes[t.k]!.kind}` : undefined}
                   recipe={plan.intakes[t.k]!.kind in recipesToday ? recipesToday[plan.intakes[t.k]!.kind as keyof typeof recipesToday] : undefined}
                   presence={plan.intakes[t.k]!.kind in presence ? presence[plan.intakes[t.k]!.kind as keyof typeof presence] : undefined} />
               ),

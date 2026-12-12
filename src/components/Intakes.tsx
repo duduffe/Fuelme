@@ -15,7 +15,7 @@ export function logLabel(status: MealLogStatus, isMeal: boolean, at?: string): s
   return at ? `${what} à ${at.replace(/^0/, "").replace(":", " h ")}` : what;
 }
 
-export function IntakeRow({ i, logKey, date, log, loggedAt, canEdit, recipe, presence, next = false }: {
+export function IntakeRow({ i, logKey, date, log, loggedAt, canEdit, changeHref, recipe, presence, next = false }: {
   i: Intake;
   /** Clé de journal de cette prise (voir `intakeLogKeys`). */
   logKey: string;
@@ -24,6 +24,8 @@ export function IntakeRow({ i, logKey, date, log, loggedAt, canEdit, recipe, pre
   /** Heure locale à laquelle la prise a été cochée. */
   loggedAt?: string;
   canEdit: boolean;
+  /** Lien « Changer ce repas » : liste des plats possibles pour ce créneau (Menu → Choisir). */
+  changeHref?: string;
   recipe?: { id: number; title: string; cooked_veg_swap: string | null; starch_included?: boolean; lego?: { instructions: string } };
   presence?: PartnerPresence;
   /** Prochaine prise à venir aujourd'hui : mise en avant. */
@@ -90,6 +92,11 @@ export function IntakeRow({ i, logKey, date, log, loggedAt, canEdit, recipe, pre
                     <TapButton name="status" value="portion_moins" className="bg-zinc-100 text-left dark:bg-zinc-800">J&apos;en ai mangé moins</TapButton>
                     <TapButton name="status" value="portion_plus" className="bg-zinc-100 text-left dark:bg-zinc-800">J&apos;en ai mangé plus</TapButton>
                     <TapButton name="status" value="hors_plan" className="bg-zinc-100 text-left dark:bg-zinc-800">J&apos;ai mangé autre chose</TapButton>
+                    {(changeHref || i.kind === "dejeuner" || i.kind === "diner") && <hr className="my-1 border-zinc-200 dark:border-zinc-700" />}
+                    {changeHref && <Link href={changeHref} className="flex min-h-11 items-center rounded-xl bg-zinc-100 px-3 text-sm font-medium dark:bg-zinc-800">Changer ce repas…</Link>}
+                    {(i.kind === "dejeuner" || i.kind === "diner") && (
+                      <Link href="/sos" className="flex min-h-11 items-center rounded-xl bg-amber-100 px-3 text-sm font-medium text-amber-900 dark:bg-amber-950 dark:text-amber-200">🆘 Imprévu : repas de secours</Link>
+                    )}
                   </div>
                 </details>
               )}
