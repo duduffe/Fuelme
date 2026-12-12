@@ -56,7 +56,7 @@ describe("menu de la semaine (SQLite)", () => {
     loadSeedIfEmpty(h.db, "./src/test-fixtures/seed-minimal.json");
     const week = generateWeek(h.db, WEEK, NOW);
     const fm = listRecipes(h.db).find((r) => r.slug === "filet-mignon-basse-temp-moutarde")!;
-    expect(Object.values(week.menu).flatMap((d) => [d.dejeuner, d.diner]).filter((p) => p.recipeId === fm.id)).toHaveLength(3); // rendement 2 + une portion en plus (boîte bureau)
+    expect(Object.values(week.menu).flatMap((d) => [d.dejeuner, d.diner]).filter((p) => p.recipeId === fm.id)).toHaveLength(2); // rendement 2, jamais de 3e fois dans la semaine (diversité)
     const { emptySlots } = await import("@/domain/menu");
     // Muffins au jambon (frigo) : 72 h max (cadre Riché) → lundi–mercredi seulement.
     expect(emptySlots(week.menu, menuDays(h.db, WEEK, NOW))).toMatchObject({ petit_dejeuner: 7, collation: 4 });

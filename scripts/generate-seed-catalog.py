@@ -808,25 +808,25 @@ main("salade-lentilles-oeufs-durs-skyr", "Salade de lentilles aux œufs durs, sa
    ing("moutarde", 20, store=GMS, pantry=True), ing("ciboulette", 1, "piece")],
   [("oeuf", 165), ("lentilles_cuites", 130), ("skyr", 60), ("tomate", 80)],
   "1. Lentilles rincées dans 1 L d'eau chaude : 30 min à 100 °C, sens inverse, vitesse 1. Pendant ce temps, œufs durs 10 min à l'eau bouillante (casserole).\n2. Égoutter, refroidir ; écaler les œufs durs.\n3. Sauce : skyr, moutarde, ciboulette, sel.\n4. Boîtes : lentilles, œufs durs coupés en deux, tomates cerises ; sauce à part. 3 jours au frais.",
-  active=20, auto=30, yield_=2, fixed=True, cold=True, crud=True, swap="Carottes en rondelles vapeur à la place des tomates cerises", kids="Écaler les œufs durs", colors=("vert", "jaune"), complete=True)
+  active=20, auto=30, yield_=2, fixed=True, cold=True, crud=True, swap="Carottes en rondelles vapeur à la place des tomates cerises", kids="Écaler les œufs durs", colors=("vert",), complete=True)
 main("gratin-oeufs-durs-brocoli-lentilles", "Gratin d'œufs durs au brocoli et aux lentilles", "oeuf", "four_180",
   [ing("œufs", 15, "piece", GMS), ing("brocoli", 1000), ing("lentilles vertes", 280, store=GMS, pantry=True), ing("crème légère 15 %", 200, "ml", GMS),
    ing("moutarde", 15, store=GMS, pantry=True)],
   [("oeuf", 165), ("brocoli", 200), ("lentilles_cuites", 140), ("creme15", 40)],
   "1. Œufs durs : 10 min à l'eau bouillante, écaler. Lentilles : 30 min au Monsieur Cuisine (1 L d'eau chaude, 100 °C, sens inverse).\n2. Plat à gratin : lentilles, brocoli encore surgelé, œufs durs coupés en deux.\n3. Crème légère et moutarde mélangées par-dessus.\n4. Four 180 °C, 20 min. Un dîner + une boîte (3 jours au frais).",
-  oven=180, active=20, auto=20, yield_=2, fixed=True, extra=[{"label": "Lentilles vertes (Monsieur Cuisine)", "appliance": "monsieur_cuisine", "prep_active_min": 5, "temps_cuisson_autonome_min": 30}], kids="Écaler les œufs durs", starch=("pomme_de_terre", "riz_basmati"), colors=("vert", "jaune"), complete=True)
+  oven=180, active=20, auto=20, yield_=2, fixed=True, extra=[{"label": "Lentilles vertes (Monsieur Cuisine)", "appliance": "monsieur_cuisine", "prep_active_min": 5, "temps_cuisson_autonome_min": 30}], kids="Écaler les œufs durs", starch=("pomme_de_terre", "riz_basmati"), colors=("vert",), complete=True)
 main("oeufs-durs-provencale-haricots-blancs", "Œufs durs à la provençale, haricots blancs et poivrons", "oeuf", "monsieur_cuisine",
   [ing("œufs", 15, "piece", GMS), ing("haricots blancs cuits", 900, store=GMS), ing("tomates concassées", 700, store=GMS), ing("poivrons en lanières surgelés", 350, store=PI),
    ing("oignons émincés surgelés", 150, store=PI), ing("emmental râpé", 50, store=GMS), ing("herbes de Provence", 5, store=GMS, pantry=True)],
   [("oeuf", 165), ("haricots_blancs", 180), ("tomate", 135), ("legume", 65), ("oignon", 25), ("emmental", 10)],
   "1. Œufs durs : 10 min à l'eau bouillante, écaler.\n2. Oignons et poivrons encore surgelés 5 min dans le bol, tomates, herbes : 15 min à 100 °C, sens inverse.\n3. Haricots blancs rincés, 5 min.\n4. Œufs durs coupés en deux posés dans la sauce, emmental. Un dîner + une boîte (3 jours au frais).",
-  active=20, auto=25, yield_=2, fixed=True, kids="Écaler les œufs durs", starch=("riz_basmati", "semoule"), colors=("vert", "jaune"), complete=True)
+  active=20, auto=25, yield_=2, fixed=True, kids="Écaler les œufs durs", starch=("riz_basmati", "semoule"), colors=("vert",), complete=True)
 main("shakshuka-haricots-blancs", "Shakshuka aux haricots blancs (œufs pochés dans la sauce tomate-poivrons)", "oeuf", "poele_fonte",
   [ing("œufs", 12, "piece", GMS), ing("haricots blancs cuits", 720, store=GMS), ing("tomates concassées", 800, store=GMS), ing("poivrons en lanières surgelés", 400, store=PI),
    ing("oignons émincés surgelés", 150, store=PI), ing("emmental râpé", 40, store=GMS), ing("paprika doux", 5, store=GMS, pantry=True), ing("cumin", 3, store=GMS, pantry=True)],
   [("oeuf", 165), ("haricots_blancs", 180), ("tomate", 160), ("legume", 80), ("oignon", 30), ("emmental", 10)],
   "1. Oignons et poivrons encore surgelés 6 min à la poêle fonte.\n2. Tomates, épices, haricots blancs rincés : 8 min.\n3. Creuser des puits, casser les œufs, couvrir 6 min (blancs pris).\n4. Emmental, servir aussitôt. Ne se garde pas.",
-  active=20, auto=6, yield_=1, batch=False, office=False, fixed=True, egg=ALONE, kids="Rincer les haricots blancs", colors=("vert", "jaune"), complete=True)
+  active=20, auto=6, yield_=1, batch=False, office=False, fixed=True, egg=ALONE, kids="Rincer les haricots blancs", colors=("vert",), complete=True)
 main("frittata-courgettes-cottage", "Frittata au four, courgettes et cottage cheese", "oeuf", "four_180",
   [ing("œufs", 15, "piece", GMS), ing("courgettes", 1000), ing("cottage cheese", 550, store=GMS), ing("ciboulette", 1, "piece")],
   [("oeuf", 165), ("legume", 200), ("cottage", 110)],
@@ -838,7 +838,7 @@ main("omelette-champignons-lentilles", "Omelette aux champignons, lentilles tiè
   [("oeuf", 165), ("champignon", 150), ("lentilles_cuites", 180), ("huile", 2)],
   "1. Lentilles : 25 min au Monsieur Cuisine (ou reste du batch).\n2. Champignons encore surgelés à la poêle fonte jusqu'à évaporation, 8 min.\n3. Œufs battus par-dessus, 3 min, plier.\n4. Persil ; lentilles tièdes à côté.",
   active=15, auto=5, yield_=1, batch=False, office=False, fixed=True, egg=ALONE, extra=[{"label": "Lentilles vertes (Monsieur Cuisine)", "appliance": "monsieur_cuisine", "prep_active_min": 5, "temps_cuisson_autonome_min": 30}],
-  kids="Battre les œufs", starch=("riz_basmati", "pomme_de_terre"), colors=("vert", "jaune"), complete=True)
+  kids="Battre les œufs", starch=("riz_basmati", "pomme_de_terre"), colors=("vert",), complete=True)
 
 # Colin d'Alaska (poisson blanc à chair neutre, peu exposé au méthylmercure) : toujours en sauce, cuisson du jour.
 main("colin-provencale-tomate-olives", "Colin d'Alaska à la provençale, tomate, olives et câpres", "poisson", "four_180",

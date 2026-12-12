@@ -240,8 +240,10 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
   const canEdit = role === "athlete";
   // « À faire » : prochaine étape de la semaine à préparer (la suivante à partir du vendredi).
   const todo = (() => {
-    if (!canEdit || date !== now.date) return null;
-    const target = defaultMenuWeek(now.date);
+    if (!canEdit) return null;
+    // Affichée quel que soit le jour regardé : en revenant d'une autre semaine, on retrouve où on en est.
+    // Semaine à venir affichée : c'est son étape à elle ; sinon celle de la semaine à préparer.
+    const target = [weekStart(date), defaultMenuWeek(now.date)].sort()[1]!;
     const step = weekSteps(weekProgress(getWeek(db, target)), target, now.date).steps.find((x) => x.state === "todo");
     return step ? { week: target, step } : null;
   })();
@@ -311,7 +313,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
         </div>
       </header>
 
-      <WeekStrip days={week} selected={date} today={now.date} prev={`/?d=${addDays(date, -7)}`} next={`/?d=${addDays(date, 7)}`} />
+      <WeekStrip days={week} selected={date} today={now.date} prev={`/?d=${weekStart(addDays(date, -7))}`} next={`/?d=${weekStart(addDays(date, 7))}`} />
 
       {todo && (
         <Link href={`/${todo.step.id}?w=${todo.week}`} className="flex items-center justify-between gap-3 rounded-2xl border-2 border-amber-400 bg-amber-50 p-3 text-amber-900 dark:bg-amber-950 dark:text-amber-200">
