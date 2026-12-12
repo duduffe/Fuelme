@@ -22,6 +22,7 @@ export function eveningTasksFor(db: Db, date: IsoDate): { tasks: EveningTask[]; 
     tomorrowOffice: officeDayInfo(db, tomorrow).office,
     frozenBases,
     baseTitles,
+    tomorrowMeals: Object.values(athleteRecipesForDate(db, tomorrow)).filter((r) => !!r),
   });
 }
 

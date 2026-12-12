@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { eveningHeadline, eveningTasks } from "./eveningTasks";
+import { eveningHeadline, eveningTasks, hardBoiledEggs } from "./eveningTasks";
 
 const titles = new Map([["base-poulet", "Poulet rôti nature"], ["base-legumes", "Légumes vapeur"]]);
 const assembly = (id: number, title: string, min = 10) => ({
@@ -64,3 +64,21 @@ describe("carte « Ce soir » : temps prévu en titre, temps disponible en sous-
     expect(eveningHeadline(0, 15, "assemblage").available).toBe("Temps disponible : 15 min");
   });
 });
+
+describe("œufs durs à cuire la veille", () => {
+  const snack = { title: "Œufs durs, dinde et galettes de riz", batch_cooking: false, ingredients: [{ name: "œufs", quantity: 2 }, { name: "dinde", quantity: 60 }] };
+  const base = { dinner: null, tomorrowLunch: null, tomorrowOffice: true, frozenBases: [], baseTitles: new Map<string, string>() };
+  it("collation aux œufs durs demain : tâche ce soir, avec le nombre d'œufs", () => {
+    const t = eveningTasks({ ...base, tomorrowMeals: [snack] }).tasks;
+    expect(t).toEqual([{ kind: "oeufs", text: "Cuire 2 œufs durs pour demain (« Œufs durs, dinde et galettes de riz ») : 10 min à l'eau bouillante", min: 0 }]);
+  });
+  it("deux repas aux œufs durs : œufs additionnés", () => {
+    expect(hardBoiledEggs([snack, { ...snack, title: "Boîte œufs durs, dinde, pain complet et pomme" }])?.count).toBe(4);
+  });
+  it("plat du batch aux œufs durs (déjà cuits dimanche) ou repas sans œufs durs : rien", () => {
+    expect(hardBoiledEggs([{ title: "Gratin d'œufs durs au brocoli", batch_cooking: true, ingredients: [{ name: "œufs", quantity: 15 }] }])).toBeNull();
+    expect(hardBoiledEggs([{ title: "Wrap omelette et dinde", batch_cooking: false, ingredients: [{ name: "œufs", quantity: 2 }] }])).toBeNull();
+    expect(eveningTasks({ ...base, tomorrowMeals: [] }).tasks).toEqual([]);
+  });
+});
+

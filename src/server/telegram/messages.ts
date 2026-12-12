@@ -176,6 +176,7 @@ export function eveningBrief(
   if (tonight && tonight.totalMin > tonight.minutes)
     lines.push(`⚠️ ${tonight.totalMin} min de cuisine prévues pour ${tonight.minutes} min ce soir : avancer la boîte de demain ou échanger le dîner (« Changer » dans Menu)`);
   lines.push("", ...preparationLines(tomorrow, card, tomorrowRecipes, tonight?.tasks.find((t) => t.kind === "boite") ?? null));
+  for (const e of tonight?.tasks.filter((t) => t.kind === "oeufs") ?? []) lines.push(`🥚 ${esc(e.text)}`);
   if (motivation.length) lines.push("", ...motivation.map(esc));
 
   return { text: lines.join("\n") };

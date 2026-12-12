@@ -42,7 +42,7 @@ import { setViewAction } from "./actions";
 import { commuteAction, officeAction, syncAction } from "./day-actions";
 import { daySummary, dayTimeline, officeBag } from "@/domain/daySummary";
 
-const TASK_ICON: Record<EveningTask["kind"], string> = { decongeler: "🧊", diner: "🍽", boite: "🍱", minibatch: "🥘" };
+const TASK_ICON: Record<EveningTask["kind"], string> = { decongeler: "🧊", diner: "🍽", boite: "🍱", minibatch: "🥘", oeufs: "🥚" };
 
 export const dynamic = "force-dynamic";
 
