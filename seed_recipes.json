@@ -10705,8 +10705,7 @@
     "dejeuner"
    ],
    "allowed_colors": [
-    "vert",
-    "jaune"
+    "vert"
    ],
    "office_friendly": true,
    "eaten_cold": true,
@@ -10792,8 +10791,7 @@
     "dejeuner"
    ],
    "allowed_colors": [
-    "vert",
-    "jaune"
+    "vert"
    ],
    "office_friendly": true,
    "eaten_cold": false,
@@ -10881,8 +10879,7 @@
     "dejeuner"
    ],
    "allowed_colors": [
-    "vert",
-    "jaune"
+    "vert"
    ],
    "office_friendly": true,
    "eaten_cold": false,
@@ -10974,8 +10971,7 @@
     "dejeuner"
    ],
    "allowed_colors": [
-    "vert",
-    "jaune"
+    "vert"
    ],
    "office_friendly": false,
    "eaten_cold": false,
@@ -11151,8 +11147,7 @@
     "dejeuner"
    ],
    "allowed_colors": [
-    "vert",
-    "jaune"
+    "vert"
    ],
    "office_friendly": false,
    "eaten_cold": false,

@@ -175,6 +175,12 @@ export const CATALOG_FIXES: readonly { id: string; slugs: readonly string[]; for
       "poulet-saute-pois-gourmands-gingembre", "colin-provencale-tomate-olives",
     ],
   },
+  {
+    // 12 décembre 2026 : plats complets aux légumineuses (27 à 35 g de glucides, sans féculent à côté) réservés aux
+    // Jours Verts ; un Jour Jaune, ils laissaient la journée 35 g sous sa cible de glucides.
+    id: "2026-12-plats-complets-jours-verts",
+    slugs: ["salade-lentilles-oeufs-durs-skyr", "gratin-oeufs-durs-brocoli-lentilles", "oeufs-durs-provencale-haricots-blancs", "shakshuka-haricots-blancs", "omelette-champignons-lentilles"],
+  },
 ];
 
 export type CatalogFixResult = { updated: string[]; kept: string[] };

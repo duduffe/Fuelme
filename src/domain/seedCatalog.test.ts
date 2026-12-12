@@ -337,6 +337,9 @@ describe("catalogue de départ : bases, sauces et plats d'assemblage (étape 6)"
       const usedBases = [...new Set(used.flatMap((r) => r.ingredients.map((i) => i.base).filter((b): b is string => !!b)))].map((b) => bySlug.get(b)!);
       const mains = menuUsages(menu).filter((u) => u.slot === "dejeuner" || u.slot === "diner").map((u) => byId.get(u.recipeId)!);
       const starches = mains.filter((r) => !r.starch_included).map((r) => r.lego.starch_options[0] ?? "riz_basmati");
+      // Diversité : jamais le même plat plus de 2 fois dans la semaine, et au moins 8 plats différents sur 14 repas.
+      for (const r of new Set(mains)) expect(mains.filter((x) => x === r).length, `semaine ${w + 1} : ${r.slug}`).toBeLessThanOrEqual(2);
+      expect(new Set(mains).size, `semaine ${w + 1} : plats différents`).toBeGreaterThanOrEqual(8);
       const load = batchLoad([...used.filter((r) => r.batch_cooking), ...usedBases], starches);
       if (load.activeMin > BATCH_WORK_MAX_MIN) console.log("DBG", w, starches.join(","), used.filter((r) => r.batch_cooking).map((r) => r.slug + " " + r.prep_active_min).join(" | "), "BASES", usedBases.map((b) => b.slug).join(" | "), JSON.stringify(weekBatchLoad(menu, plain)));
       expect(load.activeMin, `semaine ${w + 1} : travail`).toBeLessThanOrEqual(BATCH_WORK_MAX_MIN);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { candidatesFor, catalogSize, dinnerReadyMin, DINNER_FINISH_MIN, choosePick, emptySlots, eveningWorkMin, generateWeekMenu, isAssembly, weekBatchLoad, eveningOverflow, overRepeatedSlots, hardCandidates, isTurkey, TURKEY_WEEK_MAX, isRiceMeal, RICE_WEEK_MAX, keptManualPicks, menuUsages, rankCandidates, swapPick, type MenuDay, type MenuRecipe } from "./menu";
+import { candidatesFor, catalogSize, dinnerReadyMin, DINNER_FINISH_MIN, choosePick, emptySlots, eveningWorkMin, generateWeekMenu, isAssembly, weekBatchLoad, eveningOverflow, overRepeatedSlots, hardCandidates, isTurkey, TURKEY_WEEK_MAX, isRiceMeal, RICE_WEEK_MAX, MAIN_DISH_WEEK_MAX, weekUseCap, keptManualPicks, menuUsages, rankCandidates, swapPick, type MenuDay, type MenuRecipe } from "./menu";
 import { batchFits, batchLoad } from "./batch";
 import { addDays } from "./time";
 import type { DayColor, MealSlot } from "./types";
@@ -472,23 +472,25 @@ describe("batch-cooking : le menu tient dans l'objectif de travail (2 h par déf
   });
 
   it("le batch ne dépasse pas l'objectif : plats du batch en semaine, cuisson du jour quand le temps est épuisé et le week-end", () => {
-    // 25 min + 5 min de boîte par plat, 10 min pour le riz : 3 plats = 100 min, un 4e ferait 130 min.
+    // 25 min + 5 min de boîte par plat, 10 min pour le riz : 4 plats = 130 min. Un plat sert 2 repas au plus : il en faut 4 pour les boîtes bureau,
+    // qui passent avant l'objectif (10 min de dépassement ici, jamais de cuisson du jour dans une boîte).
     const menu = generateWeekMenu({ weekStart: WEEK, days: days(), recipes: catalog, history: [], batch: { maxWorkMin: 120 } });
     const mains = menuUsages(menu).filter((u) => u.slot === "dejeuner" || u.slot === "diner");
     const cooked = [...new Set(mains.map((u) => byId.get(u.recipeId)!))].filter((r) => r.batch_cooking);
-    expect(cooked).toHaveLength(3);
-    expect(batchFits(batchLoad(cooked as never, ["riz_basmati"]), 120)).toBe(true);
+    expect(cooked).toHaveLength(4);
+    expect(batchFits(batchLoad(cooked as never, ["riz_basmati"]), 130)).toBe(true);
+    expect(batchFits(batchLoad(cooked as never, ["riz_basmati"]), 120)).toBe(false);
     expect(emptySlots(menu, days())).toMatchObject({ dejeuner: 0, diner: 0 });
     // Week-end : cuisson du jour au dîner ; les boîtes de la semaine reprennent les plats du batch.
     expect(slug(menu, 5, "diner")).toMatch(/^minute-/);
     expect(slug(menu, 6, "diner")).toMatch(/^minute-/);
     expect([0, 1, 2, 3, 4].filter((d) => slug(menu, d, "diner")?.startsWith("batch-"))).toHaveLength(3);
     expect([0, 1, 2, 3, 4].filter((d) => slug(menu, d, "dejeuner")?.startsWith("batch-")).length).toBeGreaterThanOrEqual(4);
-    // Chaque plat du batch : un seul dîner, au plus 3 repas (rendement), jamais deux fois le même jour.
+    // Chaque plat du batch : un seul dîner, au plus 2 repas (diversité), jamais deux fois le même jour.
     for (const r of cooked) {
       const uses = mains.filter((u) => u.recipeId === r.id);
       expect(uses.filter((u) => u.slot === "diner").length, r.slug).toBeLessThanOrEqual(1);
-      expect(uses.length, r.slug).toBeLessThanOrEqual(3);
+      expect(uses.length, r.slug).toBeLessThanOrEqual(2);
       expect(new Set(uses.map((u) => u.date)).size, r.slug).toBe(uses.length);
     }
   });
@@ -503,8 +505,8 @@ describe("batch-cooking : le menu tient dans l'objectif de travail (2 h par déf
     };
     // 60 min : un seul plat tiendrait, mais les boîtes bureau passent avant l'objectif (jamais de cuisson du jour au bureau).
     expect(count(60)).toBe(2);
-    expect(count(120)).toBe(3);
-    expect(count(180)).toBe(5);
+    expect(count(120)).toBe(4);
+    expect(count(180)).toBe(6);
   });
 
   it("un plat du batch sert un dîner et des boîtes n'importe quel autre jour ; une cuisson du jour seulement le lendemain", () => {
@@ -574,34 +576,42 @@ describe("batch-cooking : le menu tient dans l'objectif de travail (2 h par déf
     expect(keptManualPicks(manual, all, [b, f])).toEqual({});
   });
 
-  it("boîtes épuisées : UNE portion en plus d'un plat du batch pour une boîte bureau, jamais ailleurs, jamais deux", () => {
+  it("diversité : un plat sert au plus 2 déjeuners / dîners par semaine, même avec un rendement de 3, même pour une boîte bureau", () => {
     const b = batchDish("plat-batch"); // rendement 3
     const all = days();
-    const three = [
-      { date: addDays(WEEK, 0), slot: "diner" as const, recipeId: b.id },
-      { date: addDays(WEEK, 1), slot: "dejeuner" as const, recipeId: b.id },
-      { date: addDays(WEEK, 2), slot: "dejeuner" as const, recipeId: b.id },
+    const two: { date: string; slot: MealSlot; recipeId: number }[] = [
+      { date: addDays(WEEK, 0), slot: "diner", recipeId: b.id },
+      { date: addDays(WEEK, 1), slot: "dejeuner", recipeId: b.id },
     ];
-    const ok = (d: number, slot: MealSlot, usages: typeof three) => rankCandidates({ recipes: [b], day: all[d]!, slot, usages, seed: WEEK }).length === 1;
-    expect(ok(3, "dejeuner", three)).toBe(true); // jeudi au bureau : portion en plus
-    expect(ok(5, "dejeuner", three)).toBe(false); // samedi à la maison : rendement atteint
-    expect(ok(3, "dejeuner", [...three, { date: addDays(WEEK, 4), slot: "dejeuner" as const, recipeId: b.id }])).toBe(false); // pas deux
+    const ok = (d: number, slot: MealSlot, usages: typeof two) => rankCandidates({ recipes: [b], day: all[d]!, slot, usages, seed: WEEK }).length === 1;
+    expect(ok(1, "dejeuner", two.slice(0, 1))).toBe(true); // 2e repas : la boîte du lendemain
+    expect(ok(3, "dejeuner", two)).toBe(false); // jeudi au bureau : pas de 3e fois
+    expect(ok(5, "dejeuner", two)).toBe(false); // samedi à la maison non plus
+    expect(weekUseCap(b, "diner")).toBe(MAIN_DISH_WEEK_MAX);
+  });
+
+  it("boîtes épuisées : UNE portion en plus d'un plat du batch à une portion pour une boîte bureau, jamais ailleurs, jamais deux", () => {
+    const b = batchDish("plat-batch", { yield_athlete_meals: 1 });
+    const all = days();
+    const one: { date: string; slot: MealSlot; recipeId: number }[] = [{ date: addDays(WEEK, 0), slot: "diner", recipeId: b.id }];
+    const ok = (d: number, slot: MealSlot, usages: typeof one) => rankCandidates({ recipes: [b], day: all[d]!, slot, usages, seed: WEEK }).length === 1;
+    expect(ok(3, "dejeuner", one)).toBe(true); // jeudi au bureau : portion en plus
+    expect(ok(5, "dejeuner", one)).toBe(false); // samedi à la maison : rendement atteint
+    expect(ok(3, "dejeuner", [...one, { date: addDays(WEEK, 4), slot: "dejeuner" as const, recipeId: b.id }])).toBe(false); // pas deux
     // Un menu avec cette portion en plus n'est pas signalé « trop répété ».
     const empty = generateWeekMenu({ weekStart: WEEK, days: all, recipes: [], history: [] });
     const menu = { ...empty };
-    for (const u of [...three, { date: addDays(WEEK, 3), slot: "dejeuner" as const, recipeId: b.id }]) menu[u.date] = { ...menu[u.date]!, [u.slot]: { recipeId: b.id, relaxed: [] } };
+    for (const u of [...one, { date: addDays(WEEK, 3), slot: "dejeuner" as const, recipeId: b.id }]) menu[u.date] = { ...menu[u.date]!, [u.slot]: { recipeId: b.id, relaxed: [] } };
     expect(overRepeatedSlots(menu, [b], all).size).toBe(0);
-    expect(overRepeatedSlots(menu, [b], all.map((d) => ({ ...d, isOffice: false }))).size).toBe(4);
+    expect(overRepeatedSlots(menu, [b], all.map((d) => ({ ...d, isOffice: false }))).size).toBe(2);
   });
 
   it("boîte bureau sans boîte : nouveau plat du batch s'il tient dans l'objectif, sinon portion en plus, sinon plat en plus", () => {
-    const servi = batchDish("deja-servi"); // rendement 3, déjà servi 3 fois
+    const servi = batchDish("deja-servi", { yield_athlete_meals: 1 }); // une portion, déjà servie
     const nouveau = batchDish("nouveau-plat", { protein_main: "boeuf" });
     const usages = [
       { date: addDays(WEEK, 0), slot: "diner" as const, recipeId: servi.id },
       { date: addDays(WEEK, 0), slot: "dejeuner" as const, recipeId: -1 },
-      { date: addDays(WEEK, 1), slot: "dejeuner" as const, recipeId: servi.id },
-      { date: addDays(WEEK, 2), slot: "dejeuner" as const, recipeId: servi.id },
     ];
     const first = (maxWorkMin: number) => rankCandidates({ recipes: [servi, nouveau], day: days()[3]!, slot: "dejeuner", usages, seed: WEEK, batch: { maxWorkMin } })[0]!.recipe.slug;
     expect(first(120)).toBe("nouveau-plat"); // 40 + 30 min : tient dans l'objectif → un autre plat, plus de variété

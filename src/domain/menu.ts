@@ -179,8 +179,14 @@ export function weekUseCap(r: Pick<MenuRecipe, "yield_athlete_meals" | "weekly_m
   // Déjeuner / dîner : une seule cuisson (rendement). Petit-déjeuner / collation : assemblés à la minute,
   // on peut en refaire dans la semaine, dans la limite du maximum hebdomadaire.
   if (slot === "petit_dejeuner" || slot === "collation") return r.weekly_max ?? Math.max(y, DEFAULT_SMALL_MEAL_WEEKLY_MAX);
-  return y;
+  return Math.min(y, MAIN_DISH_WEEK_MAX);
 }
+
+/**
+ * Diversité (Athlète, 12 décembre 2026 : « pas assez de diversité de plats […] pour pas manger 3 fois les mêmes
+ * repas dans la semaine ») : un même plat sert au plus 2 déjeuners / dîners par semaine, quel que soit son rendement.
+ */
+export const MAIN_DISH_WEEK_MAX = 2;
 
 /**
  * Boîte bureau : rien ne se cuisine au bureau. Le déjeuner d'un jour Bureau est toujours une boîte
@@ -213,7 +219,8 @@ function repetitionAllowed(recipe: MenuRecipe, date: IsoDate, slot: MealSlot, us
   const others = usages.filter((u) => u.recipeId === recipe.id && !(u.date === date && u.slot === slot));
   if (others.some((u) => u.date === date)) return false;
   const inWeek = others.filter((u) => u.date >= from && u.date <= to);
-  const extra = extraBox && isMain(slot) && cookedInBatch(recipe) ? OFFICE_EXTRA_BOX : 0;
+  // La portion en plus ne fait jamais passer un plat au-delà de 2 repas dans la semaine (diversité).
+  const extra = extraBox && isMain(slot) && cookedInBatch(recipe) ? Math.max(0, Math.min(OFFICE_EXTRA_BOX, MAIN_DISH_WEEK_MAX - weekUseCap(recipe, slot))) : 0;
   if (inWeek.length >= weekUseCap(recipe, slot) + extra) return false;
   if (slot !== "dejeuner" && slot !== "diner") return true;
   // Plat du batch : tout est cuit le même jour → un seul dîner, et les autres repas (boîtes) n'importe
