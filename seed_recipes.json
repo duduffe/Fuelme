@@ -473,8 +473,8 @@
    ],
    "lego": {
     "starch_options": [
-     "riz_basmati",
-     "quinoa"
+     "quinoa",
+     "riz_basmati"
     ],
     "instructions": "Féculent pesé à part selon la couleur du jour"
    },
@@ -579,8 +579,8 @@
    ],
    "lego": {
     "starch_options": [
-     "riz_basmati",
-     "pates_semi_completes"
+     "pates_semi_completes",
+     "riz_basmati"
     ],
     "instructions": "Féculent pesé à part selon la couleur du jour"
    },
@@ -778,8 +778,8 @@
    ],
    "lego": {
     "starch_options": [
-     "riz_basmati",
-     "semoule"
+     "semoule",
+     "riz_basmati"
     ],
     "instructions": "Féculent pesé à part selon la couleur du jour"
    },
@@ -975,6 +975,7 @@
    ],
    "lego": {
     "starch_options": [
+     "quinoa",
      "riz_basmati"
     ],
     "instructions": "Féculent pesé à part selon la couleur du jour"
@@ -1070,8 +1071,8 @@
    ],
    "lego": {
     "starch_options": [
-     "riz_basmati",
-     "pomme_de_terre"
+     "pomme_de_terre",
+     "riz_basmati"
     ],
     "instructions": "Féculent pesé à part selon la couleur du jour"
    },
@@ -1264,8 +1265,8 @@
    ],
    "lego": {
     "starch_options": [
-     "riz_basmati",
-     "pomme_de_terre"
+     "pomme_de_terre",
+     "riz_basmati"
     ],
     "instructions": "Féculent pesé à part selon la couleur du jour"
    },
@@ -1526,8 +1527,8 @@
    ],
    "lego": {
     "starch_options": [
-     "riz_basmati",
-     "quinoa"
+     "quinoa",
+     "riz_basmati"
     ],
     "instructions": "Féculent pesé à part selon la couleur du jour"
    },
@@ -1808,8 +1809,8 @@
    ],
    "lego": {
     "starch_options": [
-     "riz_basmati",
-     "pates_semi_completes"
+     "pates_semi_completes",
+     "riz_basmati"
     ],
     "instructions": "Féculent pesé à part selon la couleur du jour"
    },
@@ -2009,8 +2010,8 @@
    ],
    "lego": {
     "starch_options": [
-     "riz_basmati",
-     "quinoa"
+     "quinoa",
+     "riz_basmati"
     ],
     "instructions": "Féculent pesé à part selon la couleur du jour"
    },
@@ -2202,8 +2203,8 @@
    ],
    "lego": {
     "starch_options": [
-     "riz_basmati",
-     "pates_semi_completes"
+     "pates_semi_completes",
+     "riz_basmati"
     ],
     "instructions": "Féculent pesé à part selon la couleur du jour"
    },
@@ -2291,8 +2292,8 @@
    ],
    "lego": {
     "starch_options": [
-     "riz_basmati",
-     "semoule"
+     "semoule",
+     "riz_basmati"
     ],
     "instructions": "Féculent pesé à part selon la couleur du jour"
    },
@@ -2390,8 +2391,8 @@
    "lego": {
     "starch_options": [
      "pomme_de_terre",
-     "riz_basmati",
-     "semoule"
+     "semoule",
+     "riz_basmati"
     ],
     "instructions": "Féculent pesé à part selon la couleur du jour"
    },
@@ -2488,9 +2489,9 @@
    ],
    "lego": {
     "starch_options": [
-     "riz_basmati",
      "quinoa",
-     "semoule"
+     "semoule",
+     "riz_basmati"
     ],
     "instructions": "Féculent pesé à part selon la couleur du jour"
    },
@@ -2581,8 +2582,8 @@
    "lego": {
     "starch_options": [
      "pomme_de_terre",
-     "riz_basmati",
-     "pates_semi_completes"
+     "pates_semi_completes",
+     "riz_basmati"
     ],
     "instructions": "Féculent pesé à part selon la couleur du jour"
    },
@@ -2680,8 +2681,8 @@
    "lego": {
     "starch_options": [
      "pates_semi_completes",
-     "riz_basmati",
-     "semoule"
+     "semoule",
+     "riz_basmati"
     ],
     "instructions": "Féculent pesé à part selon la couleur du jour"
    },
@@ -2777,9 +2778,9 @@
    ],
    "lego": {
     "starch_options": [
-     "riz_basmati",
      "pomme_de_terre",
-     "pates_semi_completes"
+     "pates_semi_completes",
+     "riz_basmati"
     ],
     "instructions": "Féculent pesé à part selon la couleur du jour"
    },
@@ -4167,8 +4168,9 @@
    ],
    "lego": {
     "starch_options": [
-     "riz_basmati",
-     "pates_semi_completes"
+     "quinoa",
+     "pates_semi_completes",
+     "riz_basmati"
     ],
     "instructions": "Féculent pesé à part selon la couleur du jour"
    },
@@ -4245,8 +4247,8 @@
    ],
    "lego": {
     "starch_options": [
-     "riz_basmati",
-     "quinoa"
+     "quinoa",
+     "riz_basmati"
     ],
     "instructions": "Féculent pesé à part selon la couleur du jour"
    },
@@ -4323,8 +4325,8 @@
    ],
    "lego": {
     "starch_options": [
-     "riz_basmati",
-     "pates_semi_completes"
+     "pates_semi_completes",
+     "riz_basmati"
     ],
     "instructions": "Féculent pesé à part selon la couleur du jour"
    },
@@ -4407,8 +4409,8 @@
    ],
    "lego": {
     "starch_options": [
-     "riz_basmati",
-     "patate_douce"
+     "patate_douce",
+     "riz_basmati"
     ],
     "instructions": "Féculent pesé à part selon la couleur du jour"
    },
@@ -4492,8 +4494,8 @@
    ],
    "lego": {
     "starch_options": [
-     "riz_basmati",
-     "patate_douce"
+     "patate_douce",
+     "riz_basmati"
     ],
     "instructions": "Féculent pesé à part selon la couleur du jour"
    },
@@ -4577,6 +4579,7 @@
    ],
    "lego": {
     "starch_options": [
+     "quinoa",
      "riz_basmati"
     ],
     "instructions": "Féculent pesé à part selon la couleur du jour"
@@ -4660,8 +4663,8 @@
    ],
    "lego": {
     "starch_options": [
-     "riz_basmati",
-     "patate_douce"
+     "patate_douce",
+     "riz_basmati"
     ],
     "instructions": "Féculent pesé à part selon la couleur du jour"
    },
@@ -4744,9 +4747,9 @@
    ],
    "lego": {
     "starch_options": [
-     "riz_basmati",
      "pomme_de_terre",
-     "pates_semi_completes"
+     "pates_semi_completes",
+     "riz_basmati"
     ],
     "instructions": "Féculent pesé à part selon la couleur du jour"
    },
@@ -4829,8 +4832,8 @@
    ],
    "lego": {
     "starch_options": [
-     "riz_basmati",
-     "semoule"
+     "semoule",
+     "riz_basmati"
     ],
     "instructions": "Féculent pesé à part selon la couleur du jour"
    },
@@ -4913,9 +4916,9 @@
    ],
    "lego": {
     "starch_options": [
-     "riz_basmati",
      "quinoa",
-     "pates_semi_completes"
+     "pates_semi_completes",
+     "riz_basmati"
     ],
     "instructions": "Féculent pesé à part selon la couleur du jour"
    },
@@ -6980,8 +6983,8 @@
    ],
    "lego": {
     "starch_options": [
-     "riz_basmati",
-     "semoule"
+     "semoule",
+     "riz_basmati"
     ],
     "instructions": "Féculent pesé à part selon la couleur du jour"
    },
@@ -7064,8 +7067,8 @@
    ],
    "lego": {
     "starch_options": [
-     "riz_basmati",
-     "pates_semi_completes"
+     "pates_semi_completes",
+     "riz_basmati"
     ],
     "instructions": "Féculent pesé à part selon la couleur du jour"
    },
@@ -7232,8 +7235,8 @@
    ],
    "lego": {
     "starch_options": [
-     "riz_basmati",
-     "quinoa"
+     "quinoa",
+     "riz_basmati"
     ],
     "instructions": "Féculent pesé à part selon la couleur du jour"
    },
@@ -7309,8 +7312,8 @@
    ],
    "lego": {
     "starch_options": [
-     "riz_basmati",
-     "patate_douce"
+     "patate_douce",
+     "riz_basmati"
     ],
     "instructions": "Féculent pesé à part selon la couleur du jour"
    },
@@ -7387,8 +7390,8 @@
    ],
    "lego": {
     "starch_options": [
-     "riz_basmati",
-     "quinoa"
+     "quinoa",
+     "riz_basmati"
     ],
     "instructions": "Féculent pesé à part selon la couleur du jour"
    },
@@ -7471,8 +7474,8 @@
    ],
    "lego": {
     "starch_options": [
-     "riz_basmati",
-     "semoule"
+     "semoule",
+     "riz_basmati"
     ],
     "instructions": "Féculent pesé à part selon la couleur du jour"
    },
@@ -7631,8 +7634,8 @@
    ],
    "lego": {
     "starch_options": [
-     "riz_basmati",
-     "pates_semi_completes"
+     "pates_semi_completes",
+     "riz_basmati"
     ],
     "instructions": "Féculent pesé à part selon la couleur du jour"
    },
@@ -7799,8 +7802,8 @@
    ],
    "lego": {
     "starch_options": [
-     "riz_basmati",
-     "pates_semi_completes"
+     "pates_semi_completes",
+     "riz_basmati"
     ],
     "instructions": "Féculent pesé à part selon la couleur du jour"
    },
@@ -7883,8 +7886,8 @@
    ],
    "lego": {
     "starch_options": [
-     "riz_basmati",
-     "patate_douce"
+     "patate_douce",
+     "riz_basmati"
     ],
     "instructions": "Féculent pesé à part selon la couleur du jour"
    },
@@ -7960,8 +7963,8 @@
    ],
    "lego": {
     "starch_options": [
-     "riz_basmati",
-     "quinoa"
+     "quinoa",
+     "riz_basmati"
     ],
     "instructions": "Féculent pesé à part selon la couleur du jour"
    },
@@ -8044,8 +8047,8 @@
    ],
    "lego": {
     "starch_options": [
-     "riz_basmati",
-     "patate_douce"
+     "patate_douce",
+     "riz_basmati"
     ],
     "instructions": "Féculent pesé à part selon la couleur du jour"
    },
@@ -8128,8 +8131,8 @@
    ],
    "lego": {
     "starch_options": [
-     "riz_basmati",
-     "semoule"
+     "semoule",
+     "riz_basmati"
     ],
     "instructions": "Féculent pesé à part selon la couleur du jour"
    },
@@ -8295,8 +8298,8 @@
    ],
    "lego": {
     "starch_options": [
-     "riz_basmati",
-     "patate_douce"
+     "patate_douce",
+     "riz_basmati"
     ],
     "instructions": "Féculent pesé à part selon la couleur du jour"
    },
@@ -8379,8 +8382,8 @@
    ],
    "lego": {
     "starch_options": [
-     "riz_basmati",
-     "lentilles"
+     "lentilles",
+     "riz_basmati"
     ],
     "instructions": "Féculent pesé à part selon la couleur du jour"
    },
@@ -8463,8 +8466,8 @@
    ],
    "lego": {
     "starch_options": [
-     "riz_basmati",
-     "lentilles"
+     "lentilles",
+     "riz_basmati"
     ],
     "instructions": "Féculent pesé à part selon la couleur du jour"
    },
@@ -8572,8 +8575,8 @@
    ],
    "lego": {
     "starch_options": [
-     "riz_basmati",
-     "patate_douce"
+     "patate_douce",
+     "riz_basmati"
     ],
     "instructions": "Féculent pesé à part selon la couleur du jour"
    },
@@ -8675,8 +8678,8 @@
    ],
    "lego": {
     "starch_options": [
-     "riz_basmati",
-     "pomme_de_terre"
+     "pomme_de_terre",
+     "riz_basmati"
     ],
     "instructions": "Féculent pesé à part selon la couleur du jour"
    },
@@ -8895,8 +8898,8 @@
    ],
    "lego": {
     "starch_options": [
-     "riz_basmati",
-     "pomme_de_terre"
+     "pomme_de_terre",
+     "riz_basmati"
     ],
     "instructions": "Féculent pesé à part selon la couleur du jour"
    },
@@ -9087,8 +9090,8 @@
    ],
    "lego": {
     "starch_options": [
-     "riz_basmati",
-     "semoule"
+     "semoule",
+     "riz_basmati"
     ],
     "instructions": "Féculent pesé à part selon la couleur du jour"
    },
@@ -9182,8 +9185,8 @@
    ],
    "lego": {
     "starch_options": [
-     "riz_basmati",
-     "semoule"
+     "semoule",
+     "riz_basmati"
     ],
     "instructions": "Féculent pesé à part selon la couleur du jour"
    },
@@ -9293,8 +9296,8 @@
    ],
    "lego": {
     "starch_options": [
-     "riz_basmati",
-     "semoule"
+     "semoule",
+     "riz_basmati"
     ],
     "instructions": "Féculent pesé à part selon la couleur du jour"
    },
@@ -9397,8 +9400,8 @@
    ],
    "lego": {
     "starch_options": [
-     "riz_basmati",
-     "quinoa"
+     "quinoa",
+     "riz_basmati"
     ],
     "instructions": "Féculent pesé à part selon la couleur du jour"
    },
@@ -9600,8 +9603,8 @@
    ],
    "lego": {
     "starch_options": [
-     "riz_basmati",
-     "patate_douce"
+     "patate_douce",
+     "riz_basmati"
     ],
     "instructions": "Féculent pesé à part selon la couleur du jour"
    },
@@ -9720,8 +9723,8 @@
    ],
    "lego": {
     "starch_options": [
-     "riz_basmati",
-     "quinoa"
+     "quinoa",
+     "riz_basmati"
     ],
     "instructions": "Féculent pesé à part selon la couleur du jour"
    },
@@ -10560,8 +10563,8 @@
    ],
    "lego": {
     "starch_options": [
-     "riz_basmati",
-     "semoule"
+     "semoule",
+     "riz_basmati"
     ],
     "instructions": "Féculent pesé à part selon la couleur du jour"
    },

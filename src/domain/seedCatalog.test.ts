@@ -6,7 +6,7 @@ import { baseReferenceIssues, catalogEntry } from "./bases";
 import { FAT_BUDGET, oilMargin, oilShareG } from "./fatBudget";
 
 const MEALS = ["petit_dejeuner", "dejeuner", "collation", "diner"] as const;
-import { generateWeekMenu, emptySlots, hardCandidates, isAssembly, menuUsages, slotCarbTargets, weekBatchLoad, type MenuDay } from "./menu";
+import { generateWeekMenu, emptySlots, hardCandidates, isAssembly, isRiceMeal, menuUsages, slotCarbTargets, weekBatchLoad, type MenuDay } from "./menu";
 import { raceIssues, richeProfile } from "./riche";
 import { lintRecipe, mealLeucineG } from "./recipe.lint";
 import { RecipeFileSchema } from "./recipe.schema";
@@ -365,5 +365,16 @@ describe("catalogue : ingrédients bannis par l'Athlète", () => {
   it("aucune recette (plat, petit-déjeuner, collation, base) ne contient de blancs d'œufs en brique ni de whey aromatisée", () => {
     const bad = catalog.flatMap((r) => r.ingredients.filter((i) => /blancs? d.(oe|œ)ufs?|whey (vanille|chocolat)/i.test(i.name)).map((i) => `${r.slug} : ${i.name}`));
     expect(bad).toEqual([]);
+  });
+
+  it("pas de veau, nulle part (« Je ne mange pas de veau », 12 décembre 2026)", () => {
+    const veal = /\b(veau|escalopes? milanaise|osso.?buco)\b/i;
+    expect(catalog.filter((r) => veal.test(r.title) || r.ingredients.some((i) => veal.test(i.name))).map((r) => r.slug)).toEqual([]);
+  });
+
+  it("le riz n'est jamais le féculent servi d'office (« je ne veux pas saturer du riz ») : seule la fiche SOS le garde", () => {
+    const riceFirst = plain.filter((r) => (r.slots.includes("diner") || r.slots.includes("dejeuner")) && isRiceMeal(r)).map((r) => r.slug);
+    expect(riceFirst).toEqual([]);
+    expect(plain.filter((r) => r.ingredients.some((i) => /\briz\b/i.test(i.name) && !/galettes? de riz|vinaigre de riz|nouilles de riz/i.test(i.name))).map((r) => r.slug)).toEqual([]);
   });
 });

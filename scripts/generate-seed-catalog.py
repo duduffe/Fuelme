@@ -53,6 +53,13 @@ def ing(name, q, unit="g", store="grand_frais", scope="famille", pantry=False, b
 def main(slug, title, protein, appliance, ings, portion, steps, *, oven=None, active=15, auto=20, yield_=2, office=True, starch=("riz_basmati",),
          slots=("diner", "dejeuner"), crud=False, swap=None, kids=None, storage=("frigo", 3, 0), reheat="2 min 30 au micro-ondes, couvert",
          complete=False, lego="Féculent pesé à part selon la couleur du jour", extra=None, cold=False, colors=ALL, batch=True, digestion=None, fixed=False, egg=None):
+    # « Je ne veux pas saturer du riz » (Athlète, 12/12/2026) : le riz n'est plus jamais le premier féculent proposé
+    # (celui qui est servi et acheté). Il passe en dernière option ; une fiche qui n'avait que le riz reçoit le quinoa
+    # (sans gluten, comme le riz : reste possible avant une compétition).
+    starch = list(starch)
+    if "riz_basmati" in starch and not complete:
+        starch = [x for x in starch if x != "riz_basmati"] or ["quinoa"]
+        starch.append("riz_basmati")
     if slug != "moules-marinieres-legeres" and not fixed:
         portion = tune(portion, 39)
     # Leucine du repas complet (Athlète, 12/12/2026 : « pense bien que le repas est complet et ajoute un yaourt pour
@@ -391,7 +398,7 @@ base("pesto-basilic-amandes-colza", "Pesto basilic-amandes à l'huile de colza, 
 
 # ---------------- Plats d'assemblage (étape 6) : bases du batch + finition du soir ≤ 10 min ----------------
 # Finition le soir même (dîner) ou la veille au soir (boîte bureau) ; 1 dîner + 2 boîtes dans la semaine.
-def assembly(slug, title, protein, appliance, pbase, veg, sauce, sauce_g, steps, *, active=8, starch=("riz_basmati", "pates_semi_completes"),
+def assembly(slug, title, protein, appliance, pbase, veg, sauce, sauce_g, steps, *, active=8, starch=("quinoa", "pates_semi_completes", "riz_basmati"),
              kids=None, cold=False, digestion=None, extra_portion=(), yield_=3):
     ings = [ing(TITLES[pbase], "FAM", store=GMS, base=pbase), ing(TITLES[pbase], "ATH", store=GMS, scope="athlete", base=pbase),
             ing(TITLES[veg], 150 * (3 + yield_), store=GMS, base=veg), ing(TITLES[sauce], sauce_g * (3 + yield_), store=GMS, base=sauce)]

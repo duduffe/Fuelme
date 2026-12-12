@@ -272,7 +272,8 @@ export const STARCH_INFO = {
   // de la semaine (souvent 600 à 800 g crus) se cuit donc en une fois à la casserole).
   riz_basmati: { label: "Riz basmati", cookedPerRaw: 2.5, appliance: "plaque_induction", cookMin: 25, store: "gms", kcalPer100Cooked: 148, carbRatio: 0.33 },
   pates_semi_completes: { label: "Pâtes semi-complètes", cookedPerRaw: 2.3, appliance: "plaque_induction", cookMin: 20, store: "gms", kcalPer100Cooked: 150, carbRatio: 0.28 },
-  quinoa: { label: "Quinoa", cookedPerRaw: 2.7, appliance: "monsieur_cuisine", cookMin: 25, store: "gms", kcalPer100Cooked: 149, carbRatio: 0.28 },
+  // Quinoa à la casserole (comme le riz) : le bol du Monsieur Cuisine reste libre pour les plats du batch.
+  quinoa: { label: "Quinoa", cookedPerRaw: 2.7, appliance: "plaque_induction", cookMin: 25, store: "gms", kcalPer100Cooked: 149, carbRatio: 0.28 },
   lentilles: { label: "Lentilles", cookedPerRaw: 2.5, appliance: "monsieur_cuisine", cookMin: 35, store: "gms", kcalPer100Cooked: 125, carbRatio: 0.16 },
   semoule: { label: "Semoule", cookedPerRaw: 2.5, appliance: "plaque_induction", cookMin: 10, store: "gms", kcalPer100Cooked: 164, carbRatio: 0.28 },
   // Varoma : 800 g de pommes de terre en quartiers par fournée (tableau vapeur du robot), ~10 min de montée en vapeur + 20 min.

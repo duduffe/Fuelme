@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { candidatesFor, catalogSize, dinnerReadyMin, DINNER_FINISH_MIN, choosePick, emptySlots, eveningWorkMin, generateWeekMenu, isAssembly, weekBatchLoad, eveningOverflow, overRepeatedSlots, hardCandidates, isTurkey, TURKEY_WEEK_MAX, keptManualPicks, menuUsages, rankCandidates, swapPick, type MenuDay, type MenuRecipe } from "./menu";
+import { candidatesFor, catalogSize, dinnerReadyMin, DINNER_FINISH_MIN, choosePick, emptySlots, eveningWorkMin, generateWeekMenu, isAssembly, weekBatchLoad, eveningOverflow, overRepeatedSlots, hardCandidates, isTurkey, TURKEY_WEEK_MAX, isRiceMeal, RICE_WEEK_MAX, keptManualPicks, menuUsages, rankCandidates, swapPick, type MenuDay, type MenuRecipe } from "./menu";
 import { batchFits, batchLoad } from "./batch";
 import { addDays } from "./time";
 import type { DayColor, MealSlot } from "./types";
@@ -208,6 +208,23 @@ describe("générateur de menu hebdomadaire", () => {
     const menu = generateWeekMenu({ weekStart: WEEK, days: week(), recipes: [chili, roti], history: [] });
     const turkey = Object.values(menu).flatMap((d) => [d.dejeuner, d.diner]).filter((p) => p.recipeId !== null);
     expect(turkey.filter((p) => p.relaxed.includes("dinde_2x")).length).toBe(turkey.length - TURKEY_WEEK_MAX);
+  });
+
+  it("riz : au plus 3 repas principaux par semaine, le 4e est signalé ; un autre féculent passe devant quand il existe", () => {
+    const lego = (s: "riz_basmati" | "quinoa") => ({ starch_options: [s], instructions: "" });
+    const a = recipe({ slug: "poulet-riz", lego: lego("riz_basmati") });
+    const b = recipe({ slug: "dinde-riz", protein_main: "dinde", lego: lego("riz_basmati") });
+    const inclus = recipe({ slug: "risotto", lego: lego("riz_basmati"), starch_included: true });
+    expect(isRiceMeal(a) && !isRiceMeal(inclus) && !isRiceMeal(recipe({ slug: "q", lego: lego("quinoa") }))).toBe(true);
+    const more = ["porc", "boeuf", "crevettes", "poulet"].map((x, i) => recipe({ slug: `riz-${i}`, protein_main: x as MenuRecipe["protein_main"], lego: lego("riz_basmati") }));
+    const only = generateWeekMenu({ weekStart: WEEK, days: week(), recipes: [a, b, ...more], history: [] });
+    const picks = Object.values(only).flatMap((d) => [d.dejeuner, d.diner]).filter((p) => p.recipeId !== null);
+    expect(picks.length).toBeGreaterThan(RICE_WEEK_MAX);
+    expect(picks.filter((p) => p.relaxed.includes("riz_3x")).length).toBeGreaterThanOrEqual(picks.length - RICE_WEEK_MAX);
+    const others = ["porc", "boeuf", "crevettes", "poulet"].map((x, i) => recipe({ slug: `quinoa-${i}`, protein_main: x as MenuRecipe["protein_main"], lego: lego("quinoa"), yield_athlete_meals: 4 }));
+    const mixed = generateWeekMenu({ weekStart: WEEK, days: week(), recipes: [a, b, ...others], history: [] });
+    const rice = Object.values(mixed).flatMap((d) => [d.dejeuner, d.diner]).filter((p) => p.recipeId === a.id || p.recipeId === b.id);
+    expect(rice.length).toBeLessThanOrEqual(RICE_WEEK_MAX);
   });
 
   it("créneau « lipides allégés » : uniquement des recettes ≤ 12 g de lipides", () => {

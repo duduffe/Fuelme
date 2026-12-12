@@ -152,6 +152,29 @@ export const CATALOG_FIXES: readonly { id: string; slugs: readonly string[]; for
     id: "2026-12-charcuterie-oms",
     slugs: ["boite-oeufs-durs-dinde-pain-complet", "wrap-omelette-dinde", "porridge-proteine-banane", "pain-perdu-proteine-banane"],
   },
+  {
+    // 12 décembre 2026, « je ne veux pas saturer du riz » : sur ces fiches, le riz passe en dernière option de féculent
+    // (pommes de terre, pâtes, quinoa, semoule ou patate douce servis à la place). Seul le féculent change.
+    id: "2026-12-moins-de-riz",
+    slugs: [
+      "poulet-airfry-paprika-citron", "boeuf-saute-wok-poivrons", "crevettes-ail-persil-courgettes", "chili-doux-boeuf-haricots",
+      "poulet-basquaise-doufeu", "papillote-poulet-citron-courgettes", "saute-porc-gingembre-carottes", "effiloche-poulet-tomate-doufeu",
+      "plaque-poulet-legumes-rotis", "mijote-dinde-champignons-monsieur-cuisine", "emince-porc-tomate-poivrons-monsieur-cuisine",
+      "roti-porc-pommes-oignons-four", "plaque-porc-paprika-legumes-rotis", "mijote-porc-carottes-thym-four", "boulettes-boeuf-four-sauce-tomate",
+      "poelee-boeuf-hache-haricots-verts-tomate", "poulet-tomate-basilic-legumes-vapeur", "poulet-teriyaki-legumes-wok",
+      "dinde-sauce-champignons-legumes-vapeur", "dinde-citron-herbes-legumes-vapeur", "porc-effiloche-barbecue-legumes-vapeur",
+      "porc-aigre-doux-ananas-legumes-wok", "poulet-poivrons-paprika-legumes-vapeur", "dinde-moutarde-ancienne-legumes-vapeur",
+      "poulet-provencale-legumes-vapeur", "bowl-poulet-pesto-legumes-vapeur", "boulettes-dinde-poivrons-paprika-ratatouille",
+      "boulettes-dinde-champignons-legumes-vapeur", "boulettes-dinde-teriyaki-legumes-wok", "poulet-miel-moutarde-legumes-rotis",
+      "poulet-soja-gingembre-legumes-wok", "poulet-ratatouille-citron-herbes", "poulet-champignons-legumes-vapeur",
+      "dinde-tomate-basilic-ratatouille", "dinde-miel-moutarde-legumes-vapeur", "dinde-soja-gingembre-legumes-wok",
+      "bowl-dinde-legumes-vapeur-skyr-citron", "dinde-provencale-legumes-rotis", "dinde-poivrons-paprika-legumes-vapeur",
+      "dinde-tomate-basilic-legumes-vapeur", "boulettes-dinde-tomate-basilic-ratatouille", "chili-dinde-haricots-rouges",
+      "poulet-lentilles-carottes-doufeu", "blanquette-dinde-legere", "poulet-citron-olives-doufeu", "poelee-dinde-petits-pois-carottes",
+      "crevettes-haricots-blancs-tomate", "crevettes-brocoli-soja-gingembre", "aiguillettes-poulet-miel-moutarde-brocoli",
+      "poulet-saute-pois-gourmands-gingembre", "colin-provencale-tomate-olives",
+    ],
+  },
 ];
 
 export type CatalogFixResult = { updated: string[]; kept: string[] };

@@ -305,7 +305,7 @@ export interface MenuHistoryEntry {
  * allergie / allègement) : repères Riché (digestion douce avant une séance dure, approche d'une
  * compétition), surplus lipides, anti-répétition, alternance.
  */
-export type Relaxation = "digestion_avant_effort" | "approche_course" | "surplus_lipides" | "anti_repetition_14j" | "alternance_proteines" | "viande_rouge_2x" | "charcuterie_1x" | "poisson_1x" | "dinde_2x";
+export type Relaxation = "digestion_avant_effort" | "approche_course" | "surplus_lipides" | "anti_repetition_14j" | "alternance_proteines" | "viande_rouge_2x" | "charcuterie_1x" | "poisson_1x" | "dinde_2x" | "riz_3x";
 
 const RICHE_RELAXATIONS: readonly Relaxation[] = ["digestion_avant_effort", "approche_course"];
 
@@ -368,8 +368,14 @@ export const TURKEY_WEEK_MAX = 2;
 /** Dinde en protéine principale, ou annoncée dans le titre (« Chili doux de dinde aux haricots rouges », protéine « mixte »). */
 export const isTurkey = (r: Pick<MenuRecipe, "protein_main" | "title"> | undefined) => r?.protein_main === "dinde" || /\bdinde\b/i.test(r?.title ?? "");
 const overCap = (relaxed: readonly Relaxation[]) =>
-  relaxed.includes("viande_rouge_2x") || relaxed.includes("charcuterie_1x") || relaxed.includes("poisson_1x") || relaxed.includes("dinde_2x");
+  relaxed.includes("viande_rouge_2x") || relaxed.includes("charcuterie_1x") || relaxed.includes("poisson_1x") || relaxed.includes("dinde_2x") || relaxed.includes("riz_3x");
 export const isProcessedMeat = (r: Pick<MenuRecipe, "protein_main"> | undefined) => r?.protein_main === "jambon";
+/**
+ * Riz (Athlète, 12 décembre 2026 : « je ne veux pas saturer du riz », après six mois en Amérique latine) : au plus
+ * 3 repas principaux par semaine dont le féculent servi est le riz (premier féculent de la fiche), restes compris.
+ */
+export const RICE_WEEK_MAX = 3;
+export const isRiceMeal = (r: Pick<MenuRecipe, "starch_included" | "lego"> | undefined) => !!r && !r.starch_included && r.lego?.starch_options?.[0] === "riz_basmati";
 /**
  * Charcuterie de toute la semaine, petits-déjeuners et collations compris (Athlète, 12 décembre 2026 : « en
  * respectant l'OMS ») : jambon et blanc de volaille en tranches sont des viandes transformées (classées cancérogènes
@@ -521,6 +527,7 @@ export function relaxationsFor(
     if (week + pm > PROCESSED_MEAT_WEEK_MAX_G) relaxed.push("charcuterie_1x");
   }
   if (isMain(slot) && isFish(recipe) && weekCount(isFish) >= FISH_WEEK_MAX) relaxed.push("poisson_1x");
+  if (isMain(slot) && isRiceMeal(recipe) && weekCount(isRiceMeal) >= RICE_WEEK_MAX) relaxed.push("riz_3x");
   if (isMain(slot) && isTurkey(recipe) && weekCount(isTurkey) >= TURKEY_WEEK_MAX) relaxed.push("dinde_2x");
   return { relaxed, nearestDays: nearest };
 }
