@@ -1,4 +1,5 @@
 import { and, eq } from "drizzle-orm";
+import { starchPortionG } from "@/domain/starchPortion";
 import { intakeLogKeys } from "@/domain/dayPlan";
 import { addDays, type IsoDate, type LocalNow } from "@/domain/time";
 import type { MealSlot, MovementSlot, MovementStatus, SessionTiming } from "@/domain/types";
@@ -88,7 +89,7 @@ export function logMeal(db: Db, date: IsoDate, slot: string, status: MealLogStat
   const snapshot = {
     time: intake.time, protein: intake.protein, carbsG: intake.carbsG,
     // Plat complet : pas de féculent Lego (glucides dans les macros de la recette).
-    starch: recipe?.starch_included ? null : intake.starch, lowFat: intake.lowFat,
+    starch: recipe?.starch_included || !intake.starch ? null : { ...intake.starch, portionG: starchPortionG(intake.starch.value, recipe?.lego.starch_options[0]) }, lowFat: intake.lowFat,
     recipeTitle: recipe?.title ?? null, macros: recipe?.macros_athlete ?? null, starchType: recipe?.lego.starch_options[0] ?? null,
     // Huile crue conseillée ce repas-là : comptée dans l'apport (EA) puisque l'appli la demande.
     oilG: oilShareG(oilAdviceFor(db, date, plan), intake.kind),

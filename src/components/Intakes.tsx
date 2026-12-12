@@ -7,6 +7,8 @@ import { PartnerToggle } from "./Partner";
 import { TapButton } from "./TapButton";
 import { Badge } from "./ui";
 import { breadLine, completeDishLine } from "@/domain/bread";
+import { STARCH_INFO } from "@/domain/constants";
+import { isAdjustedStarch, starchPortionG, type StarchKind } from "@/domain/starchPortion";
 
 /** État d'une prise cochée : « ✓ Mangé à 7 h 32 » (repas) ou « ✓ Pris à 7 h 32 » (tampon, shaker). */
 export function logLabel(status: MealLogStatus, isMeal: boolean, at?: string): string {
@@ -26,11 +28,12 @@ export function IntakeRow({ i, logKey, date, log, loggedAt, canEdit, changeHref,
   canEdit: boolean;
   /** Lien « Changer ce repas » : liste des plats possibles pour ce créneau (Menu → Choisir). */
   changeHref?: string;
-  recipe?: { id: number; title: string; cooked_veg_swap: string | null; starch_included?: boolean; lego?: { instructions: string } };
+  recipe?: { id: number; title: string; cooked_veg_swap: string | null; starch_included?: boolean; lego?: { instructions: string; starch_options?: readonly StarchKind[] } };
   presence?: PartnerPresence;
   /** Prochaine prise à venir aujourd'hui : mise en avant. */
   next?: boolean;
 }) {
+  const starchKind = recipe?.lego?.starch_options?.[0] ?? null;
   const isMeal = i.kind !== "tampon" && i.kind !== "tampon_seance" && i.kind !== "shaker" && i.kind !== "pont";
   return (
     <li className={`rounded-2xl border bg-white p-4 shadow-sm dark:bg-zinc-900 ${log ? "border-green-300 dark:border-green-900" : next ? "border-sky-500 ring-2 ring-sky-500/30" : "border-zinc-200 dark:border-zinc-800"}`}>
@@ -53,10 +56,11 @@ export function IntakeRow({ i, logKey, date, log, loggedAt, canEdit, changeHref,
       ) : i.starch ? (
         <>
           <p className="mt-1 text-sm">
-            Féculents cuits : <strong className="text-base">{i.starch.value} g</strong>{" "}
-            <span className="text-zinc-500">({i.starch.range[0]}–{i.starch.range[1]} g)</span>
+            {starchKind ? `${STARCH_INFO[starchKind].label}, poids cuit` : "Féculents cuits"} : <strong className="text-base">{starchPortionG(i.starch.value, starchKind)} g</strong>{" "}
+            <span className="text-zinc-500">({starchPortionG(i.starch.range[0], starchKind)}–{starchPortionG(i.starch.range[1], starchKind)} g)</span>
           </p>
-          <p className="text-xs text-zinc-500">Pour saucer : {breadLine(i.starch.value)}</p>
+          {isAdjustedStarch(starchKind) && <p className="text-xs text-zinc-500">Autant de glucides que {i.starch.value} g de riz ou de pâtes.</p>}
+          <p className="text-xs text-zinc-500">Pour saucer : {breadLine(i.starch.value, starchKind)}</p>
         </>
       ) : null}
       <div className="mt-1 flex flex-wrap gap-1">

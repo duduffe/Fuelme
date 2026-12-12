@@ -1,4 +1,5 @@
 import { and, eq, gte, lte } from "drizzle-orm";
+import { starchPortionG } from "@/domain/starchPortion";
 import { BOWL_ROUND_LABEL, scheduleBatch, type BatchPlan } from "@/domain/batch";
 import { baseNeeds, type MidweekInput } from "@/domain/bases";
 import { eveningTasks } from "@/domain/eveningTasks";
@@ -176,7 +177,9 @@ function weekStarch(db: Db, menu: WeekMenu, recipes: readonly RecipeWithId[], no
       const r = id !== null ? byId.get(id) : undefined;
       // Plat complet (féculent inclus) : aucun féculent Lego à acheter / cuire.
       if (r?.starch_included) continue;
-      meals.push({ starch: r?.lego.starch_options[0] ?? "riz_basmati", cookedG: grams });
+      const kind = r?.lego.starch_options[0] ?? "riz_basmati";
+      // Poids réellement pesé : les pommes de terre se pèsent plus lourd que le riz pour la même dose.
+      meals.push({ starch: kind, cookedG: starchPortionG(grams, kind) });
     }
   }
   return starchNeeds(meals);

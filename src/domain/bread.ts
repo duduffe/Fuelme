@@ -1,4 +1,5 @@
 import { COOKED_STARCH_CARB_RATIO } from "./constants";
+import { starchPortionG, type StarchKind } from "./starchPortion";
 
 /** Pain (baguette / pain de campagne) : ≈ 0,5 g de glucides par g. */
 export const BREAD_CARB_RATIO = 0.5;
@@ -28,9 +29,9 @@ export function breadEquivalent(cookedStarchG: number): { starchG: number; bread
   };
 }
 
-export function breadLine(cookedStarchG: number): string {
+export function breadLine(cookedStarchG: number, kind?: StarchKind | null): string {
   const e = breadEquivalent(cookedStarchG);
-  return `ou ${e.starchG} g féculents + ${e.breadG} g pain (ou ${e.breadOnlyG} g pain seul)`;
+  return `ou ${starchPortionG(e.starchG, kind)} g féculents + ${e.breadG} g pain (ou ${e.breadOnlyG} g pain seul)`;
 }
 
 /** Libellé d'un plat complet hors-Lego (féculent inclus). */

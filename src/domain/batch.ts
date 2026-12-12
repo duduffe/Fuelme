@@ -161,15 +161,17 @@ function plan(dishes: readonly PlanDish[], starches: readonly { starch: Starch; 
 
   for (const { starch, cookedG } of [...starches].sort((a, b) => a.starch.localeCompare(b.starch))) {
     const info: { label: string; appliance: BatchAppliance; cookMin: number; roundCookedG?: number } = STARCH_INFO[starch];
-    // Au-delà d'une fournée (panier vapeur), cuissons à la suite : même travail, même durée.
-    const rounds = cookedG !== null && info.roundCookedG ? Math.max(1, Math.ceil(cookedG / info.roundCookedG - 1e-9)) : 1;
-    for (let i = 0; i < rounds; i++)
-      pending.push({
-        id: `starch#${starch}${i ? `#${i + 1}` : ""}`, kind: "feculent", phase: 2,
-        label: `${cookedG === null ? info.label : `${info.label} — ${Math.round(cookedG)} g cuits pour la semaine`}${rounds > 1 ? ` (fournée ${i + 1}/${rounds})` : ""}`,
-        recipeSlug: null, appliance: info.appliance, resource: RESOURCE_OF[info.appliance], activeMin: STARCH_ACTIVE_MIN, autonomousMin: info.cookMin,
-        ovenTempC: info.appliance === "air_fry" ? 200 : null, kidsTask: null, earliest: 0,
-      });
+    // Au-delà d'une fournée de panier vapeur (pommes de terre, plus lourdes à peser que le riz depuis le
+    // 12 décembre 2026) : tout se cuit en une fois à l'eau, à la casserole, comme le riz de la semaine,
+    // plutôt qu'en deux fournées vapeur à la suite qui bloquent le robot.
+    const pot = cookedG !== null && !!info.roundCookedG && cookedG > info.roundCookedG;
+    const appliance: BatchAppliance = pot ? "plaque_induction" : info.appliance;
+    pending.push({
+      id: `starch#${starch}`, kind: "feculent", phase: 2,
+      label: `${cookedG === null ? info.label : `${pot ? info.label.replace(" (vapeur)", "") : info.label} — ${Math.round(cookedG)} g cuits pour la semaine`}${pot ? " (à l'eau, à la casserole : trop pour une fournée vapeur)" : ""}`,
+      recipeSlug: null, appliance, resource: RESOURCE_OF[appliance], activeMin: STARCH_ACTIVE_MIN, autonomousMin: info.cookMin,
+      ovenTempC: appliance === "air_fry" ? 200 : null, kidsTask: null, earliest: 0,
+    });
   }
 
   pending.sort(

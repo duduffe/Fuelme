@@ -3,6 +3,7 @@ import type { DayPlan } from "./dayPlan";
 import { formatDuration } from "./fuelingText";
 import type { Recipe } from "./recipe.schema";
 import type { SessionEval } from "./sessions";
+import { starchPortionG } from "./starchPortion";
 import type { HHMM } from "./time";
 import type { DayColor, MealSlot } from "./types";
 
@@ -49,7 +50,7 @@ export function officeBag(plan: DayPlan, recipes: Partial<Record<MealSlot, BagRe
   const starch = intake("dejeuner")?.starch;
   const kind = lunch?.lego?.starch_options[0];
   if (lunch)
-    out.push(`Boîte du déjeuner : ${lunch.title}${lunch.starch_included ? " (plat complet)" : starch ? ` + ${starch.value} g de ${(kind ? STARCH_INFO[kind].label : "féculents").toLowerCase()} (poids cuit)` : ""}`);
+    out.push(`Boîte du déjeuner : ${lunch.title}${lunch.starch_included ? " (plat complet)" : starch ? ` + ${starchPortionG(starch.value, kind)} g de ${(kind ? STARCH_INFO[kind].label : "féculents").toLowerCase()} (poids cuit)` : ""}`);
   else out.push("Déjeuner : aucun plat prévu au menu");
   const snack = recipes.collation;
   if (snack) out.push(`Collation : ${snack.title}`);

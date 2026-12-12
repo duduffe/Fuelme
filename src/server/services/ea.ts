@@ -11,7 +11,7 @@ import { commuteFor, isOfficeDay } from "../plan";
 import { getRecipe } from "./recipes";
 
 interface Snapshot {
-  starch?: { value: number } | null;
+  starch?: { value: number; portionG?: number } | null;
   macros?: { protein_g: number; carbs_g: number; fat_g: number; kcal?: number } | null;
   starchType?: Starch | null;
   protein?: { value: number } | null;
@@ -51,7 +51,8 @@ export function loadEaTrend(db: Db, today: IsoDate): EaTrend {
             status: l.status as LogStatus,
             macros: snap.macros ?? r?.macros_athlete ?? null,
             starch: (snap.starchType ?? r?.lego.starch_options[0] ?? (snap.starch ? "riz_basmati" : null)) as Starch | null,
-            starchCookedG: snap.starch?.value ?? 0,
+            // Poids réellement pesé (figé au moment du tap) ; anciens journaux : la dose seule.
+            starchCookedG: snap.starch?.portionG ?? snap.starch?.value ?? 0,
             oilG: snap.oilG ?? 0,
             effort:
               (["tampon", "tampon_seance", "shaker"] as string[]).includes(logKeyKind(l.slot)) && snap.protein

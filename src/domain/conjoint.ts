@@ -1,4 +1,5 @@
 import { breadLine, completeDishLine } from "./bread";
+import { starchPortionG } from "./starchPortion";
 import { STARCH_INFO } from "./constants";
 import { formatQuantity } from "./shopping";
 import type { DayPlan } from "./dayPlan";
@@ -105,12 +106,12 @@ export function buildConjointCard(input: {
     lateReturn: late ? { dinnerTime: late.time, plannedTime: late.planned, session: late.session, sessionEnd: late.sessionEnd } : null,
     athletePlate: {
       proteinG: d?.protein.value ?? 0,
-      starchG: complete ? null : (d?.starch?.value ?? null),
+      starchG: complete || !d?.starch ? null : starchPortionG(d.starch.value, starch),
       starchLabel: !complete && starch ? STARCH_INFO[starch].label : null,
       vegetables,
       lowFat: d?.lowFat ?? false,
       completeDish: complete ? completeDishLine(input.dinner?.lego.instructions) : null,
-      bread: !complete && d?.starch ? breadLine(d.starch.value) : null,
+      bread: !complete && d?.starch ? breadLine(d.starch.value, starch) : null,
     },
     tomorrowMorning,
     thisMorning: input.dinner && isFrozenDish(input.dinner) ? [`Ce matin : sortir « ${input.dinner.title} » du congélateur`] : [],
