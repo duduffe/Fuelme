@@ -634,7 +634,7 @@ export function computeDayPlan(rawInput: DayPlanInput): DayPlan {
         (MAIN_MEALS.includes(i.kind as MealSlot) || (i.kind === "collation" && i.notes.some((n) => n.includes("collation de récupération")))) &&
         i.protein.value >= shakerG &&
         toMinutes(i.time) >= end &&
-        toMinutes(i.time) <= end + (i.kind === "petit_dejeuner" ? POST_EFFORT.breakfastCoversWithinMin : POST_EFFORT.mealCoversWithinMin),
+        toMinutes(i.time) <= end + (i.kind === "petit_dejeuner" || !e.evening ? POST_EFFORT.breakfastCoversWithinMin : POST_EFFORT.mealCoversWithinMin),
     );
     if (meal) {
       meal.postEffort = true;

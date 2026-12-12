@@ -535,11 +535,14 @@ describe("prises et plages d'effort successives (relecture)", () => {
   });
 });
 
-describe("fenêtre post-effort : repas principal ≤ 30 min ou shaker", () => {
+describe("fenêtre post-effort : repas principal dans l'heure ou shaker", () => {
   const plan = (today: Workout[]) => computeDayPlan(planInput({ workouts: { yesterday: [], today, tomorrow: [] } }));
-  it("déjeuner 30 min après la fin → pas de shaker ; 31 min → shaker", () => {
+  it("déjeuner dans l'heure qui suit la fin → pas de shaker (« Le repas sert de récupération », 12 décembre 2026) ; 61 min → shaker", () => {
     expect(intake(plan([wo({ discipline: "run", startTime: "11:15", durationMin: 45, tssPlanned: 40 })]), "shaker")).toBeUndefined();
-    expect(intake(plan([wo({ discipline: "run", startTime: "11:14", durationMin: 45, tssPlanned: 40 })]), "shaker")).toMatchObject({ time: "12:14" });
+    const hour = plan([wo({ discipline: "run", startTime: "10:45", durationMin: 45, tssPlanned: 40 })]);
+    expect(intake(hour, "shaker")).toBeUndefined();
+    expect(intake(hour, "dejeuner")).toMatchObject({ time: "12:30", postEffort: true });
+    expect(intake(plan([wo({ discipline: "run", startTime: "10:44", durationMin: 45, tssPlanned: 40 })]), "shaker")).toMatchObject({ time: "11:44" });
   });
   it("une collation (30 g) ne couvre pas la fenêtre : shaker", () => {
     const p = plan([wo({ discipline: "strength", startTime: "15:30", durationMin: 50 })]);
@@ -833,7 +836,7 @@ describe("séance sans heure et week-end (Athlète, 11 décembre 2026)", () => {
   it("samedi, séance d'1 h sans heure : petit-déjeuner 9h30 AVANT la séance de 10h30, rien avant", () => {
     const p = day(SAT, [{ discipline: "ride", durationMin: 60, tssPlanned: 60, title: "Standing and Climbing [3]" }]);
     expect(p.sessions[0]).toMatchObject({ start: "10:30", end: "11:30" });
-    expect(times(p)).toEqual(["09:30 petit_dejeuner", "11:45 shaker post", "12:30 dejeuner", "16:30 collation", "19:30 diner"]);
+    expect(times(p)).toEqual(["09:30 petit_dejeuner", "12:30 dejeuner post", "16:30 collation", "19:30 diner"]);
     expect(p.untimed?.today).toEqual([{ title: "Standing and Climbing [3]", start: "10:30" }]);
   });
   it("dimanche, sortie de 3 h sans heure : petit-déjeuner 9h30, déjeuner à la fin de la sortie (13h30) en post-effort", () => {

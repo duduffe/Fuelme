@@ -211,7 +211,11 @@ export const POST_EFFORT = {
   windowMaxMin: 45,
   /** Un repas principal apportant au moins la dose du shaker, servi dans les 30 min, couvre la fenêtre. */
   mealCoversWithinMin: 30,
-  /** Le petit-déjeuner pris dans l'heure qui suit une séance du matin (HIIT du jeudi : fin 8h05, petit-déjeuner 9h00) la couvre, sans shaker en plus. */
+  /**
+   * Un repas à 40 g pris dans l'heure qui suit la séance la couvre, sans shaker en plus (Athlète, 12 décembre 2026 :
+   * « Le repas sert de récupération » ; d'abord le petit-déjeuner après le HIIT du jeudi, puis tous les repas).
+   * Exception : séance du soir un jour de Bureau (shaker aux vestiaires, puis vélotaf retour) : 30 min (`mealCoversWithinMin`).
+   */
   breakfastCoversWithinMin: 60,
   shakerOffsetMin: 15,
   content: "Shaker Clear Whey (prise rapide liquide)",

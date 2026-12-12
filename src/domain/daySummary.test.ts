@@ -46,7 +46,7 @@ describe("chronologie du jour", () => {
   it("la séance est rangée à son heure, entre les prises ; à heure égale la prise passe avant", () => {
     const p = day("2026-12-12", false, [{ discipline: "ride", durationMin: 60, tssPlanned: 60 }]);
     const t = dayTimeline(p).map((x) => (x.session ? `${x.time} SÉANCE` : `${x.time} ${p.intakes[x.k]!.kind}`));
-    expect(t).toEqual(["09:30 petit_dejeuner", "10:30 SÉANCE", "11:45 shaker", "12:30 dejeuner", "16:30 collation", "19:30 diner"]);
+    expect(t).toEqual(["09:30 petit_dejeuner", "10:30 SÉANCE", "12:30 dejeuner", "16:30 collation", "19:30 diner"]);
     const evening = day("2026-12-15", false, [{ discipline: "run", durationMin: 50, tssPlanned: 45, startTime: "18:00" }]);
     const order = dayTimeline(evening).map((x) => (x.session ? "SÉANCE" : evening.intakes[x.k]!.kind));
     expect(order.indexOf("SÉANCE")).toBeGreaterThan(order.indexOf("collation"));
