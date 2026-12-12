@@ -16,6 +16,15 @@ describe("Marge Huile Crue (cadre Riché : 75 g visés, plafond 80 g, 2 c. à s.
     expect(oilMargin({ dejeuner: 8, diner: 10 }, ["dejeuner"])).toMatchObject({ slots: ["diner"], text: expect.stringContaining("au dîner") });
     expect(oilMargin({ dejeuner: 8, diner: 10 }, ["dejeuner", "diner"])).toMatchObject({ status: "quota", text: "Repas allégés aujourd'hui (grosse séance) → pas d'huile ajoutée" });
   });
+  it("déjeuner ET dîner allégés : rattrapage en noix loin de la séance, compté dans l'apport", () => {
+    const a = oilMargin({ petit_dejeuner: 9, dejeuner: 8, collation: 7, diner: 10 }, ["dejeuner", "diner"]);
+    // 75 − 34 = 41 g de lipides manquants → 40 g, soit ~60 g de noix.
+    expect(a).toMatchObject({ status: "noix", nutsFatG: 40, slots: ["petit_dejeuner", "collation"], text: expect.stringContaining("~60 g de noix ou d'amandes au petit-déjeuner et à la collation") });
+    expect(oilShareG(a, "petit_dejeuner")).toBe(20);
+    expect(oilShareG(a, "dejeuner")).toBe(0);
+    // Petit-déjeuner lui aussi allégé : tout à la collation.
+    expect(oilMargin({ petit_dejeuner: 9, dejeuner: 8, collation: 7, diner: 10 }, ["petit_dejeuner", "dejeuner", "diner"])).toMatchObject({ status: "noix", slots: ["collation"] });
+  });
   it("moins d'une demi-cuillère sous le plafond : quota atteint", () => {
     expect(oilMargin({ dejeuner: 40, diner: 36 }, [])).toMatchObject({ status: "quota", text: "Plafond lipides atteint via les plats → pas d'huile ajoutée" });
     expect(oilMargin({ dejeuner: 40, diner: 40 }, [])).toMatchObject({ status: "quota" });

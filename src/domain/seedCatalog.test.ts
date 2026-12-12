@@ -3,7 +3,9 @@ import { describe, expect, it } from "vitest";
 import { COOKED_STARCH_CARB_RATIO, DAILY_PLATE_CARBS, FAT, PROTEIN, STARCH_PER_MEAL } from "./constants";
 import { BATCH_WORK_MAX_MIN, batchLoad } from "./batch";
 import { baseReferenceIssues, catalogEntry } from "./bases";
-import { FAT_BUDGET } from "./fatBudget";
+import { FAT_BUDGET, oilMargin, oilShareG } from "./fatBudget";
+
+const MEALS = ["petit_dejeuner", "dejeuner", "collation", "diner"] as const;
 import { generateWeekMenu, emptySlots, hardCandidates, isAssembly, menuUsages, slotCarbTargets, type MenuDay } from "./menu";
 import { raceIssues, richeProfile } from "./riche";
 import { lintRecipe } from "./recipe.lint";
@@ -50,6 +52,29 @@ describe("catalogue de départ (seed_recipes.json)", () => {
     }
     // Shaker post-effort : même au réglage le plus bas (30 g de protéines de whey, ≥ 10,5 % de leucine).
     expect(PROTEIN.shakerSetting.min * 0.105).toBeGreaterThanOrEqual(PROTEIN.leucineMinG);
+  });
+
+  it("lipides réels des menus : plats + consigne d'huile ou de noix = 70 à 80 g chaque jour, même avec déjeuner et dîner allégés", () => {
+    // Le contrôle « aucun jour sous 30 » (eaByColor.test.ts) suppose 75 g de lipides : c'est ce que les menus apportent
+    // quand la consigne du jour est suivie (huile crue, ou noix quand les deux repas principaux sont allégés).
+    const totals: number[] = [];
+    for (const cs of [["vert", "vert", "vert", "vert", "vert", "vert", "vert"], ["vert", "jaune", "vert", "jaune", "vert", "rouge", "jaune"], ["jaune", "rouge", "jaune", "rouge", "jaune", "rouge", "rouge"]] as DayColor[][]) {
+      const days = week(cs);
+      const menu = generateWeekMenu({ weekStart: WEEK, days, recipes: plain, history: [] });
+      for (const d of days) {
+        const fat = Object.fromEntries(MEALS.map((sl) => [sl, byId.get(menu[d.date]![sl].recipeId!)!.macros_athlete.fat_g])) as Record<MealSlot, number>;
+        const dishes = MEALS.reduce((t, sl) => t + fat[sl], 0);
+        for (const low of [[], ["dejeuner"], ["dejeuner", "diner"]] as MealSlot[][]) {
+          const advice = oilMargin(fat, low);
+          const total = dishes + MEALS.reduce((t, sl) => t + oilShareG(advice, sl), 0);
+          expect(total, `${d.date} allégés : ${low.join("+") || "aucun"}`).toBeGreaterThanOrEqual(FAT.normalDailyRange[0]);
+          expect(total, d.date).toBeLessThanOrEqual(FAT.normalDailyRange[1]);
+          totals.push(total);
+        }
+      }
+    }
+    // En moyenne, à 3 g près de l'hypothèse de 75 g.
+    expect(Math.abs(totals.reduce((a, b) => a + b, 0) / totals.length - 75)).toBeLessThanOrEqual(3);
   });
 
   it("petits-déjeuners aux œufs : Athlète seule, protéines, leucine et lipides dans les cibles, dont des boîtes bureau", () => {
