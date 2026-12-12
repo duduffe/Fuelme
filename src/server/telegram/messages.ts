@@ -83,7 +83,7 @@ export function morningBrief(
   plan: DayPlan,
   recipes: DayRecipes,
   canZap: boolean,
-  extras: { oil?: { text: string; status: string } | null; allergy?: readonly string[]; motivation?: readonly string[] } = {},
+  extras: { oil?: { text: string; status: string } | null; allergy?: readonly string[]; motivation?: readonly string[]; thawMorning?: readonly string[] } = {},
 ): OutgoingMessage {
   const c = plan.classification;
   const lines = [
@@ -91,6 +91,7 @@ export function morningBrief(
     `${COLOR_EMOJI[c.color]} <b>${COLOR_NAME[c.color]}</b> · ${modeLabel(plan)} · ${dayLabel(plan.date)}`,
     `TSS cardio ${Math.round(c.cardioTss)}${c.anyTssEstimated ? " (estimé)" : ""}`,
   ];
+  for (const t of extras.thawMorning ?? []) lines.push(`🧊 <b>${esc(t)}</b>`);
   if (plan.j1.active) lines.push(`Dîner anticipé J-1 : ${COLOR_NAME[plan.dinnerColor]}`);
   if (plan.recovery.maintenance) {
     const bonus = plan.intakes.find((i) => i.kind === "diner")?.starch?.bonusG && !recipes.diner?.starch_included;

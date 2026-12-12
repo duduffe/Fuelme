@@ -8,19 +8,21 @@ import { TapButton } from "./TapButton";
 import { Badge } from "./ui";
 import { breadLine, completeDishLine } from "@/domain/bread";
 
-const LOG_LABEL: Record<MealLogStatus, string> = {
-  valide: "Validé ✓",
-  portion_plus: "Portion +",
-  portion_moins: "Portion −",
-  hors_plan: "Hors-plan",
-};
+/** État d'une prise cochée : « ✓ Mangé à 7 h 32 » (repas) ou « ✓ Pris à 7 h 32 » (tampon, shaker). */
+export function logLabel(status: MealLogStatus, isMeal: boolean, at?: string): string {
+  const done = isMeal ? "Mangé" : "Pris";
+  const what = { valide: `✓ ${done}`, portion_plus: `✓ ${done}, plus que prévu`, portion_moins: `✓ ${done}, moins que prévu`, hors_plan: "✓ Autre chose que prévu" }[status];
+  return at ? `${what} à ${at.replace(/^0/, "").replace(":", " h ")}` : what;
+}
 
-export function IntakeRow({ i, logKey, date, log, canEdit, recipe, presence, next = false }: {
+export function IntakeRow({ i, logKey, date, log, loggedAt, canEdit, recipe, presence, next = false }: {
   i: Intake;
   /** Clé de journal de cette prise (voir `intakeLogKeys`). */
   logKey: string;
   date: string;
   log?: MealLogStatus;
+  /** Heure locale à laquelle la prise a été cochée. */
+  loggedAt?: string;
   canEdit: boolean;
   recipe?: { id: number; title: string; cooked_veg_swap: string | null; starch_included?: boolean; lego?: { instructions: string } };
   presence?: PartnerPresence;
@@ -68,25 +70,28 @@ export function IntakeRow({ i, logKey, date, log, canEdit, recipe, presence, nex
         <p key={n} className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">{n}</p>
       ))}
       {canEdit && (
-        <form action={mealAction} className="mt-3 flex gap-1">
+        <form action={mealAction} className="mt-3 flex gap-1" aria-label="Cocher cette prise">
           <input type="hidden" name="date" value={date} />
           <input type="hidden" name="slot" value={logKey} />
           {log ? (
             <>
               <span className="flex min-h-11 flex-1 items-center rounded-xl bg-green-50 px-3 text-sm font-semibold text-green-800 dark:bg-green-950 dark:text-green-300">
-                {LOG_LABEL[log]}
+                {logLabel(log, isMeal, loggedAt)}
               </span>
               <TapButton name="status" value="clear" className="bg-zinc-100 dark:bg-zinc-800">Annuler</TapButton>
             </>
           ) : (
             <>
-              <TapButton name="status" value="valide" className="flex-1 bg-vert text-white">Validé</TapButton>
+              <TapButton name="status" value="valide" ariaLabel={isMeal ? "Cocher : mangé" : "Cocher : pris"} className="flex-1 border border-green-600 bg-white text-sm font-medium text-green-700 dark:bg-zinc-900 dark:text-green-400">{isMeal ? "✓ Mangé" : "✓ Pris"}</TapButton>
               {isMeal && (
-                <>
-                  <TapButton name="status" value="portion_moins" ariaLabel="Portion moins" className="bg-zinc-100 dark:bg-zinc-800">−</TapButton>
-                  <TapButton name="status" value="portion_plus" ariaLabel="Portion plus" className="bg-zinc-100 dark:bg-zinc-800">+</TapButton>
-                  <TapButton name="status" value="hors_plan" className="bg-zinc-100 dark:bg-zinc-800">Hors-plan</TapButton>
-                </>
+                <details className="group relative">
+                  <summary className="flex min-h-11 cursor-pointer list-none items-center rounded-xl bg-zinc-100 px-3 text-sm font-medium dark:bg-zinc-800">Autre…</summary>
+                  <div className="absolute right-0 z-10 mt-1 flex w-56 flex-col gap-1 rounded-2xl border border-zinc-200 bg-white p-2 shadow-lg dark:border-zinc-700 dark:bg-zinc-900">
+                    <TapButton name="status" value="portion_moins" className="bg-zinc-100 text-left dark:bg-zinc-800">J&apos;en ai mangé moins</TapButton>
+                    <TapButton name="status" value="portion_plus" className="bg-zinc-100 text-left dark:bg-zinc-800">J&apos;en ai mangé plus</TapButton>
+                    <TapButton name="status" value="hors_plan" className="bg-zinc-100 text-left dark:bg-zinc-800">J&apos;ai mangé autre chose</TapButton>
+                  </div>
+                </details>
               )}
             </>
           )}

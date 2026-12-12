@@ -21,7 +21,7 @@ import { localNow } from "@/server/guard";
 import { intervalsClientFromEnv } from "@/server/intervals/fromEnv";
 import { loadDayPlan, officeDayInfo } from "@/server/plan";
 import { getDb } from "@/server/runtime";
-import { mealLogsFor } from "@/server/services/day";
+import { mealLogsFor, mealLogTimesFor } from "@/server/services/day";
 import { loadEaTrend } from "@/server/services/ea";
 import { earnedRewards, loadMotivation, mantraFor } from "@/server/services/motivation";
 import { allergyConflicts, athleteRecipesForDate, defaultMenuWeek, getWeek, oilAdviceFor, recipesForDate, weekProgress } from "@/server/services/menu";
@@ -233,6 +233,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
     return { date: day, weekday: isoWeekday(day), color: p.classification.color, isOffice: p.isOfficeDay, isTravel: p.isTravelDay, commute: p.commute };
   });
   const logs = mealLogsFor(db, date);
+  const logTimes = mealLogTimesFor(db, date, env.APP_TIMEZONE);
   const stiffness = db.select().from(dayOverrides).where(eq(dayOverrides.date, date)).get()?.tendonStiffness ?? false;
   const sync = getSetting(db, "intervals_sync_status");
   const syncConfigured = intervalsClientFromEnv(env) !== null;
@@ -272,7 +273,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
   const logKeys = intakeLogKeys(plan.intakes);
   const nextIndex = date === now.date ? plan.intakes.findIndex((i, k) => !i.locked && !logs.get(logKeys[k]!)) : -1;
 
-  const summary = daySummary(plan, { thawTonight: card.tomorrowMorning });
+  const summary = daySummary(plan, { thawMorning: card.thisMorning });
   const bag = officeBag(plan, recipesToday);
   const bagTomorrow = date === now.date ? officeBag(tomorrowPlan, athleteRecipesForDate(db, tomorrow)) : [];
   const timeline = dayTimeline(plan);
@@ -406,6 +407,25 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
         )}
       </section>
 
+      {view === "athlete" && (bag.length > 0 || bagTomorrow.length > 0) && (
+        <Card>
+          <h2 className="font-semibold">🎒 {bag.length > 0 ? "Dans mon sac pour le bureau" : "Mon sac de demain (bureau)"}</h2>
+          {bag.length > 0 && (
+            <ul className="mt-1 list-disc pl-5 text-sm" aria-label="Sac du jour">
+              {bag.map((l) => <li key={l}>{l}</li>)}
+            </ul>
+          )}
+          {bagTomorrow.length > 0 && (
+            <details className="mt-1 text-sm" open={bag.length === 0}>
+              <summary className="flex min-h-9 cursor-pointer items-center font-medium text-zinc-600 dark:text-zinc-400">À préparer ce soir pour demain (bureau)</summary>
+              <ul className="list-disc pl-5" aria-label="Sac de demain">
+                {bagTomorrow.map((l) => <li key={l}>{l}</li>)}
+              </ul>
+            </details>
+          )}
+        </Card>
+      )}
+
       {view === "athlete" && mantra && (
         <p className="px-2 text-center text-[15px] italic leading-snug text-zinc-700 dark:text-zinc-300">« {mantra.text} »</p>
       )}
@@ -459,25 +479,6 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
             🆘 SOS Imprévu
           </Link>
 
-          {(bag.length > 0 || bagTomorrow.length > 0) && (
-            <Card>
-              <h2 className="font-semibold">🎒 Dans mon sac</h2>
-              {bag.length > 0 && (
-                <ul className="mt-1 list-disc pl-5 text-sm" aria-label="Sac du jour">
-                  {bag.map((l) => <li key={l}>{l}</li>)}
-                </ul>
-              )}
-              {bagTomorrow.length > 0 && (
-                <details className="mt-1 text-sm" open={bag.length === 0}>
-                  <summary className="flex min-h-9 cursor-pointer items-center font-medium text-zinc-600 dark:text-zinc-400">À préparer ce soir pour demain (Bureau)</summary>
-                  <ul className="list-disc pl-5" aria-label="Sac de demain">
-                    {bagTomorrow.map((l) => <li key={l}>{l}</li>)}
-                  </ul>
-                </details>
-              )}
-            </Card>
-          )}
-
           <Card>
             <h2 className="mb-2 font-semibold">Séances de demain</h2>
             {tomorrowPlan.sessions.length === 0 && <p className="text-sm text-zinc-500">Aucune séance demain.</p>}
@@ -509,7 +510,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
               t.session ? (
                 <SessionRow key={`s-${t.session.workout.id}`} e={t.session} canEdit={canEdit} canZap={zappable(date)} timeline fueling={fuelingFor(t.session.workout.id)} />
               ) : (
-                <IntakeRow key={logKeys[t.k]} i={plan.intakes[t.k]!} logKey={logKeys[t.k]!} date={date} log={logs.get(logKeys[t.k]!)} canEdit={canEdit} next={t.k === nextIndex}
+                <IntakeRow key={logKeys[t.k]} i={plan.intakes[t.k]!} logKey={logKeys[t.k]!} date={date} log={logs.get(logKeys[t.k]!)} loggedAt={logTimes.get(logKeys[t.k]!)} canEdit={canEdit} next={t.k === nextIndex}
                   recipe={plan.intakes[t.k]!.kind in recipesToday ? recipesToday[plan.intakes[t.k]!.kind as keyof typeof recipesToday] : undefined}
                   presence={plan.intakes[t.k]!.kind in presence ? presence[plan.intakes[t.k]!.kind as keyof typeof presence] : undefined} />
               ),

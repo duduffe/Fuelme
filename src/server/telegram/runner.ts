@@ -56,7 +56,7 @@ async function runOnce(db: Db, notifier: Notifier | null, now: LocalNow): Promis
     const msg =
       n.type === "athlete_morning"
         ? morningBrief(ctx.plan, ctx.recipes, zappable(ctx.plan, ctx.tomorrowPlan).length > 0, {
-            oil: ctx.oil, allergy: ctx.card.allergyAlerts, motivation: motivationLines(db, ctx.plan, now, "matin"),
+            oil: ctx.oil, allergy: ctx.card.allergyAlerts, thawMorning: ctx.card.thisMorning, motivation: motivationLines(db, ctx.plan, now, "matin"),
           })
         : n.type === "athlete_movement"
           ? movementReminder(ctx.plan, n.expires ? toMinutes(n.expires) - toMinutes(n.due) : 30)

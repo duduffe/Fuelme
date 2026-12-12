@@ -20,6 +20,7 @@ describe("carte Conjoint (3 blocs)", () => {
         completeDish: null, bread: "ou 50 g féculents + 25 g pain (ou 50 g pain seul)",
       },
       tomorrowMorning: [],
+      thisMorning: [],
       oil: null,
       partnerAtDinner: true,
       athleteAway: false,
@@ -92,5 +93,13 @@ describe("plat complet hors-Lego sur la carte Conjoint", () => {
     expect(card.familyBase.cook).toEqual({ min: 10, steps: ["Réchauffer la sauce."], bases: ["Poulet rôti nature"] });
     expect(cookLine(card.familyBase.cook!)).toBe("🍳 À finir ce soir (≈ 10 min) avec « Poulet rôti nature » préparé au batch.");
     expect(card.tomorrowMorning).toEqual(["Sortir 450 g de « Bœuf mijoté nature » du congélateur ce soir (base pour demain)"]);
+  });
+  it("plat congelé au dîner : à sortir le matin même, pas la veille au soir ; le déjeuner reste la veille", () => {
+    const frozenDinner = { ...dinner, title: "Chili congelé", storage: { mode: "congelateur" as const, keeps_days: 90, thaw_lead_h: 12 } };
+    const today = buildConjointCard({ plan: computeDayPlan(planInput()), dinner: frozenDinner, tomorrow: {} });
+    expect(today.thisMorning).toEqual(["Ce matin : sortir « Chili congelé » du congélateur (dîner de ce soir)"]);
+    const eve = buildConjointCard({ plan: computeDayPlan(planInput()), dinner, tomorrow: { diner: frozenDinner, dejeuner: frozenDinner } });
+    expect(eve.thisMorning).toEqual([]);
+    expect(eve.tomorrowMorning).toEqual(["Sortir « Chili congelé » du congélateur ce soir (déjeuner)"]);
   });
 });

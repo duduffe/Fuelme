@@ -2,7 +2,7 @@ import { STARCH_INFO } from "./constants";
 import type { DayPlan } from "./dayPlan";
 import { formatDuration } from "./fuelingText";
 import type { Recipe } from "./recipe.schema";
-import { hasAssumedStart, type SessionEval } from "./sessions";
+import type { SessionEval } from "./sessions";
 import type { HHMM } from "./time";
 import type { DayColor, MealSlot } from "./types";
 
@@ -12,37 +12,25 @@ const plural = (n: number, one: string, many: string) => `${n} ${n > 1 ? many : 
 const COLOR_NAME: Record<DayColor, string> = { vert: "Jour Vert", jaune: "Jour Jaune", rouge: "Jour Rouge" };
 
 /**
- * Résumé de la journée pour le bandeau de l'accueil (Athlète, 11 décembre 2026 : « un résumé de la journée
- * en haut : séance à faire à quelle heure, combien de collations ») : quelques lignes courtes, ce qu'il y a
- * à faire et rien d'autre (pas de cibles chiffrées).
+ * Résumé de la journée pour le bandeau de l'accueil : trois lignes courtes au plus (Athlète, 12 décembre
+ * 2026 : bandeau « trop gros »). Les séances et leur heure ; puis, par priorité, le plat à sortir du
+ * congélateur ce matin, le dîner renforcé de la veille d'une grosse séance, le dîner décalé. Le nombre de
+ * repas et de collations n'est rappelé que hors Bureau (au Bureau, « Dans mon sac » le dit déjà). Les
+ * glucides de séance sont dans la carte de la séance.
  */
-export function daySummary(plan: DayPlan, extra: { thawTonight?: readonly string[] } = {}): string[] {
-  const out: string[] = [];
-  const sessions = plan.sessions.filter((e) => e.category === "cardio" || e.category === "strength");
-  if (sessions.length === 0) out.push("Pas de séance aujourd'hui");
-  for (const e of sessions) {
-    const state = e.workout.status === "completed" ? " · faite" : hasAssumedStart(e.workout) ? " · horaire supposé" : "";
-    out.push(`Séance à ${hour(e.start)} : « ${e.workout.title} » (${formatDuration(e.workout.durationMin)})${state}`);
+export function daySummary(plan: DayPlan, extra: { thawMorning?: readonly string[] } = {}): string[] {
+  const sessions = plan.sessions.filter((e) => (e.category === "cardio" || e.category === "strength") && e.workout.status !== "skipped");
+  const one = (e: SessionEval) => `${hour(e.start)} ${e.workout.title} (${formatDuration(e.workout.durationMin)})${e.workout.status === "completed" ? " ✓" : ""}`;
+  const out = [sessions.length === 0 ? "Pas de séance aujourd'hui" : `${sessions.length > 1 ? "Séances" : "Séance"} : ${sessions.map(one).join(" · ")}`];
+  const more: string[] = [...(extra.thawMorning ?? [])];
+  if (plan.j1.active) more.push(`Ce soir : dîner de ${COLOR_NAME[plan.dinnerColor]}, pour la séance de demain`);
+  if (plan.lateDinner) more.push(`Dîner décalé à ${hour(plan.lateDinner.time)}, après la séance`);
+  if (!plan.isOfficeDay && !plan.isTravelDay) {
+    const count = (kinds: readonly string[]) => plan.intakes.filter((i) => kinds.includes(i.kind)).length;
+    const snacks = count(["collation"]);
+    more.push(`${count(["petit_dejeuner", "dejeuner", "diner"])} repas${snacks ? ` et ${plural(snacks, "collation", "collations")}` : ""}`);
   }
-  for (const f of plan.intraFueling) out.push(`Pendant « ${f.title} » : ${range(f.totalCarbsG)} g de glucides`);
-
-  const count = (kinds: readonly string[]) => plan.intakes.filter((i) => kinds.includes(i.kind)).length;
-  const meals = count(["petit_dejeuner", "dejeuner", "diner"]);
-  const snacks = count(["collation"]);
-  const before = count(["tampon", "tampon_seance", "pont"]);
-  const shakers = count(["shaker"]);
-  const parts = [plural(meals, "repas", "repas"), ...(snacks ? [plural(snacks, "collation", "collations")] : [])];
-  const extras = [
-    ...(before ? [plural(before, "prise avant l'effort", "prises avant l'effort")] : []),
-    ...(shakers ? [plural(shakers, "shaker après la séance", "shakers après les séances")] : []),
-  ];
-  out.push(`À manger : ${parts.join(" et ")}${extras.length ? `, plus ${extras.join(" et ")}` : ""}`);
-
-  if (plan.j1.active) out.push(`Ce soir : dîner de ${COLOR_NAME[plan.dinnerColor]}, pour la séance de demain`);
-  if (plan.lateDinner) out.push(`Dîner décalé à ${hour(plan.lateDinner.time)}, après la séance`);
-  // Déjà rédigé (« Sortir « … » du congélateur ce soir (déjeuner) ») : repris tel quel.
-  for (const t of extra.thawTonight ?? []) out.push(t);
-  return out;
+  return [...out, ...more.slice(0, 2)];
 }
 
 type BagRecipe = Pick<Recipe, "title"> & { starch_included?: boolean; lego?: { starch_options: readonly (keyof typeof STARCH_INFO)[] } };

@@ -8,6 +8,7 @@ import type { CommuteMode } from "@/domain/constants";
 import { dayOverrides, mealLogs, workoutOverrides, workouts } from "../db/schema";
 import { listWorkoutsBetween } from "../db/workouts";
 import { loadDayPlan } from "../plan";
+import { toLocalNow } from "../clock";
 import { oilShareG } from "@/domain/fatBudget";
 import { athleteRecipesForDate, oilAdviceFor } from "./menu";
 
@@ -106,6 +107,19 @@ export function clearMealLog(db: Db, date: IsoDate, slot: string): Result {
 
 export function mealLogsFor(db: Db, date: IsoDate): Map<string, MealLogStatus> {
   return new Map(db.select().from(mealLogs).where(eq(mealLogs.date, date)).all().map((l) => [l.slot, l.status]));
+}
+
+/**
+ * Heure locale (HH:MM) à laquelle chaque prise a été cochée, si elle l'a été ce jour-là (une prise
+ * cochée après coup, un autre jour, n'a pas d'heure parlante).
+ */
+export function mealLogTimesFor(db: Db, date: IsoDate, timeZone: string): Map<string, string> {
+  const out = new Map<string, string>();
+  for (const l of db.select().from(mealLogs).where(eq(mealLogs.date, date)).all()) {
+    const at = toLocalNow(new Date(l.updatedAt), timeZone);
+    if (at.date === date) out.set(l.slot, at.time);
+  }
+  return out;
 }
 
 /** Séances d'un jour, avec leur id SQLite (pour les boutons Zapper / Matin-Midi-Soir). */

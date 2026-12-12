@@ -10,24 +10,32 @@ const day = (date: string, office: boolean, today: Parameters<typeof wo>[0][], t
   }));
 
 describe("résumé de la journée", () => {
-  it("samedi, séance sans heure : heure, supposition signalée, repas et shaker comptés", () => {
+  it("samedi, séance sans heure : une ligne pour la séance, une pour les repas ; rien sur l'eau", () => {
     const s = daySummary(day("2026-12-12", false, [{ discipline: "ride", durationMin: 60, tssPlanned: 60, title: "Standing and Climbing [3]" }]));
-    expect(s[0]).toBe("Séance à 10 h 30 : « Standing and Climbing [3] » (1 h) · horaire supposé");
-    expect(s).toContain("À manger : 3 repas et 1 collation, plus 1 shaker après la séance");
+    expect(s).toEqual(["Séance : 10 h 30 Standing and Climbing [3] (1 h)", "3 repas et 1 collation"]);
     expect(s.join(" ")).not.toMatch(/hydrat|électrolyte/i);
   });
-  it("jour sans séance : dit qu'il n'y en a pas, 3 repas et 1 collation", () => {
-    expect(daySummary(day("2026-12-12", false, []))).toEqual(["Pas de séance aujourd'hui", "À manger : 3 repas et 1 collation"]);
+  it("jour sans séance : dit qu'il n'y en a pas, sans prise « avant l'effort »", () => {
+    expect(daySummary(day("2026-12-12", false, []))).toEqual(["Pas de séance aujourd'hui", "3 repas et 1 collation"]);
+    // Vendredi de Bureau sans séance (tampon du vélotaf) : le résumé ne parle pas d'effort.
+    expect(daySummary(day("2026-12-18", true, []))).toEqual(["Pas de séance aujourd'hui"]);
   });
-  it("sortie longue : glucides à prendre pendant ; ce qu'il faut sortir ce soir", () => {
-    const s = daySummary(day("2026-12-13", false, [{ discipline: "ride", durationMin: 180, tssPlanned: 150, startTime: "09:00", title: "Sortie longue" }]), { thawTonight: ["Sortir le chili du congélateur"] });
-    expect(s[0]).toBe("Séance à 09 h 00 : « Sortie longue » (3 h)");
-    expect(s.some((l) => /^Pendant « Sortie longue » : \d+–\d+ g de glucides$/.test(l))).toBe(true);
-    expect(s.at(-1)).toBe("Sortir le chili du congélateur");
+  it("jour de Bureau : pas de rappel des repas ni des collations (le sac le dit)", () => {
+    const s = daySummary(day("2026-12-14", true, [{ discipline: "ride", durationMin: 90, tssPlanned: 80, title: "Home-Trainer" }]));
+    expect(s).toEqual(["Séance : 12 h 30 Home-Trainer (1 h 30)"]);
   });
-  it("veille d'une séance intense matinale : le dîner renforcé est annoncé", () => {
-    const s = daySummary(day("2026-12-12", false, [], [{ discipline: "ride", durationMin: 60, startTime: "07:00", title: "VO2 5x4" }]));
-    expect(s.some((l) => l.startsWith("Ce soir : dîner de Jour"))).toBe(true);
+  it("plat à sortir ce matin : affiché en premier ; trois lignes au plus", () => {
+    const s = daySummary(
+      day("2026-12-12", false, [{ discipline: "ride", durationMin: 60, tssPlanned: 60, startTime: "09:00", title: "Vélo" }], [{ discipline: "ride", durationMin: 60, startTime: "07:00", title: "VO2 5x4" }]),
+      { thawMorning: ["Ce matin : sortir « Chili » du congélateur (dîner de ce soir)"] },
+    );
+    expect(s.length).toBe(3);
+    expect(s[1]).toBe("Ce matin : sortir « Chili » du congélateur (dîner de ce soir)");
+    expect(s[2]).toMatch(/^Ce soir : dîner de Jour/);
+  });
+  it("deux séances : sur une seule ligne", () => {
+    const s = daySummary(day("2026-12-15", true, [{ discipline: "swim", durationMin: 60, startTime: "07:00", title: "Natation" }, { discipline: "run", durationMin: 45, startTime: "18:00", title: "Footing" }]));
+    expect(s[0]).toBe("Séances : 07 h 00 Natation (1 h) · 18 h 00 Footing (45 min)");
   });
   it("séance zappée : ne compte plus", () => {
     expect(daySummary(day("2026-12-12", false, [{ discipline: "ride", durationMin: 60, status: "skipped" }]))[0]).toBe("Pas de séance aujourd'hui");
