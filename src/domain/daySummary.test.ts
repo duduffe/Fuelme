@@ -27,10 +27,10 @@ describe("résumé de la journée", () => {
   it("plat à sortir ce matin : affiché en premier ; trois lignes au plus", () => {
     const s = daySummary(
       day("2026-12-12", false, [{ discipline: "ride", durationMin: 60, tssPlanned: 60, startTime: "09:00", title: "Vélo" }], [{ discipline: "ride", durationMin: 60, startTime: "07:00", title: "VO2 5x4" }]),
-      { thawMorning: ["Ce matin : sortir « Chili » du congélateur (dîner de ce soir)"] },
+      { thawMorning: ["Ce matin : sortir « Chili » du congélateur"] },
     );
     expect(s.length).toBe(3);
-    expect(s[1]).toBe("Ce matin : sortir « Chili » du congélateur (dîner de ce soir)");
+    expect(s[1]).toBe("Ce matin : sortir « Chili » du congélateur");
     expect(s[2]).toMatch(/^Ce soir : dîner de Jour/);
   });
   it("deux séances : sur une seule ligne", () => {

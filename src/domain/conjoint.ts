@@ -113,7 +113,7 @@ export function buildConjointCard(input: {
       bread: !complete && d?.starch ? breadLine(d.starch.value) : null,
     },
     tomorrowMorning,
-    thisMorning: input.dinner && isFrozenDish(input.dinner) ? [`Ce matin : sortir « ${input.dinner.title} » du congélateur (dîner de ce soir)`] : [],
+    thisMorning: input.dinner && isFrozenDish(input.dinner) ? [`Ce matin : sortir « ${input.dinner.title} » du congélateur`] : [],
     oil: input.oil?.text ?? null,
     partnerAtDinner: input.partnerAtDinner ?? true,
     athleteAway: input.plan.isTravelDay ?? false,

@@ -97,7 +97,7 @@ describe("plat complet hors-Lego sur la carte Conjoint", () => {
   it("plat congelé au dîner : à sortir le matin même, pas la veille au soir ; le déjeuner reste la veille", () => {
     const frozenDinner = { ...dinner, title: "Chili congelé", storage: { mode: "congelateur" as const, keeps_days: 90, thaw_lead_h: 12 } };
     const today = buildConjointCard({ plan: computeDayPlan(planInput()), dinner: frozenDinner, tomorrow: {} });
-    expect(today.thisMorning).toEqual(["Ce matin : sortir « Chili congelé » du congélateur (dîner de ce soir)"]);
+    expect(today.thisMorning).toEqual(["Ce matin : sortir « Chili congelé » du congélateur"]);
     const eve = buildConjointCard({ plan: computeDayPlan(planInput()), dinner, tomorrow: { diner: frozenDinner, dejeuner: frozenDinner } });
     expect(eve.thisMorning).toEqual([]);
     expect(eve.tomorrowMorning).toEqual(["Sortir « Chili congelé » du congélateur ce soir (déjeuner)"]);
