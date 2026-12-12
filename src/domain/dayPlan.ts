@@ -5,6 +5,7 @@ import {
   INTAKE_SPACING,
   INTRA_FUELING,
   MEAL_SCHEDULE,
+  BREAKFAST_BY_WEEKDAY,
   OFFICE_SLOTS,
   POST_EFFORT,
   clearWheyPowderG,
@@ -278,8 +279,12 @@ export function computeDayPlan(rawInput: DayPlanInput): DayPlan {
   const bike = input.office.today && commute === "velotaf";
   // Week-end hors Bureau : réveil vers 9h30, le petit-déjeuner suit (les autres repas gardent leur heure).
   const weekend = (d: IsoDate) => isoWeekday(d) >= 6;
-  const scheduleFor = (office: boolean, d: IsoDate): MealSchedule =>
-    office ? schedules.office : weekend(d) ? { ...schedules.remote, petit_dejeuner: WEEKEND_BREAKFAST } : schedules.remote;
+  // Exceptions par jour : mercredi à la maison 8h30, jeudi au Bureau 9h00 (après le HIIT du matin).
+  const scheduleFor = (office: boolean, d: IsoDate): MealSchedule => {
+    const base = office ? schedules.office : schedules.remote;
+    const special = !office && weekend(d) ? WEEKEND_BREAKFAST : BREAKFAST_BY_WEEKDAY[office ? "office" : "remote"][isoWeekday(d)];
+    return special ? { ...base, petit_dejeuner: special } : base;
+  };
   const schedule = scheduleFor(input.office.today, input.date);
   const tomorrowSchedule = scheduleFor(input.office.tomorrow, addDays(input.date, 1));
 
@@ -450,17 +455,6 @@ export function computeDayPlan(rawInput: DayPlanInput): DayPlan {
     const collation = intakes.find((i) => i.kind === "collation");
     const dinner = intakes.find((i) => i.kind === "diner");
     const tied = (n: string) => n.startsWith("Avancée") || n.startsWith("Décalé") || n.startsWith("Goûter pré-séance");
-    const breakfast = intakes.find((i) => i.kind === "petit_dejeuner");
-    // Séance à l'heure du déjeuner, déjeuner pris après : hors Bureau, le petit-déjeuner se prend plus tard
-    // (5 h au plus avant le déjeuner, décalage de 2 h au plus) ; le mini-tampon avant la séance reste.
-    if (breakfast && lunch && !input.office.today && !breakfast.notes.some(tied) && lunch.notes.some((n) => n.startsWith("Décalé après"))) {
-      const at = toMinutes(lunch.time) - INTAKE_SPACING.maxMin;
-      const shift = at - toMinutes(breakfast.time);
-      if (shift > 0 && shift <= INTAKE_SPACING.breakfastPushMaxMin && !inside(at)) {
-        breakfast.notes.push(`Décalé à ${fromMinutes(at)} (prévu à ${breakfast.time}) : 5 h au plus avant le déjeuner, pris après la séance`);
-        breakfast.time = fromMinutes(at);
-      }
-    }
     // Longue séance de l'après-midi : une collation avancée à moins de 3 h du déjeuner ne fait pas une vraie prise.
     // Elle devient la prise de récupération, 15 min après la séance (elle remplace le shaker), si cela reste à
     // 5 h au plus du déjeuner ; le dîner recule alors pour garder 3 h (une heure au plus).
@@ -640,7 +634,7 @@ export function computeDayPlan(rawInput: DayPlanInput): DayPlan {
         (MAIN_MEALS.includes(i.kind as MealSlot) || (i.kind === "collation" && i.notes.some((n) => n.includes("collation de récupération")))) &&
         i.protein.value >= shakerG &&
         toMinutes(i.time) >= end &&
-        toMinutes(i.time) <= end + POST_EFFORT.mealCoversWithinMin,
+        toMinutes(i.time) <= end + (i.kind === "petit_dejeuner" ? POST_EFFORT.breakfastCoversWithinMin : POST_EFFORT.mealCoversWithinMin),
     );
     if (meal) {
       meal.postEffort = true;

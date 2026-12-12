@@ -30,9 +30,18 @@ describe("aucune journée type sous 30 kcal/kg de masse maigre", () => {
     ["Jaune, musculation 75 min + vélotaf", { color: "jaune" as const, effortProteinG: TAMPON + SHAKER, spentKcal: 75 * 7 + VELOTAF }],
     ["Jaune, 1 h de cardio + vélotaf", { color: "jaune" as const, effortProteinG: TAMPON + SHAKER, effortCarbsG: 30, spentKcal: 60 * 7 + VELOTAF }],
     ["Jaune, 1 h 30 de cardio à 600 kcal/h + vélotaf", { color: "jaune" as const, effortProteinG: TAMPON + SHAKER, effortCarbsG: 30, fuelingH: 1.5, spentKcal: 900 + VELOTAF }],
+    // Petites prises cumulées : tampon du matin + mini-tampon avant la séance (15 g de glucides) + shaker.
+    ["Vert, Bureau : vélotaf seul (tampon protéiné)", { color: "vert" as const, effortProteinG: TAMPON, spentKcal: VELOTAF }],
+    ["Vert, jeudi au Bureau : HIIT de 20 min + vélotaf, tampon avec 30 g de glucides, petit-déjeuner en récupération", { color: "vert" as const, effortProteinG: TAMPON, effortCarbsG: 30, spentKcal: 20 * 7 + VELOTAF }],
+    ["Jaune, HIIT 20 min + piscine 1 h + vélotaf (tampon avec glucides, shaker)", { color: "jaune" as const, effortProteinG: TAMPON + SHAKER, effortCarbsG: 30, spentKcal: 80 * 7 + VELOTAF }],
+    ["Jaune, séance à midi en télétravail (mini-tampon avec compote, déjeuner en récupération)", { color: "jaune" as const, effortProteinG: TAMPON, effortCarbsG: 15, spentKcal: 90 * 7 }],
+    ["Jaune, tampon du matin + mini-tampon + shaker, 1 h de cardio + vélotaf", { color: "jaune" as const, effortProteinG: 2 * TAMPON + SHAKER, effortCarbsG: 45, spentKcal: 60 * 7 + VELOTAF }],
     ["Rouge, sortie de 3 h à 7 kcal/min", { color: "rouge" as const, effortProteinG: TAMPON + SHAKER, effortCarbsG: 30, fuelingH: 3, spentKcal: 180 * 7 }],
     ["Rouge, sortie de 3 h à 600 kcal/h", { color: "rouge" as const, effortProteinG: TAMPON + SHAKER, effortCarbsG: 30, fuelingH: 3, spentKcal: 1800 }],
   ])("%s", (_name, day) => {
     expect(ea(day)).toBeGreaterThanOrEqual(EA_RULES.lowBelow);
+    // « En gardant mon déficit calorique » (Athlète, 12 décembre 2026) : petites prises comprises, la journée reste
+    // sous la disponibilité d'équilibre (45 kcal/kg de masse maigre).
+    expect(ea(day)).toBeLessThan(EA_RULES.optimalFrom);
   });
 });

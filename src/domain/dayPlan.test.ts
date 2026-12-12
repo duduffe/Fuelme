@@ -9,7 +9,7 @@ const kinds = (p: DayPlan) => p.intakes.map((i) => `${i.time} ${i.kind}`);
 describe("plan du jour — structure", () => {
   it("jour Vert télétravail sans séance : 4 prises, féculents 90 g midi et soir, pas de tampon", () => {
     const p = computeDayPlan(planInput());
-    expect(kinds(p)).toEqual(["07:30 petit_dejeuner", "12:30 dejeuner", "16:30 collation", "19:30 diner"]);
+    expect(kinds(p)).toEqual(["07:50 petit_dejeuner", "12:30 dejeuner", "16:30 collation", "19:30 diner"]);
     expect(intake(p, "dejeuner")?.starch).toMatchObject({ value: 90, range: [80, 100], color: "vert" });
     expect(intake(p, "diner")?.starch?.value).toBe(90);
     expect(intake(p, "petit_dejeuner")?.starch).toBeNull();
@@ -27,7 +27,7 @@ describe("plan du jour — structure", () => {
 
   it("jour de Bureau : tampon 07h00 avant vélotaf, petit-déj au bureau, goûter pré-côte, boîtes bureau", () => {
     const p = computeDayPlan(planInput({ office: { yesterday: false, today: true, tomorrow: false } }));
-    expect(kinds(p)).toEqual(["07:00 tampon", "08:30 petit_dejeuner", "12:30 dejeuner", "16:30 collation", "19:30 diner"]);
+    expect(kinds(p)).toEqual(["07:00 tampon", "08:20 petit_dejeuner", "12:30 dejeuner", "16:30 collation", "19:30 diner"]);
     expect(intake(p, "collation")?.notes.join()).toContain("pré-côte");
     expect(intake(p, "petit_dejeuner")?.officeFriendlyRequired).toBe(true);
     expect(intake(p, "dejeuner")?.officeFriendlyRequired).toBe(true);
@@ -59,9 +59,9 @@ describe("tampon, post-effort, fueling", () => {
     const p = computeDayPlan(planInput({ workouts: { yesterday: [], today: [wo({ discipline: "swim", durationMin: 45, tssPlanned: 40 })], tomorrow: [] } }));
     expect(p.sessions[0]).toMatchObject({ start: "10:30", end: "11:15" });
     expect(intake(p, "tampon")).toBeUndefined();
-    expect(p.intakes[0]).toMatchObject({ kind: "petit_dejeuner", time: "07:30" });
+    expect(p.intakes[0]).toMatchObject({ kind: "petit_dejeuner", time: "07:50" });
     expect(intake(p, "petit_dejeuner")?.postEffort).toBeFalsy();
-    expect(p.intakes.every((i) => i.time >= "07:30")).toBe(true);
+    expect(p.intakes.every((i) => i.time >= "07:50")).toBe(true);
     expect(p.untimed).toEqual({ today: [{ title: "Séance", start: "10:30" }], tomorrow: [] });
   });
   it("moment « Matin » choisi par l'Athlète → 6h00, tampon 05h45 (son choix, plus une supposition)", () => {
@@ -249,7 +249,7 @@ describe("mouvement quotidien dans le plan", () => {
 
   it("créneau mouvement « matin » → tampon anti-cortisol avant", () => {
     const p = computeDayPlan(planInput({ movementSlot: "matin" }));
-    expect(intake(p, "tampon")).toMatchObject({ time: "06:25" });
+    expect(intake(p, "tampon")).toMatchObject({ time: "06:45" });
     const done = computeDayPlan(planInput({ movementSlot: "matin", movementManualStatus: "done" }));
     expect(intake(done, "tampon")).toBeUndefined();
   });
@@ -756,7 +756,7 @@ describe("longue séance du matin : le petit-déjeuner ne tombe jamais sur le d�
     const p = computeDayPlan(planInput({ workouts: { yesterday: [], today: [ride("07:30", 275)], tomorrow: [] } }));
     const pdj = intake(p, "petit_dejeuner")!;
     expect(pdj.time).toBe("06:00");
-    expect(pdj.notes.join(" ")).toContain("Avancé à 06:00, avant « Sortie longue » (prévu à 07:30)");
+    expect(pdj.notes.join(" ")).toContain("Avancé à 06:00, avant « Sortie longue » (prévu à 07:50)");
     expect(p.intakes.some((i) => i.kind === "tampon")).toBe(false);
     // Avant : petit-déjeuner à 12h05 et déjeuner à 12h30. Maintenant : au moins 2 h d'écart.
     const min = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3));
@@ -766,7 +766,7 @@ describe("longue séance du matin : le petit-déjeuner ne tombe jamais sur le d�
 
   it("séance qui commence après le petit-déjeuner (08h00) : il reste à son heure", () => {
     const p = computeDayPlan(planInput({ workouts: { yesterday: [], today: [ride("08:00", 245)], tomorrow: [] } }));
-    expect(intake(p, "petit_dejeuner")!.time).toBe("07:30");
+    expect(intake(p, "petit_dejeuner")!.time).toBe("07:50");
   });
 
   it("séance courte tôt le matin : rien ne change (tampon avant, petit-déjeuner après)", () => {
@@ -848,11 +848,11 @@ describe("séance sans heure et week-end (Athlète, 11 décembre 2026)", () => {
     expect(times(p)).toEqual(["07:45 tampon", "09:30 petit_dejeuner post", "12:30 dejeuner", "16:30 collation", "19:30 diner"]);
     expect(p.untimed?.today).toEqual([]);
   });
-  it("semaine, télétravail, sans heure : 10h30, première prise = petit-déjeuner de 7h30", () => {
+  it("semaine, télétravail, sans heure : 10h30, première prise = petit-déjeuner de 7h50", () => {
     const p = day("2026-12-15", [{ discipline: "ride", durationMin: 60, tssPlanned: 60 }]);
     expect(p.sessions[0]!.start).toBe("10:30");
-    expect(p.intakes[0]).toMatchObject({ kind: "petit_dejeuner", time: "07:30" });
-    expect(p.intakes.some((i) => i.time < "07:30")).toBe(false);
+    expect(p.intakes[0]).toMatchObject({ kind: "petit_dejeuner", time: "07:50" });
+    expect(p.intakes.some((i) => i.time < "07:50")).toBe(false);
   });
   it("Bureau, sans heure : 12h30 le lundi et le mardi, 7h45 le jeudi, 10h30 les autres jours", () => {
     const start = (date: string, office = true) => day(date, [{ discipline: "ride", durationMin: 60, tssPlanned: 60 }], office).sessions.find((e) => e.category === "cardio")!.start;
@@ -865,9 +865,9 @@ describe("séance sans heure et week-end (Athlète, 11 décembre 2026)", () => {
     expect(start("2026-12-14", false)).toBe("10:30");
     expect(start("2026-12-17", false)).toBe("10:30");
   });
-  it("Bureau mardi, sans heure : séance 12h30–13h30, petit-déjeuner de 8h30 inchangé, déjeuner après la séance", () => {
+  it("Bureau mardi, sans heure : séance 12h30–13h30, petit-déjeuner de 8h20 inchangé, déjeuner après la séance", () => {
     const p = day("2026-12-15", [{ discipline: "ride", durationMin: 60, tssPlanned: 60 }], true);
-    expect(intake(p, "petit_dejeuner")).toMatchObject({ time: "08:30" });
+    expect(intake(p, "petit_dejeuner")).toMatchObject({ time: "08:20" });
     expect(intake(p, "petit_dejeuner")?.postEffort).toBeFalsy();
     expect(intake(p, "dejeuner")).toMatchObject({ time: "13:30", postEffort: true });
     expect(p.untimed?.today).toEqual([{ title: "Séance", start: "12:30" }]);
@@ -903,3 +903,31 @@ describe("½ HiPRO", () => {
   });
 });
 
+describe("heures réelles du petit-déjeuner (Athlète, 12 décembre 2026)", () => {
+  const at = (date: string, office: boolean, today: ReturnType<typeof wo>[] = []) =>
+    computeDayPlan(planInput({ date, now: { date, time: "05:00" }, office: { yesterday: false, today: office, tomorrow: false }, workouts: { yesterday: [], today, tomorrow: [] } }));
+  it("maison 7h50, mercredi 8h30 ; Bureau 8h20, jeudi 9h00 ; week-end 9h30", () => {
+    const pdj = (date: string, office: boolean) => intake(at(date, office), "petit_dejeuner")?.time;
+    expect(pdj("2026-12-01", false)).toBe("07:50");
+    expect(pdj("2026-12-02", false)).toBe("08:30");
+    expect(pdj("2026-12-03", false)).toBe("07:50");
+    expect(pdj("2026-12-01", true)).toBe("08:20");
+    expect(pdj("2026-12-02", true)).toBe("08:20");
+    expect(pdj("2026-12-03", true)).toBe("09:00");
+    expect(pdj("2026-12-05", false)).toBe("09:30");
+  });
+  it("jeudi au Bureau, HIIT de 20 min à 7h45 : tampon avant, petit-déjeuner de 9h00 en récupération, pas de shaker en plus", () => {
+    const p = at("2026-12-03", true, [wo({ date: "2026-12-03", discipline: "strength", durationMin: 20, title: "HIIT" })]);
+    expect(p.sessions[0]).toMatchObject({ start: "07:45", end: "08:05" });
+    expect(p.intakes.map((i) => `${i.time} ${i.kind}`)).toEqual(["07:00 tampon", "09:00 petit_dejeuner", "12:30 dejeuner", "16:30 collation", "19:30 diner"]);
+    expect(intake(p, "petit_dejeuner")?.postEffort).toBe(true);
+    expect(p.intakes.some((i) => i.kind === "shaker")).toBe(false);
+    // HIIT = séance intense : le tampon anti-cortisol porte 30 g de glucides ; la couleur du jour reste Verte.
+    expect(intake(p, "tampon")).toMatchObject({ carbsG: 30, protein: { value: 15 } });
+    expect(p.classification.color).toBe("vert");
+  });
+  it("séance à midi en télétravail : petit-déjeuner à 7h50, petite prise avant la séance, déjeuner après", () => {
+    const p = at("2026-12-01", false, [wo({ date: "2026-12-01", discipline: "ride", durationMin: 90, startTime: "12:30" })]);
+    expect(p.intakes.map((i) => `${i.time} ${i.kind}`)).toEqual(["07:50 petit_dejeuner", "11:50 tampon_seance", "14:00 dejeuner", "17:00 collation", "20:00 diner"]);
+  });
+});

@@ -17,8 +17,8 @@ export const COLOR_RULES = {
   strengthJauneMinMin: 30,
 } as const;
 
-/** Mots-clés d'intensité (titre + description, insensible à la casse et aux accents, mots entiers). */
-export const INTENSITY_RE = /\b(vo2(?:\s?max)?|seuils?|vma|pma|tempo|sweet\s?spot|z4|z5)\b/i;
+/** Mots-clés d'intensité, HIIT compris (son tampon du matin porte 30 g de glucides ; la couleur du jour ne regarde que le cardio) (titre + description, insensible à la casse et aux accents, mots entiers). */
+export const INTENSITY_RE = /\b(vo2(?:\s?max)?|seuils?|vma|pma|tempo|sweet\s?spot|z4|z5|hiit)\b/i;
 /** Négations neutralisées avant la recherche (« Endurance sans Z4 » n'est pas intense). */
 export const NEGATION_RE = /\b(sans|pas de|hors|aucune?)\s+\S+/g;
 
@@ -211,6 +211,8 @@ export const POST_EFFORT = {
   windowMaxMin: 45,
   /** Un repas principal apportant au moins la dose du shaker, servi dans les 30 min, couvre la fenêtre. */
   mealCoversWithinMin: 30,
+  /** Le petit-déjeuner pris dans l'heure qui suit une séance du matin (HIIT du jeudi : fin 8h05, petit-déjeuner 9h00) la couvre, sans shaker en plus. */
+  breakfastCoversWithinMin: 60,
   shakerOffsetMin: 15,
   content: "Shaker Clear Whey (prise rapide liquide)",
 } as const;
@@ -219,16 +221,25 @@ export const POST_EFFORT = {
  * Espacement des quatre prises à 40 g de protéines : 4 h visées, 3 h au moins, 5 h au plus (Athlète, 12 décembre 2026).
  * La collation se cale chaque jour entre le déjeuner et le dîner ; le dîner peut reculer d'une heure au plus.
  */
-export const INTAKE_SPACING = { minMin: 180, targetMin: 240, maxMin: 300, dinnerPushMaxMin: 60, breakfastPushMaxMin: 120 } as const;
+export const INTAKE_SPACING = { minMin: 180, targetMin: 240, maxMin: 300, dinnerPushMaxMin: 60 } as const;
 
 export type MealSchedule = Record<MealSlot, HHMM>;
 
 /** Week-end hors Bureau : réveil vers 9h30 (Athlète, 11 décembre 2026), petit-déjeuner à 9h30. */
 export const WEEKEND_BREAKFAST: HHMM = "09:30";
 
+/**
+ * Exceptions du petit-déjeuner par jour ISO (Athlète, 12 décembre 2026) : à la maison vers 7h50 « sauf le mercredi
+ * plutôt à 8h30 » ; au Bureau vers 8h20 « sauf le jeudi, après le HIIT de 20 min du matin, vers 9h ».
+ */
+export const BREAKFAST_BY_WEEKDAY: { office: Partial<Record<number, HHMM>>; remote: Partial<Record<number, HHMM>> } = {
+  office: { 4: "09:00" },
+  remote: { 3: "08:30" },
+};
+
 export const MEAL_SCHEDULE: { office: MealSchedule; remote: MealSchedule } = {
-  office: { petit_dejeuner: "08:30", dejeuner: "12:30", collation: "17:00", diner: "19:30" },
-  remote: { petit_dejeuner: "07:30", dejeuner: "12:30", collation: "16:30", diner: "19:30" },
+  office: { petit_dejeuner: "08:20", dejeuner: "12:30", collation: "17:00", diner: "19:30" },
+  remote: { petit_dejeuner: "07:50", dejeuner: "12:30", collation: "16:30", diner: "19:30" },
 };
 
 /** Créneaux à préparer en mode « boîte bureau » un jour de Bureau. */
