@@ -421,7 +421,7 @@
    "ingredients": [
     {
      "name": "filets de poulet",
-     "quantity": 720,
+     "quantity": 620,
      "unit": "g",
      "store": "ferme_collonges",
      "scope": "famille"
@@ -462,6 +462,13 @@
      "store": "gms",
      "scope": "famille",
      "pantry": true
+    },
+    {
+     "name": "skyr 0 % ou yaourt (dessert de l'Athlète)",
+     "quantity": 100,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
     }
    ],
    "lego": {
@@ -474,11 +481,11 @@
    "crudites": false,
    "macros_athlete": {
     "protein_g": 44,
-    "carbs_g": 8,
+    "carbs_g": 10,
     "fat_g": 8,
-    "leucine_g": 3.2
+    "leucine_g": 3.3
    },
-   "steps_md": "1. Mariner le poulet 10 min : paprika, jus de citron, huile, sel.\n2. Air Fry 200 °C, 16 à 18 min en retournant à mi-cuisson.\n3. Pendant ce temps, brocoli au Varoma 20 min.\n4. Trancher, répartir, mettre en boîtes.",
+   "steps_md": "1. Mariner le poulet 10 min : paprika, jus de citron, huile, sel.\n2. Air Fry 200 °C, 16 à 18 min en retournant à mi-cuisson.\n3. Pendant ce temps, brocoli au Varoma 20 min.\n4. Trancher, répartir, mettre en boîtes.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
    "oven_temp_c": 200,
    "kids_task": "Presser le citron et badigeonner la marinade",
    "extra_tasks": [
@@ -520,7 +527,7 @@
    "ingredients": [
     {
      "name": "rumsteck en lanières",
-     "quantity": 650,
+     "quantity": 600,
      "unit": "g",
      "store": "ferme_collonges",
      "scope": "famille"
@@ -561,6 +568,13 @@
      "store": "gms",
      "scope": "famille",
      "pantry": true
+    },
+    {
+     "name": "skyr 0 % ou yaourt (dessert de l'Athlète)",
+     "quantity": 100,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
     }
    ],
    "lego": {
@@ -572,12 +586,12 @@
    },
    "crudites": false,
    "macros_athlete": {
-    "protein_g": 41,
-    "carbs_g": 10,
+    "protein_g": 44,
+    "carbs_g": 12,
     "fat_g": 9,
-    "leucine_g": 3.2
+    "leucine_g": 3.4
    },
-   "steps_md": "1. Émincer poivrons et oignons.\n2. Saisir le bœuf 2 min à feu vif dans le wok, réserver.\n3. Sauter les légumes 5 min, remettre le bœuf, sauce soja.\n4. Servir aussitôt ; boîtes pour le lendemain.",
+   "steps_md": "1. Émincer poivrons et oignons.\n2. Saisir le bœuf 2 min à feu vif dans le wok, réserver.\n3. Sauter les légumes 5 min, remettre le bœuf, sauce soja.\n4. Servir aussitôt ; boîtes pour le lendemain.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
    "kids_task": "Équeuter les poivrons",
    "storage": {
     "mode": "frigo",
@@ -610,7 +624,7 @@
    "ingredients": [
     {
      "name": "escalopes de dinde",
-     "quantity": 600,
+     "quantity": 550,
      "unit": "g",
      "store": "ferme_collonges",
      "scope": "famille"
@@ -649,6 +663,13 @@
      "unit": "ml",
      "store": "gms",
      "scope": "famille"
+    },
+    {
+     "name": "skyr 0 % ou yaourt (dessert de l'Athlète)",
+     "quantity": 100,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
     }
    ],
    "lego": {
@@ -660,12 +681,12 @@
    },
    "crudites": false,
    "macros_athlete": {
-    "protein_g": 42,
-    "carbs_g": 10,
+    "protein_g": 45,
+    "carbs_g": 12,
     "fat_g": 8,
-    "leucine_g": 3.2
+    "leucine_g": 3.5
    },
-   "steps_md": "1. Dorer la dinde émincée à la poêle fonte, 6 min.\n2. Ajouter les champignons, 5 min.\n3. Moutarde + crème, laisser épaissir 3 min.\n4. Haricots verts au Varoma 20 min.",
+   "steps_md": "1. Dorer la dinde émincée à la poêle fonte, 6 min.\n2. Ajouter les champignons, 5 min.\n3. Moutarde + crème, laisser épaissir 3 min.\n4. Haricots verts au Varoma 20 min.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
    "kids_task": "Essuyer et couper les champignons",
    "extra_tasks": [
     {
@@ -706,7 +727,7 @@
    "ingredients": [
     {
      "name": "crevettes crues décortiquées",
-     "quantity": 750,
+     "quantity": 680,
      "unit": "g",
      "store": "picard",
      "scope": "famille"
@@ -746,6 +767,13 @@
      "store": "gms",
      "scope": "famille",
      "pantry": true
+    },
+    {
+     "name": "skyr 0 % ou yaourt (dessert de l'Athlète)",
+     "quantity": 100,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
     }
    ],
    "lego": {
@@ -757,12 +785,12 @@
    },
    "crudites": false,
    "macros_athlete": {
-    "protein_g": 42,
-    "carbs_g": 8,
+    "protein_g": 44,
+    "carbs_g": 10,
     "fat_g": 7,
-    "leucine_g": 3.2
+    "leucine_g": 3.4
    },
-   "steps_md": "1. Décongeler les crevettes la veille au réfrigérateur.\n2. Sauter les courgettes en demi-lunes 6 min, réserver.\n3. Crevettes 3 min à feu vif avec l'ail, persil haché.\n4. Mélanger et servir.",
+   "steps_md": "1. Décongeler les crevettes la veille au réfrigérateur.\n2. Sauter les courgettes en demi-lunes 6 min, réserver.\n3. Crevettes 3 min à feu vif avec l'ail, persil haché.\n4. Mélanger et servir.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
    "kids_task": "Effeuiller le persil",
    "storage": {
     "mode": "frigo",
@@ -795,7 +823,7 @@
    "ingredients": [
     {
      "name": "steak haché 5 %",
-     "quantity": 870,
+     "quantity": 780,
      "unit": "g",
      "store": "ferme_collonges",
      "scope": "famille"
@@ -834,6 +862,13 @@
      "unit": "g",
      "store": "gms",
      "scope": "famille"
+    },
+    {
+     "name": "skyr 0 % ou yaourt (dessert de l'Athlète)",
+     "quantity": 150,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
     }
    ],
    "lego": {
@@ -844,12 +879,12 @@
    },
    "crudites": false,
    "macros_athlete": {
-    "protein_g": 42,
-    "carbs_g": 17,
+    "protein_g": 44,
+    "carbs_g": 19,
     "fat_g": 11,
-    "leucine_g": 3.2
+    "leucine_g": 3.4
    },
-   "steps_md": "1. Mixer carottes et oignons au Monsieur Cuisine, faire revenir 5 min.\n2. Ajouter la viande, 5 min.\n3. Coulis, 20 min à 100 °C, vitesse 1.\n4. Répartir, parmesan au moment de servir.",
+   "steps_md": "1. Mixer carottes et oignons au Monsieur Cuisine, faire revenir 5 min.\n2. Ajouter la viande, 5 min.\n3. Coulis, 20 min à 100 °C, vitesse 1.\n4. Répartir, parmesan au moment de servir.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
    "kids_task": "Éplucher les carottes",
    "storage": {
     "mode": "congelateur",
@@ -882,7 +917,7 @@
    "ingredients": [
     {
      "name": "bœuf à braiser maigre",
-     "quantity": 570,
+     "quantity": 510,
      "unit": "g",
      "store": "ferme_collonges",
      "scope": "famille"
@@ -929,6 +964,13 @@
      "store": "gms",
      "scope": "famille",
      "pantry": true
+    },
+    {
+     "name": "skyr 0 % ou yaourt (dessert de l'Athlète)",
+     "quantity": 150,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
     }
    ],
    "lego": {
@@ -939,12 +981,12 @@
    },
    "crudites": false,
    "macros_athlete": {
-    "protein_g": 41,
-    "carbs_g": 22,
+    "protein_g": 44,
+    "carbs_g": 24,
     "fat_g": 4,
-    "leucine_g": 3.2
+    "leucine_g": 3.5
    },
-   "steps_md": "1. Saisir le bœuf en cubes dans la Doufeu.\n2. Ajouter oignons, poivrons, tomates, cumin.\n3. Couvercle rempli de glaçons, 2 h à feu doux.\n4. Haricots rouges 15 min avant la fin.",
+   "steps_md": "1. Saisir le bœuf en cubes dans la Doufeu.\n2. Ajouter oignons, poivrons, tomates, cumin.\n3. Couvercle rempli de glaçons, 2 h à feu doux.\n4. Haricots rouges 15 min avant la fin.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
    "kids_task": "Rincer les haricots rouges",
    "storage": {
     "mode": "congelateur",
@@ -977,7 +1019,7 @@
    "ingredients": [
     {
      "name": "hauts de cuisse de poulet sans peau",
-     "quantity": 840,
+     "quantity": 720,
      "unit": "g",
      "store": "ferme_collonges",
      "scope": "famille"
@@ -1017,6 +1059,13 @@
      "store": "gms",
      "scope": "famille",
      "pantry": true
+    },
+    {
+     "name": "skyr 0 % ou yaourt (dessert de l'Athlète)",
+     "quantity": 150,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
     }
    ],
    "lego": {
@@ -1029,11 +1078,11 @@
    "crudites": false,
    "macros_athlete": {
     "protein_g": 44,
-    "carbs_g": 13,
+    "carbs_g": 15,
     "fat_g": 9,
-    "leucine_g": 3.2
+    "leucine_g": 3.3
    },
-   "steps_md": "1. Dorer le poulet dans la Doufeu.\n2. Ajouter oignons et poivrons émincés, puis les tomates.\n3. Couvercle rempli de glaçons, 1 h 15 à feu doux.\n4. Désosser si besoin avant de mettre en boîtes.",
+   "steps_md": "1. Dorer le poulet dans la Doufeu.\n2. Ajouter oignons et poivrons émincés, puis les tomates.\n3. Couvercle rempli de glaçons, 1 h 15 à feu doux.\n4. Désosser si besoin avant de mettre en boîtes.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
    "kids_task": "Couper les poivrons en lanières (couteau à bout rond)",
    "storage": {
     "mode": "congelateur",
@@ -1066,7 +1115,7 @@
    "ingredients": [
     {
      "name": "dinde hachée",
-     "quantity": 720,
+     "quantity": 630,
      "unit": "g",
      "store": "ferme_collonges",
      "scope": "famille"
@@ -1107,6 +1156,13 @@
      "store": "gms",
      "scope": "famille",
      "pantry": true
+    },
+    {
+     "name": "skyr 0 % ou yaourt (dessert de l'Athlète)",
+     "quantity": 150,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
     }
    ],
    "lego": {
@@ -1118,12 +1174,12 @@
    },
    "crudites": false,
    "macros_athlete": {
-    "protein_g": 42,
-    "carbs_g": 21,
+    "protein_g": 44,
+    "carbs_g": 23,
     "fat_g": 4,
-    "leucine_g": 3.2
+    "leucine_g": 3.4
    },
-   "steps_md": "1. Mélanger dinde hachée, flocons d'avoine mixés, herbes, sel.\n2. Former 20 boulettes, four 180 °C 18 min.\n3. Courgettes rôties sur la seconde plaque (Dual Cook).\n4. Napper de coulis chaud.",
+   "steps_md": "1. Mélanger dinde hachée, flocons d'avoine mixés, herbes, sel.\n2. Former 20 boulettes, four 180 °C 18 min.\n3. Courgettes rôties sur la seconde plaque (Dual Cook).\n4. Napper de coulis chaud.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
    "oven_temp_c": 180,
    "kids_task": "Rouler les boulettes",
    "storage": {
@@ -1157,7 +1213,7 @@
    "ingredients": [
     {
      "name": "filets de poulet",
-     "quantity": 720,
+     "quantity": 600,
      "unit": "g",
      "store": "ferme_collonges",
      "scope": "famille"
@@ -1197,6 +1253,13 @@
      "store": "grand_frais",
      "scope": "famille",
      "pantry": true
+    },
+    {
+     "name": "skyr 0 % ou yaourt (dessert de l'Athlète)",
+     "quantity": 100,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
     }
    ],
    "lego": {
@@ -1208,12 +1271,12 @@
    },
    "crudites": false,
    "macros_athlete": {
-    "protein_g": 44,
-    "carbs_g": 9,
+    "protein_g": 43,
+    "carbs_g": 11,
     "fat_g": 3,
-    "leucine_g": 3.2
+    "leucine_g": 3.3
    },
-   "steps_md": "1. Une papillote par personne : poulet, rondelles de courgette, tomates cerises, citron, thym.\n2. Fermer hermétiquement.\n3. Four 180 °C, 25 min.\n4. Très pauvre en graisses : idéal avant une grosse séance.",
+   "steps_md": "1. Une papillote par personne : poulet, rondelles de courgette, tomates cerises, citron, thym.\n2. Fermer hermétiquement.\n3. Four 180 °C, 25 min.\n4. Très pauvre en graisses : idéal avant une grosse séance.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
    "oven_temp_c": 180,
    "kids_task": "Garnir sa propre papillote",
    "storage": {
@@ -1321,7 +1384,7 @@
    "ingredients": [
     {
      "name": "jambon blanc supérieur dégraissé",
-     "quantity": 420,
+     "quantity": 400,
      "unit": "g",
      "store": "gms",
      "scope": "famille"
@@ -1372,10 +1435,10 @@
    },
    "crudites": false,
    "macros_athlete": {
-    "protein_g": 40,
+    "protein_g": 39,
     "carbs_g": 12,
     "fat_g": 9,
-    "leucine_g": 3.2
+    "leucine_g": 3.1
    },
    "steps_md": "1. Brocoli vapeur 10 min.\n2. Rouler le jambon autour des fleurettes, ranger dans le plat.\n3. Napper de skyr détendu à la moutarde, emmental.\n4. Four 180 °C, 20 min.",
    "oven_temp_c": 180,
@@ -1508,7 +1571,7 @@
    "ingredients": [
     {
      "name": "steak haché 5 %",
-     "quantity": 750,
+     "quantity": 680,
      "unit": "g",
      "store": "ferme_collonges",
      "scope": "famille"
@@ -1548,6 +1611,13 @@
      "unit": "g",
      "store": "gms",
      "scope": "famille"
+    },
+    {
+     "name": "skyr 0 % ou yaourt (dessert de l'Athlète)",
+     "quantity": 100,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
     }
    ],
    "lego": {
@@ -1559,12 +1629,12 @@
    },
    "crudites": true,
    "macros_athlete": {
-    "protein_g": 42,
-    "carbs_g": 4,
-    "fat_g": 13,
-    "leucine_g": 3.2
+    "protein_g": 44,
+    "carbs_g": 6,
+    "fat_g": 12,
+    "leucine_g": 3.5
    },
-   "steps_md": "1. Cuire les steaks à la poêle fonte, 3 min par face.\n2. Dresser les bols : salade, tomates, cornichons.\n3. Émietter le steak chaud, emmental.\n4. Sauce : skyr + moutarde (facultatif).",
+   "steps_md": "1. Cuire les steaks à la poêle fonte, 3 min par face.\n2. Dresser les bols : salade, tomates, cornichons.\n3. Émietter le steak chaud, emmental.\n4. Sauce : skyr + moutarde (facultatif).\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
    "cooked_veg_swap": "Courgettes poêlées à la place des crudités",
    "kids_task": "Dresser son bol",
    "storage": {
@@ -1598,7 +1668,7 @@
    "ingredients": [
     {
      "name": "escalopes de dinde",
-     "quantity": 680,
+     "quantity": 620,
      "unit": "g",
      "store": "ferme_collonges",
      "scope": "famille"
@@ -1649,10 +1719,10 @@
    },
    "crudites": false,
    "macros_athlete": {
-    "protein_g": 42,
+    "protein_g": 40,
     "carbs_g": 10,
     "fat_g": 8,
-    "leucine_g": 3.2
+    "leucine_g": 3.1
    },
    "steps_md": "1. Légumes en dés, huile, sel : four 180 °C 30 min.\n2. Dinde en aiguillettes sur la seconde plaque, 15 min.\n3. Assembler en bols avec les lentilles.\n4. Se mange chaud ou froid.",
    "oven_temp_c": 180,
@@ -1687,7 +1757,7 @@
    "ingredients": [
     {
      "name": "filets de poulet",
-     "quantity": 840,
+     "quantity": 720,
      "unit": "g",
      "store": "ferme_collonges",
      "scope": "famille"
@@ -1727,6 +1797,13 @@
      "store": "gms",
      "scope": "famille",
      "pantry": true
+    },
+    {
+     "name": "skyr 0 % ou yaourt (dessert de l'Athlète)",
+     "quantity": 150,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
     }
    ],
    "lego": {
@@ -1738,12 +1815,12 @@
    },
    "crudites": false,
    "macros_athlete": {
-    "protein_g": 43,
-    "carbs_g": 15,
+    "protein_g": 44,
+    "carbs_g": 17,
     "fat_g": 3,
-    "leucine_g": 3.2
+    "leucine_g": 3.3
    },
-   "steps_md": "1. Tout mettre dans la Doufeu : filets entiers, coulis, poivrons et oignons encore surgelés, paprika, sel.\n2. Couvercle rempli de glaçons, 1 h 30 à feu doux, sans surveillance.\n3. Effilocher à la fourchette dans la sauce.\n4. Un dîner + deux boîtes ; se congèle très bien.",
+   "steps_md": "1. Tout mettre dans la Doufeu : filets entiers, coulis, poivrons et oignons encore surgelés, paprika, sel.\n2. Couvercle rempli de glaçons, 1 h 30 à feu doux, sans surveillance.\n3. Effilocher à la fourchette dans la sauce.\n4. Un dîner + deux boîtes ; se congèle très bien.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
    "kids_task": "Effilocher le poulet à la fourchette",
    "storage": {
     "mode": "congelateur",
@@ -1776,7 +1853,7 @@
    "ingredients": [
     {
      "name": "rôti de filet de dinde",
-     "quantity": 750,
+     "quantity": 690,
      "unit": "g",
      "store": "ferme_collonges",
      "scope": "famille"
@@ -1817,6 +1894,13 @@
      "store": "gms",
      "scope": "famille",
      "pantry": true
+    },
+    {
+     "name": "skyr 0 % ou yaourt (dessert de l'Athlète)",
+     "quantity": 150,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
     }
    ],
    "lego": {
@@ -1828,12 +1912,12 @@
    },
    "crudites": false,
    "macros_athlete": {
-    "protein_g": 41,
-    "carbs_g": 8,
+    "protein_g": 44,
+    "carbs_g": 10,
     "fat_g": 7,
-    "leucine_g": 3.2
+    "leucine_g": 3.5
    },
-   "steps_md": "1. Badigeonner le rôti de moutarde, herbes, huile, sel.\n2. Four 100 °C, 2 h (sonde : 68 °C à cœur), sans surveillance.\n3. Laisser reposer, trancher finement.\n4. Haricots verts réchauffés le jour même (3 min au micro-ondes). Se mange chaud ou froid.",
+   "steps_md": "1. Badigeonner le rôti de moutarde, herbes, huile, sel.\n2. Four 100 °C, 2 h (sonde : 68 °C à cœur), sans surveillance.\n3. Laisser reposer, trancher finement.\n4. Haricots verts réchauffés le jour même (3 min au micro-ondes). Se mange chaud ou froid.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
    "oven_temp_c": 100,
    "kids_task": "Badigeonner le rôti au pinceau",
    "storage": {
@@ -1866,7 +1950,7 @@
    "ingredients": [
     {
      "name": "aiguillettes de poulet",
-     "quantity": 840,
+     "quantity": 720,
      "unit": "g",
      "store": "ferme_collonges",
      "scope": "famille"
@@ -1914,6 +1998,13 @@
      "store": "gms",
      "scope": "famille",
      "pantry": true
+    },
+    {
+     "name": "skyr 0 % ou yaourt (dessert de l'Athlète)",
+     "quantity": 150,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
     }
    ],
    "lego": {
@@ -1926,11 +2017,11 @@
    "crudites": false,
    "macros_athlete": {
     "protein_g": 44,
-    "carbs_g": 11,
+    "carbs_g": 13,
     "fat_g": 8,
-    "leucine_g": 3.2
+    "leucine_g": 3.3
    },
-   "steps_md": "1. Légumes en gros morceaux sur la plaque, huile, herbes, sel.\n2. Poser les aiguillettes par-dessus.\n3. Four 200 °C, 30 min, sans y toucher.\n4. Répartir : un dîner + deux boîtes (frigo 3 jours).",
+   "steps_md": "1. Légumes en gros morceaux sur la plaque, huile, herbes, sel.\n2. Poser les aiguillettes par-dessus.\n3. Four 200 °C, 30 min, sans y toucher.\n4. Répartir : un dîner + deux boîtes (frigo 3 jours).\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
    "oven_temp_c": 200,
    "kids_task": "Mélanger les légumes avec l'huile, à la main",
    "storage": {
@@ -1964,7 +2055,7 @@
    "ingredients": [
     {
      "name": "bœuf à braiser maigre en cubes",
-     "quantity": 990,
+     "quantity": 870,
      "unit": "g",
      "store": "ferme_collonges",
      "scope": "famille"
@@ -2004,6 +2095,13 @@
      "store": "grand_frais",
      "scope": "famille",
      "pantry": true
+    },
+    {
+     "name": "skyr 0 % ou yaourt (dessert de l'Athlète)",
+     "quantity": 150,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
     }
    ],
    "lego": {
@@ -2015,12 +2113,12 @@
    },
    "crudites": false,
    "macros_athlete": {
-    "protein_g": 43,
-    "carbs_g": 16,
-    "fat_g": 13,
-    "leucine_g": 3.2
+    "protein_g": 44,
+    "carbs_g": 18,
+    "fat_g": 12,
+    "leucine_g": 3.4
    },
-   "steps_md": "1. Saisir le bœuf 5 min dans la Doufeu.\n2. Ajouter carottes et oignons encore surgelés, tomates, thym, un verre d'eau.\n3. Couvercle rempli de glaçons, 3 h à feu doux, sans surveillance.\n4. Un dîner + deux boîtes ; se congèle très bien.",
+   "steps_md": "1. Saisir le bœuf 5 min dans la Doufeu.\n2. Ajouter carottes et oignons encore surgelés, tomates, thym, un verre d'eau.\n3. Couvercle rempli de glaçons, 3 h à feu doux, sans surveillance.\n4. Un dîner + deux boîtes ; se congèle très bien.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
    "kids_task": "Remplir le couvercle de glaçons",
    "storage": {
     "mode": "congelateur",
@@ -2053,7 +2151,7 @@
    "ingredients": [
     {
      "name": "sauté de dinde en cubes",
-     "quantity": 780,
+     "quantity": 720,
      "unit": "g",
      "store": "ferme_collonges",
      "scope": "famille"
@@ -2093,6 +2191,13 @@
      "store": "gms",
      "scope": "famille",
      "pantry": true
+    },
+    {
+     "name": "skyr 0 % ou yaourt (dessert de l'Athlète)",
+     "quantity": 150,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
     }
    ],
    "lego": {
@@ -2104,12 +2209,12 @@
    },
    "crudites": false,
    "macros_athlete": {
-    "protein_g": 41,
-    "carbs_g": 6,
+    "protein_g": 44,
+    "carbs_g": 8,
     "fat_g": 8,
-    "leucine_g": 3.2
+    "leucine_g": 3.5
    },
-   "steps_md": "1. Oignons 3 min dans le bol, puis la dinde 5 min.\n2. Ajouter les champignons encore surgelés : 25 min à 100 °C, sens inverse, vitesse 1.\n3. Crème et moutarde en fin de cuisson.\n4. Un dîner + deux boîtes ; se congèle très bien.",
+   "steps_md": "1. Oignons 3 min dans le bol, puis la dinde 5 min.\n2. Ajouter les champignons encore surgelés : 25 min à 100 °C, sens inverse, vitesse 1.\n3. Crème et moutarde en fin de cuisson.\n4. Un dîner + deux boîtes ; se congèle très bien.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
    "kids_task": "Verser les champignons dans le bol",
    "storage": {
     "mode": "congelateur",
@@ -2522,7 +2627,7 @@
    "ingredients": [
     {
      "name": "bœuf haché 5 % MG",
-     "quantity": 930,
+     "quantity": 870,
      "unit": "g",
      "store": "ferme_collonges",
      "scope": "famille"
@@ -2563,6 +2668,13 @@
      "store": "gms",
      "scope": "famille",
      "pantry": true
+    },
+    {
+     "name": "skyr 0 % ou yaourt (dessert de l'Athlète)",
+     "quantity": 150,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
     }
    ],
    "lego": {
@@ -2575,12 +2687,12 @@
    },
    "crudites": false,
    "macros_athlete": {
-    "protein_g": 41,
-    "carbs_g": 15,
-    "fat_g": 10,
-    "leucine_g": 3.2
+    "protein_g": 44,
+    "carbs_g": 17,
+    "fat_g": 9,
+    "leucine_g": 3.5
    },
-   "steps_md": "1. Mélanger bœuf, flocons d'avoine, herbes, sel ; former des boulettes (les flocons servent de liant).\n2. Coulis et oignons dans un plat, boulettes par-dessus.\n3. Four 200 °C, 20 min, sans y toucher.\n4. Un dîner + deux boîtes ; se congèle très bien.",
+   "steps_md": "1. Mélanger bœuf, flocons d'avoine, herbes, sel ; former des boulettes (les flocons servent de liant).\n2. Coulis et oignons dans un plat, boulettes par-dessus.\n3. Four 200 °C, 20 min, sans y toucher.\n4. Un dîner + deux boîtes ; se congèle très bien.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
    "oven_temp_c": 200,
    "kids_task": "Rouler les boulettes",
    "storage": {
@@ -2614,7 +2726,7 @@
    "ingredients": [
     {
      "name": "bœuf haché 5 % MG",
-     "quantity": 870,
+     "quantity": 780,
      "unit": "g",
      "store": "ferme_collonges",
      "scope": "famille"
@@ -2654,6 +2766,13 @@
      "store": "gms",
      "scope": "famille",
      "pantry": true
+    },
+    {
+     "name": "skyr 0 % ou yaourt (dessert de l'Athlète)",
+     "quantity": 150,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
     }
    ],
    "lego": {
@@ -2666,12 +2785,12 @@
    },
    "crudites": false,
    "macros_athlete": {
-    "protein_g": 42,
-    "carbs_g": 12,
+    "protein_g": 44,
+    "carbs_g": 14,
     "fat_g": 9,
-    "leucine_g": 3.2
+    "leucine_g": 3.4
    },
-   "steps_md": "1. Sauteuse très chaude, sans matière grasse : bœuf haché 5 min en égrenant.\n2. Ajouter oignons et haricots verts encore surgelés, tomates, herbes, sel.\n3. Couvrir, 15 min à feu doux, sans surveillance.\n4. Un dîner + deux boîtes ; se congèle très bien.",
+   "steps_md": "1. Sauteuse très chaude, sans matière grasse : bœuf haché 5 min en égrenant.\n2. Ajouter oignons et haricots verts encore surgelés, tomates, herbes, sel.\n3. Couvrir, 15 min à feu doux, sans surveillance.\n4. Un dîner + deux boîtes ; se congèle très bien.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
    "kids_task": "Verser les haricots verts dans la sauteuse",
    "storage": {
     "mode": "congelateur",
@@ -2704,7 +2823,7 @@
    "ingredients": [
     {
      "name": "steak haché 5 %",
-     "quantity": 680,
+     "quantity": 620,
      "unit": "g",
      "store": "ferme_collonges",
      "scope": "famille"
@@ -2743,6 +2862,13 @@
      "unit": "g",
      "store": "gms",
      "scope": "famille"
+    },
+    {
+     "name": "skyr 0 % ou yaourt (dessert de l'Athlète)",
+     "quantity": 100,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
     }
    ],
    "lego": {
@@ -2751,12 +2877,12 @@
    },
    "crudites": false,
    "macros_athlete": {
-    "protein_g": 41,
-    "carbs_g": 46,
+    "protein_g": 44,
+    "carbs_g": 48,
     "fat_g": 12,
-    "leucine_g": 3.2
+    "leucine_g": 3.5
    },
-   "steps_md": "1. Patate douce vapeur 20 min, écraser avec le lait.\n2. Faire revenir oignons et viande.\n3. Monter : viande, purée, emmental.\n4. Four 180 °C, 20 min. Portion Athlète : environ 1/5 du plat + supplément.",
+   "steps_md": "1. Patate douce vapeur 20 min, écraser avec le lait.\n2. Faire revenir oignons et viande.\n3. Monter : viande, purée, emmental.\n4. Four 180 °C, 20 min. Portion Athlète : environ 1/5 du plat + supplément.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
    "oven_temp_c": 180,
    "starch_included": true,
    "kids_task": "Écraser la purée",
@@ -2845,6 +2971,13 @@
      "unit": "g",
      "store": "gms",
      "scope": "famille"
+    },
+    {
+     "name": "skyr 0 % ou yaourt (dessert de l'Athlète)",
+     "quantity": 50,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
     }
    ],
    "lego": {
@@ -2853,12 +2986,12 @@
    },
    "crudites": false,
    "macros_athlete": {
-    "protein_g": 40,
-    "carbs_g": 67,
+    "protein_g": 44,
+    "carbs_g": 69,
     "fat_g": 11,
-    "leucine_g": 3.2
+    "leucine_g": 3.6
    },
-   "steps_md": "1. Pétrir farine, skyr, levure, sel (KitchenAid, 3 min) : pâte sans repos.\n2. Étaler 2 pizzas, coulis, jambon, champignons, mozzarella.\n3. Four 220 °C, 12 min (deux niveaux Dual Cook).\n4. Part Athlète : 1/5 des pizzas + jambon supplémentaire.",
+   "steps_md": "1. Pétrir farine, skyr, levure, sel (KitchenAid, 3 min) : pâte sans repos.\n2. Étaler 2 pizzas, coulis, jambon, champignons, mozzarella.\n3. Four 220 °C, 12 min (deux niveaux Dual Cook).\n4. Part Athlète : 1/5 des pizzas + jambon supplémentaire.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
    "oven_temp_c": 220,
    "starch_included": true,
    "kids_task": "Étaler la pâte et garnir sa pizza"
@@ -2887,7 +3020,7 @@
    "ingredients": [
     {
      "name": "filets de poulet",
-     "quantity": 480,
+     "quantity": 400,
      "unit": "g",
      "store": "ferme_collonges",
      "scope": "famille"
@@ -2933,6 +3066,13 @@
      "unit": "g",
      "store": "gms",
      "scope": "famille"
+    },
+    {
+     "name": "skyr 0 % ou yaourt (dessert de l'Athlète)",
+     "quantity": 100,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
     }
    ],
    "lego": {
@@ -2941,12 +3081,12 @@
    },
    "crudites": true,
    "macros_athlete": {
-    "protein_g": 43,
-    "carbs_g": 75,
+    "protein_g": 44,
+    "carbs_g": 77,
     "fat_g": 9,
-    "leucine_g": 3.2
+    "leucine_g": 3.4
    },
-   "steps_md": "1. Poulet en aiguillettes, Air Fry 200 °C 12 min.\n2. Sauce : skyr, citron, herbes.\n3. Garnir 2 wraps par adulte : crudités, poulet, sauce.\n4. Rouler serré dans du papier : parfait en boîte bureau.",
+   "steps_md": "1. Poulet en aiguillettes, Air Fry 200 °C 12 min.\n2. Sauce : skyr, citron, herbes.\n3. Garnir 2 wraps par adulte : crudités, poulet, sauce.\n4. Rouler serré dans du papier : parfait en boîte bureau.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
    "oven_temp_c": 200,
    "starch_included": true,
    "cooked_veg_swap": "Courgettes grillées à la place des crudités",
@@ -3987,7 +4127,7 @@
    "ingredients": [
     {
      "name": "poulet rôti nature",
-     "quantity": 570,
+     "quantity": 540,
      "unit": "g",
      "store": "gms",
      "scope": "famille",
@@ -4016,6 +4156,13 @@
      "store": "gms",
      "scope": "famille",
      "base": "sauce-tomate-basilic"
+    },
+    {
+     "name": "skyr 0 % ou yaourt (dessert de l'Athlète)",
+     "quantity": 150,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
     }
    ],
    "lego": {
@@ -4027,12 +4174,12 @@
    },
    "crudites": false,
    "macros_athlete": {
-    "protein_g": 41,
-    "carbs_g": 12,
+    "protein_g": 44,
+    "carbs_g": 14,
     "fat_g": 6,
-    "leucine_g": 3.2
+    "leucine_g": 3.5
    },
-   "steps_md": "1. Chauffer la sauce tomate 2 min à la sauteuse.\n2. Ajouter le poulet effiloché, 4 min à couvert.\n3. Légumes vapeur 2 min au micro-ondes.\n4. Boîte bureau : tout dans la même boîte, la veille au soir.",
+   "steps_md": "1. Chauffer la sauce tomate 2 min à la sauteuse.\n2. Ajouter le poulet effiloché, 4 min à couvert.\n3. Légumes vapeur 2 min au micro-ondes.\n4. Boîte bureau : tout dans la même boîte, la veille au soir.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
    "kids_task": "Effilocher le poulet",
    "storage": {
     "mode": "frigo",
@@ -4065,7 +4212,7 @@
    "ingredients": [
     {
      "name": "poulet rôti nature",
-     "quantity": 570,
+     "quantity": 540,
      "unit": "g",
      "store": "gms",
      "scope": "famille",
@@ -4105,10 +4252,10 @@
    },
    "crudites": false,
    "macros_athlete": {
-    "protein_g": 41,
+    "protein_g": 40,
     "carbs_g": 13,
     "fat_g": 4,
-    "leucine_g": 3.2
+    "leucine_g": 3.1
    },
    "steps_md": "1. Wok très chaud, légumes précuits 3 min.\n2. Poulet tranché et sauce teriyaki, 2 min en remuant.\n3. Graines de sésame (facultatif).\n4. Boîte bureau : assembler la veille au soir.",
    "kids_task": "Verser la sauce et remuer",
@@ -4143,7 +4290,7 @@
    "ingredients": [
     {
      "name": "dinde basse température nature",
-     "quantity": 570,
+     "quantity": 540,
      "unit": "g",
      "store": "gms",
      "scope": "famille",
@@ -4183,10 +4330,10 @@
    },
    "crudites": false,
    "macros_athlete": {
-    "protein_g": 41,
+    "protein_g": 40,
     "carbs_g": 9,
-    "fat_g": 7,
-    "leucine_g": 3.2
+    "fat_g": 6,
+    "leucine_g": 3.1
    },
    "steps_md": "1. Chauffer la sauce champignons 2 min.\n2. Tranches de dinde dans la sauce, 3 min à couvert, sans bouillir.\n3. Légumes vapeur 2 min au micro-ondes.\n4. Boîte bureau : assembler la veille au soir.",
    "storage": {
@@ -4220,7 +4367,7 @@
    "ingredients": [
     {
      "name": "dinde basse température nature",
-     "quantity": 600,
+     "quantity": 540,
      "unit": "g",
      "store": "gms",
      "scope": "famille",
@@ -4249,6 +4396,13 @@
      "store": "gms",
      "scope": "famille",
      "base": "sauce-citron-herbes"
+    },
+    {
+     "name": "skyr 0 % ou yaourt (dessert de l'Athlète)",
+     "quantity": 150,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
     }
    ],
    "lego": {
@@ -4260,12 +4414,12 @@
    },
    "crudites": false,
    "macros_athlete": {
-    "protein_g": 42,
-    "carbs_g": 10,
+    "protein_g": 44,
+    "carbs_g": 12,
     "fat_g": 5,
-    "leucine_g": 3.2
+    "leucine_g": 3.5
    },
-   "steps_md": "1. Chauffer la sauce citron-herbes 2 min.\n2. Tranches de dinde dans la sauce, 3 min à couvert.\n3. Légumes vapeur 2 min au micro-ondes.\n4. Très pauvre en graisses : le plat des veilles de séance dure.",
+   "steps_md": "1. Chauffer la sauce citron-herbes 2 min.\n2. Tranches de dinde dans la sauce, 3 min à couvert.\n3. Légumes vapeur 2 min au micro-ondes.\n4. Très pauvre en graisses : le plat des veilles de séance dure.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
    "storage": {
     "mode": "frigo",
     "keeps_days": 3,
@@ -4298,7 +4452,7 @@
    "ingredients": [
     {
      "name": "porc effiloché nature",
-     "quantity": 630,
+     "quantity": 570,
      "unit": "g",
      "store": "gms",
      "scope": "famille",
@@ -4327,6 +4481,13 @@
      "store": "gms",
      "scope": "famille",
      "base": "sauce-barbecue-maison"
+    },
+    {
+     "name": "skyr 0 % ou yaourt (dessert de l'Athlète)",
+     "quantity": 150,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
     }
    ],
    "lego": {
@@ -4338,12 +4499,12 @@
    },
    "crudites": false,
    "macros_athlete": {
-    "protein_g": 41,
-    "carbs_g": 15,
-    "fat_g": 14,
-    "leucine_g": 3.2
+    "protein_g": 43,
+    "carbs_g": 17,
+    "fat_g": 13,
+    "leucine_g": 3.4
    },
-   "steps_md": "1. Porc effiloché et sauce barbecue à la sauteuse, 5 min.\n2. Légumes vapeur 2 min au micro-ondes.\n3. Version wrap pour les enfants (facultatif).\n4. Boîte bureau : assembler la veille au soir.",
+   "steps_md": "1. Porc effiloché et sauce barbecue à la sauteuse, 5 min.\n2. Légumes vapeur 2 min au micro-ondes.\n3. Version wrap pour les enfants (facultatif).\n4. Boîte bureau : assembler la veille au soir.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
    "kids_task": "Mélanger le porc et la sauce",
    "storage": {
     "mode": "frigo",
@@ -4376,7 +4537,7 @@
    "ingredients": [
     {
      "name": "porc effiloché nature",
-     "quantity": 630,
+     "quantity": 570,
      "unit": "g",
      "store": "gms",
      "scope": "famille",
@@ -4405,6 +4566,13 @@
      "store": "gms",
      "scope": "famille",
      "base": "sauce-aigre-douce-ananas"
+    },
+    {
+     "name": "skyr 0 % ou yaourt (dessert de l'Athlète)",
+     "quantity": 150,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
     }
    ],
    "lego": {
@@ -4415,12 +4583,12 @@
    },
    "crudites": false,
    "macros_athlete": {
-    "protein_g": 42,
-    "carbs_g": 19,
-    "fat_g": 14,
-    "leucine_g": 3.2
+    "protein_g": 44,
+    "carbs_g": 21,
+    "fat_g": 13,
+    "leucine_g": 3.5
    },
-   "steps_md": "1. Wok très chaud, légumes précuits 3 min.\n2. Porc effiloché et sauce aigre-douce, 3 min.\n3. Servir aussitôt.\n4. Boîte bureau : assembler la veille au soir.",
+   "steps_md": "1. Wok très chaud, légumes précuits 3 min.\n2. Porc effiloché et sauce aigre-douce, 3 min.\n3. Servir aussitôt.\n4. Boîte bureau : assembler la veille au soir.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
    "storage": {
     "mode": "frigo",
     "keeps_days": 3,
@@ -4452,7 +4620,7 @@
    "ingredients": [
     {
      "name": "poulet rôti nature",
-     "quantity": 570,
+     "quantity": 510,
      "unit": "g",
      "store": "gms",
      "scope": "famille",
@@ -4481,6 +4649,13 @@
      "store": "gms",
      "scope": "famille",
      "base": "sauce-poivrons-paprika-fume"
+    },
+    {
+     "name": "skyr 0 % ou yaourt (dessert de l'Athlète)",
+     "quantity": 150,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
     }
    ],
    "lego": {
@@ -4492,12 +4667,12 @@
    },
    "crudites": false,
    "macros_athlete": {
-    "protein_g": 42,
-    "carbs_g": 11,
+    "protein_g": 44,
+    "carbs_g": 13,
     "fat_g": 6,
-    "leucine_g": 3.2
+    "leucine_g": 3.5
    },
-   "steps_md": "1. Chauffer la sauce poivrons 2 min.\n2. Poulet effiloché, 4 min à couvert.\n3. Légumes vapeur 2 min au micro-ondes.\n4. Boîte bureau : assembler la veille au soir.",
+   "steps_md": "1. Chauffer la sauce poivrons 2 min.\n2. Poulet effiloché, 4 min à couvert.\n3. Légumes vapeur 2 min au micro-ondes.\n4. Boîte bureau : assembler la veille au soir.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
    "storage": {
     "mode": "frigo",
     "keeps_days": 3,
@@ -4529,7 +4704,7 @@
    "ingredients": [
     {
      "name": "dinde basse température nature",
-     "quantity": 600,
+     "quantity": 540,
      "unit": "g",
      "store": "gms",
      "scope": "famille",
@@ -4558,6 +4733,13 @@
      "store": "gms",
      "scope": "famille",
      "base": "sauce-moutarde-ancienne"
+    },
+    {
+     "name": "skyr 0 % ou yaourt (dessert de l'Athlète)",
+     "quantity": 150,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
     }
    ],
    "lego": {
@@ -4570,12 +4752,12 @@
    },
    "crudites": false,
    "macros_athlete": {
-    "protein_g": 42,
-    "carbs_g": 9,
+    "protein_g": 44,
+    "carbs_g": 11,
     "fat_g": 8,
-    "leucine_g": 3.3
+    "leucine_g": 3.5
    },
-   "steps_md": "1. Tiédir la sauce moutarde 2 min sans bouillir.\n2. Tranches de dinde, 3 min à couvert.\n3. Légumes vapeur 2 min au micro-ondes.\n4. Boîte bureau : assembler la veille au soir.",
+   "steps_md": "1. Tiédir la sauce moutarde 2 min sans bouillir.\n2. Tranches de dinde, 3 min à couvert.\n3. Légumes vapeur 2 min au micro-ondes.\n4. Boîte bureau : assembler la veille au soir.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
    "storage": {
     "mode": "frigo",
     "keeps_days": 3,
@@ -4607,7 +4789,7 @@
    "ingredients": [
     {
      "name": "poulet rôti nature",
-     "quantity": 600,
+     "quantity": 540,
      "unit": "g",
      "store": "gms",
      "scope": "famille",
@@ -4636,6 +4818,13 @@
      "store": "gms",
      "scope": "famille",
      "base": "sauce-provencale-olives-capres"
+    },
+    {
+     "name": "skyr 0 % ou yaourt (dessert de l'Athlète)",
+     "quantity": 150,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
     }
    ],
    "lego": {
@@ -4647,12 +4836,12 @@
    },
    "crudites": false,
    "macros_athlete": {
-    "protein_g": 42,
-    "carbs_g": 10,
+    "protein_g": 44,
+    "carbs_g": 12,
     "fat_g": 7,
-    "leucine_g": 3.2
+    "leucine_g": 3.5
    },
-   "steps_md": "1. Chauffer la sauce provençale 2 min.\n2. Poulet effiloché, 4 min à couvert.\n3. Légumes vapeur 2 min au micro-ondes.\n4. Boîte bureau : assembler la veille au soir.",
+   "steps_md": "1. Chauffer la sauce provençale 2 min.\n2. Poulet effiloché, 4 min à couvert.\n3. Légumes vapeur 2 min au micro-ondes.\n4. Boîte bureau : assembler la veille au soir.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
    "storage": {
     "mode": "frigo",
     "keeps_days": 3,
@@ -4684,7 +4873,7 @@
    "ingredients": [
     {
      "name": "poulet rôti nature",
-     "quantity": 600,
+     "quantity": 540,
      "unit": "g",
      "store": "gms",
      "scope": "famille",
@@ -4713,6 +4902,13 @@
      "store": "gms",
      "scope": "famille",
      "base": "pesto-basilic-amandes-colza"
+    },
+    {
+     "name": "skyr 0 % ou yaourt (dessert de l'Athlète)",
+     "quantity": 150,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
     }
    ],
    "lego": {
@@ -4725,12 +4921,12 @@
    },
    "crudites": false,
    "macros_athlete": {
-    "protein_g": 42,
-    "carbs_g": 7,
+    "protein_g": 44,
+    "carbs_g": 9,
     "fat_g": 13,
-    "leucine_g": 3.3
+    "leucine_g": 3.5
    },
-   "steps_md": "1. Poulet et légumes vapeur 2 min au micro-ondes (ou froids).\n2. Pesto ajouté sur l'assiette, jamais chauffé.\n3. Féculent tiède à côté.\n4. Boîte bureau : pesto dans un petit pot à part.",
+   "steps_md": "1. Poulet et légumes vapeur 2 min au micro-ondes (ou froids).\n2. Pesto ajouté sur l'assiette, jamais chauffé.\n3. Féculent tiède à côté.\n4. Boîte bureau : pesto dans un petit pot à part.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
    "storage": {
     "mode": "frigo",
     "keeps_days": 3,
@@ -6482,7 +6678,7 @@
    "ingredients": [
     {
      "name": "boulettes de dinde au four",
-     "quantity": 660,
+     "quantity": 600,
      "unit": "g",
      "store": "gms",
      "scope": "famille",
@@ -6511,6 +6707,13 @@
      "store": "gms",
      "scope": "famille",
      "base": "sauce-tomate-basilic"
+    },
+    {
+     "name": "skyr 0 % ou yaourt (dessert de l'Athlète)",
+     "quantity": 150,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
     }
    ],
    "lego": {
@@ -6522,12 +6725,12 @@
    },
    "crudites": false,
    "macros_athlete": {
-    "protein_g": 41,
-    "carbs_g": 15,
+    "protein_g": 43,
+    "carbs_g": 17,
     "fat_g": 4,
-    "leucine_g": 3.2
+    "leucine_g": 3.4
    },
-   "steps_md": "1. Chauffer la sauce 2 min à la sauteuse.\n2. Ajouter les boulettes, 3 à 4 min à couvert, sans bouillir.\n3. Légumes vapeur 2 min au micro-ondes.\n4. Boîte bureau : assembler la veille au soir.",
+   "steps_md": "1. Chauffer la sauce 2 min à la sauteuse.\n2. Ajouter les boulettes, 3 à 4 min à couvert, sans bouillir.\n3. Légumes vapeur 2 min au micro-ondes.\n4. Boîte bureau : assembler la veille au soir.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
    "kids_task": "Compter les boulettes par assiette",
    "storage": {
     "mode": "frigo",
@@ -6560,7 +6763,7 @@
    "ingredients": [
     {
      "name": "boulettes de dinde au four",
-     "quantity": 660,
+     "quantity": 600,
      "unit": "g",
      "store": "gms",
      "scope": "famille",
@@ -6589,6 +6792,13 @@
      "store": "gms",
      "scope": "famille",
      "base": "sauce-poivrons-paprika-fume"
+    },
+    {
+     "name": "skyr 0 % ou yaourt (dessert de l'Athlète)",
+     "quantity": 150,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
     }
    ],
    "lego": {
@@ -6600,12 +6810,12 @@
    },
    "crudites": false,
    "macros_athlete": {
-    "protein_g": 42,
-    "carbs_g": 13,
+    "protein_g": 44,
+    "carbs_g": 15,
     "fat_g": 5,
-    "leucine_g": 3.2
+    "leucine_g": 3.5
    },
-   "steps_md": "1. Chauffer la sauce 2 min à la sauteuse.\n2. Ajouter les boulettes, 3 à 4 min à couvert, sans bouillir.\n3. Ratatouille 2 min au micro-ondes.\n4. Boîte bureau : assembler la veille au soir.",
+   "steps_md": "1. Chauffer la sauce 2 min à la sauteuse.\n2. Ajouter les boulettes, 3 à 4 min à couvert, sans bouillir.\n3. Ratatouille 2 min au micro-ondes.\n4. Boîte bureau : assembler la veille au soir.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
    "storage": {
     "mode": "frigo",
     "keeps_days": 3,
@@ -6637,7 +6847,7 @@
    "ingredients": [
     {
      "name": "boulettes de dinde au four",
-     "quantity": 660,
+     "quantity": 600,
      "unit": "g",
      "store": "gms",
      "scope": "famille",
@@ -6666,6 +6876,13 @@
      "store": "gms",
      "scope": "famille",
      "base": "sauce-champignons-creme-legere"
+    },
+    {
+     "name": "skyr 0 % ou yaourt (dessert de l'Athlète)",
+     "quantity": 150,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
     }
    ],
    "lego": {
@@ -6677,12 +6894,12 @@
    },
    "crudites": false,
    "macros_athlete": {
-    "protein_g": 42,
-    "carbs_g": 13,
+    "protein_g": 44,
+    "carbs_g": 15,
     "fat_g": 5,
-    "leucine_g": 3.2
+    "leucine_g": 3.5
    },
-   "steps_md": "1. Chauffer la sauce 2 min à la sauteuse.\n2. Ajouter les boulettes, 3 à 4 min à couvert, sans bouillir.\n3. Légumes vapeur 2 min au micro-ondes.\n4. Boîte bureau : assembler la veille au soir.",
+   "steps_md": "1. Chauffer la sauce 2 min à la sauteuse.\n2. Ajouter les boulettes, 3 à 4 min à couvert, sans bouillir.\n3. Légumes vapeur 2 min au micro-ondes.\n4. Boîte bureau : assembler la veille au soir.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
    "storage": {
     "mode": "frigo",
     "keeps_days": 3,
@@ -6714,7 +6931,7 @@
    "ingredients": [
     {
      "name": "boulettes de dinde au four",
-     "quantity": 660,
+     "quantity": 600,
      "unit": "g",
      "store": "gms",
      "scope": "famille",
@@ -6743,6 +6960,13 @@
      "store": "gms",
      "scope": "famille",
      "base": "sauce-provencale-olives-capres"
+    },
+    {
+     "name": "skyr 0 % ou yaourt (dessert de l'Athlète)",
+     "quantity": 150,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
     }
    ],
    "lego": {
@@ -6754,12 +6978,12 @@
    },
    "crudites": false,
    "macros_athlete": {
-    "protein_g": 42,
-    "carbs_g": 15,
+    "protein_g": 44,
+    "carbs_g": 17,
     "fat_g": 7,
-    "leucine_g": 3.2
+    "leucine_g": 3.5
    },
-   "steps_md": "1. Chauffer la sauce 2 min à la sauteuse.\n2. Ajouter les boulettes, 3 à 4 min à couvert, sans bouillir.\n3. Légumes rôtis 2 min au micro-ondes.\n4. Boîte bureau : assembler la veille au soir.",
+   "steps_md": "1. Chauffer la sauce 2 min à la sauteuse.\n2. Ajouter les boulettes, 3 à 4 min à couvert, sans bouillir.\n3. Légumes rôtis 2 min au micro-ondes.\n4. Boîte bureau : assembler la veille au soir.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
    "storage": {
     "mode": "frigo",
     "keeps_days": 3,
@@ -6791,7 +7015,7 @@
    "ingredients": [
     {
      "name": "boulettes de dinde au four",
-     "quantity": 660,
+     "quantity": 600,
      "unit": "g",
      "store": "gms",
      "scope": "famille",
@@ -6820,6 +7044,13 @@
      "store": "gms",
      "scope": "famille",
      "base": "sauce-teriyaki-maison"
+    },
+    {
+     "name": "skyr 0 % ou yaourt (dessert de l'Athlète)",
+     "quantity": 150,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
     }
    ],
    "lego": {
@@ -6831,12 +7062,12 @@
    },
    "crudites": false,
    "macros_athlete": {
-    "protein_g": 42,
-    "carbs_g": 16,
+    "protein_g": 44,
+    "carbs_g": 18,
     "fat_g": 3,
-    "leucine_g": 3.2
+    "leucine_g": 3.5
    },
-   "steps_md": "1. Wok très chaud, légumes précuits 3 min.\n2. Ajouter les boulettes et la sauce, 2 min en remuant.\n3. Servir aussitôt.\n4. Boîte bureau : assembler la veille au soir.",
+   "steps_md": "1. Wok très chaud, légumes précuits 3 min.\n2. Ajouter les boulettes et la sauce, 2 min en remuant.\n3. Servir aussitôt.\n4. Boîte bureau : assembler la veille au soir.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
    "storage": {
     "mode": "frigo",
     "keeps_days": 3,
@@ -6868,7 +7099,7 @@
    "ingredients": [
     {
      "name": "poulet rôti nature",
-     "quantity": 570,
+     "quantity": 540,
      "unit": "g",
      "store": "gms",
      "scope": "famille",
@@ -6908,10 +7139,10 @@
    },
    "crudites": false,
    "macros_athlete": {
-    "protein_g": 41,
+    "protein_g": 40,
     "carbs_g": 15,
     "fat_g": 7,
-    "leucine_g": 3.2
+    "leucine_g": 3.1
    },
    "steps_md": "1. Chauffer la sauce 2 min à la sauteuse.\n2. Ajouter le poulet effiloché, 3 à 4 min à couvert, sans bouillir.\n3. Légumes rôtis 2 min au micro-ondes.\n4. Boîte bureau : assembler la veille au soir.",
    "kids_task": "Napper le poulet de sauce",
@@ -6946,7 +7177,7 @@
    "ingredients": [
     {
      "name": "poulet rôti nature",
-     "quantity": 570,
+     "quantity": 540,
      "unit": "g",
      "store": "gms",
      "scope": "famille",
@@ -6986,10 +7217,10 @@
    },
    "crudites": false,
    "macros_athlete": {
-    "protein_g": 41,
+    "protein_g": 40,
     "carbs_g": 10,
     "fat_g": 4,
-    "leucine_g": 3.2
+    "leucine_g": 3.1
    },
    "steps_md": "1. Wok très chaud, légumes précuits 3 min.\n2. Ajouter le poulet effiloché et la sauce, 2 min en remuant.\n3. Servir aussitôt.\n4. Boîte bureau : assembler la veille au soir.",
    "storage": {
@@ -7023,7 +7254,7 @@
    "ingredients": [
     {
      "name": "poulet rôti nature",
-     "quantity": 600,
+     "quantity": 540,
      "unit": "g",
      "store": "gms",
      "scope": "famille",
@@ -7052,6 +7283,13 @@
      "store": "gms",
      "scope": "famille",
      "base": "sauce-citron-herbes"
+    },
+    {
+     "name": "skyr 0 % ou yaourt (dessert de l'Athlète)",
+     "quantity": 150,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
     }
    ],
    "lego": {
@@ -7063,12 +7301,12 @@
    },
    "crudites": false,
    "macros_athlete": {
-    "protein_g": 42,
-    "carbs_g": 9,
-    "fat_g": 7,
-    "leucine_g": 3.2
+    "protein_g": 44,
+    "carbs_g": 11,
+    "fat_g": 6,
+    "leucine_g": 3.5
    },
-   "steps_md": "1. Chauffer la sauce 2 min à la sauteuse.\n2. Ajouter le poulet effiloché, 3 à 4 min à couvert, sans bouillir.\n3. Ratatouille 2 min au micro-ondes.\n4. Boîte bureau : assembler la veille au soir.",
+   "steps_md": "1. Chauffer la sauce 2 min à la sauteuse.\n2. Ajouter le poulet effiloché, 3 à 4 min à couvert, sans bouillir.\n3. Ratatouille 2 min au micro-ondes.\n4. Boîte bureau : assembler la veille au soir.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
    "storage": {
     "mode": "frigo",
     "keeps_days": 3,
@@ -7100,7 +7338,7 @@
    "ingredients": [
     {
      "name": "poulet rôti nature",
-     "quantity": 480,
+     "quantity": 420,
      "unit": "g",
      "store": "gms",
      "scope": "famille",
@@ -7129,6 +7367,13 @@
      "store": "gms",
      "scope": "famille",
      "base": "sauce-skyr-citron-ciboulette"
+    },
+    {
+     "name": "skyr 0 % ou yaourt (dessert de l'Athlète)",
+     "quantity": 150,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
     }
    ],
    "lego": {
@@ -7140,12 +7385,12 @@
    },
    "crudites": false,
    "macros_athlete": {
-    "protein_g": 41,
-    "carbs_g": 11,
+    "protein_g": 43,
+    "carbs_g": 13,
     "fat_g": 6,
-    "leucine_g": 3.2
+    "leucine_g": 3.4
    },
-   "steps_md": "1. Le poulet effiloché et Légumes rôtis : 2 min au micro-ondes, ou froids.\n2. Sauce ajoutée froide sur l'assiette, jamais chauffée.\n3. Féculent tiède à côté.\n4. Boîte bureau : sauce dans un petit pot à part.",
+   "steps_md": "1. Le poulet effiloché et Légumes rôtis : 2 min au micro-ondes, ou froids.\n2. Sauce ajoutée froide sur l'assiette, jamais chauffée.\n3. Féculent tiède à côté.\n4. Boîte bureau : sauce dans un petit pot à part.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
    "storage": {
     "mode": "frigo",
     "keeps_days": 3,
@@ -7176,7 +7421,7 @@
    "ingredients": [
     {
      "name": "poulet rôti nature",
-     "quantity": 570,
+     "quantity": 540,
      "unit": "g",
      "store": "gms",
      "scope": "famille",
@@ -7216,10 +7461,10 @@
    },
    "crudites": false,
    "macros_athlete": {
-    "protein_g": 41,
+    "protein_g": 40,
     "carbs_g": 9,
     "fat_g": 7,
-    "leucine_g": 3.2
+    "leucine_g": 3.1
    },
    "steps_md": "1. Chauffer la sauce 2 min à la sauteuse.\n2. Ajouter le poulet effiloché, 3 à 4 min à couvert, sans bouillir.\n3. Légumes vapeur 2 min au micro-ondes.\n4. Boîte bureau : assembler la veille au soir.",
    "storage": {
@@ -7253,7 +7498,7 @@
    "ingredients": [
     {
      "name": "poulet rôti nature",
-     "quantity": 570,
+     "quantity": 510,
      "unit": "g",
      "store": "gms",
      "scope": "famille",
@@ -7282,6 +7527,13 @@
      "store": "gms",
      "scope": "famille",
      "base": "sauce-moutarde-ancienne"
+    },
+    {
+     "name": "skyr 0 % ou yaourt (dessert de l'Athlète)",
+     "quantity": 150,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
     }
    ],
    "lego": {
@@ -7293,12 +7545,12 @@
    },
    "crudites": false,
    "macros_athlete": {
-    "protein_g": 41,
-    "carbs_g": 11,
-    "fat_g": 10,
-    "leucine_g": 3.2
+    "protein_g": 43,
+    "carbs_g": 13,
+    "fat_g": 9,
+    "leucine_g": 3.4
    },
-   "steps_md": "1. Chauffer la sauce 2 min à la sauteuse.\n2. Ajouter le poulet effiloché, 3 à 4 min à couvert, sans bouillir.\n3. Légumes rôtis 2 min au micro-ondes.\n4. Boîte bureau : assembler la veille au soir.",
+   "steps_md": "1. Chauffer la sauce 2 min à la sauteuse.\n2. Ajouter le poulet effiloché, 3 à 4 min à couvert, sans bouillir.\n3. Légumes rôtis 2 min au micro-ondes.\n4. Boîte bureau : assembler la veille au soir.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
    "storage": {
     "mode": "frigo",
     "keeps_days": 3,
@@ -7330,7 +7582,7 @@
    "ingredients": [
     {
      "name": "poulet rôti nature",
-     "quantity": 570,
+     "quantity": 540,
      "unit": "g",
      "store": "gms",
      "scope": "famille",
@@ -7359,6 +7611,13 @@
      "store": "gms",
      "scope": "famille",
      "base": "sauce-tomate-basilic"
+    },
+    {
+     "name": "skyr 0 % ou yaourt (dessert de l'Athlète)",
+     "quantity": 150,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
     }
    ],
    "lego": {
@@ -7370,12 +7629,12 @@
    },
    "crudites": false,
    "macros_athlete": {
-    "protein_g": 41,
-    "carbs_g": 11,
-    "fat_g": 7,
-    "leucine_g": 3.2
+    "protein_g": 44,
+    "carbs_g": 13,
+    "fat_g": 6,
+    "leucine_g": 3.5
    },
-   "steps_md": "1. Chauffer la sauce 2 min à la sauteuse.\n2. Ajouter le poulet effiloché, 3 à 4 min à couvert, sans bouillir.\n3. Ratatouille 2 min au micro-ondes.\n4. Boîte bureau : assembler la veille au soir.",
+   "steps_md": "1. Chauffer la sauce 2 min à la sauteuse.\n2. Ajouter le poulet effiloché, 3 à 4 min à couvert, sans bouillir.\n3. Ratatouille 2 min au micro-ondes.\n4. Boîte bureau : assembler la veille au soir.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
    "storage": {
     "mode": "frigo",
     "keeps_days": 3,
@@ -7407,7 +7666,7 @@
    "ingredients": [
     {
      "name": "poulet rôti nature",
-     "quantity": 600,
+     "quantity": 540,
      "unit": "g",
      "store": "gms",
      "scope": "famille",
@@ -7436,6 +7695,13 @@
      "store": "gms",
      "scope": "famille",
      "base": "sauce-miel-moutarde-legere"
+    },
+    {
+     "name": "skyr 0 % ou yaourt (dessert de l'Athlète)",
+     "quantity": 150,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
     }
    ],
    "lego": {
@@ -7447,12 +7713,12 @@
    },
    "crudites": false,
    "macros_athlete": {
-    "protein_g": 42,
-    "carbs_g": 13,
+    "protein_g": 44,
+    "carbs_g": 15,
     "fat_g": 5,
-    "leucine_g": 3.2
+    "leucine_g": 3.5
    },
-   "steps_md": "1. Chauffer la sauce 2 min à la sauteuse.\n2. Ajouter le poulet effiloché, 3 à 4 min à couvert, sans bouillir.\n3. Légumes vapeur 2 min au micro-ondes.\n4. Boîte bureau : assembler la veille au soir.",
+   "steps_md": "1. Chauffer la sauce 2 min à la sauteuse.\n2. Ajouter le poulet effiloché, 3 à 4 min à couvert, sans bouillir.\n3. Légumes vapeur 2 min au micro-ondes.\n4. Boîte bureau : assembler la veille au soir.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
    "storage": {
     "mode": "frigo",
     "keeps_days": 3,
@@ -7484,7 +7750,7 @@
    "ingredients": [
     {
      "name": "dinde basse température nature",
-     "quantity": 570,
+     "quantity": 540,
      "unit": "g",
      "store": "gms",
      "scope": "famille",
@@ -7524,10 +7790,10 @@
    },
    "crudites": false,
    "macros_athlete": {
-    "protein_g": 41,
+    "protein_g": 40,
     "carbs_g": 10,
     "fat_g": 4,
-    "leucine_g": 3.2
+    "leucine_g": 3.1
    },
    "steps_md": "1. Wok très chaud, légumes précuits 3 min.\n2. Ajouter les tranches de dinde et la sauce, 2 min en remuant.\n3. Servir aussitôt.\n4. Boîte bureau : assembler la veille au soir.",
    "storage": {
@@ -7540,6 +7806,174 @@
   {
    "slug": "bowl-dinde-legumes-vapeur-skyr-citron",
    "title": "Bowl poulet, légumes vapeur et sauce skyr-citron (léger)",
+   "slots": [
+    "diner",
+    "dejeuner"
+   ],
+   "allowed_colors": [
+    "vert",
+    "jaune",
+    "rouge"
+   ],
+   "office_friendly": true,
+   "eaten_cold": true,
+   "protein_main": "poulet",
+   "appliance": "aucun",
+   "prep_active_min": 5,
+   "temps_cuisson_autonome_min": 0,
+   "batch_cooking": false,
+   "servings_famille": 4,
+   "yield_athlete_meals": 3,
+   "ingredients": [
+    {
+     "name": "poulet rôti nature",
+     "quantity": 450,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "base": "base-poulet-roti-nature"
+    },
+    {
+     "name": "poulet rôti nature",
+     "quantity": 75,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete",
+     "base": "base-poulet-roti-nature"
+    },
+    {
+     "name": "légumes vapeur fondants",
+     "quantity": 900,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "base": "base-legumes-vapeur-fondants"
+    },
+    {
+     "name": "sauce froide skyr",
+     "quantity": 360,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "base": "sauce-skyr-citron-ciboulette"
+    },
+    {
+     "name": "skyr 0 % ou yaourt (dessert de l'Athlète)",
+     "quantity": 150,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
+    }
+   ],
+   "lego": {
+    "starch_options": [
+     "riz_basmati",
+     "patate_douce"
+    ],
+    "instructions": "Féculent pesé à part selon la couleur du jour"
+   },
+   "crudites": false,
+   "macros_athlete": {
+    "protein_g": 44,
+    "carbs_g": 11,
+    "fat_g": 4,
+    "leucine_g": 3.5
+   },
+   "steps_md": "1. Le poulet effiloché et Légumes vapeur : 2 min au micro-ondes, ou froids.\n2. Sauce ajoutée froide sur l'assiette, jamais chauffée.\n3. Féculent tiède à côté.\n4. Boîte bureau : sauce dans un petit pot à part.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
+   "storage": {
+    "mode": "frigo",
+    "keeps_days": 3,
+    "thaw_lead_h": 0
+   },
+   "digestion": "douce"
+  },
+  {
+   "slug": "dinde-provencale-legumes-rotis",
+   "title": "Dinde à la provençale, légumes rôtis",
+   "slots": [
+    "diner",
+    "dejeuner"
+   ],
+   "allowed_colors": [
+    "vert",
+    "jaune",
+    "rouge"
+   ],
+   "office_friendly": true,
+   "eaten_cold": false,
+   "protein_main": "dinde",
+   "appliance": "poele_fonte",
+   "prep_active_min": 8,
+   "temps_cuisson_autonome_min": 0,
+   "batch_cooking": false,
+   "servings_famille": 4,
+   "yield_athlete_meals": 3,
+   "ingredients": [
+    {
+     "name": "dinde basse température nature",
+     "quantity": 510,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "base": "base-dinde-basse-temperature"
+    },
+    {
+     "name": "dinde basse température nature",
+     "quantity": 75,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete",
+     "base": "base-dinde-basse-temperature"
+    },
+    {
+     "name": "légumes rôtis au four",
+     "quantity": 900,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "base": "base-legumes-rotis-four"
+    },
+    {
+     "name": "sauce provençale olives-câpres",
+     "quantity": 360,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "base": "sauce-provencale-olives-capres"
+    },
+    {
+     "name": "skyr 0 % ou yaourt (dessert de l'Athlète)",
+     "quantity": 150,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
+    }
+   ],
+   "lego": {
+    "starch_options": [
+     "riz_basmati",
+     "semoule"
+    ],
+    "instructions": "Féculent pesé à part selon la couleur du jour"
+   },
+   "crudites": false,
+   "macros_athlete": {
+    "protein_g": 43,
+    "carbs_g": 13,
+    "fat_g": 8,
+    "leucine_g": 3.4
+   },
+   "steps_md": "1. Chauffer la sauce 2 min à la sauteuse.\n2. Ajouter les tranches de dinde, 3 à 4 min à couvert, sans bouillir.\n3. Légumes rôtis 2 min au micro-ondes.\n4. Boîte bureau : assembler la veille au soir.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
+   "storage": {
+    "mode": "frigo",
+    "keeps_days": 3,
+    "thaw_lead_h": 0
+   },
+   "reheat_steps": "2 min 30 au micro-ondes, couvert (sauce comprise)"
+  },
+  {
+   "slug": "bowl-dinde-legumes-rotis-pesto",
+   "title": "Bowl poulet, légumes rôtis et pesto basilic-colza",
    "slots": [
     "diner",
     "dejeuner"
@@ -7576,160 +8010,6 @@
      "base": "base-poulet-roti-nature"
     },
     {
-     "name": "légumes vapeur fondants",
-     "quantity": 900,
-     "unit": "g",
-     "store": "gms",
-     "scope": "famille",
-     "base": "base-legumes-vapeur-fondants"
-    },
-    {
-     "name": "sauce froide skyr",
-     "quantity": 360,
-     "unit": "g",
-     "store": "gms",
-     "scope": "famille",
-     "base": "sauce-skyr-citron-ciboulette"
-    }
-   ],
-   "lego": {
-    "starch_options": [
-     "riz_basmati",
-     "patate_douce"
-    ],
-    "instructions": "Féculent pesé à part selon la couleur du jour"
-   },
-   "crudites": false,
-   "macros_athlete": {
-    "protein_g": 42,
-    "carbs_g": 9,
-    "fat_g": 4,
-    "leucine_g": 3.2
-   },
-   "steps_md": "1. Le poulet effiloché et Légumes vapeur : 2 min au micro-ondes, ou froids.\n2. Sauce ajoutée froide sur l'assiette, jamais chauffée.\n3. Féculent tiède à côté.\n4. Boîte bureau : sauce dans un petit pot à part.",
-   "storage": {
-    "mode": "frigo",
-    "keeps_days": 3,
-    "thaw_lead_h": 0
-   },
-   "digestion": "douce"
-  },
-  {
-   "slug": "dinde-provencale-legumes-rotis",
-   "title": "Dinde à la provençale, légumes rôtis",
-   "slots": [
-    "diner",
-    "dejeuner"
-   ],
-   "allowed_colors": [
-    "vert",
-    "jaune",
-    "rouge"
-   ],
-   "office_friendly": true,
-   "eaten_cold": false,
-   "protein_main": "dinde",
-   "appliance": "poele_fonte",
-   "prep_active_min": 8,
-   "temps_cuisson_autonome_min": 0,
-   "batch_cooking": false,
-   "servings_famille": 4,
-   "yield_athlete_meals": 3,
-   "ingredients": [
-    {
-     "name": "dinde basse température nature",
-     "quantity": 570,
-     "unit": "g",
-     "store": "gms",
-     "scope": "famille",
-     "base": "base-dinde-basse-temperature"
-    },
-    {
-     "name": "dinde basse température nature",
-     "quantity": 75,
-     "unit": "g",
-     "store": "gms",
-     "scope": "athlete",
-     "base": "base-dinde-basse-temperature"
-    },
-    {
-     "name": "légumes rôtis au four",
-     "quantity": 900,
-     "unit": "g",
-     "store": "gms",
-     "scope": "famille",
-     "base": "base-legumes-rotis-four"
-    },
-    {
-     "name": "sauce provençale olives-câpres",
-     "quantity": 360,
-     "unit": "g",
-     "store": "gms",
-     "scope": "famille",
-     "base": "sauce-provencale-olives-capres"
-    }
-   ],
-   "lego": {
-    "starch_options": [
-     "riz_basmati",
-     "semoule"
-    ],
-    "instructions": "Féculent pesé à part selon la couleur du jour"
-   },
-   "crudites": false,
-   "macros_athlete": {
-    "protein_g": 41,
-    "carbs_g": 11,
-    "fat_g": 9,
-    "leucine_g": 3.2
-   },
-   "steps_md": "1. Chauffer la sauce 2 min à la sauteuse.\n2. Ajouter les tranches de dinde, 3 à 4 min à couvert, sans bouillir.\n3. Légumes rôtis 2 min au micro-ondes.\n4. Boîte bureau : assembler la veille au soir.",
-   "storage": {
-    "mode": "frigo",
-    "keeps_days": 3,
-    "thaw_lead_h": 0
-   },
-   "reheat_steps": "2 min 30 au micro-ondes, couvert (sauce comprise)"
-  },
-  {
-   "slug": "bowl-dinde-legumes-rotis-pesto",
-   "title": "Bowl poulet, légumes rôtis et pesto basilic-colza",
-   "slots": [
-    "diner",
-    "dejeuner"
-   ],
-   "allowed_colors": [
-    "vert",
-    "jaune",
-    "rouge"
-   ],
-   "office_friendly": true,
-   "eaten_cold": true,
-   "protein_main": "poulet",
-   "appliance": "aucun",
-   "prep_active_min": 5,
-   "temps_cuisson_autonome_min": 0,
-   "batch_cooking": false,
-   "servings_famille": 4,
-   "yield_athlete_meals": 3,
-   "ingredients": [
-    {
-     "name": "poulet rôti nature",
-     "quantity": 570,
-     "unit": "g",
-     "store": "gms",
-     "scope": "famille",
-     "base": "base-poulet-roti-nature"
-    },
-    {
-     "name": "poulet rôti nature",
-     "quantity": 75,
-     "unit": "g",
-     "store": "gms",
-     "scope": "athlete",
-     "base": "base-poulet-roti-nature"
-    },
-    {
      "name": "légumes rôtis au four",
      "quantity": 900,
      "unit": "g",
@@ -7744,6 +8024,13 @@
      "store": "gms",
      "scope": "famille",
      "base": "pesto-basilic-amandes-colza"
+    },
+    {
+     "name": "skyr 0 % ou yaourt (dessert de l'Athlète)",
+     "quantity": 150,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
     }
    ],
    "lego": {
@@ -7755,12 +8042,12 @@
    },
    "crudites": false,
    "macros_athlete": {
-    "protein_g": 41,
-    "carbs_g": 9,
+    "protein_g": 43,
+    "carbs_g": 11,
     "fat_g": 14,
-    "leucine_g": 3.2
+    "leucine_g": 3.4
    },
-   "steps_md": "1. Le poulet effiloché et Légumes rôtis : 2 min au micro-ondes, ou froids.\n2. Sauce ajoutée froide sur l'assiette, jamais chauffée.\n3. Féculent tiède à côté.\n4. Boîte bureau : sauce dans un petit pot à part.",
+   "steps_md": "1. Le poulet effiloché et Légumes rôtis : 2 min au micro-ondes, ou froids.\n2. Sauce ajoutée froide sur l'assiette, jamais chauffée.\n3. Féculent tiède à côté.\n4. Boîte bureau : sauce dans un petit pot à part.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
    "storage": {
     "mode": "frigo",
     "keeps_days": 3,
@@ -7791,7 +8078,7 @@
    "ingredients": [
     {
      "name": "dinde basse température nature",
-     "quantity": 570,
+     "quantity": 510,
      "unit": "g",
      "store": "gms",
      "scope": "famille",
@@ -7820,6 +8107,13 @@
      "store": "gms",
      "scope": "famille",
      "base": "sauce-poivrons-paprika-fume"
+    },
+    {
+     "name": "skyr 0 % ou yaourt (dessert de l'Athlète)",
+     "quantity": 150,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
     }
    ],
    "lego": {
@@ -7831,12 +8125,12 @@
    },
    "crudites": false,
    "macros_athlete": {
-    "protein_g": 42,
-    "carbs_g": 11,
-    "fat_g": 6,
-    "leucine_g": 3.2
+    "protein_g": 44,
+    "carbs_g": 13,
+    "fat_g": 5,
+    "leucine_g": 3.5
    },
-   "steps_md": "1. Chauffer la sauce 2 min à la sauteuse.\n2. Ajouter les tranches de dinde, 3 à 4 min à couvert, sans bouillir.\n3. Légumes vapeur 2 min au micro-ondes.\n4. Boîte bureau : assembler la veille au soir.",
+   "steps_md": "1. Chauffer la sauce 2 min à la sauteuse.\n2. Ajouter les tranches de dinde, 3 à 4 min à couvert, sans bouillir.\n3. Légumes vapeur 2 min au micro-ondes.\n4. Boîte bureau : assembler la veille au soir.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
    "storage": {
     "mode": "frigo",
     "keeps_days": 3,
@@ -7868,7 +8162,7 @@
    "ingredients": [
     {
      "name": "dinde basse température nature",
-     "quantity": 570,
+     "quantity": 540,
      "unit": "g",
      "store": "gms",
      "scope": "famille",
@@ -7897,6 +8191,13 @@
      "store": "gms",
      "scope": "famille",
      "base": "sauce-tomate-basilic"
+    },
+    {
+     "name": "skyr 0 % ou yaourt (dessert de l'Athlète)",
+     "quantity": 150,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
     }
    ],
    "lego": {
@@ -7908,12 +8209,12 @@
    },
    "crudites": false,
    "macros_athlete": {
-    "protein_g": 41,
-    "carbs_g": 12,
+    "protein_g": 44,
+    "carbs_g": 14,
     "fat_g": 5,
-    "leucine_g": 3.2
+    "leucine_g": 3.5
    },
-   "steps_md": "1. Chauffer la sauce 2 min à la sauteuse.\n2. Ajouter les tranches de dinde, 3 à 4 min à couvert, sans bouillir.\n3. Légumes vapeur 2 min au micro-ondes.\n4. Boîte bureau : assembler la veille au soir.",
+   "steps_md": "1. Chauffer la sauce 2 min à la sauteuse.\n2. Ajouter les tranches de dinde, 3 à 4 min à couvert, sans bouillir.\n3. Légumes vapeur 2 min au micro-ondes.\n4. Boîte bureau : assembler la veille au soir.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
    "storage": {
     "mode": "frigo",
     "keeps_days": 3,
@@ -7945,7 +8246,7 @@
    "ingredients": [
     {
      "name": "boulettes de dinde au four",
-     "quantity": 660,
+     "quantity": 600,
      "unit": "g",
      "store": "gms",
      "scope": "famille",
@@ -7974,6 +8275,13 @@
      "store": "gms",
      "scope": "famille",
      "base": "sauce-tomate-basilic"
+    },
+    {
+     "name": "skyr 0 % ou yaourt (dessert de l'Athlète)",
+     "quantity": 150,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
     }
    ],
    "lego": {
@@ -7985,12 +8293,12 @@
    },
    "crudites": false,
    "macros_athlete": {
-    "protein_g": 41,
-    "carbs_g": 15,
+    "protein_g": 44,
+    "carbs_g": 16,
     "fat_g": 5,
-    "leucine_g": 3.2
+    "leucine_g": 3.5
    },
-   "steps_md": "1. Chauffer la sauce 2 min à la sauteuse.\n2. Ajouter les boulettes, 3 à 4 min à couvert, sans bouillir.\n3. Ratatouille 2 min au micro-ondes.\n4. Boîte bureau : assembler la veille au soir.",
+   "steps_md": "1. Chauffer la sauce 2 min à la sauteuse.\n2. Ajouter les boulettes, 3 à 4 min à couvert, sans bouillir.\n3. Ratatouille 2 min au micro-ondes.\n4. Boîte bureau : assembler la veille au soir.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
    "storage": {
     "mode": "frigo",
     "keeps_days": 3,
@@ -8021,7 +8329,7 @@
    "ingredients": [
     {
      "name": "dinde hachée",
-     "quantity": 600,
+     "quantity": 540,
      "unit": "g",
      "store": "ferme_collonges",
      "scope": "famille"
@@ -8076,6 +8384,13 @@
      "store": "gms",
      "scope": "famille",
      "pantry": true
+    },
+    {
+     "name": "skyr 0 % ou yaourt (dessert de l'Athlète)",
+     "quantity": 150,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
     }
    ],
    "lego": {
@@ -8087,12 +8402,12 @@
    },
    "crudites": false,
    "macros_athlete": {
-    "protein_g": 42,
-    "carbs_g": 19,
+    "protein_g": 44,
+    "carbs_g": 21,
     "fat_g": 3,
-    "leucine_g": 3.2
+    "leucine_g": 3.5
    },
-   "steps_md": "1. Oignons encore surgelés 3 min dans le bol, puis la dinde hachée 5 min.\n2. Poivrons surgelés, tomates, épices : 25 min à 100 °C, sens inverse, vitesse 1.\n3. Haricots rouges rincés, 5 min de plus.\n4. Un dîner + deux boîtes ; se congèle très bien.",
+   "steps_md": "1. Oignons encore surgelés 3 min dans le bol, puis la dinde hachée 5 min.\n2. Poivrons surgelés, tomates, épices : 25 min à 100 °C, sens inverse, vitesse 1.\n3. Haricots rouges rincés, 5 min de plus.\n4. Un dîner + deux boîtes ; se congèle très bien.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
    "kids_task": "Rincer les haricots rouges",
    "storage": {
     "mode": "congelateur",
@@ -8123,7 +8438,7 @@
    "ingredients": [
     {
      "name": "hauts de cuisse de poulet sans peau",
-     "quantity": 690,
+     "quantity": 630,
      "unit": "g",
      "store": "ferme_collonges",
      "scope": "famille"
@@ -8172,6 +8487,13 @@
      "store": "grand_frais",
      "scope": "famille",
      "pantry": true
+    },
+    {
+     "name": "skyr 0 % ou yaourt (dessert de l'Athlète)",
+     "quantity": 150,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
     }
    ],
    "lego": {
@@ -8183,12 +8505,12 @@
    },
    "crudites": false,
    "macros_athlete": {
-    "protein_g": 41,
-    "carbs_g": 29,
+    "protein_g": 44,
+    "carbs_g": 31,
     "fat_g": 8,
-    "leucine_g": 3.2
+    "leucine_g": 3.5
    },
-   "steps_md": "1. Dorer le poulet 5 min dans la Doufeu.\n2. Lentilles rincées, carottes et oignons encore surgelés, bouillon, thym.\n3. Couvercle rempli de glaçons, 45 min à feu doux, sans surveillance.\n4. Un dîner + deux boîtes ; se congèle très bien.",
+   "steps_md": "1. Dorer le poulet 5 min dans la Doufeu.\n2. Lentilles rincées, carottes et oignons encore surgelés, bouillon, thym.\n3. Couvercle rempli de glaçons, 45 min à feu doux, sans surveillance.\n4. Un dîner + deux boîtes ; se congèle très bien.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
    "kids_task": "Remplir le couvercle de glaçons",
    "storage": {
     "mode": "congelateur",
@@ -8219,7 +8541,7 @@
    "ingredients": [
     {
      "name": "dinde hachée",
-     "quantity": 630,
+     "quantity": 570,
      "unit": "g",
      "store": "ferme_collonges",
      "scope": "famille"
@@ -8267,6 +8589,13 @@
      "store": "gms",
      "scope": "famille",
      "pantry": true
+    },
+    {
+     "name": "skyr 0 % ou yaourt (dessert de l'Athlète)",
+     "quantity": 150,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
     }
    ],
    "lego": {
@@ -8278,12 +8607,12 @@
    },
    "crudites": false,
    "macros_athlete": {
-    "protein_g": 42,
-    "carbs_g": 27,
+    "protein_g": 44,
+    "carbs_g": 29,
     "fat_g": 3,
-    "leucine_g": 3.2
+    "leucine_g": 3.5
    },
-   "steps_md": "1. Oignons et carottes encore surgelés mixés 5 s, puis 3 min à 100 °C.\n2. Dinde hachée 5 min, puis coulis, lentilles corail rincées, 300 ml d'eau, herbes.\n3. 25 min à 100 °C, sens inverse, vitesse 1 : les lentilles fondent dans la sauce.\n4. Un dîner + deux boîtes ; se congèle très bien.",
+   "steps_md": "1. Oignons et carottes encore surgelés mixés 5 s, puis 3 min à 100 °C.\n2. Dinde hachée 5 min, puis coulis, lentilles corail rincées, 300 ml d'eau, herbes.\n3. 25 min à 100 °C, sens inverse, vitesse 1 : les lentilles fondent dans la sauce.\n4. Un dîner + deux boîtes ; se congèle très bien.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
    "kids_task": "Verser les lentilles corail",
    "storage": {
     "mode": "congelateur",
@@ -8316,7 +8645,7 @@
    "ingredients": [
     {
      "name": "filets de poulet",
-     "quantity": 900,
+     "quantity": 780,
      "unit": "g",
      "store": "ferme_collonges",
      "scope": "famille"
@@ -8378,6 +8707,13 @@
      "unit": "piece",
      "store": "grand_frais",
      "scope": "famille"
+    },
+    {
+     "name": "skyr 0 % ou yaourt (dessert de l'Athlète)",
+     "quantity": 150,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
     }
    ],
    "lego": {
@@ -8390,11 +8726,11 @@
    "crudites": false,
    "macros_athlete": {
     "protein_g": 44,
-    "carbs_g": 10,
+    "carbs_g": 12,
     "fat_g": 7,
-    "leucine_g": 3.2
+    "leucine_g": 3.3
    },
-   "steps_md": "1. Poulet en gros cubes, carottes, champignons et oignons encore surgelés, bouillon : tout dans la Doufeu.\n2. Couvercle rempli de glaçons, 45 min à feu doux, sans surveillance.\n3. Fécule délayée, crème et jus de citron, 3 min.\n4. Un dîner + deux boîtes (frigo 3 jours, ou congélateur).",
+   "steps_md": "1. Poulet en gros cubes, carottes, champignons et oignons encore surgelés, bouillon : tout dans la Doufeu.\n2. Couvercle rempli de glaçons, 45 min à feu doux, sans surveillance.\n3. Fécule délayée, crème et jus de citron, 3 min.\n4. Un dîner + deux boîtes (frigo 3 jours, ou congélateur).\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
    "kids_task": "Remplir le couvercle de glaçons",
    "storage": {
     "mode": "congelateur",
@@ -8427,7 +8763,7 @@
    "ingredients": [
     {
      "name": "hauts de cuisse de poulet sans peau",
-     "quantity": 960,
+     "quantity": 930,
      "unit": "g",
      "store": "ferme_collonges",
      "scope": "famille"
@@ -8485,10 +8821,10 @@
    },
    "crudites": false,
    "macros_athlete": {
-    "protein_g": 40,
+    "protein_g": 39,
     "carbs_g": 7,
     "fat_g": 10,
-    "leucine_g": 3.2
+    "leucine_g": 3.1
    },
    "steps_md": "1. Dorer le poulet 5 min dans la Doufeu, déglacer au vin blanc.\n2. Champignons et oignons encore surgelés, tomates, thym.\n3. Couvercle rempli de glaçons, 40 min à feu doux.\n4. Un dîner + deux boîtes ; se congèle très bien.",
    "kids_task": "Remplir le couvercle de glaçons",
@@ -8523,7 +8859,7 @@
    "ingredients": [
     {
      "name": "hauts de cuisse de poulet sans peau",
-     "quantity": 960,
+     "quantity": 900,
      "unit": "g",
      "store": "ferme_collonges",
      "scope": "famille"
@@ -8581,10 +8917,10 @@
    },
    "crudites": false,
    "macros_athlete": {
-    "protein_g": 41,
+    "protein_g": 39,
     "carbs_g": 8,
-    "fat_g": 13,
-    "leucine_g": 3.2
+    "fat_g": 12,
+    "leucine_g": 3.1
    },
    "steps_md": "1. Dorer le poulet 5 min dans la Doufeu.\n2. Oignons encore surgelés, courgettes en gros dés, olives, citron en quartiers, bouillon.\n3. Couvercle rempli de glaçons, 40 min à feu doux.\n4. Un dîner + deux boîtes (frigo 3 jours, ou congélateur).",
    "kids_task": "Remplir le couvercle de glaçons",
@@ -8619,7 +8955,7 @@
    "ingredients": [
     {
      "name": "dinde hachée",
-     "quantity": 690,
+     "quantity": 630,
      "unit": "g",
      "store": "ferme_collonges",
      "scope": "famille"
@@ -8658,6 +8994,13 @@
      "unit": "g",
      "store": "gms",
      "scope": "famille"
+    },
+    {
+     "name": "skyr 0 % ou yaourt (dessert de l'Athlète)",
+     "quantity": 150,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
     }
    ],
    "lego": {
@@ -8669,12 +9012,12 @@
    },
    "crudites": false,
    "macros_athlete": {
-    "protein_g": 41,
-    "carbs_g": 20,
+    "protein_g": 44,
+    "carbs_g": 22,
     "fat_g": 3,
-    "leucine_g": 3.2
+    "leucine_g": 3.4
    },
-   "steps_md": "1. Oignons encore surgelés 3 min, puis la dinde hachée 5 min.\n2. Carottes et petits pois encore surgelés, coulis, un verre d'eau.\n3. 20 min à 100 °C, sens inverse, vitesse 1.\n4. Un dîner + deux boîtes ; se congèle très bien.",
+   "steps_md": "1. Oignons encore surgelés 3 min, puis la dinde hachée 5 min.\n2. Carottes et petits pois encore surgelés, coulis, un verre d'eau.\n3. 20 min à 100 °C, sens inverse, vitesse 1.\n4. Un dîner + deux boîtes ; se congèle très bien.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
    "kids_task": "Verser les petits pois dans le bol",
    "storage": {
     "mode": "congelateur",
@@ -8707,7 +9050,7 @@
    "ingredients": [
     {
      "name": "crevettes crues décortiquées",
-     "quantity": 650,
+     "quantity": 600,
      "unit": "g",
      "store": "picard",
      "scope": "famille"
@@ -8762,6 +9105,13 @@
      "store": "gms",
      "scope": "famille",
      "pantry": true
+    },
+    {
+     "name": "skyr 0 % ou yaourt (dessert de l'Athlète)",
+     "quantity": 100,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
     }
    ],
    "lego": {
@@ -8773,12 +9123,12 @@
    },
    "crudites": false,
    "macros_athlete": {
-    "protein_g": 41,
-    "carbs_g": 17,
+    "protein_g": 44,
+    "carbs_g": 19,
     "fat_g": 5,
-    "leucine_g": 3.2
+    "leucine_g": 3.5
    },
-   "steps_md": "1. Décongeler les crevettes la veille au réfrigérateur.\n2. Ail 1 min dans l'huile, tomates et paprika 8 min.\n3. Haricots blancs rincés, 3 min ; crevettes, 3 min.\n4. Persil, servir aussitôt.",
+   "steps_md": "1. Décongeler les crevettes la veille au réfrigérateur.\n2. Ail 1 min dans l'huile, tomates et paprika 8 min.\n3. Haricots blancs rincés, 3 min ; crevettes, 3 min.\n4. Persil, servir aussitôt.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
    "kids_task": "Rincer les haricots blancs",
    "storage": {
     "mode": "frigo",
@@ -8811,7 +9161,7 @@
    "ingredients": [
     {
      "name": "crevettes crues décortiquées",
-     "quantity": 720,
+     "quantity": 680,
      "unit": "g",
      "store": "picard",
      "scope": "famille"
@@ -8859,6 +9209,13 @@
      "store": "gms",
      "scope": "famille",
      "pantry": true
+    },
+    {
+     "name": "skyr 0 % ou yaourt (dessert de l'Athlète)",
+     "quantity": 100,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
     }
    ],
    "lego": {
@@ -8870,12 +9227,12 @@
    },
    "crudites": false,
    "macros_athlete": {
-    "protein_g": 41,
-    "carbs_g": 8,
+    "protein_g": 44,
+    "carbs_g": 10,
     "fat_g": 6,
-    "leucine_g": 3.2
+    "leucine_g": 3.5
    },
-   "steps_md": "1. Décongeler les crevettes la veille au réfrigérateur.\n2. Brocoli encore surgelé 6 min au wok, à couvert, avec 3 c. à s. d'eau.\n3. Crevettes, ail et gingembre râpés, 3 min à feu vif.\n4. Sauce soja hors du feu.",
+   "steps_md": "1. Décongeler les crevettes la veille au réfrigérateur.\n2. Brocoli encore surgelé 6 min au wok, à couvert, avec 3 c. à s. d'eau.\n3. Crevettes, ail et gingembre râpés, 3 min à feu vif.\n4. Sauce soja hors du feu.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
    "kids_task": "Verser la sauce soja",
    "storage": {
     "mode": "frigo",
@@ -8908,7 +9265,7 @@
    "ingredients": [
     {
      "name": "filets de poulet",
-     "quantity": 720,
+     "quantity": 620,
      "unit": "g",
      "store": "ferme_collonges",
      "scope": "famille"
@@ -8949,6 +9306,13 @@
      "store": "gms",
      "scope": "famille",
      "pantry": true
+    },
+    {
+     "name": "skyr 0 % ou yaourt (dessert de l'Athlète)",
+     "quantity": 100,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
     }
    ],
    "lego": {
@@ -8961,11 +9325,11 @@
    "crudites": false,
    "macros_athlete": {
     "protein_g": 44,
-    "carbs_g": 8,
+    "carbs_g": 10,
     "fat_g": 7,
-    "leucine_g": 3.2
+    "leucine_g": 3.3
    },
-   "steps_md": "1. Haricots verts au Varoma 20 min.\n2. Filets ouverts en escalopes fines, à la poêle fonte, 3 min par face.\n3. Déglacer au jus de citron, câpres, 1 min.\n4. Napper et servir.",
+   "steps_md": "1. Haricots verts au Varoma 20 min.\n2. Filets ouverts en escalopes fines, à la poêle fonte, 3 min par face.\n3. Déglacer au jus de citron, câpres, 1 min.\n4. Napper et servir.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
    "kids_task": "Presser les citrons",
    "extra_tasks": [
     {
@@ -9006,7 +9370,7 @@
    "ingredients": [
     {
      "name": "aiguillettes de poulet",
-     "quantity": 720,
+     "quantity": 600,
      "unit": "g",
      "store": "ferme_collonges",
      "scope": "famille"
@@ -9048,6 +9412,13 @@
      "store": "gms",
      "scope": "famille",
      "pantry": true
+    },
+    {
+     "name": "skyr 0 % ou yaourt (dessert de l'Athlète)",
+     "quantity": 100,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
     }
    ],
    "lego": {
@@ -9059,12 +9430,12 @@
    },
    "crudites": false,
    "macros_athlete": {
-    "protein_g": 45,
-    "carbs_g": 14,
+    "protein_g": 44,
+    "carbs_g": 16,
     "fat_g": 7,
-    "leucine_g": 3.2
+    "leucine_g": 3.3
    },
-   "steps_md": "1. Mélanger miel, moutarde et huile ; enrober les aiguillettes.\n2. Air Fry 190 °C, 10 min, retourner à mi-cuisson.\n3. Brocoli au Varoma 15 min.\n4. Servir aussitôt.",
+   "steps_md": "1. Mélanger miel, moutarde et huile ; enrober les aiguillettes.\n2. Air Fry 190 °C, 10 min, retourner à mi-cuisson.\n3. Brocoli au Varoma 15 min.\n4. Servir aussitôt.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
    "oven_temp_c": 190,
    "kids_task": "Enrober le poulet de sauce",
    "extra_tasks": [
@@ -9106,7 +9477,7 @@
    "ingredients": [
     {
      "name": "filets de poulet",
-     "quantity": 750,
+     "quantity": 620,
      "unit": "g",
      "store": "ferme_collonges",
      "scope": "famille"
@@ -9161,6 +9532,13 @@
      "store": "gms",
      "scope": "famille",
      "pantry": true
+    },
+    {
+     "name": "skyr 0 % ou yaourt (dessert de l'Athlète)",
+     "quantity": 100,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
     }
    ],
    "lego": {
@@ -9173,11 +9551,11 @@
    "crudites": false,
    "macros_athlete": {
     "protein_g": 44,
-    "carbs_g": 9,
+    "carbs_g": 11,
     "fat_g": 7,
-    "leucine_g": 3.2
+    "leucine_g": 3.3
    },
-   "steps_md": "1. Poulet en lanières, 5 min au wok très chaud, réserver.\n2. Carottes et pois gourmands encore surgelés, 6 min à couvert.\n3. Poulet, ail et gingembre râpés, 2 min.\n4. Sauce soja hors du feu.",
+   "steps_md": "1. Poulet en lanières, 5 min au wok très chaud, réserver.\n2. Carottes et pois gourmands encore surgelés, 6 min à couvert.\n3. Poulet, ail et gingembre râpés, 2 min.\n4. Sauce soja hors du feu.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
    "kids_task": "Verser la sauce soja",
    "storage": {
     "mode": "frigo",
@@ -9210,7 +9588,7 @@
    "ingredients": [
     {
      "name": "dinde hachée",
-     "quantity": 580,
+     "quantity": 550,
      "unit": "g",
      "store": "ferme_collonges",
      "scope": "famille"
@@ -9269,10 +9647,10 @@
    },
    "crudites": true,
    "macros_athlete": {
-    "protein_g": 40,
+    "protein_g": 39,
     "carbs_g": 6,
     "fat_g": 3,
-    "leucine_g": 3.2
+    "leucine_g": 3.1
    },
    "steps_md": "1. Former 5 steaks de dinde hachée, saler.\n2. Poêle fonte, 4 min par face (bien cuits à cœur).\n3. Sauce : skyr et moutarde.\n4. Bol : salade, tomates, cornichons, steak émietté, sauce.",
    "cooked_veg_swap": "Haricots verts vapeur à la place de la salade et des tomates",
@@ -9308,7 +9686,7 @@
    "ingredients": [
     {
      "name": "filets de poulet",
-     "quantity": 720,
+     "quantity": 620,
      "unit": "g",
      "store": "ferme_collonges",
      "scope": "famille"
@@ -9355,6 +9733,13 @@
      "store": "gms",
      "scope": "famille",
      "pantry": true
+    },
+    {
+     "name": "skyr 0 % ou yaourt (dessert de l'Athlète)",
+     "quantity": 100,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
     }
    ],
    "lego": {
@@ -9367,11 +9752,11 @@
    "crudites": false,
    "macros_athlete": {
     "protein_g": 44,
-    "carbs_g": 8,
+    "carbs_g": 10,
     "fat_g": 7,
-    "leucine_g": 3.2
+    "leucine_g": 3.3
    },
-   "steps_md": "1. Poulet en lanières, 5 min à la poêle fonte, réserver.\n2. Courgettes en demi-lunes, 6 min ; tomates cerises et ail, 2 min.\n3. Remettre le poulet, 1 min.\n4. Basilic hors du feu.",
+   "steps_md": "1. Poulet en lanières, 5 min à la poêle fonte, réserver.\n2. Courgettes en demi-lunes, 6 min ; tomates cerises et ail, 2 min.\n3. Remettre le poulet, 1 min.\n4. Basilic hors du feu.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
    "kids_task": "Effeuiller le basilic",
    "storage": {
     "mode": "frigo",
@@ -9939,7 +10324,7 @@
    "ingredients": [
     {
      "name": "filets de colin d'Alaska",
-     "quantity": 950,
+     "quantity": 900,
      "unit": "g",
      "store": "picard",
      "scope": "famille"
@@ -9987,6 +10372,13 @@
      "store": "gms",
      "scope": "famille",
      "pantry": true
+    },
+    {
+     "name": "skyr 0 % ou yaourt (dessert de l'Athlète)",
+     "quantity": 100,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
     }
    ],
    "lego": {
@@ -9998,12 +10390,12 @@
    },
    "crudites": false,
    "macros_athlete": {
-    "protein_g": 41,
-    "carbs_g": 9,
+    "protein_g": 44,
+    "carbs_g": 11,
     "fat_g": 5,
-    "leucine_g": 3.2
+    "leucine_g": 3.5
    },
-   "steps_md": "1. Courgettes en rondelles au fond d'un plat, filets de colin encore surgelés par-dessus.\n2. Couvrir de tomates concassées, olives, câpres, herbes.\n3. Four 180 °C, 25 min : le colin cuit dans la sauce et en prend le goût.\n4. Servir bien nappé.",
+   "steps_md": "1. Courgettes en rondelles au fond d'un plat, filets de colin encore surgelés par-dessus.\n2. Couvrir de tomates concassées, olives, câpres, herbes.\n3. Four 180 °C, 25 min : le colin cuit dans la sauce et en prend le goût.\n4. Servir bien nappé.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
    "oven_temp_c": 180,
    "kids_task": "Répartir les olives",
    "storage": {
@@ -10037,7 +10429,7 @@
    "ingredients": [
     {
      "name": "filets de colin d'Alaska",
-     "quantity": 820,
+     "quantity": 750,
      "unit": "g",
      "store": "picard",
      "scope": "famille"
@@ -10083,6 +10475,13 @@
      "unit": "g",
      "store": "picard",
      "scope": "famille"
+    },
+    {
+     "name": "skyr 0 % ou yaourt (dessert de l'Athlète)",
+     "quantity": 100,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
     }
    ],
    "lego": {
@@ -10094,12 +10493,12 @@
    },
    "crudites": false,
    "macros_athlete": {
-    "protein_g": 42,
-    "carbs_g": 9,
+    "protein_g": 44,
+    "carbs_g": 11,
     "fat_g": 12,
-    "leucine_g": 3.2
+    "leucine_g": 3.5
    },
-   "steps_md": "1. Champignons encore surgelés au fond du plat, filets de colin par-dessus.\n2. Crème et moutarde mélangées, emmental.\n3. Four 180 °C, 25 min, jusqu'à ce que le dessus soit doré.\n4. Haricots verts au Varoma 20 min.",
+   "steps_md": "1. Champignons encore surgelés au fond du plat, filets de colin par-dessus.\n2. Crème et moutarde mélangées, emmental.\n3. Four 180 °C, 25 min, jusqu'à ce que le dessus soit doré.\n4. Haricots verts au Varoma 20 min.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
    "oven_temp_c": 180,
    "kids_task": "Parsemer l'emmental",
    "extra_tasks": [
@@ -10141,7 +10540,7 @@
    "ingredients": [
     {
      "name": "filets de colin d'Alaska",
-     "quantity": 950,
+     "quantity": 900,
      "unit": "g",
      "store": "picard",
      "scope": "famille"
@@ -10180,6 +10579,13 @@
      "unit": "g",
      "store": "picard",
      "scope": "famille"
+    },
+    {
+     "name": "skyr 0 % ou yaourt (dessert de l'Athlète)",
+     "quantity": 100,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
     }
    ],
    "lego": {
@@ -10191,12 +10597,12 @@
    },
    "crudites": false,
    "macros_athlete": {
-    "protein_g": 41,
-    "carbs_g": 7,
+    "protein_g": 44,
+    "carbs_g": 9,
     "fat_g": 9,
-    "leucine_g": 3.2
+    "leucine_g": 3.5
    },
-   "steps_md": "1. Haricots verts au Varoma 20 min.\n2. Filets de colin décongelés et bien séchés, 3 min par face à la poêle fonte.\n3. Beurre, jus de citron et persil : arroser 1 min (beurre mousseux).\n4. Napper et servir aussitôt.",
+   "steps_md": "1. Haricots verts au Varoma 20 min.\n2. Filets de colin décongelés et bien séchés, 3 min par face à la poêle fonte.\n3. Beurre, jus de citron et persil : arroser 1 min (beurre mousseux).\n4. Napper et servir aussitôt.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
    "kids_task": "Presser les citrons",
    "extra_tasks": [
     {

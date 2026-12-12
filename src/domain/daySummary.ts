@@ -1,4 +1,4 @@
-import { STARCH_INFO, clearWheyPowderG } from "./constants";
+import { DAIRY_DESSERT_PREFIX, STARCH_INFO, clearWheyPowderG } from "./constants";
 import type { DayPlan } from "./dayPlan";
 import { formatDuration } from "./fuelingText";
 import type { Recipe } from "./recipe.schema";
@@ -34,7 +34,13 @@ export function daySummary(plan: DayPlan, extra: { thawMorning?: readonly string
   return [...out, ...more.slice(0, 2)];
 }
 
-type BagRecipe = Pick<Recipe, "title"> & { starch_included?: boolean; lego?: { starch_options: readonly (keyof typeof STARCH_INFO)[] } };
+type BagRecipe = Pick<Recipe, "title"> & { starch_included?: boolean; lego?: { starch_options: readonly (keyof typeof STARCH_INFO)[] }; ingredients?: readonly { name: string; quantity: number }[]; yield_athlete_meals?: number };
+
+/** Laitage en dessert de l'Athlète (complément de leucine du catalogue) : grammes par repas, 0 s'il n'y en a pas. */
+export function dairyDessertG(r: Pick<BagRecipe, "ingredients" | "yield_athlete_meals"> | null | undefined): number {
+  const i = r?.ingredients?.find((x) => x.name.startsWith(DAIRY_DESSERT_PREFIX));
+  return i ? Math.round(i.quantity / Math.max(1, r?.yield_athlete_meals ?? 1)) : 0;
+}
 
 /**
  * « Dans mon sac » un jour de Bureau (Athlète, 11 décembre 2026 : « quoi mettre dans mon sac pour soutenir
@@ -52,6 +58,8 @@ export function officeBag(plan: DayPlan, recipes: Partial<Record<MealSlot, BagRe
   if (lunch)
     out.push(`Boîte du déjeuner : ${lunch.title}${lunch.starch_included ? " (plat complet)" : starch ? ` + ${starchPortionG(starch.value, kind)} g de ${(kind ? STARCH_INFO[kind].label : "féculents").toLowerCase()} (poids cuit)` : ""}`);
   else out.push("Déjeuner : aucun plat prévu au menu");
+  const dessert = dairyDessertG(lunch);
+  if (dessert > 0) out.push(`Dessert du déjeuner : ${dessert} g de skyr ou de fromage blanc (ou 1 yaourt, ou 20 g de fromage), pour la leucine`);
   const snack = recipes.collation;
   if (snack) out.push(`Collation : ${snack.title}`);
   for (const k of ["tampon", "tampon_seance", "pont"]) {

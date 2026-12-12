@@ -1,14 +1,14 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { COOKED_STARCH_CARB_RATIO, DAILY_PLATE_CARBS, FAT, PROTEIN, STARCH_PER_MEAL } from "./constants";
+import { COOKED_STARCH_CARB_RATIO, DAILY_PLATE_CARBS, DAIRY_DESSERT_PREFIX, FAT, PROTEIN, STARCH_PER_MEAL } from "./constants";
 import { BATCH_WORK_MAX_MIN, batchLoad } from "./batch";
 import { baseReferenceIssues, catalogEntry } from "./bases";
 import { FAT_BUDGET, oilMargin, oilShareG } from "./fatBudget";
 
 const MEALS = ["petit_dejeuner", "dejeuner", "collation", "diner"] as const;
-import { generateWeekMenu, emptySlots, hardCandidates, isAssembly, menuUsages, slotCarbTargets, type MenuDay } from "./menu";
+import { generateWeekMenu, emptySlots, hardCandidates, isAssembly, menuUsages, slotCarbTargets, weekBatchLoad, type MenuDay } from "./menu";
 import { raceIssues, richeProfile } from "./riche";
-import { lintRecipe } from "./recipe.lint";
+import { lintRecipe, mealLeucineG } from "./recipe.lint";
 import { RecipeFileSchema } from "./recipe.schema";
 import { addDays } from "./time";
 import type { DayColor, MealSlot } from "./types";
@@ -46,7 +46,8 @@ describe("catalogue de départ (seed_recipes.json)", () => {
 
   it("seuil de leucine : chaque repas ET chaque collation au-dessus de 3,2 g, avec 35 à 42 g de protéines ; shaker aussi", () => {
     for (const r of plain.filter((x) => x.kind !== "base")) {
-      const leu = r.macros_athlete.leucine_g;
+      // Repas complet : la fiche (laitage en dessert compris) + le féculent servi à côté d'un plat.
+      const leu = mealLeucineG(r);
       expect(leu, `${r.slug} : leucine renseignée`).toBeDefined();
       expect(leu!, r.slug).toBeGreaterThanOrEqual(PROTEIN.leucineMinG);
       expect(r.macros_athlete.protein_g, r.slug).toBeGreaterThanOrEqual(PROTEIN.mainMeal.range[0]);
@@ -57,12 +58,28 @@ describe("catalogue de départ (seed_recipes.json)", () => {
     expect(PROTEIN.shakerSetting.min * 0.11).toBeGreaterThanOrEqual(PROTEIN.leucineMinG);
   });
 
+  it("leucine par un laitage plutôt que par plus de viande : plats à 45 g de protéines au plus, dessert dans l'assiette de l'Athlète seulement", () => {
+    const mains = plain.filter((r) => r.kind !== "base" && (r.slots.includes("dejeuner") || r.slots.includes("diner")));
+    const withDessert = mains.filter((r) => r.ingredients.some((i) => i.name.startsWith(DAIRY_DESSERT_PREFIX)));
+    expect(withDessert.length).toBeGreaterThanOrEqual(20);
+    for (const r of withDessert) {
+      const d = r.ingredients.find((i) => i.name.startsWith(DAIRY_DESSERT_PREFIX))!;
+      expect(d.scope, r.slug).toBe("athlete");
+      expect(d.quantity / r.yield_athlete_meals, r.slug).toBeLessThanOrEqual(150);
+      expect(r.steps_md, r.slug).toContain("Dessert de l'Athlète");
+    }
+    // Poulet Air Fry : la viande reste à sa dose d'origine (≈ 170 g crus par assiette), pas 190 g.
+    const chicken = bySlug.get("poulet-airfry-paprika-citron")!;
+    expect(chicken.macros_athlete.protein_g).toBeLessThanOrEqual(45);
+    expect(chicken.ingredients.some((i) => i.name.startsWith(DAIRY_DESSERT_PREFIX))).toBe(true);
+  });
+
   it("quatre déclencheurs de leucine par jour : chaque journée des menus générés a 4 prises au seuil", () => {
     for (const cs of [["vert", "vert", "vert", "vert", "vert", "vert", "vert"], ["vert", "jaune", "vert", "jaune", "vert", "rouge", "jaune"], ["jaune", "rouge", "jaune", "rouge", "jaune", "rouge", "rouge"]] as DayColor[][]) {
       const days = week(cs);
       const menu = generateWeekMenu({ weekStart: WEEK, days, recipes: plain, history: [] });
       for (const d of days)
-        expect(MEALS.filter((sl) => (byId.get(menu[d.date]![sl].recipeId!)!.macros_athlete.leucine_g ?? 0) >= PROTEIN.leucineMinG).length, d.date).toBe(4);
+        expect(MEALS.filter((sl) => (mealLeucineG(byId.get(menu[d.date]![sl].recipeId!)!) ?? 0) >= PROTEIN.leucineMinG).length, d.date).toBe(4);
     }
   });
 
@@ -179,7 +196,19 @@ describe("catalogue de départ : un vrai batch, pas plus de 2 h de travail", () 
       for (let w = 0; w < 3; w++) {
         const ws = addDays(WEEK, 7 * w);
         const wd = days.map((d, i) => ({ ...d, date: addDays(ws, i) }));
-        const menu = generateWeekMenu({ weekStart: ws, days: wd, recipes: plain, history, batch: { maxWorkMin: BATCH_WORK_MAX_MIN } });
+        // Le générateur fait au mieux ; quand le batch dépasse, le service (`services/menu.ts`) relance avec un
+        // objectif resserré, 4 essais au plus : même boucle ici.
+        let menu = generateWeekMenu({ weekStart: ws, days: wd, recipes: plain, history, batch: { maxWorkMin: BATCH_WORK_MAX_MIN } });
+        let best = weekBatchLoad(menu, plain).activeMin;
+        let target = Math.min(BATCH_WORK_MAX_MIN, best);
+        for (let attempt = 0; attempt < 4 && best > BATCH_WORK_MAX_MIN && target > 0; attempt++) {
+          target = Math.max(0, target - Math.max(5, best - BATCH_WORK_MAX_MIN));
+          const retry = generateWeekMenu({ weekStart: ws, days: wd, recipes: plain, history, batch: { maxWorkMin: target } });
+          const got = weekBatchLoad(retry, plain).activeMin;
+          if (got >= best || Object.values(emptySlots(retry, wd)).some((n) => n > 0)) continue;
+          menu = retry;
+          best = got;
+        }
         expect(emptySlots(menu, wd), `semaine ${w + 1}`).toEqual({ petit_dejeuner: 0, dejeuner: 0, collation: 0, diner: 0 });
         const mains = menuUsages(menu).filter((u) => u.slot === "dejeuner" || u.slot === "diner");
         const used = [...new Set(menuUsages(menu).map((u) => byId.get(u.recipeId)!))];

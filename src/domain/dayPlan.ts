@@ -450,6 +450,36 @@ export function computeDayPlan(rawInput: DayPlanInput): DayPlan {
     const collation = intakes.find((i) => i.kind === "collation");
     const dinner = intakes.find((i) => i.kind === "diner");
     const tied = (n: string) => n.startsWith("Avancée") || n.startsWith("Décalé") || n.startsWith("Goûter pré-séance");
+    const breakfast = intakes.find((i) => i.kind === "petit_dejeuner");
+    // Séance à l'heure du déjeuner, déjeuner pris après : hors Bureau, le petit-déjeuner se prend plus tard
+    // (5 h au plus avant le déjeuner, décalage de 2 h au plus) ; le mini-tampon avant la séance reste.
+    if (breakfast && lunch && !input.office.today && !breakfast.notes.some(tied) && lunch.notes.some((n) => n.startsWith("Décalé après"))) {
+      const at = toMinutes(lunch.time) - INTAKE_SPACING.maxMin;
+      const shift = at - toMinutes(breakfast.time);
+      if (shift > 0 && shift <= INTAKE_SPACING.breakfastPushMaxMin && !inside(at)) {
+        breakfast.notes.push(`Décalé à ${fromMinutes(at)} (prévu à ${breakfast.time}) : 5 h au plus avant le déjeuner, pris après la séance`);
+        breakfast.time = fromMinutes(at);
+      }
+    }
+    // Longue séance de l'après-midi : une collation avancée à moins de 3 h du déjeuner ne fait pas une vraie prise.
+    // Elle devient la prise de récupération, 15 min après la séance (elle remplace le shaker), si cela reste à
+    // 5 h au plus du déjeuner ; le dîner recule alors pour garder 3 h (une heure au plus).
+    if (lunch && collation && dinner && snackMovedFor === null && collation.notes.some((n) => n.startsWith("Avancée avant")) &&
+        toMinutes(collation.time) - toMinutes(lunch.time) < INTAKE_SPACING.minMin) {
+      const span = spans.find((sp) => toMinutes(sp.start) >= toMinutes(collation.time));
+      const at = span ? toMinutes(span.end) + POST_EFFORT.shakerOffsetMin : null;
+      const dinnerAt = at === null ? null : Math.max(toMinutes(dinner.time), at + INTAKE_SPACING.minMin);
+      if (span && at !== null && dinnerAt !== null && at - toMinutes(lunch.time) >= INTAKE_SPACING.minMin && at - toMinutes(lunch.time) <= INTAKE_SPACING.maxMin &&
+          dinnerAt - toMinutes(dinner.time) <= INTAKE_SPACING.dinnerPushMaxMin && !inside(at)) {
+        collation.notes = collation.notes.filter((n) => !n.startsWith("Avancée avant"));
+        collation.notes.push(`Décalé après « ${span.title} » (prévu à ${schedule.collation}) : collation de récupération, à la place du shaker`);
+        collation.time = fromMinutes(at);
+        if (dinnerAt > toMinutes(dinner.time)) {
+          dinner.notes.push(`Décalé à ${fromMinutes(dinnerAt)} (prévu à ${dinner.time}) : 3 h au moins entre deux prises`);
+          dinner.time = fromMinutes(dinnerAt);
+        }
+      }
+    }
     if (lunch && collation && dinner && snackMovedFor === null && !collation.notes.some(tied)) {
       const { minMin, targetMin, maxMin, dinnerPushMaxMin } = INTAKE_SPACING;
       const l = toMinutes(lunch.time);
@@ -607,7 +637,7 @@ export function computeDayPlan(rawInput: DayPlanInput): DayPlan {
     // Repas principal apportant au moins la dose du shaker dans les 30 min : il couvre la fenêtre.
     const meal = intakes.find(
       (i) =>
-        MAIN_MEALS.includes(i.kind as MealSlot) &&
+        (MAIN_MEALS.includes(i.kind as MealSlot) || (i.kind === "collation" && i.notes.some((n) => n.includes("collation de récupération")))) &&
         i.protein.value >= shakerG &&
         toMinutes(i.time) >= end &&
         toMinutes(i.time) <= end + POST_EFFORT.mealCoversWithinMin,

@@ -128,8 +128,10 @@ export const PROTEIN = {
   /** Shaker post-effort : réglable de 30 à 40 g, 40 g par défaut (≥ 3 g de leucine). */
   postEffort: { value: 40, range: [30, 40] } as GramTarget,
   shakerSetting: { min: 30, max: 40, default: 40 },
-  /** Seuil de leucine par prise : bas de la fourchette de l'Athlète (3,2 à 3,7 g). */
+  /** Seuil de leucine par prise : bas de la fourchette de l'Athlète (3,2 à 3,7 g), compté sur le repas complet. */
   leucineMinG: 3.2,
+  /** Leucine apportée au minimum par le féculent Lego servi à côté d'un plat (140 g de pommes de terre, dose d'un Jour Vert). */
+  legoStarchLeucineG: 0.15,
 } as const;
 
 /** Part de glucides dans les féculents cuits (≈ riz, pâtes, pommes de terre). */
@@ -159,6 +161,8 @@ export const INTRA_FUELING = {
  * Clear Whey ESN Isoclear ≈ 82 g de protéines pour 100 g de poudre ; HiPRO à boire (bouteille de 300 g, 8,3 g de protéines
  * et 5,4 g de glucides pour 100 g) : 25 g de protéines par bouteille, 12,5 g et 8 g de glucides par demi-bouteille ; skyr nature ≈ 10 g pour 100 g.
  */
+/** Nom (début) de l'ingrédient « laitage en dessert de l'Athlète » ajouté par le catalogue pour compléter la leucine. */
+export const DAIRY_DESSERT_PREFIX = "skyr 0 % ou yaourt";
 export const CLEAR_WHEY_PROTEIN_RATIO = 0.82;
 export const HIPRO_BOTTLE = { weightG: 300, proteinG: 25, carbsG: 16 } as const;
 /** Grammes de poudre Clear Whey à peser pour une dose de protéines. */
@@ -215,7 +219,7 @@ export const POST_EFFORT = {
  * Espacement des quatre prises à 40 g de protéines : 4 h visées, 3 h au moins, 5 h au plus (Athlète, 12 décembre 2026).
  * La collation se cale chaque jour entre le déjeuner et le dîner ; le dîner peut reculer d'une heure au plus.
  */
-export const INTAKE_SPACING = { minMin: 180, targetMin: 240, maxMin: 300, dinnerPushMaxMin: 60 } as const;
+export const INTAKE_SPACING = { minMin: 180, targetMin: 240, maxMin: 300, dinnerPushMaxMin: 60, breakfastPushMaxMin: 120 } as const;
 
 export type MealSchedule = Record<MealSlot, HHMM>;
 

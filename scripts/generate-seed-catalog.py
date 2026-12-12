@@ -6,7 +6,7 @@ C = {  # protéines, glucides, lipides pour 100 g. Contrôlé le 12/12/2026 cont
      # les étiquettes relevées sur Open Food Facts (wraps Old El Paso nature 58 g : pire cas ; skyr ; cottage ; crème 15 %).
  "poulet": (23, 0, 1.5), "dinde": (24, 0, 1.5), "boeuf5": (21, 0, 5), "rumsteck": (23.5, 0.4, 2.5), "porc_filet": (21.5, 0, 3.5),
  "porc_echine_maigre": (20, 0, 7), "boeuf_braiser": (21.2, 0, 6.5), "jambon": (20, 1, 3), "blanc_dinde_tranche": (21, 0, 1.7), "crevettes": (21, 0, 1), "moules": (17.2, 5.1, 2.1),
- "skyr": (10, 4, 0.2), "fb0": (7.2, 4.2, 0.1), "cottage": (12, 1.6, 3.7), "whey": (85, 3, 1), "lait": (3.3, 4.8, 1.6),
+ "skyr": (10, 4, 0.2), "skyr_dessert": (10, 4, 0.2), "fb0": (7.2, 4.2, 0.1), "cottage": (12, 1.6, 3.7), "whey": (85, 3, 1), "lait": (3.3, 4.8, 1.6),
  "avoine": (13, 59, 7), "muesli": (10, 60, 8), "pain_complet": (9.5, 41.2, 1.7), "wrap": (8.5, 53.7, 5.2), "galette_riz": (8, 80, 3),
  "farine": (10, 72, 1), "pate_pizza": (7, 44.2, 3.5), "banane": (1, 20, 0.3), "fruits_rouges": (1, 7, 0.3), "pomme": (0.3, 12, 0.2),
  "compote": (0.3, 12, 0.2), "miel": (0, 80, 0), "amandes": (21, 9, 53), "huile": (0, 0, 100), "legume": (2.5, 4, 0.3),
@@ -21,12 +21,15 @@ C = {  # protéines, glucides, lipides pour 100 g. Contrôlé le 12/12/2026 cont
 # côtes de porc 8,3 à 8,7 ; bœuf 7,5 à 8,8 selon le morceau. Autres valeurs USDA publiées : œuf 8,6 ; lait 9,5 ;
 # cottage 10 ; isolat de whey 12 (10,5 retenus) ; lentilles cuites 7,3 ; haricots ≈ 8.
 # Défaut prudent pour le reste : 7,8 % (dinde, poissons, fruits de mer, fromages), 7 % (végétaux).
-LEU = {"oeuf": 0.086, "blanc_oeuf": 0.087, "whey": 0.105, "skyr": 0.095, "fb0": 0.095, "cottage": 0.095, "lait": 0.095,
+LEU = {"oeuf": 0.086, "blanc_oeuf": 0.087, "whey": 0.105, "skyr": 0.095, "skyr_dessert": 0.095, "fb0": 0.095, "cottage": 0.095, "lait": 0.095,
        "poulet": 0.073, "cuisse_poulet": 0.08, "porc_filet": 0.084, "porc_echine_maigre": 0.084, "echine": 0.084,
        "boeuf5": 0.077, "rumsteck": 0.077, "boeuf_braiser": 0.075,
        "haricots_rouges": 0.08, "haricots_blancs": 0.08, "lentilles_cuites": 0.073, "lentilles_seches": 0.073}
 ALL = ["vert", "jaune", "rouge"]
-LEU_MIN, P_MAX = 3.2, 45  # seuil de leucine par prise (Athlète, 12/12/2026), plafond de protéines par prise
+LEU_MIN, P_MAX = 3.2, 45
+STARCH_LEU = 0.15  # leucine apportée au minimum par le féculent Lego (140 g de pommes de terre, dose verte)
+DAIRY_NAME = "skyr 0 % ou yaourt (dessert de l'Athlète)"
+DAIRY_ALT = {50: "1 yaourt nature, ou 20 g d'emmental", 100: "2 yaourts nature, ou 40 g d'emmental", 150: "3 yaourts nature, ou 60 g d'emmental"}  # seuil de leucine par prise (Athlète, 12/12/2026), plafond de protéines par prise
 def macros(portion):
     p = c = f = leu = 0.0
     for key, g in portion:
@@ -52,9 +55,17 @@ def main(slug, title, protein, appliance, ings, portion, steps, *, oven=None, ac
          complete=False, lego="Féculent pesé à part selon la couleur du jour", extra=None, cold=False, colors=ALL, batch=True, digestion=None, fixed=False, egg=None):
     if slug != "moules-marinieres-legeres" and not fixed:
         portion = tune(portion, 39)
-        # Leucine ≥ 3 g par assiette (légumineuses moins riches que la viande) : un peu plus de la protéine principale, sans dépasser 41 g.
-        while macros(portion)["leucine_g"] < LEU_MIN and macros([(portion[0][0], portion[0][1] + 5)] + list(portion[1:]))["protein_g"] <= P_MAX:
-            portion = [(portion[0][0], portion[0][1] + 5)] + list(portion[1:])
+    # Leucine du repas complet (Athlète, 12/12/2026 : « pense bien que le repas est complet et ajoute un yaourt pour
+    # éviter de saturer de viande », « on peut aussi prendre du fromage ») : la viande reste à sa dose (≈ 39 g de
+    # protéines dans l'assiette) ; on compte le féculent servi à côté (au moins 0,15 g de leucine, dose d'un Jour
+    # Vert) et, s'il en manque, un laitage en dessert dans l'assiette de l'Athlète seulement (50 g de skyr ≈ 0,5 g).
+    dairy = 0
+    while macros(portion)["leucine_g"] + (0 if complete else STARCH_LEU) < LEU_MIN and dairy < 150:
+        dairy += 50
+        portion = [x for x in portion if x[0] != "skyr_dessert"] + [("skyr_dessert", dairy)]
+    if dairy:
+        ings = list(ings) + [ing(DAIRY_NAME, dairy * yield_, store=GMS, scope="athlete")]
+        steps += "\nDessert de l'Athlète, pour la leucine : %d g de skyr ou de fromage blanc (ou %s)." % (dairy, DAIRY_ALT[dairy])
     m = portion[0][1]
     supp = 25 if not complete else 20
     for i in ings:  # part famille = 4 assiettes + les restes Athlète ; supplément Athlète par repas

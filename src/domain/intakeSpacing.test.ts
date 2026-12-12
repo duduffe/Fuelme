@@ -27,6 +27,7 @@ describe("quatre prises à 40 g espacées de 3 à 5 h", () => {
     ["télétravail, footing à 7h00", day("2026-12-01", false, [{ discipline: "run", durationMin: 50, startTime: "07:00" }])],
     ["samedi sans séance", day("2026-12-05", false)],
     ["samedi, séance d'1 h sans heure", day("2026-12-05", false, [{ discipline: "run", durationMin: 60 }])],
+    ["dimanche, sortie de 3 h à 14h00", day("2026-12-06", false, [{ discipline: "ride", durationMin: 180, startTime: "14:00" }])],
     ["dimanche, sortie de 3 h le matin", day("2026-12-06", false, [{ discipline: "ride", durationMin: 180 }])],
   ])("%s", (_name, plan) => {
     const meals = plan.intakes.filter((i) => MEALS.includes(i.kind));
@@ -36,10 +37,7 @@ describe("quatre prises à 40 g espacées de 3 à 5 h", () => {
     for (let k = 1; k < times.length; k++) {
       const gap = times[k]! - times[k - 1]!;
       expect(gap, `${meals[k - 1]!.kind} ${meals[k - 1]!.time} → ${meals[k]!.kind} ${meals[k]!.time}`).toBeGreaterThanOrEqual(INTAKE_SPACING.minMin);
-      // Exception connue : séance à l'heure du déjeuner, déjeuner pris après. Le petit-déjeuner ne bouge pas (prise
-      // au réveil) ; l'écart dépasse 5 h, avec le mini-tampon de 15 g avant la séance entre les deux.
-      const middaySession = k === 1 && plan.intakes.some((i) => i.kind === "tampon_seance" && toMinutes(i.time) > times[0]! && toMinutes(i.time) < times[1]!);
-      if (!middaySession) expect(gap, `${meals[k - 1]!.kind} ${meals[k - 1]!.time} → ${meals[k]!.kind} ${meals[k]!.time}`).toBeLessThanOrEqual(INTAKE_SPACING.maxMin);
+      expect(gap, `${meals[k - 1]!.kind} ${meals[k - 1]!.time} → ${meals[k]!.kind} ${meals[k]!.time}`).toBeLessThanOrEqual(INTAKE_SPACING.maxMin);
     }
   });
 
@@ -48,6 +46,10 @@ describe("quatre prises à 40 g espacées de 3 à 5 h", () => {
     expect(at(day("2026-12-01", true), "collation")).toBe("16:30");
     expect(at(day("2026-12-03", true, [{ discipline: "swim", durationMin: 60, startTime: "18:00" }]), "collation")).toBe("16:00");
     const ht = day("2026-12-01", false, [{ discipline: "ride", durationMin: 90, startTime: "12:30" }]);
-    expect([at(ht, "dejeuner"), at(ht, "collation"), at(ht, "diner")]).toEqual(["14:00", "17:00", "20:00"]);
+    expect([at(ht, "petit_dejeuner"), at(ht, "dejeuner"), at(ht, "collation"), at(ht, "diner")]).toEqual(["09:00", "14:00", "17:00", "20:00"]);
+    // Longue sortie de l'après-midi : la collation devient la prise de récupération (pas de shaker en plus), dîner à 3 h.
+    const ride = day("2026-12-06", false, [{ discipline: "ride", durationMin: 180, startTime: "14:00" }]);
+    expect([at(ride, "dejeuner"), at(ride, "collation"), at(ride, "diner")]).toEqual(["12:30", "17:15", "20:15"]);
+    expect(ride.intakes.some((i) => i.kind === "shaker")).toBe(false);
   });
 });
