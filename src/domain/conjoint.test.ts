@@ -32,7 +32,7 @@ describe("carte Conjoint (3 blocs)", () => {
   it("veille de grosse séance : grammage J-1 et légumes cuits de la recette", () => {
     const vo2 = wo({ date: "2026-12-02", discipline: "ride", durationMin: 60, startTime: "06:00", tssPlanned: 70, title: "VO2" });
     const card = buildConjointCard({ plan: computeDayPlan(planInput({ workouts: { yesterday: [], today: [], tomorrow: [vo2] } })), dinner, tomorrow: {} });
-    expect(card.athletePlate).toMatchObject({ starchG: 220, vegetables: "Légumes cuits à la place des crudités : Haricots verts vapeur" });
+    expect(card.athletePlate).toMatchObject({ starchG: 310, vegetables: "Légumes cuits à la place des crudités : Haricots verts vapeur" });
   });
 
   it("demain matin : ce qu'il faut sortir du congélateur", () => {

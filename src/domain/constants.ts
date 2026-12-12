@@ -10,6 +10,11 @@ export const COLOR_RULES = {
   rougeAboveTss: 115,
   /** Rouge strictement au-dessus de 2 h de cardio cumulé (hors vélotaf / musculation / mouvement). */
   rougeAboveDurationMin: 120,
+  /**
+   * Musculation d'au moins 30 min : le jour passe au moins en Jaune (Athlète, 12 décembre 2026 : « je ne veux
+   * pas avoir de jour sous les 30 » kcal/kg de masse maigre). Son TSS reste exclu du TSS cardio.
+   */
+  strengthJauneMinMin: 30,
 } as const;
 
 /** Mots-clés d'intensité (titre + description, insensible à la casse et aux accents, mots entiers). */
@@ -98,15 +103,15 @@ export interface GramTarget {
 /** Féculents Lego cuits, déjeuner ET dîner uniquement. */
 export const STARCH_PER_MEAL: Record<DayColor, GramTarget> = {
   vert: { value: 90, range: [80, 100] },
-  jaune: { value: 160, range: [150, 180] },
-  rouge: { value: 220, range: [200, 250] },
+  jaune: { value: 220, range: [200, 240] },
+  rouge: { value: 300, range: [280, 320] },
 };
 
 /** Glucides d'assiette / jour (hors glucides d'effort, comptés à part). */
 export const DAILY_PLATE_CARBS: Record<DayColor, readonly [number, number]> = {
   vert: [120, 145],
-  jaune: [175, 215],
-  rouge: [250, 280],
+  jaune: [215, 250],
+  rouge: [295, 325],
 };
 
 export const PROTEIN = {

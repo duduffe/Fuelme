@@ -35,14 +35,14 @@ describe("plan du jour — structure", () => {
     expect(intake(p, "diner")?.officeFriendlyRequired).toBe(false);
   });
 
-  it("Jaune : 160 g de féculents ; Rouge : 220 g", () => {
+  it("Jaune : 220 g de féculents ; Rouge : 300 g", () => {
     const jaune = computeDayPlan(planInput({ workouts: { yesterday: [], today: [wo({ discipline: "ride", durationMin: 60, tssPlanned: 70, startTime: "17:00" })], tomorrow: [] } }));
     expect(jaune.classification.color).toBe("jaune");
-    expect(intake(jaune, "dejeuner")?.starch?.value).toBe(160);
-    expect(jaune.targets.plateCarbsG).toEqual([175, 215]);
+    expect(intake(jaune, "dejeuner")?.starch?.value).toBe(220);
+    expect(jaune.targets.plateCarbsG).toEqual([215, 250]);
     const rouge = computeDayPlan(planInput({ workouts: { yesterday: [], today: [wo({ discipline: "ride", durationMin: 150, tssPlanned: 140, startTime: "09:00" })], tomorrow: [] } }));
-    expect(intake(rouge, "dejeuner")?.starch?.value).toBe(220);
-    expect(rouge.targets.plateCarbsG).toEqual([250, 280]);
+    expect(intake(rouge, "dejeuner")?.starch?.value).toBe(300);
+    expect(rouge.targets.plateCarbsG).toEqual([295, 325]);
   });
 });
 
@@ -84,7 +84,8 @@ describe("tampon, post-effort, fueling", () => {
       workouts: { yesterday: [], today: [gym, commute], tomorrow: [] },
     }));
     expect(p.intakes.filter((i) => i.kind === "shaker").map((i) => i.workoutId)).toEqual([gym.id]);
-    expect(p.classification.color).toBe("vert");
+    // Musculation ≥ 30 min : Jour Jaune (le vélotaf, lui, ne change pas la couleur).
+    expect(p.classification.color).toBe("jaune");
   });
 
   it("fueling intra-effort au-delà de 60 min : 40–60 g/h, sodium 500–750 mg/L", () => {
@@ -119,7 +120,7 @@ describe("séance zappée — recalcul instantané", () => {
     expect(before.classification.color).toBe("jaune");
     expect(intake(before, "tampon")).toBeDefined();
     expect(intake(before, "petit_dejeuner")?.postEffort).toBe(true);
-    expect(intake(before, "dejeuner")?.starch?.value).toBe(160);
+    expect(intake(before, "dejeuner")?.starch?.value).toBe(220);
 
     const after = computeDayPlan(planInput({ workouts: { yesterday: [], today: [{ ...ride, status: "skipped" }], tomorrow: [] } }));
     expect(after.classification.color).toBe("vert");
@@ -144,7 +145,7 @@ describe("anticipation J-1 dans le plan", () => {
     expect(p.j1.active).toBe(true);
     expect(p.lunchColor).toBe("vert");
     expect(p.dinnerColor).toBe("jaune");
-    expect(intake(p, "diner")).toMatchObject({ cookedVegInsteadOfRaw: true, starch: { value: 160, color: "jaune" } });
+    expect(intake(p, "diner")).toMatchObject({ cookedVegInsteadOfRaw: true, starch: { value: 220, color: "jaune" } });
     expect(intake(p, "dejeuner")?.starch?.value).toBe(90);
   });
 
@@ -277,10 +278,10 @@ describe("repas pendant une séance", () => {
 });
 
 describe("glucides d'assiette avec anticipation J-1", () => {
-  it("Vert + dîner Jaune → fourchette décalée de (160 − 90) × 0,28 ≈ 20 g", () => {
+  it("Vert + dîner Jaune → fourchette décalée de (220 − 90) × 0,28 ≈ 36 g", () => {
     const w = wo({ date: "2026-12-02", discipline: "ride", durationMin: 60, startTime: "06:00", tssPlanned: 70, title: "VO2" });
     const p = computeDayPlan(planInput({ workouts: { yesterday: [], today: [], tomorrow: [w] } }));
-    expect(p.targets.plateCarbsG).toEqual([140, 165]);
+    expect(p.targets.plateCarbsG).toEqual([156, 181]);
   });
 });
 

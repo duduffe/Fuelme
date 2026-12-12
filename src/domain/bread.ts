@@ -9,6 +9,7 @@ const TABLE: Record<number, { starchG: number; breadG: number; breadOnlyG: numbe
   90: { starchG: 50, breadG: 25, breadOnlyG: 50 },
   160: { starchG: 100, breadG: 35, breadOnlyG: 90 },
   220: { starchG: 140, breadG: 45, breadOnlyG: 120 },
+  300: { starchG: 180, breadG: 65, breadOnlyG: 170 },
 };
 
 const round = (x: number, step: number) => Math.max(step, Math.round(x / step) * step);

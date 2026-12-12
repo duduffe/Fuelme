@@ -34,8 +34,14 @@ describe("classification Vert / Jaune / Rouge", () => {
   it("une intensité suffit à passer en Jaune", () => {
     expect(classify([ride(30, 45, { title: "Sweet spot 2x10" })]).color).toBe("jaune");
   });
-  it("exclut la musculation", () => {
-    expect(classify([wo({ discipline: "strength", durationMin: 75, tssPlanned: 80 })]).color).toBe("vert");
+  it("musculation : TSS exclu, mais 30 min ou plus font un Jour Jaune (jamais Rouge)", () => {
+    const c = classify([wo({ discipline: "strength", durationMin: 75, tssPlanned: 180 })]);
+    expect(c.color).toBe("jaune");
+    expect(c.cardioTss).toBe(0);
+    expect(c.reasons).toContain("Musculation 75 min");
+    expect(classify([wo({ discipline: "strength", durationMin: 30 })]).color).toBe("jaune");
+    expect(classify([wo({ discipline: "strength", durationMin: 25, tssPlanned: 80 })]).color).toBe("vert");
+    expect(classify([wo({ discipline: "strength", durationMin: 45, status: "skipped" })]).color).toBe("vert");
   });
   it("exclut le vélotaf, même cumulé", () => {
     const commute = [
@@ -52,7 +58,7 @@ describe("classification Vert / Jaune / Rouge", () => {
     expect(classify([ride(80, 60, { status: "skipped" })]).color).toBe("vert");
   });
   it("ignore les mots-clés d'intensité sur la musculation", () => {
-    expect(classify([wo({ discipline: "strength", durationMin: 45, title: "Circuit Z5" })]).color).toBe("vert");
+    expect(classify([wo({ discipline: "strength", durationMin: 20, title: "Circuit Z5" })]).color).toBe("vert");
   });
   it("signale un TSS estimé", () => {
     const c = classify([wo({ discipline: "swim", durationMin: 60 })]);
