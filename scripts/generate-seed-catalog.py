@@ -14,6 +14,10 @@ C = {  # protéines, glucides, lipides pour 100 g. Contrôlé le 12/12/2026 cont
  "emmental": (28, 0, 29), "mozzarella": (16.1, 0.7, 17.7), "parmesan": (30.5, 1.1, 31), "creme15": (2.6, 5.9, 15), "haricots_rouges": (9.6, 12.3, 0.6),
  "mais": (3, 17, 1.5), "soja": (7.3, 1.7, 0), "moutarde": (6, 3, 10), "oeuf": (12.5, 0.7, 10), "cacao": (20, 12, 20), "patate_douce": (1.7, 16.3, 0.15),
  "blanc_oeuf": (10.5, 0.8, 0.1), "kiwi": (1.1, 11, 0.6), "poire": (0.4, 11, 0.3), "noix": (14.3, 6.9, 67),
+ # Barre protéinée du commerce, étiquettes relevées sur Open Food Facts le 12/12/2026 : ESN Designer Bar 45 g = 14 g de
+ # protéines, 16 g de glucides (dont 2 g de sucres), 9 g de lipides ; Nutripure « barre protéinée » 46 g = 17 / 14 / 7.
+ # Valeur retenue : la plus basse en protéines. La barre bio Nutripure de 40 g n'en apporte que 8,5 g (dit sur la fiche).
+ "barre_prot": (31, 35.5, 19.5),
  "fromage_frais_leger": (10.6, 5.1, 7.5), "vin_blanc": (0, 1, 0), "citron": (0.5, 3, 0.2), "salade": (1.3, 1.5, 0.2), "rien": (0, 0, 0),
 }
 # Part de leucine dans les protéines (g pour 100 g de protéines ÷ 100). Viandes : base USDA 2023 reprise par
@@ -502,6 +506,28 @@ solo("fromage-blanc-cacao-whey-poire", "Fromage blanc au cacao, whey et poire", 
   [ing("fromage blanc 0 %", 300, store=GMS, scope="athlete"), ing("whey nature", 20, store=WEB, scope="athlete"), ing("cacao non sucré", 5, store=GMS, scope="athlete", pantry=True), ing("poire", 1, "piece", scope="athlete")],
   [("fb0", 300), ("whey", 20), ("cacao", 5), ("poire", 120)], "1. Mélanger le fromage blanc, la whey nature et le cacao.\n2. Poire en dés par-dessus, ou à croquer à côté.\n3. Se prépare la veille pour le bureau.")
 
+# ---------------- Collations à la barre protéinée (Athlète, 12 décembre 2026 : « des barres Nutripure ou ESN ou maison ») ----------------
+# Une barre seule apporte 14 à 17 g de protéines : elle est complétée par un laitage ou un shaker pour tenir les 40 g.
+BAR = "barre protéinée de 45 g environ (ESN Designer ou Nutripure)"
+BAR_NOTE = "Barre bio Nutripure de 40 g (8,5 g de protéines seulement) : ajouter 60 g de skyr."
+solo("skyr-barre-proteinee", "Skyr et barre protéinée", "collation", "skyr",
+  [ing("skyr 0 %", 250, store=GMS, scope="athlete"), ing(BAR, 1, "piece", WEB, "athlete")],
+  [("skyr", 250), ("barre_prot", 45)], "1. Skyr dans une boîte, barre dans le sac.\n2. Rien à préparer : la collation des jours pressés.\n3. " + BAR_NOTE, colors=("vert", "jaune"))
+solo("fromage-blanc-barre-proteinee-pomme", "Fromage blanc, barre protéinée et pomme", "collation", "skyr",
+  [ing("fromage blanc 0 %", 340, store=GMS, scope="athlete"), ing(BAR, 1, "piece", WEB, "athlete"), ing("pomme", 1, "piece", scope="athlete")],
+  [("fb0", 340), ("barre_prot", 45), ("pomme", 130)], "1. Fromage blanc dans une boîte, pomme et barre dans le sac.\n2. Pomme en dés dans le fromage blanc, ou à croquer.\n3. " + BAR_NOTE, colors=("jaune", "rouge"))
+solo("shaker-barre-proteinee-banane", "Shaker de whey, barre protéinée et banane", "collation", "whey",
+  [ing("whey nature", 30, store=WEB, scope="athlete"), ing(BAR, 1, "piece", WEB, "athlete"), ing("banane", 1, "piece", scope="athlete")],
+  [("whey", 30), ("barre_prot", 45), ("banane", 120)], "1. Whey dans le shaker, à sec ; ajouter 300 ml d'eau au moment de boire.\n2. Barre et banane dans le sac : rien à garder au frais.\n3. " + BAR_NOTE.replace("60 g de skyr", "8 g de whey"), colors=("jaune", "rouge"))
+# Barres maison sans cuisson ni œuf : 6 barres d'avance, au réfrigérateur.
+solo("barres-maison-avoine-cacao-skyr", "Barre maison avoine-cacao et skyr", "collation", "skyr",
+  [ing("skyr 0 %", 900, store=GMS, scope="athlete"), ing("flocons d'avoine", 150, store=GMS, scope="athlete"), ing("whey nature", 125, store=WEB, scope="athlete"),
+   ing("amandes", 60, store=GMS, scope="athlete"), ing("miel", 30, store=GMS, scope="athlete", pantry=True), ing("cacao non sucré", 20, store=GMS, scope="athlete", pantry=True),
+   ing("lait demi-écrémé", 100, "ml", GMS, "athlete")],
+  [("skyr", 150), ("avoine", 25), ("whey", 21), ("amandes", 10), ("miel", 5), ("cacao", 3), ("lait", 15)],
+  "1. Mixer grossièrement les amandes ; mélanger avoine, whey, cacao, amandes.\n2. Ajouter le miel et le lait tiédis : une pâte épaisse qui se tient (un trait de lait en plus si elle s'effrite).\n3. Tasser dans un moule tapissé de papier cuisson, 2 h au réfrigérateur, couper en 6 barres.\n4. Par collation : 1 barre + 150 g de skyr. Les barres se gardent 5 jours au frais, emballées une à une.",
+  colors=("vert", "jaune"), active=15, yield_=6, weekly=4, batch=True, storage=("frigo", 5, 0))
+
 # ---------------- Œufs au petit-déjeuner et en collation (décembre 2026 : plus de variété, omelettes) ----------------
 # Athlète seule (petit-déjeuner et collation ne sont jamais partagés) : « Sans conjoint » d'office.
 # Trois recettes sans gluten ni lait de vache, utilisables dans les 48 h avant une course A (cadre Riché).
@@ -532,9 +558,9 @@ solo("boite-oeufs-durs-dinde-pain-complet", "Boîte œufs durs, skyr, pain compl
   colors=("vert", "jaune"), active=5, auto=10, egg=EGG)
 solo("wrap-omelette-dinde", "Wrap omelette et cottage cheese", "petit_dejeuner", "oeuf",
   [ing("skyr 0 %", 150, store=GMS, scope="athlete"), ing("œufs", 1, "piece", GMS, "athlete"), ing("cottage cheese", 100, store=GMS, scope="athlete"),
-   ing("wraps au blé complet", 1, "piece", GMS, "athlete"), ing("tomates", 60, scope="athlete"), ing("pomme", 1, "piece", scope="athlete")],
-  [("skyr", 150), ("oeuf", 55), ("cottage", 100), ("wrap", 60), ("tomate", 60), ("pomme", 130)],
-  "1. La veille : battre l'œuf, cuire en omelette fine 2 min par face à la poêle, laisser refroidir.\n2. Tartiner le wrap de cottage cheese, poser l'omelette et les rondelles de tomate, rouler serré dans du papier.\n3. Une nuit au frais ; se mange froid au bureau, avec le skyr et la pomme.",
+   ing("wraps au blé complet", 1, "piece", GMS, "athlete"), ing("tomates", 60, scope="athlete"), ing("kiwi", 1, "piece", scope="athlete")],
+  [("skyr", 150), ("oeuf", 55), ("cottage", 100), ("wrap", 60), ("tomate", 60), ("kiwi", 90)],
+  "1. La veille : battre l'œuf, cuire en omelette fine 2 min par face à la poêle, laisser refroidir.\n2. Tartiner le wrap de cottage cheese, poser l'omelette et les rondelles de tomate, rouler serré dans du papier.\n3. Une nuit au frais ; se mange froid au bureau, avec le skyr et le kiwi.",
   colors=("vert", "jaune"), appliance="poele_fonte", active=8, egg=EGG)
 solo("muffins-omelette-jambon-courgette", "Muffins d'omelette jambon-courgette, galettes de riz et banane", "petit_dejeuner", "oeuf",
   [ing("œufs", 6, "piece", GMS, "athlete"), ing("jambon blanc supérieur dégraissé", 540, store=GMS, scope="athlete"),
@@ -705,6 +731,61 @@ main("crevettes-brocoli-soja-gingembre", "Crevettes sautées au brocoli, soja et
   [("crevettes", 185), ("legume", 200), ("soja", 10), ("huile", 4)],
   "1. Décongeler les crevettes la veille au réfrigérateur.\n2. Brocoli encore surgelé 6 min au wok, à couvert, avec 3 c. à s. d'eau.\n3. Crevettes, ail et gingembre râpés, 3 min à feu vif.\n4. Sauce soja hors du feu.",
   active=15, auto=0, batch=False, storage=("frigo", 2, 12), reheat="1 min 30 au micro-ondes", kids="Verser la sauce soja", starch=RQ)
+# ---------------- Plus de bœuf, de porc et de crevettes (Athlète, 12 décembre 2026 : « Rajoute des plats bœuf, porc, crevette. Mais pas de terre et mer ») ----------------
+main("boeuf-stroganoff-leger-champignons", "Bœuf Stroganoff léger aux champignons", "boeuf", "poele_fonte",
+  [ing("rumsteck en lanières", "FAM", store=FC), ing("rumsteck en lanières", "ATH", store=FC, scope="athlete"), ing("champignons de Paris", 600), ing("oignons", 200),
+   ing("crème légère 15 %", 150, "ml", GMS), ing("moutarde", 20, store=GMS, pantry=True), ing("paprika doux", 5, store=GMS, pantry=True)],
+  [("rumsteck", 170), ("champignon", 120), ("oignon", 40), ("creme15", 30), ("moutarde", 4)],
+  "1. Émincer oignons et champignons.\n2. Saisir le bœuf 2 min à feu vif, réserver.\n3. Oignons 3 min, champignons 5 min, paprika.\n4. Crème et moutarde, 2 min ; remettre le bœuf hors du feu.",
+  active=20, auto=0, batch=False, kids="Essuyer les champignons", starch=("pates_semi_completes", "pomme_de_terre"))
+main("effiloche-boeuf-tomate-paprika-doufeu", "Effiloché de bœuf à la tomate et au paprika fumé (Doufeu)", "boeuf", "cocotte_doufeu",
+  [ing("bœuf à braiser maigre en cubes", "FAM", store=FC), ing("bœuf à braiser maigre en cubes", "ATH", store=FC, scope="athlete"), ing("poivrons en lanières surgelés", 600, store=PI),
+   ing("oignons émincés surgelés", 200, store=PI), ing("coulis de tomate", 500, store=GMS), ing("paprika fumé", 5, store=GMS, pantry=True)],
+  [("boeuf_braiser", 180), ("legume", 120), ("oignon", 40), ("coulis", 100)],
+  "1. Saisir le bœuf 5 min dans la Doufeu.\n2. Ajouter poivrons et oignons encore surgelés, coulis, paprika fumé, un verre d'eau.\n3. Couvercle rempli de glaçons, 3 h à feu doux, sans surveillance.\n4. Effilocher à la fourchette dans la sauce. Un dîner + deux boîtes ; se congèle très bien.",
+  active=15, auto=180, yield_=3, storage=("congelateur", 60, 12), kids="Remplir le couvercle de glaçons", starch=("pomme_de_terre", "semoule"))
+main("boulettes-boeuf-herbes-courgettes-roties", "Boulettes de bœuf aux herbes, courgettes rôties et sauce skyr-citron", "boeuf", "four_180",
+  [ing("bœuf haché 5 % MG", "FAM", store=FC), ing("bœuf haché 5 % MG", "ATH", store=FC, scope="athlete"), ing("courgettes", 900), ing("flocons d'avoine", 40, store=GMS, pantry=True),
+   ing("persil", 1, "piece"), ing("skyr 0 %", 300, store=GMS), ing("citron", 1, "piece"), ing("huile d'olive", 15, "ml", GMS, pantry=True)],
+  [("boeuf5", 160), ("legume", 200), ("avoine", 7), ("skyr", 50), ("huile", 3)],
+  "1. Mélanger bœuf, flocons d'avoine, persil haché, sel ; former des boulettes.\n2. Courgettes en bâtonnets sur la plaque, huile, sel ; boulettes à côté.\n3. Four 200 °C, 20 min, sans y toucher.\n4. Sauce : skyr, jus de citron, sel. Un dîner + deux boîtes (sauce à part).",
+  oven=200, active=15, auto=20, yield_=3, storage=("frigo", 3, 0), kids="Rouler les boulettes", starch=("semoule", "quinoa"))
+main("filet-mignon-porc-moutarde-champignons-four", "Filet mignon de porc à la moutarde et aux champignons, au four", "porc", "four_180",
+  [ing("filet mignon de porc", "FAM", store=FC), ing("filet mignon de porc", "ATH", store=FC, scope="athlete"), ing("champignons de Paris", 600), ing("oignons émincés surgelés", 150, store=PI),
+   ing("moutarde à l'ancienne", 40, store=GMS, pantry=True), ing("crème légère 15 %", 150, "ml", GMS)],
+  [("porc_filet", 180), ("champignon", 120), ("oignon", 30), ("moutarde", 8), ("creme15", 30)],
+  "1. Champignons en quartiers et oignons dans un plat.\n2. Filets mignons entiers badigeonnés de moutarde, posés par-dessus.\n3. Four 180 °C, 35 min (sonde : 63 °C à cœur), sans y toucher ; reposer 5 min, trancher.\n4. Crème dans le jus du plat. Un dîner + deux boîtes (sous vide, 5 jours).",
+  oven=180, active=10, auto=35, yield_=3, storage=("sous_vide", 5, 0), kids="Badigeonner le porc de moutarde au pinceau", starch=("pates_semi_completes", "pomme_de_terre"))
+main("saute-porc-miel-soja-brocoli", "Sauté de porc miel-soja et brocoli", "porc", "wok_inox",
+  [ing("filet mignon de porc", "FAM", store=FC), ing("filet mignon de porc", "ATH", store=FC, scope="athlete"), ing("brocoli en fleurettes surgelé", 800, store=PI), ing("ail", 2, "piece"),
+   ing("miel", 20, store=GMS, pantry=True), ing("sauce soja", 40, "ml", GMS, pantry=True), ing("huile d'olive", 15, "ml", GMS, pantry=True)],
+  [("porc_filet", 180), ("legume", 200), ("miel", 5), ("soja", 10), ("huile", 4)],
+  "1. Émincer le porc.\n2. Brocoli encore surgelé 6 min au wok, à couvert, avec 3 c. à s. d'eau ; réserver.\n3. Porc 3 min à feu vif avec l'ail.\n4. Miel et sauce soja, 1 min ; remettre le brocoli.",
+  active=20, auto=0, batch=False, kids="Verser le miel et la sauce soja", starch=("pates_semi_completes", "quinoa"))
+main("porc-basquaise-doufeu", "Porc à la basquaise, poivrons et tomates (Doufeu)", "porc", "cocotte_doufeu",
+  [ing("filet mignon de porc en cubes", "FAM", store=FC), ing("filet mignon de porc en cubes", "ATH", store=FC, scope="athlete"), ing("poivrons en lanières surgelés", 700, store=PI),
+   ing("oignons émincés surgelés", 200, store=PI), ing("tomates concassées", 400, store=GMS), ing("piment d'Espelette", 2, store=GMS, pantry=True)],
+  [("porc_filet", 180), ("legume", 140), ("oignon", 40), ("tomate", 80)],
+  "1. Saisir le porc 4 min dans la Doufeu.\n2. Ajouter poivrons et oignons encore surgelés, tomates, piment d'Espelette.\n3. Couvercle rempli de glaçons, 45 min à feu doux, sans surveillance.\n4. Un dîner + deux boîtes ; se congèle très bien.",
+  active=15, auto=45, yield_=3, storage=("congelateur", 60, 12), kids="Remplir le couvercle de glaçons", starch=("pomme_de_terre", "semoule"))
+main("crevettes-provencale-tomates-poivrons", "Crevettes à la provençale, tomates et poivrons", "crevettes", "wok_inox",
+  [ing("crevettes crues décortiquées", "FAM", store=PI), ing("crevettes crues décortiquées", "ATH", store=PI, scope="athlete"), ing("poivrons en lanières surgelés", 500, store=PI),
+   ing("tomates concassées", 400, store=GMS), ing("ail", 3, "piece"), ing("herbes de Provence", 5, store=GMS, pantry=True), ing("huile d'olive", 15, "ml", GMS, pantry=True)],
+  [("crevettes", 185), ("legume", 120), ("tomate", 100), ("huile", 4)],
+  "1. Décongeler les crevettes la veille au réfrigérateur.\n2. Poivrons encore surgelés 5 min au wok, puis tomates et herbes, 5 min.\n3. Crevettes et ail, 3 min à feu vif.\n4. Servir aussitôt.",
+  active=15, auto=0, batch=False, storage=("frigo", 2, 12), reheat="1 min 30 au micro-ondes", kids="Verser les tomates", starch=("semoule", "pates_semi_completes"))
+main("crevettes-poireaux-creme-citron", "Crevettes aux poireaux fondants, crème légère et citron", "crevettes", "poele_fonte",
+  [ing("crevettes crues décortiquées", "FAM", store=PI), ing("crevettes crues décortiquées", "ATH", store=PI, scope="athlete"), ing("poireaux émincés surgelés", 800, store=PI),
+   ing("crème légère 15 %", 150, "ml", GMS), ing("citron", 1, "piece"), ing("ail", 2, "piece")],
+  [("crevettes", 185), ("legume", 200), ("creme15", 30)],
+  "1. Décongeler les crevettes la veille au réfrigérateur.\n2. Poireaux encore surgelés 10 min à la poêle, à couvert, à feu doux : ils doivent être fondants.\n3. Crevettes et ail, 3 min à feu vif.\n4. Crème et jus de citron, 1 min.",
+  active=15, auto=0, batch=False, storage=("frigo", 2, 12), reheat="1 min 30 au micro-ondes", kids="Presser le citron", starch=("pates_semi_completes", "pomme_de_terre"))
+main("crevettes-citron-courgettes-petits-pois", "Crevettes au citron, courgettes et petits pois", "crevettes", "wok_inox",
+  [ing("crevettes crues décortiquées", "FAM", store=PI), ing("crevettes crues décortiquées", "ATH", store=PI, scope="athlete"), ing("courgettes", 600), ing("petits pois surgelés", 300, store=PI),
+   ing("citron", 1, "piece"), ing("persil", 1, "piece"), ing("huile d'olive", 15, "ml", GMS, pantry=True)],
+  [("crevettes", 185), ("legume", 200), ("huile", 4)],
+  "1. Décongeler les crevettes la veille au réfrigérateur.\n2. Courgettes en demi-lunes 5 min au wok, petits pois encore surgelés 3 min.\n3. Crevettes, 3 min à feu vif.\n4. Jus de citron et persil hors du feu.",
+  active=15, auto=0, batch=False, storage=("frigo", 2, 12), reheat="1 min 30 au micro-ondes (ou froid en salade)", kids="Effeuiller le persil", starch=("quinoa", "semoule"))
 main("escalopes-dinde-citron-capres", "Escalopes de poulet au citron et aux câpres, haricots verts", "poulet", "poele_fonte",
   [ing("filets de poulet", "FAM", store=FC), ing("filets de poulet", "ATH", store=FC, scope="athlete"), ing("haricots verts extra-fins surgelés", 700, store=PI), ing("citron", 2, "piece"),
    ing("câpres", 30, store=GMS, pantry=True), ing("huile d'olive", 15, "ml", GMS, pantry=True)],

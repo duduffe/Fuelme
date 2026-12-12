@@ -372,6 +372,13 @@ describe("catalogue : ingrédients bannis par l'Athlète", () => {
     expect(catalog.filter((r) => veal.test(r.title) || r.ingredients.some((i) => veal.test(i.name))).map((r) => r.slug)).toEqual([]);
   });
 
+  it("pas de terre et mer (« Mais pas de terre et mer », 12 décembre 2026) : jamais de viande ni de charcuterie avec des fruits de mer ou du poisson", () => {
+    const sea = /crevette|moule|colin|saumon|cabillaud|thon|gambas|calamar/i;
+    const land = /poulet|dinde|b(oe|œ)uf|porc|jambon|lardon|chorizo|saucisse|bacon|steak/i;
+    const names = (r: (typeof catalog)[number]) => [r.title, ...r.ingredients.map((i) => i.name)];
+    expect(catalog.filter((r) => names(r).some((n) => sea.test(n)) && names(r).some((n) => land.test(n))).map((r) => r.slug)).toEqual([]);
+  });
+
   it("le riz n'est jamais le féculent servi d'office (« je ne veux pas saturer du riz ») : seule la fiche SOS le garde", () => {
     const riceFirst = plain.filter((r) => (r.slots.includes("diner") || r.slots.includes("dejeuner")) && isRiceMeal(r)).map((r) => r.slug);
     expect(riceFirst).toEqual([]);

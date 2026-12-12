@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { openDb, runMigrations } from "./client";
 import { countRecipes, listSosRecipes } from "./recipes";
-import { addNewCatalogRecipes, applyCatalogFixes, loadSeedIfEmpty, migrateBatchGoal } from "./seed";
+import { addNewCatalogRecipes, applyCatalogFixes, loadSeedIfEmpty, migrateBatchGoal, migrateBreakfastTimes } from "./seed";
 import { recipes } from "./schema";
 import { eq } from "drizzle-orm";
 import { getSetting, setSetting } from "./settings";
@@ -73,7 +73,7 @@ describe("mise à jour : nouvelles recettes du catalogue de départ", () => {
     h.db.update(recipes).set({ title: "Mon filet mignon modifié" }).where(eq(recipes.slug, "filet-mignon-basse-temp-moutarde")).run();
     const res = addNewCatalogRecipes(h.db, "./seed_recipes.json");
     expect(res.status).toBe("added");
-    expect(countRecipes(h.db)).toBe(131);
+    expect(countRecipes(h.db)).toBe(144);
     // Recette déjà présente : jamais remplacée.
     expect(h.db.select().from(recipes).where(eq(recipes.slug, "filet-mignon-basse-temp-moutarde")).get()!.title).toBe("Mon filet mignon modifié");
     // Redémarrage : plus rien à faire.
@@ -118,6 +118,19 @@ describe("mise à jour : nouvelles recettes du catalogue de départ", () => {
     expect(getSetting(b.db, "batch_work_max_min")).toBe(90);
   });
 
+  it("petit-déjeuner : anciennes heures par défaut enregistrées (7 h 30, 8 h 30) remplacées une seule fois, une heure choisie est gardée", () => {
+    const a = fresh();
+    setSetting(a.db, "meal_schedule_remote", { petit_dejeuner: "07:30", dejeuner: "12:30", collation: "16:30", diner: "19:30" });
+    setSetting(a.db, "meal_schedule_office", { petit_dejeuner: "08:00", dejeuner: "12:30", collation: "17:00", diner: "19:30" });
+    expect(migrateBreakfastTimes(a.db)).toBe(true);
+    expect(getSetting(a.db, "meal_schedule_remote").petit_dejeuner).toBe("07:50");
+    expect(getSetting(a.db, "meal_schedule_office").petit_dejeuner).toBe("08:00");
+    setSetting(a.db, "meal_schedule_remote", { ...getSetting(a.db, "meal_schedule_remote"), petit_dejeuner: "07:30" });
+    expect(migrateBreakfastTimes(a.db)).toBe(false);
+    expect(getSetting(a.db, "meal_schedule_remote").petit_dejeuner).toBe("07:30");
+    expect(migrateBreakfastTimes(fresh().db)).toBe(false);
+  });
+
   it("correction du catalogue : une fiche modifiée qui contient encore des blancs d'œufs en brique est quand même remplacée", () => {
     const h = fresh();
     loadSeedIfEmpty(h.db, "./seed_recipes.json");
@@ -144,7 +157,7 @@ describe("mise à jour : nouvelles recettes du catalogue de départ", () => {
     expect(addNewCatalogRecipes(h.db, "./seed_recipes.json")).toMatchObject({ status: "skipped" });
     h.db.delete(recipes).where(eq(recipes.slug, "moules-marinieres-legeres")).run();
     expect(addNewCatalogRecipes(h.db, "./seed_recipes.json")).toMatchObject({ status: "skipped" });
-    expect(countRecipes(h.db)).toBe(130);
+    expect(countRecipes(h.db)).toBe(143);
   });
 
   it("catalogue plus récent : seules les recettes jamais proposées sont ajoutées ; fichier absent ou invalide → démarrage normal", () => {
@@ -152,12 +165,12 @@ describe("mise à jour : nouvelles recettes du catalogue de départ", () => {
     loadSeedIfEmpty(h.db, "./src/test-fixtures/seed-minimal.json");
     expect(addNewCatalogRecipes(h.db, "./src/test-fixtures/seed-minimal.json")).toMatchObject({ status: "skipped" });
     const res = addNewCatalogRecipes(h.db, "./seed_recipes.json");
-    expect(res.status === "added" && res.slugs.length).toBe(126);
+    expect(res.status === "added" && res.slugs.length).toBe(139);
     expect(addNewCatalogRecipes(h.db, "./absent.json")).toMatchObject({ status: "skipped" });
     const bad = join(mkdtempSync(join(tmpdir(), "fuelme-")), "bad.json");
     writeFileSync(bad, "{ pas du json");
     expect(addNewCatalogRecipes(h.db, bad)).toMatchObject({ status: "skipped" });
-    expect(countRecipes(h.db)).toBe(131);
+    expect(countRecipes(h.db)).toBe(144);
   });
 });
 

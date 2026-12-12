@@ -5753,6 +5753,238 @@
    "steps_md": "1. Mélanger le fromage blanc, la whey nature et le cacao.\n2. Poire en dés par-dessus, ou à croquer à côté.\n3. Se prépare la veille pour le bureau."
   },
   {
+   "slug": "skyr-barre-proteinee",
+   "title": "Skyr et barre protéinée",
+   "slots": [
+    "collation"
+   ],
+   "allowed_colors": [
+    "vert",
+    "jaune"
+   ],
+   "office_friendly": true,
+   "eaten_cold": true,
+   "protein_main": "skyr",
+   "appliance": "aucun",
+   "prep_active_min": 5,
+   "temps_cuisson_autonome_min": 0,
+   "batch_cooking": false,
+   "servings_famille": 1,
+   "yield_athlete_meals": 1,
+   "weekly_max": 3,
+   "ingredients": [
+    {
+     "name": "skyr 0 %",
+     "quantity": 250,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
+    },
+    {
+     "name": "barre protéinée de 45 g environ (ESN Designer ou Nutripure)",
+     "quantity": 1,
+     "unit": "piece",
+     "store": "en_ligne",
+     "scope": "athlete"
+    }
+   ],
+   "macros_athlete": {
+    "protein_g": 39,
+    "carbs_g": 26,
+    "fat_g": 9,
+    "leucine_g": 3.5
+   },
+   "steps_md": "1. Skyr dans une boîte, barre dans le sac.\n2. Rien à préparer : la collation des jours pressés.\n3. Barre bio Nutripure de 40 g (8,5 g de protéines seulement) : ajouter 60 g de skyr."
+  },
+  {
+   "slug": "fromage-blanc-barre-proteinee-pomme",
+   "title": "Fromage blanc, barre protéinée et pomme",
+   "slots": [
+    "collation"
+   ],
+   "allowed_colors": [
+    "jaune",
+    "rouge"
+   ],
+   "office_friendly": true,
+   "eaten_cold": true,
+   "protein_main": "skyr",
+   "appliance": "aucun",
+   "prep_active_min": 5,
+   "temps_cuisson_autonome_min": 0,
+   "batch_cooking": false,
+   "servings_famille": 1,
+   "yield_athlete_meals": 1,
+   "weekly_max": 3,
+   "ingredients": [
+    {
+     "name": "fromage blanc 0 %",
+     "quantity": 340,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
+    },
+    {
+     "name": "barre protéinée de 45 g environ (ESN Designer ou Nutripure)",
+     "quantity": 1,
+     "unit": "piece",
+     "store": "en_ligne",
+     "scope": "athlete"
+    },
+    {
+     "name": "pomme",
+     "quantity": 1,
+     "unit": "piece",
+     "store": "grand_frais",
+     "scope": "athlete"
+    }
+   ],
+   "macros_athlete": {
+    "protein_g": 39,
+    "carbs_g": 46,
+    "fat_g": 9,
+    "leucine_g": 3.4
+   },
+   "steps_md": "1. Fromage blanc dans une boîte, pomme et barre dans le sac.\n2. Pomme en dés dans le fromage blanc, ou à croquer.\n3. Barre bio Nutripure de 40 g (8,5 g de protéines seulement) : ajouter 60 g de skyr."
+  },
+  {
+   "slug": "shaker-barre-proteinee-banane",
+   "title": "Shaker de whey, barre protéinée et banane",
+   "slots": [
+    "collation"
+   ],
+   "allowed_colors": [
+    "jaune",
+    "rouge"
+   ],
+   "office_friendly": true,
+   "eaten_cold": true,
+   "protein_main": "whey",
+   "appliance": "aucun",
+   "prep_active_min": 5,
+   "temps_cuisson_autonome_min": 0,
+   "batch_cooking": false,
+   "servings_famille": 1,
+   "yield_athlete_meals": 1,
+   "weekly_max": 3,
+   "ingredients": [
+    {
+     "name": "whey nature",
+     "quantity": 30,
+     "unit": "g",
+     "store": "en_ligne",
+     "scope": "athlete"
+    },
+    {
+     "name": "barre protéinée de 45 g environ (ESN Designer ou Nutripure)",
+     "quantity": 1,
+     "unit": "piece",
+     "store": "en_ligne",
+     "scope": "athlete"
+    },
+    {
+     "name": "banane",
+     "quantity": 1,
+     "unit": "piece",
+     "store": "grand_frais",
+     "scope": "athlete"
+    }
+   ],
+   "macros_athlete": {
+    "protein_g": 41,
+    "carbs_g": 41,
+    "fat_g": 9,
+    "leucine_g": 3.8
+   },
+   "steps_md": "1. Whey dans le shaker, à sec ; ajouter 300 ml d'eau au moment de boire.\n2. Barre et banane dans le sac : rien à garder au frais.\n3. Barre bio Nutripure de 40 g (8,5 g de protéines seulement) : ajouter 8 g de whey."
+  },
+  {
+   "slug": "barres-maison-avoine-cacao-skyr",
+   "title": "Barre maison avoine-cacao et skyr",
+   "slots": [
+    "collation"
+   ],
+   "allowed_colors": [
+    "vert",
+    "jaune"
+   ],
+   "office_friendly": true,
+   "eaten_cold": true,
+   "protein_main": "skyr",
+   "appliance": "aucun",
+   "prep_active_min": 15,
+   "temps_cuisson_autonome_min": 0,
+   "batch_cooking": true,
+   "servings_famille": 1,
+   "yield_athlete_meals": 6,
+   "weekly_max": 4,
+   "ingredients": [
+    {
+     "name": "skyr 0 %",
+     "quantity": 900,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
+    },
+    {
+     "name": "flocons d'avoine",
+     "quantity": 150,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
+    },
+    {
+     "name": "whey nature",
+     "quantity": 125,
+     "unit": "g",
+     "store": "en_ligne",
+     "scope": "athlete"
+    },
+    {
+     "name": "amandes",
+     "quantity": 60,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
+    },
+    {
+     "name": "miel",
+     "quantity": 30,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete",
+     "pantry": true
+    },
+    {
+     "name": "cacao non sucré",
+     "quantity": 20,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete",
+     "pantry": true
+    },
+    {
+     "name": "lait demi-écrémé",
+     "quantity": 100,
+     "unit": "ml",
+     "store": "gms",
+     "scope": "athlete"
+    }
+   ],
+   "macros_athlete": {
+    "protein_g": 39,
+    "carbs_g": 27,
+    "fat_g": 8,
+    "leucine_g": 3.8
+   },
+   "steps_md": "1. Mixer grossièrement les amandes ; mélanger avoine, whey, cacao, amandes.\n2. Ajouter le miel et le lait tiédis : une pâte épaisse qui se tient (un trait de lait en plus si elle s'effrite).\n3. Tasser dans un moule tapissé de papier cuisson, 2 h au réfrigérateur, couper en 6 barres.\n4. Par collation : 1 barre + 150 g de skyr. Les barres se gardent 5 jours au frais, emballées une à une.",
+   "storage": {
+    "mode": "frigo",
+    "keeps_days": 5,
+    "thaw_lead_h": 0
+   }
+  },
+  {
    "slug": "omelette-jambon-champignons-pain-complet",
    "title": "Omelette jambon-champignons, pain complet et kiwi",
    "slots": [
@@ -6039,7 +6271,7 @@
    "ingredients": [
     {
      "name": "skyr 0 %",
-     "quantity": 140,
+     "quantity": 135,
      "unit": "g",
      "store": "gms",
      "scope": "athlete"
@@ -6073,7 +6305,7 @@
      "scope": "athlete"
     },
     {
-     "name": "pomme",
+     "name": "kiwi",
      "quantity": 1,
      "unit": "piece",
      "store": "grand_frais",
@@ -6082,11 +6314,11 @@
    ],
    "macros_athlete": {
     "protein_g": 39,
-    "carbs_g": 57,
+    "carbs_g": 51,
     "fat_g": 13,
     "leucine_g": 3.5
    },
-   "steps_md": "1. La veille : battre l'œuf, cuire en omelette fine 2 min par face à la poêle, laisser refroidir.\n2. Tartiner le wrap de cottage cheese, poser l'omelette et les rondelles de tomate, rouler serré dans du papier.\n3. Une nuit au frais ; se mange froid au bureau, avec le skyr et la pomme.",
+   "steps_md": "1. La veille : battre l'œuf, cuire en omelette fine 2 min par face à la poêle, laisser refroidir.\n2. Tartiner le wrap de cottage cheese, poser l'omelette et les rondelles de tomate, rouler serré dans du papier.\n3. Une nuit au frais ; se mange froid au bureau, avec le skyr et le kiwi.",
    "egg_status": "athlete_seule"
   },
   {
@@ -9420,6 +9652,890 @@
     "thaw_lead_h": 12
    },
    "reheat_steps": "1 min 30 au micro-ondes"
+  },
+  {
+   "slug": "boeuf-stroganoff-leger-champignons",
+   "title": "Bœuf Stroganoff léger aux champignons",
+   "slots": [
+    "diner",
+    "dejeuner"
+   ],
+   "allowed_colors": [
+    "vert",
+    "jaune",
+    "rouge"
+   ],
+   "office_friendly": true,
+   "eaten_cold": false,
+   "protein_main": "boeuf",
+   "appliance": "poele_fonte",
+   "prep_active_min": 20,
+   "temps_cuisson_autonome_min": 0,
+   "batch_cooking": false,
+   "servings_famille": 4,
+   "yield_athlete_meals": 2,
+   "ingredients": [
+    {
+     "name": "rumsteck en lanières",
+     "quantity": 620,
+     "unit": "g",
+     "store": "ferme_collonges",
+     "scope": "famille"
+    },
+    {
+     "name": "rumsteck en lanières",
+     "quantity": 50,
+     "unit": "g",
+     "store": "ferme_collonges",
+     "scope": "athlete"
+    },
+    {
+     "name": "champignons de Paris",
+     "quantity": 600,
+     "unit": "g",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "oignons",
+     "quantity": 200,
+     "unit": "g",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "crème légère 15 %",
+     "quantity": 150,
+     "unit": "ml",
+     "store": "gms",
+     "scope": "famille"
+    },
+    {
+     "name": "moutarde",
+     "quantity": 20,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    },
+    {
+     "name": "paprika doux",
+     "quantity": 5,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    },
+    {
+     "name": "skyr 0 % ou yaourt (dessert de l'Athlète)",
+     "quantity": 100,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
+    }
+   ],
+   "lego": {
+    "starch_options": [
+     "pates_semi_completes",
+     "pomme_de_terre"
+    ],
+    "instructions": "Féculent pesé à part selon la couleur du jour"
+   },
+   "crudites": false,
+   "macros_athlete": {
+    "protein_g": 44,
+    "carbs_g": 9,
+    "fat_g": 9,
+    "leucine_g": 3.5
+   },
+   "steps_md": "1. Émincer oignons et champignons.\n2. Saisir le bœuf 2 min à feu vif, réserver.\n3. Oignons 3 min, champignons 5 min, paprika.\n4. Crème et moutarde, 2 min ; remettre le bœuf hors du feu.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
+   "kids_task": "Essuyer les champignons",
+   "storage": {
+    "mode": "frigo",
+    "keeps_days": 3,
+    "thaw_lead_h": 0
+   },
+   "reheat_steps": "2 min 30 au micro-ondes, couvert"
+  },
+  {
+   "slug": "effiloche-boeuf-tomate-paprika-doufeu",
+   "title": "Effiloché de bœuf à la tomate et au paprika fumé (Doufeu)",
+   "slots": [
+    "diner",
+    "dejeuner"
+   ],
+   "allowed_colors": [
+    "vert",
+    "jaune",
+    "rouge"
+   ],
+   "office_friendly": true,
+   "eaten_cold": false,
+   "protein_main": "boeuf",
+   "appliance": "cocotte_doufeu",
+   "prep_active_min": 15,
+   "temps_cuisson_autonome_min": 180,
+   "batch_cooking": true,
+   "servings_famille": 4,
+   "yield_athlete_meals": 3,
+   "ingredients": [
+    {
+     "name": "bœuf à braiser maigre en cubes",
+     "quantity": 810,
+     "unit": "g",
+     "store": "ferme_collonges",
+     "scope": "famille"
+    },
+    {
+     "name": "bœuf à braiser maigre en cubes",
+     "quantity": 75,
+     "unit": "g",
+     "store": "ferme_collonges",
+     "scope": "athlete"
+    },
+    {
+     "name": "poivrons en lanières surgelés",
+     "quantity": 600,
+     "unit": "g",
+     "store": "picard",
+     "scope": "famille"
+    },
+    {
+     "name": "oignons émincés surgelés",
+     "quantity": 200,
+     "unit": "g",
+     "store": "picard",
+     "scope": "famille"
+    },
+    {
+     "name": "coulis de tomate",
+     "quantity": 500,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille"
+    },
+    {
+     "name": "paprika fumé",
+     "quantity": 5,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    },
+    {
+     "name": "skyr 0 % ou yaourt (dessert de l'Athlète)",
+     "quantity": 150,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
+    }
+   ],
+   "lego": {
+    "starch_options": [
+     "pomme_de_terre",
+     "semoule"
+    ],
+    "instructions": "Féculent pesé à part selon la couleur du jour"
+   },
+   "crudites": false,
+   "macros_athlete": {
+    "protein_g": 44,
+    "carbs_g": 17,
+    "fat_g": 11,
+    "leucine_g": 3.4
+   },
+   "steps_md": "1. Saisir le bœuf 5 min dans la Doufeu.\n2. Ajouter poivrons et oignons encore surgelés, coulis, paprika fumé, un verre d'eau.\n3. Couvercle rempli de glaçons, 3 h à feu doux, sans surveillance.\n4. Effilocher à la fourchette dans la sauce. Un dîner + deux boîtes ; se congèle très bien.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
+   "kids_task": "Remplir le couvercle de glaçons",
+   "storage": {
+    "mode": "congelateur",
+    "keeps_days": 60,
+    "thaw_lead_h": 12
+   },
+   "reheat_steps": "2 min 30 au micro-ondes, couvert"
+  },
+  {
+   "slug": "boulettes-boeuf-herbes-courgettes-roties",
+   "title": "Boulettes de bœuf aux herbes, courgettes rôties et sauce skyr-citron",
+   "slots": [
+    "diner",
+    "dejeuner"
+   ],
+   "allowed_colors": [
+    "vert",
+    "jaune",
+    "rouge"
+   ],
+   "office_friendly": true,
+   "eaten_cold": false,
+   "protein_main": "boeuf",
+   "appliance": "four_180",
+   "prep_active_min": 15,
+   "temps_cuisson_autonome_min": 20,
+   "batch_cooking": true,
+   "servings_famille": 4,
+   "yield_athlete_meals": 3,
+   "ingredients": [
+    {
+     "name": "bœuf haché 5 % MG",
+     "quantity": 660,
+     "unit": "g",
+     "store": "ferme_collonges",
+     "scope": "famille"
+    },
+    {
+     "name": "bœuf haché 5 % MG",
+     "quantity": 75,
+     "unit": "g",
+     "store": "ferme_collonges",
+     "scope": "athlete"
+    },
+    {
+     "name": "courgettes",
+     "quantity": 900,
+     "unit": "g",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "flocons d'avoine",
+     "quantity": 40,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    },
+    {
+     "name": "persil",
+     "quantity": 1,
+     "unit": "piece",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "skyr 0 %",
+     "quantity": 300,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille"
+    },
+    {
+     "name": "citron",
+     "quantity": 1,
+     "unit": "piece",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "huile d'olive",
+     "quantity": 15,
+     "unit": "ml",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    }
+   ],
+   "lego": {
+    "starch_options": [
+     "semoule",
+     "quinoa"
+    ],
+    "instructions": "Féculent pesé à part selon la couleur du jour"
+   },
+   "crudites": false,
+   "macros_athlete": {
+    "protein_g": 39,
+    "carbs_g": 14,
+    "fat_g": 11,
+    "leucine_g": 3.1
+   },
+   "steps_md": "1. Mélanger bœuf, flocons d'avoine, persil haché, sel ; former des boulettes.\n2. Courgettes en bâtonnets sur la plaque, huile, sel ; boulettes à côté.\n3. Four 200 °C, 20 min, sans y toucher.\n4. Sauce : skyr, jus de citron, sel. Un dîner + deux boîtes (sauce à part).",
+   "oven_temp_c": 200,
+   "kids_task": "Rouler les boulettes",
+   "storage": {
+    "mode": "frigo",
+    "keeps_days": 3,
+    "thaw_lead_h": 0
+   },
+   "reheat_steps": "2 min 30 au micro-ondes, couvert"
+  },
+  {
+   "slug": "filet-mignon-porc-moutarde-champignons-four",
+   "title": "Filet mignon de porc à la moutarde et aux champignons, au four",
+   "slots": [
+    "diner",
+    "dejeuner"
+   ],
+   "allowed_colors": [
+    "vert",
+    "jaune",
+    "rouge"
+   ],
+   "office_friendly": true,
+   "eaten_cold": false,
+   "protein_main": "porc",
+   "appliance": "four_180",
+   "prep_active_min": 10,
+   "temps_cuisson_autonome_min": 35,
+   "batch_cooking": true,
+   "servings_famille": 4,
+   "yield_athlete_meals": 3,
+   "ingredients": [
+    {
+     "name": "filet mignon de porc",
+     "quantity": 810,
+     "unit": "g",
+     "store": "ferme_collonges",
+     "scope": "famille"
+    },
+    {
+     "name": "filet mignon de porc",
+     "quantity": 75,
+     "unit": "g",
+     "store": "ferme_collonges",
+     "scope": "athlete"
+    },
+    {
+     "name": "champignons de Paris",
+     "quantity": 600,
+     "unit": "g",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "oignons émincés surgelés",
+     "quantity": 150,
+     "unit": "g",
+     "store": "picard",
+     "scope": "famille"
+    },
+    {
+     "name": "moutarde à l'ancienne",
+     "quantity": 40,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    },
+    {
+     "name": "crème légère 15 %",
+     "quantity": 150,
+     "unit": "ml",
+     "store": "gms",
+     "scope": "famille"
+    }
+   ],
+   "lego": {
+    "starch_options": [
+     "pates_semi_completes",
+     "pomme_de_terre"
+    ],
+    "instructions": "Féculent pesé à part selon la couleur du jour"
+   },
+   "crudites": false,
+   "macros_athlete": {
+    "protein_g": 39,
+    "carbs_g": 6,
+    "fat_g": 11,
+    "leucine_g": 3.2
+   },
+   "steps_md": "1. Champignons en quartiers et oignons dans un plat.\n2. Filets mignons entiers badigeonnés de moutarde, posés par-dessus.\n3. Four 180 °C, 35 min (sonde : 63 °C à cœur), sans y toucher ; reposer 5 min, trancher.\n4. Crème dans le jus du plat. Un dîner + deux boîtes (sous vide, 5 jours).",
+   "oven_temp_c": 180,
+   "kids_task": "Badigeonner le porc de moutarde au pinceau",
+   "storage": {
+    "mode": "sous_vide",
+    "keeps_days": 5,
+    "thaw_lead_h": 0
+   },
+   "reheat_steps": "2 min 30 au micro-ondes, couvert"
+  },
+  {
+   "slug": "saute-porc-miel-soja-brocoli",
+   "title": "Sauté de porc miel-soja et brocoli",
+   "slots": [
+    "diner",
+    "dejeuner"
+   ],
+   "allowed_colors": [
+    "vert",
+    "jaune",
+    "rouge"
+   ],
+   "office_friendly": true,
+   "eaten_cold": false,
+   "protein_main": "porc",
+   "appliance": "wok_inox",
+   "prep_active_min": 20,
+   "temps_cuisson_autonome_min": 0,
+   "batch_cooking": false,
+   "servings_famille": 4,
+   "yield_athlete_meals": 2,
+   "ingredients": [
+    {
+     "name": "filet mignon de porc",
+     "quantity": 650,
+     "unit": "g",
+     "store": "ferme_collonges",
+     "scope": "famille"
+    },
+    {
+     "name": "filet mignon de porc",
+     "quantity": 50,
+     "unit": "g",
+     "store": "ferme_collonges",
+     "scope": "athlete"
+    },
+    {
+     "name": "brocoli en fleurettes surgelé",
+     "quantity": 800,
+     "unit": "g",
+     "store": "picard",
+     "scope": "famille"
+    },
+    {
+     "name": "ail",
+     "quantity": 2,
+     "unit": "piece",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "miel",
+     "quantity": 20,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    },
+    {
+     "name": "sauce soja",
+     "quantity": 40,
+     "unit": "ml",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    },
+    {
+     "name": "huile d'olive",
+     "quantity": 15,
+     "unit": "ml",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    }
+   ],
+   "lego": {
+    "starch_options": [
+     "pates_semi_completes",
+     "quinoa"
+    ],
+    "instructions": "Féculent pesé à part selon la couleur du jour"
+   },
+   "crudites": false,
+   "macros_athlete": {
+    "protein_g": 39,
+    "carbs_g": 12,
+    "fat_g": 10,
+    "leucine_g": 3.2
+   },
+   "steps_md": "1. Émincer le porc.\n2. Brocoli encore surgelé 6 min au wok, à couvert, avec 3 c. à s. d'eau ; réserver.\n3. Porc 3 min à feu vif avec l'ail.\n4. Miel et sauce soja, 1 min ; remettre le brocoli.",
+   "kids_task": "Verser le miel et la sauce soja",
+   "storage": {
+    "mode": "frigo",
+    "keeps_days": 3,
+    "thaw_lead_h": 0
+   },
+   "reheat_steps": "2 min 30 au micro-ondes, couvert"
+  },
+  {
+   "slug": "porc-basquaise-doufeu",
+   "title": "Porc à la basquaise, poivrons et tomates (Doufeu)",
+   "slots": [
+    "diner",
+    "dejeuner"
+   ],
+   "allowed_colors": [
+    "vert",
+    "jaune",
+    "rouge"
+   ],
+   "office_friendly": true,
+   "eaten_cold": false,
+   "protein_main": "porc",
+   "appliance": "cocotte_doufeu",
+   "prep_active_min": 15,
+   "temps_cuisson_autonome_min": 45,
+   "batch_cooking": true,
+   "servings_famille": 4,
+   "yield_athlete_meals": 3,
+   "ingredients": [
+    {
+     "name": "filet mignon de porc en cubes",
+     "quantity": 810,
+     "unit": "g",
+     "store": "ferme_collonges",
+     "scope": "famille"
+    },
+    {
+     "name": "filet mignon de porc en cubes",
+     "quantity": 75,
+     "unit": "g",
+     "store": "ferme_collonges",
+     "scope": "athlete"
+    },
+    {
+     "name": "poivrons en lanières surgelés",
+     "quantity": 700,
+     "unit": "g",
+     "store": "picard",
+     "scope": "famille"
+    },
+    {
+     "name": "oignons émincés surgelés",
+     "quantity": 200,
+     "unit": "g",
+     "store": "picard",
+     "scope": "famille"
+    },
+    {
+     "name": "tomates concassées",
+     "quantity": 400,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille"
+    },
+    {
+     "name": "piment d'Espelette",
+     "quantity": 2,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    }
+   ],
+   "lego": {
+    "starch_options": [
+     "pomme_de_terre",
+     "semoule"
+    ],
+    "instructions": "Féculent pesé à part selon la couleur du jour"
+   },
+   "crudites": false,
+   "macros_athlete": {
+    "protein_g": 39,
+    "carbs_g": 11,
+    "fat_g": 6,
+    "leucine_g": 3.2
+   },
+   "steps_md": "1. Saisir le porc 4 min dans la Doufeu.\n2. Ajouter poivrons et oignons encore surgelés, tomates, piment d'Espelette.\n3. Couvercle rempli de glaçons, 45 min à feu doux, sans surveillance.\n4. Un dîner + deux boîtes ; se congèle très bien.",
+   "kids_task": "Remplir le couvercle de glaçons",
+   "storage": {
+    "mode": "congelateur",
+    "keeps_days": 60,
+    "thaw_lead_h": 12
+   },
+   "reheat_steps": "2 min 30 au micro-ondes, couvert"
+  },
+  {
+   "slug": "crevettes-provencale-tomates-poivrons",
+   "title": "Crevettes à la provençale, tomates et poivrons",
+   "slots": [
+    "diner",
+    "dejeuner"
+   ],
+   "allowed_colors": [
+    "vert",
+    "jaune",
+    "rouge"
+   ],
+   "office_friendly": true,
+   "eaten_cold": false,
+   "protein_main": "crevettes",
+   "appliance": "wok_inox",
+   "prep_active_min": 15,
+   "temps_cuisson_autonome_min": 0,
+   "batch_cooking": false,
+   "servings_famille": 4,
+   "yield_athlete_meals": 2,
+   "ingredients": [
+    {
+     "name": "crevettes crues décortiquées",
+     "quantity": 700,
+     "unit": "g",
+     "store": "picard",
+     "scope": "famille"
+    },
+    {
+     "name": "crevettes crues décortiquées",
+     "quantity": 50,
+     "unit": "g",
+     "store": "picard",
+     "scope": "athlete"
+    },
+    {
+     "name": "poivrons en lanières surgelés",
+     "quantity": 500,
+     "unit": "g",
+     "store": "picard",
+     "scope": "famille"
+    },
+    {
+     "name": "tomates concassées",
+     "quantity": 400,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille"
+    },
+    {
+     "name": "ail",
+     "quantity": 3,
+     "unit": "piece",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "herbes de Provence",
+     "quantity": 5,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    },
+    {
+     "name": "huile d'olive",
+     "quantity": 15,
+     "unit": "ml",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    },
+    {
+     "name": "skyr 0 % ou yaourt (dessert de l'Athlète)",
+     "quantity": 100,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
+    }
+   ],
+   "lego": {
+    "starch_options": [
+     "semoule",
+     "pates_semi_completes"
+    ],
+    "instructions": "Féculent pesé à part selon la couleur du jour"
+   },
+   "crudites": false,
+   "macros_athlete": {
+    "protein_g": 44,
+    "carbs_g": 10,
+    "fat_g": 6,
+    "leucine_g": 3.5
+   },
+   "steps_md": "1. Décongeler les crevettes la veille au réfrigérateur.\n2. Poivrons encore surgelés 5 min au wok, puis tomates et herbes, 5 min.\n3. Crevettes et ail, 3 min à feu vif.\n4. Servir aussitôt.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
+   "kids_task": "Verser les tomates",
+   "storage": {
+    "mode": "frigo",
+    "keeps_days": 2,
+    "thaw_lead_h": 12
+   },
+   "reheat_steps": "1 min 30 au micro-ondes"
+  },
+  {
+   "slug": "crevettes-poireaux-creme-citron",
+   "title": "Crevettes aux poireaux fondants, crème légère et citron",
+   "slots": [
+    "diner",
+    "dejeuner"
+   ],
+   "allowed_colors": [
+    "vert",
+    "jaune",
+    "rouge"
+   ],
+   "office_friendly": true,
+   "eaten_cold": false,
+   "protein_main": "crevettes",
+   "appliance": "poele_fonte",
+   "prep_active_min": 15,
+   "temps_cuisson_autonome_min": 0,
+   "batch_cooking": false,
+   "servings_famille": 4,
+   "yield_athlete_meals": 2,
+   "ingredients": [
+    {
+     "name": "crevettes crues décortiquées",
+     "quantity": 680,
+     "unit": "g",
+     "store": "picard",
+     "scope": "famille"
+    },
+    {
+     "name": "crevettes crues décortiquées",
+     "quantity": 50,
+     "unit": "g",
+     "store": "picard",
+     "scope": "athlete"
+    },
+    {
+     "name": "poireaux émincés surgelés",
+     "quantity": 800,
+     "unit": "g",
+     "store": "picard",
+     "scope": "famille"
+    },
+    {
+     "name": "crème légère 15 %",
+     "quantity": 150,
+     "unit": "ml",
+     "store": "gms",
+     "scope": "famille"
+    },
+    {
+     "name": "citron",
+     "quantity": 1,
+     "unit": "piece",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "ail",
+     "quantity": 2,
+     "unit": "piece",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "skyr 0 % ou yaourt (dessert de l'Athlète)",
+     "quantity": 100,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
+    }
+   ],
+   "lego": {
+    "starch_options": [
+     "pates_semi_completes",
+     "pomme_de_terre"
+    ],
+    "instructions": "Féculent pesé à part selon la couleur du jour"
+   },
+   "crudites": false,
+   "macros_athlete": {
+    "protein_g": 44,
+    "carbs_g": 12,
+    "fat_g": 7,
+    "leucine_g": 3.5
+   },
+   "steps_md": "1. Décongeler les crevettes la veille au réfrigérateur.\n2. Poireaux encore surgelés 10 min à la poêle, à couvert, à feu doux : ils doivent être fondants.\n3. Crevettes et ail, 3 min à feu vif.\n4. Crème et jus de citron, 1 min.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
+   "kids_task": "Presser le citron",
+   "storage": {
+    "mode": "frigo",
+    "keeps_days": 2,
+    "thaw_lead_h": 12
+   },
+   "reheat_steps": "1 min 30 au micro-ondes"
+  },
+  {
+   "slug": "crevettes-citron-courgettes-petits-pois",
+   "title": "Crevettes au citron, courgettes et petits pois",
+   "slots": [
+    "diner",
+    "dejeuner"
+   ],
+   "allowed_colors": [
+    "vert",
+    "jaune",
+    "rouge"
+   ],
+   "office_friendly": true,
+   "eaten_cold": false,
+   "protein_main": "crevettes",
+   "appliance": "wok_inox",
+   "prep_active_min": 15,
+   "temps_cuisson_autonome_min": 0,
+   "batch_cooking": false,
+   "servings_famille": 4,
+   "yield_athlete_meals": 2,
+   "ingredients": [
+    {
+     "name": "crevettes crues décortiquées",
+     "quantity": 680,
+     "unit": "g",
+     "store": "picard",
+     "scope": "famille"
+    },
+    {
+     "name": "crevettes crues décortiquées",
+     "quantity": 50,
+     "unit": "g",
+     "store": "picard",
+     "scope": "athlete"
+    },
+    {
+     "name": "courgettes",
+     "quantity": 600,
+     "unit": "g",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "petits pois surgelés",
+     "quantity": 300,
+     "unit": "g",
+     "store": "picard",
+     "scope": "famille"
+    },
+    {
+     "name": "citron",
+     "quantity": 1,
+     "unit": "piece",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "persil",
+     "quantity": 1,
+     "unit": "piece",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "huile d'olive",
+     "quantity": 15,
+     "unit": "ml",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    },
+    {
+     "name": "skyr 0 % ou yaourt (dessert de l'Athlète)",
+     "quantity": 100,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
+    }
+   ],
+   "lego": {
+    "starch_options": [
+     "quinoa",
+     "semoule"
+    ],
+    "instructions": "Féculent pesé à part selon la couleur du jour"
+   },
+   "crudites": false,
+   "macros_athlete": {
+    "protein_g": 44,
+    "carbs_g": 10,
+    "fat_g": 6,
+    "leucine_g": 3.4
+   },
+   "steps_md": "1. Décongeler les crevettes la veille au réfrigérateur.\n2. Courgettes en demi-lunes 5 min au wok, petits pois encore surgelés 3 min.\n3. Crevettes, 3 min à feu vif.\n4. Jus de citron et persil hors du feu.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
+   "kids_task": "Effeuiller le persil",
+   "storage": {
+    "mode": "frigo",
+    "keeps_days": 2,
+    "thaw_lead_h": 12
+   },
+   "reheat_steps": "1 min 30 au micro-ondes (ou froid en salade)"
   },
   {
    "slug": "escalopes-dinde-citron-capres",

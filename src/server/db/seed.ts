@@ -226,3 +226,23 @@ export function migrateBatchGoal(db: Db): boolean {
   setSetting(db, "seed_catalog_fixes", [...done, BATCH_GOAL_MIGRATION_ID].sort());
   return changed;
 }
+
+/**
+ * Heures réelles du petit-déjeuner (Athlète, 12 décembre 2026 : 7 h 50 à la maison, 8 h 20 au Bureau). Des horaires
+ * enregistrés dans les Réglages aux anciennes valeurs par défaut (7 h 30 et 8 h 30) passent aux nouvelles, une seule
+ * fois ; toute autre heure choisie est gardée. Sans cela, un simple enregistrement des Réglages figeait l'ancienne heure.
+ */
+export const BREAKFAST_MIGRATION_ID = "2026-12-petit-dejeuner-heures-reelles";
+export function migrateBreakfastTimes(db: Db): boolean {
+  const done = getSetting(db, "seed_catalog_fixes");
+  if (done.includes(BREAKFAST_MIGRATION_ID)) return false;
+  let changed = false;
+  for (const [key, old, next] of [["meal_schedule_remote", "07:30", "07:50"], ["meal_schedule_office", "08:30", "08:20"]] as const) {
+    const s = getSetting(db, key);
+    if (s.petit_dejeuner !== old) continue;
+    setSetting(db, key, { ...s, petit_dejeuner: next });
+    changed = true;
+  }
+  setSetting(db, "seed_catalog_fixes", [...done, BREAKFAST_MIGRATION_ID].sort());
+  return changed;
+}
