@@ -1,6 +1,8 @@
 import { writeFileSync } from "node:fs";
-import { it } from "vitest";
+import { expect, it } from "vitest";
 import { addDays } from "@/domain/time";
+import { PROTEIN } from "@/domain/constants";
+import { PROCESSED_MEAT_WEEK_MAX_G, processedMeatG } from "@/domain/menu";
 import { mealLeucineG } from "@/domain/recipe.lint";
 import { officeBag } from "@/domain/daySummary";
 import { setSetting } from "../db/settings";
@@ -9,7 +11,13 @@ import { eveningBrief, morningBrief } from "../telegram/messages";
 import { getWeek, athleteRecipesForDate } from "../services/menu";
 import { addWorkouts, auditWeek, dayName, freshDb } from "./harness.test-utils";
 
-it("semaine réelle simulée", () => {
+/**
+ * « Simule une semaine […] afin que ma première semaine ne soit pas un échec, à partir de la liste de courses »
+ * (Athlète, 12 décembre 2026). Semaine type : Bureau lundi, mardi, jeudi ; télétravail mercredi et vendredi ;
+ * musculation et Home-Trainer à midi, footing le mercredi, HIIT et natation le jeudi, deux sorties le week-end.
+ * `SIM_OUT=fichier` écrit le détail (batch, courses, repas, messages Telegram de chaque jour).
+ */
+it("semaine réelle simulée : courses, batch, sac, repas et messages tiennent", () => {
   const out: string[] = [];
   const db = freshDb();
   const w = process.env.SIM_WEEK ?? "2026-12-14";
@@ -52,4 +60,31 @@ it("semaine réelle simulée", () => {
     out.push(`  --- BRIEF SOIR\n${eveningBrief(ec.plan, ec.tomorrowPlan, ec.card, ec.tomorrowRecipes, [], ec.tonight).text.replace(/^/gm, "    ")}`);
   }
   if (process.env.SIM_OUT) writeFileSync(process.env.SIM_OUT, out.join("\n"));
+  // Rien ne manque : boîtes, restes, allergie, fraîcheur, bases, décongélation, appareils, soirs, courses.
+  expect(a.issues.map((i) => `${i.code} ${i.date ?? ""} ${i.detail}`)).toEqual([]);
+  // Batch : au plus 2 h 15 de travail, tout est lancé dans ce temps.
+  expect(b.activeMin).toBeLessThanOrEqual(135);
+  expect(b.launchedMin ?? b.activeMin).toBeLessThanOrEqual(135);
+  // Soirs de semaine : 15 min au plus pour le dîner.
+  for (const d of a.days.slice(0, 5)) expect(d.tasks.find((t) => t.kind === "diner")?.min ?? 0, d.date).toBeLessThanOrEqual(15);
+  let charcuterie = 0;
+  for (const d of a.days) {
+    const rs = athleteRecipesForDate(db, d.date);
+    for (const s of ["petit_dejeuner", "dejeuner", "collation", "diner"] as const) {
+      const r = rs[s]!;
+      expect(r, `${d.date} ${s}`).toBeTruthy();
+      expect(mealLeucineG(r)!, `${d.date} ${s} ${r.title}`).toBeGreaterThanOrEqual(PROTEIN.leucineMinG);
+      charcuterie += processedMeatG(r);
+    }
+  }
+  // Repère OMS / PNNS : 150 g de viande transformée par semaine au plus, petits-déjeuners et collations compris.
+  expect(charcuterie).toBeLessThanOrEqual(PROCESSED_MEAT_WEEK_MAX_G);
+  const names = st.shopping.groups.flatMap((g) => g.items.map((i) => i.name)).join(" | ");
+  for (const needed of ["crudités pour les entrées", "huile de colza", "Clear Whey", "skyr 0 % ou yaourt"]) expect(names).toContain(needed);
+  // Sac du jeudi (Bureau, HIIT le matin, natation le soir) : le message du matin porte tout ce qui se mange hors de la maison.
+  const thu = loadContext(db, addDays(w, 3), { date: addDays(w, 3), time: "06:30" });
+  const brief = morningBrief(thu.plan, thu.recipes, false).text;
+  const bag = brief.slice(brief.indexOf("Sac bureau"));
+  for (const line of officeBag(thu.plan, thu.recipes)) expect(bag, line).toContain(line.replace(/&/g, "&amp;"));
+  for (const needed of ["Petit-déjeuner", "Boîte du déjeuner", "Collation", "Tampon anti-cortisol", "Shaker vide", "Électrolytes"]) expect(bag).toContain(needed);
 }, 120_000);
