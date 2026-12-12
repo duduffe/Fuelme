@@ -239,3 +239,38 @@ export function setRecipeFeedback(db: Db, id: number, patch: { rating?: Rating |
   if (Object.keys(set).length === 0) return false;
   return db.update(recipes).set(set).where(eq(recipes.id, id)).run().changes > 0;
 }
+
+/**
+ * Saisons du catalogue de départ (Athlète, 12 décembre 2026 : « Ce qui est clairement un plat hivernal, oui classe-le
+ * directement ») : mijotés, gratins, hachis, blanquette, chilis et plats en sauce crémée aux champignons ne sont
+ * proposés qu'en automne et en hiver. Posées une seule fois, et seulement sur une fiche qui n'a pas encore de saison :
+ * un choix fait sur la fiche n'est jamais écrasé.
+ */
+export const CATALOG_SEASONS: readonly { id: string; seasons: readonly Season[]; slugs: readonly string[] }[] = [
+  {
+    id: "2026-12-plats-hivernaux",
+    seasons: ["automne", "hiver"],
+    slugs: [
+      "boeuf-carottes-doufeu", "effiloche-boeuf-tomate-paprika-doufeu", "boeuf-stroganoff-leger-champignons", "chili-doux-boeuf-haricots",
+      "chili-dinde-haricots-rouges", "hachis-parmentier-patate-douce", "mijote-dinde-champignons-monsieur-cuisine", "mijote-porc-carottes-thym-four",
+      "roti-porc-pommes-oignons-four", "blanquette-dinde-legere", "poulet-chasseur-champignons-tomate", "poulet-lentilles-carottes-doufeu",
+      "gratin-jambon-brocoli-skyr", "gratin-oeufs-durs-brocoli-lentilles", "colin-gratine-moutarde-champignons",
+    ],
+  },
+];
+
+export function applyCatalogSeasons(db: Db, sets: typeof CATALOG_SEASONS = CATALOG_SEASONS): string[] {
+  const done = getSetting(db, "seed_catalog_fixes");
+  const todo = sets.filter((x) => !done.includes(x.id));
+  if (todo.length === 0) return [];
+  const changed: string[] = [];
+  for (const set of todo)
+    for (const slug of set.slugs) {
+      const row = db.select().from(recipes).where(eq(recipes.slug, slug)).get();
+      if (!row || (row.seasons && row.seasons.length > 0)) continue;
+      db.update(recipes).set({ seasons: [...set.seasons] }).where(eq(recipes.id, row.id)).run();
+      changed.push(slug);
+    }
+  setSetting(db, "seed_catalog_fixes", [...done, ...todo.map((x) => x.id)].sort());
+  return changed;
+}

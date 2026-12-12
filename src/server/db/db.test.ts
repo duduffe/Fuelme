@@ -8,7 +8,7 @@ import { addNewCatalogRecipes, applyCatalogFixes, loadSeedIfEmpty, migrateBatchG
 import { recipes } from "./schema";
 import { eq } from "drizzle-orm";
 import { getSetting, setSetting } from "./settings";
-import { applyCatalogRemovals, exportRecipes, listRecipes, setRecipeFeedback } from "../services/recipes";
+import { applyCatalogRemovals, applyCatalogSeasons, CATALOG_SEASONS, exportRecipes, listRecipes, setRecipeFeedback } from "../services/recipes";
 
 const fresh = () => {
   const h = openDb(":memory:");
@@ -86,6 +86,25 @@ describe("avis de l'Athlète sur une fiche : note, retrait, saisons", () => {
     setRecipeFeedback(h.db, plat.id, { rating: 5 });
     const exported = exportRecipes(h.db).recipes.find((r) => r.slug === plat.slug)!;
     expect("rating" in exported || "retired" in exported || "seasons" in exported).toBe(false);
+  });
+});
+
+describe("saisons du catalogue de départ", () => {
+  it("plats hivernaux classés en automne et hiver une seule fois ; une saison choisie sur la fiche n'est pas écrasée ; chaque slug existe", () => {
+    const h = fresh();
+    loadSeedIfEmpty(h.db, "./seed_recipes.json");
+    const slugs = CATALOG_SEASONS.flatMap((x) => x.slugs);
+    const bySlug = new Map(listRecipes(h.db).map((r) => [r.slug, r]));
+    expect(slugs.filter((x) => !bySlug.has(x))).toEqual([]);
+    setRecipeFeedback(h.db, bySlug.get("boeuf-carottes-doufeu")!.id, { seasons: ["hiver"] });
+    expect(applyCatalogSeasons(h.db).length).toBe(slugs.length - 1);
+    const after = new Map(listRecipes(h.db).map((r) => [r.slug, r.seasons]));
+    expect(after.get("boeuf-carottes-doufeu")).toEqual(["hiver"]);
+    expect(after.get("blanquette-dinde-legere")).toEqual(["automne", "hiver"]);
+    // L'Athlète remet une fiche à « toute l'année » : elle n'est pas reclassée au redémarrage.
+    setRecipeFeedback(h.db, bySlug.get("blanquette-dinde-legere")!.id, { seasons: [] });
+    expect(applyCatalogSeasons(h.db)).toEqual([]);
+    expect(listRecipes(h.db).find((r) => r.slug === "blanquette-dinde-legere")!.seasons).toEqual([]);
   });
 });
 

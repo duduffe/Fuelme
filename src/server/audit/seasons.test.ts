@@ -1,0 +1,46 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import { BATCH_WORK_MAX_MIN } from "@/domain/batch";
+import { COOKED_STARCH_CARB_RATIO, DAILY_PLATE_CARBS, STARCH_PER_MEAL } from "@/domain/constants";
+import { emptySlots, generateWeekMenu, menuUsages, slotCarbTargets, weekBatchLoad, type MenuDay } from "@/domain/menu";
+import { RecipeFileSchema } from "@/domain/recipe.schema";
+import { addDays } from "@/domain/time";
+import type { DayColor, MealSlot } from "@/domain/types";
+import { CATALOG_SEASONS } from "../services/recipes";
+
+const seasonOfSlug = new Map(CATALOG_SEASONS.flatMap((x) => x.slugs.map((slug) => [slug, x.seasons] as const)));
+const catalog = RecipeFileSchema.parse(JSON.parse(readFileSync("seed_recipes.json", "utf8")))
+  .map((r, i) => ({ ...r, id: i + 1, seasons: seasonOfSlug.get(r.slug) ?? [] }))
+  .filter((r) => !r.is_sos);
+const colors = (c: DayColor): Record<MealSlot, DayColor> => ({ petit_dejeuner: c, dejeuner: c, collation: c, diner: c });
+const OFFICE = [true, true, false, true, false, false, false];
+const week = (start: string): MenuDay[] =>
+  (["vert", "jaune", "vert", "jaune", "vert", "rouge", "jaune"] as DayColor[]).map((c, i) => ({
+    date: addDays(start, i), isOffice: OFFICE[i]!, colors: colors(c), partnerPresent: { dejeuner: !OFFICE[i], diner: true },
+    carbs: slotCarbTargets(DAILY_PLATE_CARBS[c], { dejeuner: STARCH_PER_MEAL[c].value, diner: STARCH_PER_MEAL[c].value }, COOKED_STARCH_CARB_RATIO),
+    batchAgeDays: i + 1, cookFresh: i >= 5,
+  }));
+
+describe("saisons du catalogue : l'été reste jouable sans les plats hivernaux", () => {
+  it("trois semaines de juillet : aucun repas vide, aucun plat d'hiver, batch dans l'objectif ; en décembre ils sont proposés", () => {
+    let history: { date: string; slot: MealSlot; recipeId: number }[] = [];
+    for (let w = 0; w < 3; w++) {
+      const ws = addDays("2027-07-05", 7 * w);
+      const days = week(ws);
+      const menu = generateWeekMenu({ weekStart: ws, days, recipes: catalog, history, batch: { maxWorkMin: BATCH_WORK_MAX_MIN } });
+      expect(emptySlots(menu, days), `semaine ${w + 1}`).toEqual({ petit_dejeuner: 0, dejeuner: 0, collation: 0, diner: 0 });
+      const used = menuUsages(menu).map((u) => catalog.find((r) => r.id === u.recipeId)!);
+      expect(used.filter((r) => r.seasons.length > 0).map((r) => r.slug), `semaine ${w + 1}`).toEqual([]);
+      expect(weekBatchLoad(menu, catalog).activeMin, `semaine ${w + 1} : batch`).toBeLessThanOrEqual(BATCH_WORK_MAX_MIN);
+      history = [...history, ...menuUsages(menu)];
+    }
+    let winter = 0;
+    for (let w = 0; w < 4; w++) {
+      const ws = addDays("2026-12-07", 7 * w);
+      const menu = generateWeekMenu({ weekStart: ws, days: week(ws), recipes: catalog, history, batch: { maxWorkMin: BATCH_WORK_MAX_MIN } });
+      winter += menuUsages(menu).filter((u) => (catalog.find((r) => r.id === u.recipeId)!.seasons.length ?? 0) > 0).length;
+      history = [...history, ...menuUsages(menu)];
+    }
+    expect(winter).toBeGreaterThan(0);
+  });
+});
