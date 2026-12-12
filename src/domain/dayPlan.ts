@@ -675,6 +675,12 @@ export function computeDayPlan(rawInput: DayPlanInput): DayPlan {
     [0, 0],
   );
 
+  // « ½ HiPRO » : proposé seulement si l'autre moitié du pot a sa place dans la journée (une deuxième prise
+  // à 15 g le même jour). Sinon on n'ouvre pas un pot pour en laisser la moitié : Clear Whey seule.
+  const HALF = " (ou ½ HiPRO)";
+  if (intakes.filter((x) => x.notes.some((n) => n.includes(HALF))).length < 2)
+    for (const x of intakes) x.notes = x.notes.map((n) => n.replace(HALF, ""));
+
   return {
     date: input.date,
     isOfficeDay: input.office.today && !travel,
