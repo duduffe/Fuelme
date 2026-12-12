@@ -42,6 +42,16 @@ describe("catalogue de départ (seed_recipes.json)", () => {
     expect(plain.filter((r) => r.slots.includes("diner") && r.macros_athlete.fat_g <= FAT.lowFatMealMaxG).length).toBeGreaterThanOrEqual(8);
   });
 
+  it("seuil de leucine : au moins 3 g par repas (petit-déjeuner, déjeuner, dîner), 2,5 g par collation, 3 g au shaker", () => {
+    for (const r of plain.filter((x) => x.kind !== "base")) {
+      const leu = r.macros_athlete.leucine_g;
+      expect(leu, `${r.slug} : leucine renseignée`).toBeDefined();
+      expect(leu!, r.slug).toBeGreaterThanOrEqual(r.slots.includes("collation") ? 2.5 : PROTEIN.leucineMinG);
+    }
+    // Shaker post-effort : même au réglage le plus bas (30 g de protéines de whey, ≥ 10,5 % de leucine).
+    expect(PROTEIN.shakerSetting.min * 0.105).toBeGreaterThanOrEqual(PROTEIN.leucineMinG);
+  });
+
   it("petits-déjeuners aux œufs : Athlète seule, protéines, leucine et lipides dans les cibles, dont des boîtes bureau", () => {
     const eggs = plain.filter((r) => r.slots.includes("petit_dejeuner") && r.protein_main === "oeuf");
     expect(eggs.length).toBeGreaterThanOrEqual(6);

@@ -5305,7 +5305,7 @@
    "ingredients": [
     {
      "name": "blanc de dinde en tranches",
-     "quantity": 110,
+     "quantity": 115,
      "unit": "g",
      "store": "gms",
      "scope": "athlete"
@@ -5333,10 +5333,10 @@
     }
    ],
    "macros_athlete": {
-    "protein_g": 32,
+    "protein_g": 33,
     "carbs_g": 34,
     "fat_g": 7,
-    "leucine_g": 2.4
+    "leucine_g": 2.5
    },
    "steps_md": "1. Tartiner le wrap de fromage frais.\n2. Dinde, bâtonnets de concombre, rouler serré.\n3. Tient 24 h au frais."
   },
@@ -6000,7 +6000,7 @@
    "ingredients": [
     {
      "name": "blanc de dinde en tranches",
-     "quantity": 135,
+     "quantity": 140,
      "unit": "g",
      "store": "gms",
      "scope": "athlete"
@@ -6021,10 +6021,10 @@
     }
    ],
    "macros_athlete": {
-    "protein_g": 32,
+    "protein_g": 33,
     "carbs_g": 46,
-    "fat_g": 3,
-    "leucine_g": 2.4
+    "fat_g": 4,
+    "leucine_g": 2.5
    },
    "steps_md": "1. Rouler les tranches de dinde.\n2. Banane mûre et galettes de riz à côté.\n3. Sans gluten ni lait de vache : la collation d'avant compétition."
   },
@@ -9863,7 +9863,7 @@
     },
     {
      "name": "lentilles vertes",
-     "quantity": 240,
+     "quantity": 290,
      "unit": "g",
      "store": "gms",
      "scope": "famille",
@@ -9891,10 +9891,10 @@
    },
    "crudites": false,
    "macros_athlete": {
-    "protein_g": 37,
-    "carbs_g": 28,
+    "protein_g": 40,
+    "carbs_g": 33,
     "fat_g": 20,
-    "leucine_g": 2.9
+    "leucine_g": 3.1
    },
    "steps_md": "1. Lentilles : 25 min au Monsieur Cuisine (ou reste du batch).\n2. Champignons encore surgelés à la poêle fonte jusqu'à évaporation, 8 min.\n3. Œufs battus par-dessus, 3 min, plier.\n4. Persil ; lentilles tièdes à côté.",
    "starch_included": true,

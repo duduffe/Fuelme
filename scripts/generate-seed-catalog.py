@@ -72,6 +72,11 @@ def solo(slug, title, slot, protein, ings, portion, steps, *, colors=ALL, office
     target = 39 if slot == "petit_dejeuner" else 32
     if yield_ == 1:
         portion = tune(portion, target)
+        # Seuil de leucine : 3 g au petit-déjeuner, 2,5 g à la collation (prise de 25 à 35 g de protéines) ;
+        # un peu plus de la protéine principale si besoin, sans dépasser 41 g / 35 g de protéines.
+        leu_min, p_max = (3.0, 41) if slot == "petit_dejeuner" else (2.5, 35)
+        while macros(portion)["leucine_g"] < leu_min and macros([(portion[0][0], portion[0][1] + 5)] + list(portion[1:]))["protein_g"] <= p_max:
+            portion = [(portion[0][0], portion[0][1] + 5)] + list(portion[1:])
         ings[0]["quantity"] = portion[0][1] if ings[0]["unit"] != "piece" else ings[0]["quantity"]
     r = {"slug": slug, "title": title, "slots": [slot], "allowed_colors": list(colors), "office_friendly": office, "eaten_cold": cold,
          "protein_main": protein, "appliance": appliance, "prep_active_min": active, "temps_cuisson_autonome_min": auto, "batch_cooking": batch,
@@ -728,9 +733,9 @@ main("frittata-courgettes-cottage", "Frittata au four, courgettes et cottage che
   "1. Courgettes en dés 6 min à la poêle, bien égoutter.\n2. Battre les œufs avec le cottage cheese, la ciboulette, sel.\n3. Tout dans un plat chemisé, four 180 °C, 25 min.\n4. Couper en parts : un repas + une boîte, froide ou tiède (3 jours au frais).",
   oven=180, active=15, auto=25, yield_=2, fixed=True, cold=True, egg=ALONE, kids="Battre les œufs", starch=("patate_douce", "riz_basmati"))
 main("omelette-champignons-lentilles", "Omelette aux champignons, lentilles tièdes", "oeuf", "poele_fonte",
-  [ing("œufs", 12, "piece", GMS), ing("champignons émincés surgelés", 600, store=PI), ing("lentilles vertes", 240, store=GMS, pantry=True), ing("persil", 1, "piece"),
+  [ing("œufs", 12, "piece", GMS), ing("champignons émincés surgelés", 600, store=PI), ing("lentilles vertes", 290, store=GMS, pantry=True), ing("persil", 1, "piece"),
    ing("huile d'olive", 10, "ml", GMS, pantry=True)],
-  [("oeuf", 165), ("champignon", 150), ("lentilles_cuites", 150), ("huile", 2)],
+  [("oeuf", 165), ("champignon", 150), ("lentilles_cuites", 180), ("huile", 2)],
   "1. Lentilles : 25 min au Monsieur Cuisine (ou reste du batch).\n2. Champignons encore surgelés à la poêle fonte jusqu'à évaporation, 8 min.\n3. Œufs battus par-dessus, 3 min, plier.\n4. Persil ; lentilles tièdes à côté.",
   active=15, auto=5, yield_=1, batch=False, office=False, fixed=True, egg=ALONE, extra=[{"label": "Lentilles vertes (Monsieur Cuisine)", "appliance": "monsieur_cuisine", "prep_active_min": 5, "temps_cuisson_autonome_min": 30}],
   kids="Battre les œufs", starch=("riz_basmati", "pomme_de_terre"), colors=("vert", "jaune"), complete=True)
