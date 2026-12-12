@@ -73,7 +73,7 @@ describe("mise à jour : nouvelles recettes du catalogue de départ", () => {
     h.db.update(recipes).set({ title: "Mon filet mignon modifié" }).where(eq(recipes.slug, "filet-mignon-basse-temp-moutarde")).run();
     const res = addNewCatalogRecipes(h.db, "./seed_recipes.json");
     expect(res.status).toBe("added");
-    expect(countRecipes(h.db)).toBe(144);
+    expect(countRecipes(h.db)).toBe(142);
     // Recette déjà présente : jamais remplacée.
     expect(h.db.select().from(recipes).where(eq(recipes.slug, "filet-mignon-basse-temp-moutarde")).get()!.title).toBe("Mon filet mignon modifié");
     // Redémarrage : plus rien à faire.
@@ -157,7 +157,7 @@ describe("mise à jour : nouvelles recettes du catalogue de départ", () => {
     expect(addNewCatalogRecipes(h.db, "./seed_recipes.json")).toMatchObject({ status: "skipped" });
     h.db.delete(recipes).where(eq(recipes.slug, "moules-marinieres-legeres")).run();
     expect(addNewCatalogRecipes(h.db, "./seed_recipes.json")).toMatchObject({ status: "skipped" });
-    expect(countRecipes(h.db)).toBe(143);
+    expect(countRecipes(h.db)).toBe(141);
   });
 
   it("catalogue plus récent : seules les recettes jamais proposées sont ajoutées ; fichier absent ou invalide → démarrage normal", () => {
@@ -165,12 +165,12 @@ describe("mise à jour : nouvelles recettes du catalogue de départ", () => {
     loadSeedIfEmpty(h.db, "./src/test-fixtures/seed-minimal.json");
     expect(addNewCatalogRecipes(h.db, "./src/test-fixtures/seed-minimal.json")).toMatchObject({ status: "skipped" });
     const res = addNewCatalogRecipes(h.db, "./seed_recipes.json");
-    expect(res.status === "added" && res.slugs.length).toBe(139);
+    expect(res.status === "added" && res.slugs.length).toBe(137);
     expect(addNewCatalogRecipes(h.db, "./absent.json")).toMatchObject({ status: "skipped" });
     const bad = join(mkdtempSync(join(tmpdir(), "fuelme-")), "bad.json");
     writeFileSync(bad, "{ pas du json");
     expect(addNewCatalogRecipes(h.db, bad)).toMatchObject({ status: "skipped" });
-    expect(countRecipes(h.db)).toBe(144);
+    expect(countRecipes(h.db)).toBe(142);
   });
 });
 

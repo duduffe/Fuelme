@@ -762,24 +762,12 @@ main("saute-porc-miel-soja-brocoli", "Sauté de porc miel-soja et brocoli", "por
   [("porc_filet", 180), ("legume", 200), ("miel", 5), ("soja", 10), ("huile", 4)],
   "1. Émincer le porc.\n2. Brocoli encore surgelé 6 min au wok, à couvert, avec 3 c. à s. d'eau ; réserver.\n3. Porc 3 min à feu vif avec l'ail.\n4. Miel et sauce soja, 1 min ; remettre le brocoli.",
   active=20, auto=0, batch=False, kids="Verser le miel et la sauce soja", starch=("pates_semi_completes", "quinoa"))
-main("porc-basquaise-doufeu", "Porc à la basquaise, poivrons et tomates (Doufeu)", "porc", "cocotte_doufeu",
-  [ing("filet mignon de porc en cubes", "FAM", store=FC), ing("filet mignon de porc en cubes", "ATH", store=FC, scope="athlete"), ing("poivrons en lanières surgelés", 700, store=PI),
-   ing("oignons émincés surgelés", 200, store=PI), ing("tomates concassées", 400, store=GMS), ing("piment d'Espelette", 2, store=GMS, pantry=True)],
-  [("porc_filet", 180), ("legume", 140), ("oignon", 40), ("tomate", 80)],
-  "1. Saisir le porc 4 min dans la Doufeu.\n2. Ajouter poivrons et oignons encore surgelés, tomates, piment d'Espelette.\n3. Couvercle rempli de glaçons, 45 min à feu doux, sans surveillance.\n4. Un dîner + deux boîtes ; se congèle très bien.",
-  active=15, auto=45, yield_=3, storage=("congelateur", 60, 12), kids="Remplir le couvercle de glaçons", starch=("pomme_de_terre", "semoule"))
 main("crevettes-provencale-tomates-poivrons", "Crevettes à la provençale, tomates et poivrons", "crevettes", "wok_inox",
   [ing("crevettes crues décortiquées", "FAM", store=PI), ing("crevettes crues décortiquées", "ATH", store=PI, scope="athlete"), ing("poivrons en lanières surgelés", 500, store=PI),
    ing("tomates concassées", 400, store=GMS), ing("ail", 3, "piece"), ing("herbes de Provence", 5, store=GMS, pantry=True), ing("huile d'olive", 15, "ml", GMS, pantry=True)],
   [("crevettes", 185), ("legume", 120), ("tomate", 100), ("huile", 4)],
   "1. Décongeler les crevettes la veille au réfrigérateur.\n2. Poivrons encore surgelés 5 min au wok, puis tomates et herbes, 5 min.\n3. Crevettes et ail, 3 min à feu vif.\n4. Servir aussitôt.",
   active=15, auto=0, batch=False, storage=("frigo", 2, 12), reheat="1 min 30 au micro-ondes", kids="Verser les tomates", starch=("semoule", "pates_semi_completes"))
-main("crevettes-poireaux-creme-citron", "Crevettes aux poireaux fondants, crème légère et citron", "crevettes", "poele_fonte",
-  [ing("crevettes crues décortiquées", "FAM", store=PI), ing("crevettes crues décortiquées", "ATH", store=PI, scope="athlete"), ing("poireaux émincés surgelés", 800, store=PI),
-   ing("crème légère 15 %", 150, "ml", GMS), ing("citron", 1, "piece"), ing("ail", 2, "piece")],
-  [("crevettes", 185), ("legume", 200), ("creme15", 30)],
-  "1. Décongeler les crevettes la veille au réfrigérateur.\n2. Poireaux encore surgelés 10 min à la poêle, à couvert, à feu doux : ils doivent être fondants.\n3. Crevettes et ail, 3 min à feu vif.\n4. Crème et jus de citron, 1 min.",
-  active=15, auto=0, batch=False, storage=("frigo", 2, 12), reheat="1 min 30 au micro-ondes", kids="Presser le citron", starch=("pates_semi_completes", "pomme_de_terre"))
 main("crevettes-citron-courgettes-petits-pois", "Crevettes au citron, courgettes et petits pois", "crevettes", "wok_inox",
   [ing("crevettes crues décortiquées", "FAM", store=PI), ing("crevettes crues décortiquées", "ATH", store=PI, scope="athlete"), ing("courgettes", 600), ing("petits pois surgelés", 300, store=PI),
    ing("citron", 1, "piece"), ing("persil", 1, "piece"), ing("huile d'olive", 15, "ml", GMS, pantry=True)],
