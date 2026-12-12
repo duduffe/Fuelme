@@ -388,8 +388,11 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
           </div>
         )}
         {view === "athlete" && (
-          <details className="mt-1 text-sm">
-            <summary className="flex min-h-9 cursor-pointer items-center text-xs opacity-80">Détails du jour (charge et cibles)</summary>
+          <details className="group mt-1 text-sm">
+            <summary className="flex min-h-9 cursor-pointer list-none items-center gap-1 text-xs opacity-80 [&::-webkit-details-marker]:hidden">
+              Détails du jour (charge et cibles)
+              <span aria-hidden className="text-base leading-none transition-transform group-open:rotate-180">▾</span>
+            </summary>
             <p className="mt-1 text-sm">
               TSS cardio {Math.round(c.cardioTss)}
               {c.anyTssEstimated && <span className="ml-2 rounded-full bg-black/15 px-2 py-0.5 text-xs">TSS estimé</span>}

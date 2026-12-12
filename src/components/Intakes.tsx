@@ -87,7 +87,7 @@ export function IntakeRow({ i, logKey, date, log, loggedAt, canEdit, changeHref,
               <TapButton name="status" value="valide" ariaLabel={isMeal ? "Cocher : mangé" : "Cocher : pris"} className="flex-1 border border-green-600 bg-white text-sm font-medium text-green-700 dark:bg-zinc-900 dark:text-green-400">{isMeal ? "✓ Mangé" : "✓ Pris"}</TapButton>
               {isMeal && (
                 <details className="group relative">
-                  <summary className="flex min-h-11 cursor-pointer list-none items-center rounded-xl bg-zinc-100 px-3 text-sm font-medium dark:bg-zinc-800">Autre…</summary>
+                  <summary className="flex min-h-11 cursor-pointer list-none items-center rounded-xl bg-zinc-100 px-3 text-sm font-medium dark:bg-zinc-800 [&::-webkit-details-marker]:hidden">Autre <span aria-hidden className="ml-1 transition-transform group-open:rotate-180">▾</span></summary>
                   <div className="absolute right-0 z-10 mt-1 flex w-56 flex-col gap-1 rounded-2xl border border-zinc-200 bg-white p-2 shadow-lg dark:border-zinc-700 dark:bg-zinc-900">
                     <TapButton name="status" value="portion_moins" className="bg-zinc-100 text-left dark:bg-zinc-800">J&apos;en ai mangé moins</TapButton>
                     <TapButton name="status" value="portion_plus" className="bg-zinc-100 text-left dark:bg-zinc-800">J&apos;en ai mangé plus</TapButton>
