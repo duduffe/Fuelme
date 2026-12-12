@@ -150,18 +150,18 @@ export const INTRA_FUELING = {
 
 /**
  * Produits de marque de l'Athlète (étiquettes relevées sur Open Food Facts, 12 décembre 2026) :
- * Clear Whey ESN Isoclear ≈ 82 g de protéines pour 100 g de poudre ; HiPRO nature : pot de 160 g, 9,4 g de
- * protéines pour 100 g, soit 15 g par pot ; skyr nature ≈ 10 g pour 100 g.
+ * Clear Whey ESN Isoclear ≈ 82 g de protéines pour 100 g de poudre ; HiPRO à boire (bouteille de 300 g, 8,3 g de protéines
+ * et 5,4 g de glucides pour 100 g) : 25 g de protéines par bouteille, 12,5 g et 8 g de glucides par demi-bouteille ; skyr nature ≈ 10 g pour 100 g.
  */
 export const CLEAR_WHEY_PROTEIN_RATIO = 0.82;
-export const HIPRO_POT = { weightG: 160, proteinG: 15 } as const;
+export const HIPRO_BOTTLE = { weightG: 300, proteinG: 25, carbsG: 16 } as const;
 /** Grammes de poudre Clear Whey à peser pour une dose de protéines. */
 export const clearWheyPowderG = (proteinG: number) => Math.round(proteinG / CLEAR_WHEY_PROTEIN_RATIO);
 
 export const PRE_EFFORT_BUFFER = {
   leadMin: 15,
   /** Musculation, vélotaf, mouvement du matin : protéines seules. */
-  light: { carbsG: 0, content: "15 g de protéines : 18 g de Clear Whey (ou 1 pot de HiPRO), sans glucides" },
+  light: { carbsG: 0, content: "15 g de protéines : 18 g de Clear Whey (ou ½ HiPRO à boire), sans glucides" },
   /** Cardio (vélo / HT, course, natation, Brick) ou séance intense : + 30 g de glucides. */
   cardio: { carbsG: 30, content: "15 g de protéines (18 g de Clear Whey) + 30 g de glucides (½ banane + compote, ou boisson)" },
 } as const;

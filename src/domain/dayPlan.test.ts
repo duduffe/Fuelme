@@ -887,12 +887,19 @@ describe("séance sans heure et week-end (Athlète, 11 décembre 2026)", () => {
   });
 });
 
-describe("Clear Whey et HiPRO (vraies valeurs)", () => {
-  const bureau = () =>
-    computeDayPlan(planInput({ date: "2026-12-18", now: { date: "2026-12-18", time: "05:00" }, office: { yesterday: false, today: true, tomorrow: false }, workouts: { yesterday: [], today: [], tomorrow: [] } }));
-  it("15 g de protéines = 18 g de poudre Clear Whey ou 1 pot entier de HiPRO (jamais un demi-pot)", () => {
-    const notes = bureau().intakes.flatMap((i) => i.notes).join(" | ");
-    expect(notes).toContain("18 g de Clear Whey (ou 1 pot de HiPRO), sans glucides");
+describe("½ HiPRO", () => {
+  const bureau = (today: Parameters<typeof wo>[0][]) =>
+    computeDayPlan(planInput({ date: "2026-12-18", now: { date: "2026-12-18", time: "05:00" }, office: { yesterday: false, today: true, tomorrow: false }, workouts: { yesterday: [], today: today.map((w) => wo({ ...w, date: "2026-12-18" })), tomorrow: [] } }));
+  it("une seule prise à 15 g dans la journée : pas de demi-pot proposé", () => {
+    const notes = bureau([]).intakes.flatMap((i) => i.notes).join(" | ");
+    expect(notes).toContain("18 g de Clear Whey, sans glucides");
     expect(notes).not.toContain("½ HiPRO");
   });
+  it("jamais un seul demi-pot dans une journée, quelle que soit la séance", () => {
+    for (const w of [[], [{ discipline: "strength" as const, durationMin: 45, startTime: "12:30" }], [{ discipline: "strength" as const, durationMin: 45, startTime: "18:00" }], [{ discipline: "run" as const, durationMin: 50, startTime: "18:00" }]]) {
+      const n = bureau(w).intakes.filter((i) => i.notes.some((x) => x.includes("½ HiPRO"))).length;
+      expect(n === 0 || n >= 2).toBe(true);
+    }
+  });
 });
+
