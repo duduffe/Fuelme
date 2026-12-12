@@ -143,10 +143,10 @@ main("papillote-poulet-citron-courgettes", "Papillote de poulet citron-courgette
   "1. Une papillote par personne : poulet, rondelles de courgette, tomates cerises, citron, thym.\n2. Fermer hermétiquement.\n3. Four 180 °C, 25 min.\n4. Très pauvre en graisses : idéal avant une grosse séance.",
   oven=180, active=15, auto=25, kids="Garnir sa propre papillote", starch=("riz_basmati", "pomme_de_terre"))
 main("moules-marinieres-legeres", "Moules marinières légères", "moules", "monsieur_cuisine",
-  [ing("moules de bouchot", 3000, store=GF), ing("moules décortiquées cuites", 30, store=PI, scope="athlete"), ing("échalotes", 4, "piece"), ing("vin blanc sec", 150, "ml", GMS),
+  [ing("moules de bouchot", 3200, store=GF), ing("échalotes", 4, "piece"), ing("vin blanc sec", 150, "ml", GMS),
    ing("persil", 1, "piece"), ing("salade verte", 1, "piece")],
   [("moules", 225), ("oignon", 30), ("vin_blanc", 30), ("salade", 60)],
-  "1. Gratter et rincer les moules.\n2. Échalotes + vin blanc au Monsieur Cuisine, puis moules au Varoma 12 min.\n3. Persil haché, servir aussitôt.\n4. Ne se garde pas : dîner du jour uniquement.",
+  "1. Gratter et rincer les moules.\n2. Échalotes + vin blanc au Monsieur Cuisine, puis moules au Varoma 12 min.\n3. Persil haché, servir aussitôt.\n4. Ta part : environ 850 g de moules avec leurs coquilles, soit 225 g de chair cuite (la chair fait un quart à un tiers du poids).\n5. Ne se garde pas : dîner du jour uniquement.",
   slots=("diner",), yield_=1, office=False, active=20, auto=12, batch=False, storage=None, reheat=None, crud=True, swap="Courgettes vapeur (Varoma)",
   kids="Trier les moules ouvertes", starch=("pomme_de_terre",), lego="Pommes de terre vapeur pesées à part (frites maison Air Fry pour les enfants)")
 main("gratin-jambon-brocoli-skyr", "Gratin de jambon et brocoli, sauce skyr-emmental", "jambon", "four_180",

@@ -1246,17 +1246,10 @@
    "ingredients": [
     {
      "name": "moules de bouchot",
-     "quantity": 3000,
+     "quantity": 3200,
      "unit": "g",
      "store": "grand_frais",
      "scope": "famille"
-    },
-    {
-     "name": "moules décortiquées cuites",
-     "quantity": 30,
-     "unit": "g",
-     "store": "picard",
-     "scope": "athlete"
     },
     {
      "name": "échalotes",
@@ -1300,7 +1293,7 @@
     "fat_g": 5,
     "leucine_g": 3.1
    },
-   "steps_md": "1. Gratter et rincer les moules.\n2. Échalotes + vin blanc au Monsieur Cuisine, puis moules au Varoma 12 min.\n3. Persil haché, servir aussitôt.\n4. Ne se garde pas : dîner du jour uniquement.",
+   "steps_md": "1. Gratter et rincer les moules.\n2. Échalotes + vin blanc au Monsieur Cuisine, puis moules au Varoma 12 min.\n3. Persil haché, servir aussitôt.\n4. Ta part : environ 850 g de moules avec leurs coquilles, soit 225 g de chair cuite (la chair fait un quart à un tiers du poids).\n5. Ne se garde pas : dîner du jour uniquement.",
    "cooked_veg_swap": "Courgettes vapeur (Varoma)",
    "kids_task": "Trier les moules ouvertes"
   },
