@@ -1,4 +1,4 @@
-import { DAIRY_DESSERT_PREFIX, STARCH_INFO, clearWheyPowderG } from "./constants";
+import { COMMUTE_RULES, DAIRY_DESSERT_PREFIX, STARCH_INFO, clearWheyPowderG } from "./constants";
 import type { DayPlan } from "./dayPlan";
 import { formatDuration } from "./fuelingText";
 import type { Recipe } from "./recipe.schema";
@@ -65,7 +65,8 @@ export function officeBag(plan: DayPlan, recipes: Partial<Record<MealSlot, BagRe
   for (const k of ["tampon", "tampon_seance", "pont"]) {
     const i = intake(k);
     const what = i?.notes[0]?.split(" — ")[0];
-    if (i && what) out.push(`${i.label} de ${hour(i.time)} : ${what}`);
+    // Le tampon pris à la maison avant le départ (7 h 00, vélotaf à 7 h 15) n'a rien à faire dans le sac.
+    if (i && what && i.time >= COMMUTE_RULES.outbound) out.push(`${i.label} de ${hour(i.time)} : ${what}`);
   }
   const shaker = intake("shaker");
   if (shaker) out.push(`Shaker vide + ${clearWheyPowderG(shaker.protein.value)} g de Clear Whey (${shaker.protein.value} g de protéines), pour après la séance`);

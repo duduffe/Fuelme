@@ -185,7 +185,7 @@ function plan(dishes: readonly PlanDish[], starches: readonly { starch: Starch; 
     const vacuum = r.storage?.mode === "sous_vide";
     assemblies.set(r.slug, {
       id: `${r.slug}#assemblage`, kind: "assemblage", phase: 4,
-      label: p.assemblyLabel ?? `Assembler, peser et ${vacuum ? "mettre sous vide" : r.storage?.mode === "congelateur" ? "congeler" : "mettre en boîtes"} — ${r.title}`,
+      label: p.assemblyLabel ?? `Assembler, peser et ${vacuum ? "mettre sous vide" : r.storage?.mode === "congelateur" ? "congeler (au frigo : les portions servies dans les 2 jours)" : "mettre en boîtes"} — ${r.title}`,
       recipeSlug: r.slug, appliance: vacuum ? "foodsaver" : "aucun", resource: vacuum ? "foodsaver" : null,
       activeMin: ASSEMBLY_MIN, autonomousMin: 0, ovenTempC: null, kidsTask: null, earliest: 0,
     });

@@ -86,5 +86,5 @@ it("semaine réelle simulée : courses, batch, sac, repas et messages tiennent",
   const brief = morningBrief(thu.plan, thu.recipes, false).text;
   const bag = brief.slice(brief.indexOf("Sac bureau"));
   for (const line of officeBag(thu.plan, thu.recipes)) expect(bag, line).toContain(line.replace(/&/g, "&amp;"));
-  for (const needed of ["Petit-déjeuner", "Boîte du déjeuner", "Collation", "Tampon anti-cortisol", "Shaker vide", "Électrolytes"]) expect(bag).toContain(needed);
+  for (const needed of ["Petit-déjeuner", "Boîte du déjeuner", "Collation", "Shaker vide", "Électrolytes"]) expect(bag).toContain(needed);
 }, 120_000);
