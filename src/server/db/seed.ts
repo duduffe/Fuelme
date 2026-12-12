@@ -116,7 +116,7 @@ export const CATALOG_FIXES: readonly { id: string; slugs: readonly string[]; for
   {
     // 12 décembre 2026 : valeurs nutritionnelles recalées sur Ciqual (ANSES) et sur les étiquettes des produits de
     // marque (wraps Old El Paso nature de 58 g, pire cas) ; portions ajustées quand la protéine ou le féculent change ;
-    // toutes les prises, collations comprises, à 35–42 g de protéines et ≥ 3,2 g de leucine.
+    // toutes les prises, collations comprises, à 35–45 g de protéines et ≥ 3,2 g de leucine.
     id: "2026-12-macros-ciqual-etiquettes",
     slugs: [
       "muffins-sales-jambon-brocoli", "poulet-airfry-paprika-citron", "boeuf-saute-wok-poivrons", "emince-dinde-moutarde-champignons", "crevettes-ail-persil-courgettes",

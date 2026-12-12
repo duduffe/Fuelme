@@ -343,10 +343,12 @@ export const ROTATION_WEEKS = 8;
 /** Équilibre des familles de protéines : au-delà de 3 plats différents de la même famille dans la semaine, les autres familles passent devant. */
 export const FAMILY_WEEK_SOFT_MAX = 3;
 /**
- * Sources de protéines selon l'OMS (demande de l'Athlète, décembre 2026) : viande rouge (bœuf ET porc) au plus
- * 2 repas principaux par semaine ; viande transformée (jambon) au plus 1.
+ * Sources de protéines (demande de l'Athlète, décembre 2026) : viande rouge (bœuf ET porc) au plus
+ * 3 repas principaux par semaine (2 jusqu'au 12 décembre 2026 ; relevé pour la leucine, ≈ 370 g cuits par
+ * semaine, dans le repère WCRF de 350 à 500 g) ; viande transformée (jambon) au plus 1.
+ * L'identifiant de l'écart (`viande_rouge_2x`) garde son nom d'origine.
  */
-export const RED_MEAT_WEEK_MAX = 2;
+export const RED_MEAT_WEEK_MAX = 3;
 export const PROCESSED_MEAT_WEEK_MAX = 1;
 /**
  * Poisson blanc en sauce : « de temps en temps », au plus 1 repas principal par semaine, et seulement sur un
@@ -659,11 +661,14 @@ export function rankCandidates(input: {
       // de deux plats du batch servis une fois chacun.
       const redNew = isMain(slot) && isRedMeat(recipe) && weekUses === 0 &&
         input.usages.some((u) => isMain(u.slot) && u.date >= from && u.date <= addDays(from, 6) && !(u.date === day.date && u.slot === slot) && u.recipeId !== recipe.id && isRedMeat(byId.get(u.recipeId)));
+      // 3e repas de viande rouge de la semaine : le porc (le plus riche en leucine, 8,3 à 8,7 % des protéines) avant le bœuf.
+      const beefThird = isMain(slot) && recipe.protein_main === "boeuf" && weekUses === 0 &&
+        input.usages.filter((u) => isMain(u.slot) && u.date >= from && u.date <= addDays(from, 6) && !(u.date === day.date && u.slot === slot) && isRedMeat(byId.get(u.recipeId))).length >= RED_MEAT_WEEK_MAX - 1;
       // Végétarien : tant que la semaine n'a aucun repas principal végétarien, un plat végétarien passe devant ; ses
       // restes (dîner + boîtes) amènent la semaine à 2 ou 3 repas végétariens, la cible (`VEGETARIAN_WEEK_TARGET`).
       const vegCount = input.usages.filter((u) => isMain(u.slot) && u.date >= from && u.date <= addDays(from, 6) && !(u.date === day.date && u.slot === slot) && isVegetarianMain(byId.get(u.recipeId))).length;
       const vegNeed = isMain(slot) && isVegetarianMain(recipe) && vegCount === 0;
-      return { recipe, relaxed, nearestDays, leftover, reused, redNew, vegNeed, riche: riche.length, redMeatDinner, familyOver: familyOver(recipe), rotation: Math.min(ROTATION_WEEKS, Math.floor(nearestDays / 7)), ...effortOf(recipe, leftover, extraBox), gap: carbGap(recipe, day, slot), small, weekUses: small ? weekUses : 0, tie: fnv1a(`${input.seed}|${current}|${recipe.slug}`) };
+      return { recipe, relaxed, nearestDays, leftover, reused, redNew, beefThird, vegNeed, riche: riche.length, redMeatDinner, familyOver: familyOver(recipe), rotation: Math.min(ROTATION_WEEKS, Math.floor(nearestDays / 7)), ...effortOf(recipe, leftover, extraBox), gap: carbGap(recipe, day, slot), small, weekUses: small ? weekUses : 0, tie: fnv1a(`${input.seed}|${current}|${recipe.slug}`) };
     })
     // Viande rouge / charcuterie au-delà du plafond de la semaine : le plat passe après tout plat qui tient dans le temps de cuisine (soir + batch).
     // S'il n'en existe aucun (semaine très chargée), le reste de bœuf redevient possible, signalé sur le menu.
@@ -683,6 +688,7 @@ export function rankCandidates(input: {
         // Dernier recours : le plus petit dépassement (soir + batch), par paliers de 5 min.
         Math.round(a.over / 5) - Math.round(b.over / 5) ||
         Number(a.redNew) - Number(b.redNew) ||
+        Number(a.beefThird) - Number(b.beefThird) ||
         Number(b.vegNeed) - Number(a.vegNeed) ||
         Number(a.reused) - Number(b.reused) ||
         // Petit-déjeuner / collation : varier dans la semaine d'abord. À écart de glucides voisin (paliers de 15 g),

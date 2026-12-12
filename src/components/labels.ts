@@ -62,7 +62,7 @@ export const RELAX_LABEL = {
   surplus_lipides: "⚠ Surplus lipides",
   anti_repetition_14j: "Déjà servi < 14 j",
   alternance_proteines: "Même protéine qu'au repas voisin",
-  viande_rouge_2x: "Viande rouge plus de 2 fois",
+  viande_rouge_2x: "Viande rouge plus de 3 fois",
   dinde_2x: "Dinde plus de 2 fois",
   charcuterie_1x: "Charcuterie plus d'une fois",
   poisson_1x: "Poisson plus d'une fois",

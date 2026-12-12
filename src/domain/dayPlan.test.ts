@@ -15,7 +15,7 @@ describe("plan du jour — structure", () => {
     expect(intake(p, "petit_dejeuner")?.starch).toBeNull();
     expect(intake(p, "collation")?.protein.value).toBe(40);
     expect(intake(p, "dejeuner")?.protein.value).toBe(40);
-    expect(p.targets).toMatchObject({ proteinG: [150, 170], plateCarbsG: [120, 145], fatG: [70, 80], effortCarbsG: [0, 0] });
+    expect(p.targets).toMatchObject({ proteinG: [150, 180], plateCarbsG: [120, 145], fatG: [70, 80], effortCarbsG: [0, 0] });
   });
 
   it("protéines planifiées dans la cible 145–160 g", () => {
@@ -27,7 +27,7 @@ describe("plan du jour — structure", () => {
 
   it("jour de Bureau : tampon 07h00 avant vélotaf, petit-déj au bureau, goûter pré-côte, boîtes bureau", () => {
     const p = computeDayPlan(planInput({ office: { yesterday: false, today: true, tomorrow: false } }));
-    expect(kinds(p)).toEqual(["07:00 tampon", "08:30 petit_dejeuner", "12:30 dejeuner", "17:00 collation", "19:30 diner"]);
+    expect(kinds(p)).toEqual(["07:00 tampon", "08:30 petit_dejeuner", "12:30 dejeuner", "16:30 collation", "19:30 diner"]);
     expect(intake(p, "collation")?.notes.join()).toContain("pré-côte");
     expect(intake(p, "petit_dejeuner")?.officeFriendlyRequired).toBe(true);
     expect(intake(p, "dejeuner")?.officeFriendlyRequired).toBe(true);
@@ -579,7 +579,7 @@ describe("protocole périménopause : tampon différencié et shaker réglable",
     const w = wo({ discipline: "ride", durationMin: 60, startTime: "06:00", tssPlanned: 45 });
     const base = planInput({ workouts: { yesterday: [], today: [w], tomorrow: [] } });
     const p40 = computeDayPlan(base);
-    expect(p40.targets.proteinG).toEqual([150, 170]);
+    expect(p40.targets.proteinG).toEqual([150, 180]);
     // Petit-déjeuner à 07h30 = 30 min après la fin → couvre la fenêtre (40 g ≥ 40 g) : pas de shaker.
     expect(intake(p40, "shaker")).toBeUndefined();
     expect(p40.targets.effortProteinG).toBe(15);

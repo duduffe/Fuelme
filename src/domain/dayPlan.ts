@@ -2,6 +2,7 @@ import { classifyDay, upgradeColor, type DayClassification } from "./color";
 import {
   DAILY_PLATE_CARBS,
   FAT,
+  INTAKE_SPACING,
   INTRA_FUELING,
   MEAL_SCHEDULE,
   OFFICE_SLOTS,
@@ -437,6 +438,30 @@ export function computeDayPlan(rawInput: DayPlanInput): DayPlan {
         collation.time = fromMinutes(at);
         snackMovedFor = toMinutes(late.start);
       }
+    }
+  }
+  // Espacement des quatre prises à 40 g (Athlète, 12 décembre 2026 : « on cherche à avoir 4 h entre les prises,
+  // 3 h mini et 5 h maxi ») : l'heure de la collation n'est pas fixe, elle se cale chaque jour entre le déjeuner
+  // et le dîner réels (après décalages dus aux séances). Une collation déjà placée par rapport à une séance
+  // (avancée, décalée, goûter pré-séance) n'est pas touchée. Déjeuner et dîner à moins de 6 h l'un de l'autre :
+  // le dîner recule (une heure au plus) pour laisser 3 h de chaque côté.
+  {
+    const lunch = intakes.find((i) => i.kind === "dejeuner");
+    const collation = intakes.find((i) => i.kind === "collation");
+    const dinner = intakes.find((i) => i.kind === "diner");
+    const tied = (n: string) => n.startsWith("Avancée") || n.startsWith("Décalé") || n.startsWith("Goûter pré-séance");
+    if (lunch && collation && dinner && snackMovedFor === null && !collation.notes.some(tied)) {
+      const { minMin, targetMin, maxMin, dinnerPushMaxMin } = INTAKE_SPACING;
+      const l = toMinutes(lunch.time);
+      let d = toMinutes(dinner.time);
+      if (d - l < 2 * minMin && l + 2 * minMin - d <= dinnerPushMaxMin && !inside(l + 2 * minMin)) {
+        const pushed = l + 2 * minMin;
+        dinner.notes.push(`Décalé à ${fromMinutes(pushed)} (prévu à ${dinner.time}) : 3 h au moins entre deux prises`);
+        dinner.time = fromMinutes(pushed);
+        d = pushed;
+      }
+      const at = d - l >= 2 * minMin ? Math.min(Math.max(l + targetMin, l + minMin, d - maxMin), d - minMin) : Math.round((l + d) / 2 / 5) * 5;
+      if (at !== toMinutes(collation.time) && !inside(at)) collation.time = fromMinutes(at);
     }
   }
   const mealTime = (slot: MealSlot) => toMinutes(intakes.find((i) => i.kind === slot)?.time ?? schedule[slot]);

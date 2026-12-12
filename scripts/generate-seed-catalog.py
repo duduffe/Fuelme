@@ -16,13 +16,17 @@ C = {  # protéines, glucides, lipides pour 100 g. Contrôlé le 12/12/2026 cont
  "blanc_oeuf": (10.5, 0.8, 0.1), "kiwi": (1.1, 11, 0.6),
  "fromage_frais_leger": (10.6, 5.1, 7.5), "vin_blanc": (0, 1, 0), "citron": (0.5, 3, 0.2), "salade": (1.3, 1.5, 0.2), "rien": (0, 0, 0),
 }
-# Part de leucine dans les protéines. Recoupé le 12/12/2026 avec des valeurs USDA publiées : œuf 8,6 %, lait 9,5 %,
-# cottage 10 %, isolat de whey 12 % (10,5 % retenus), poulet 8,0 à 8,3 %, lentilles cuites 7,3 %, haricots ≈ 8 %.
-# Défaut prudent pour le reste : 7,8 % (viandes, poissons, fromages), 7 % (végétaux).
+# Part de leucine dans les protéines (g pour 100 g de protéines ÷ 100). Viandes : base USDA 2023 reprise par
+# Fanelli et Stein (université de l'Illinois, 2025) : blanc de poulet 7,2 à 7,4 ; cuisse 7,8 à 8,2 ; filet mignon et
+# côtes de porc 8,3 à 8,7 ; bœuf 7,5 à 8,8 selon le morceau. Autres valeurs USDA publiées : œuf 8,6 ; lait 9,5 ;
+# cottage 10 ; isolat de whey 12 (10,5 retenus) ; lentilles cuites 7,3 ; haricots ≈ 8.
+# Défaut prudent pour le reste : 7,8 % (dinde, poissons, fruits de mer, fromages), 7 % (végétaux).
 LEU = {"oeuf": 0.086, "blanc_oeuf": 0.087, "whey": 0.105, "skyr": 0.095, "fb0": 0.095, "cottage": 0.095, "lait": 0.095,
-       "poulet": 0.08, "cuisse_poulet": 0.08, "haricots_rouges": 0.08, "haricots_blancs": 0.08, "lentilles_cuites": 0.073, "lentilles_seches": 0.073}
+       "poulet": 0.073, "cuisse_poulet": 0.08, "porc_filet": 0.084, "porc_echine_maigre": 0.084, "echine": 0.084,
+       "boeuf5": 0.077, "rumsteck": 0.077, "boeuf_braiser": 0.075,
+       "haricots_rouges": 0.08, "haricots_blancs": 0.08, "lentilles_cuites": 0.073, "lentilles_seches": 0.073}
 ALL = ["vert", "jaune", "rouge"]
-LEU_MIN, P_MAX = 3.2, 42  # seuil de leucine par prise (Athlète, 12/12/2026), plafond de protéines par prise
+LEU_MIN, P_MAX = 3.2, 45  # seuil de leucine par prise (Athlète, 12/12/2026), plafond de protéines par prise
 def macros(portion):
     p = c = f = leu = 0.0
     for key, g in portion:

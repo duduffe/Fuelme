@@ -421,7 +421,7 @@
    "ingredients": [
     {
      "name": "filets de poulet",
-     "quantity": 650,
+     "quantity": 720,
      "unit": "g",
      "store": "ferme_collonges",
      "scope": "famille"
@@ -473,7 +473,7 @@
    },
    "crudites": false,
    "macros_athlete": {
-    "protein_g": 41,
+    "protein_g": 44,
     "carbs_g": 8,
     "fat_g": 8,
     "leucine_g": 3.2
@@ -795,7 +795,7 @@
    "ingredients": [
     {
      "name": "steak haché 5 %",
-     "quantity": 840,
+     "quantity": 870,
      "unit": "g",
      "store": "ferme_collonges",
      "scope": "famille"
@@ -844,7 +844,7 @@
    },
    "crudites": false,
    "macros_athlete": {
-    "protein_g": 41,
+    "protein_g": 42,
     "carbs_g": 17,
     "fat_g": 11,
     "leucine_g": 3.2
@@ -977,7 +977,7 @@
    "ingredients": [
     {
      "name": "hauts de cuisse de poulet sans peau",
-     "quantity": 750,
+     "quantity": 840,
      "unit": "g",
      "store": "ferme_collonges",
      "scope": "famille"
@@ -1028,7 +1028,7 @@
    },
    "crudites": false,
    "macros_athlete": {
-    "protein_g": 40,
+    "protein_g": 44,
     "carbs_g": 13,
     "fat_g": 9,
     "leucine_g": 3.2
@@ -1157,7 +1157,7 @@
    "ingredients": [
     {
      "name": "filets de poulet",
-     "quantity": 650,
+     "quantity": 720,
      "unit": "g",
      "store": "ferme_collonges",
      "scope": "famille"
@@ -1208,7 +1208,7 @@
    },
    "crudites": false,
    "macros_athlete": {
-    "protein_g": 41,
+    "protein_g": 44,
     "carbs_g": 9,
     "fat_g": 3,
     "leucine_g": 3.2
@@ -1411,7 +1411,7 @@
    "ingredients": [
     {
      "name": "filet mignon de porc",
-     "quantity": 750,
+     "quantity": 700,
      "unit": "g",
      "store": "ferme_collonges",
      "scope": "famille"
@@ -1470,9 +1470,9 @@
    },
    "crudites": false,
    "macros_athlete": {
-    "protein_g": 41,
+    "protein_g": 39,
     "carbs_g": 9,
-    "fat_g": 11,
+    "fat_g": 10,
     "leucine_g": 3.2
    },
    "steps_md": "1. Émincer le porc, tailler les carottes en bâtonnets.\n2. Saisir le porc 3 min, réserver.\n3. Carottes et pois gourmands 6 min, gingembre râpé.\n4. Remettre le porc, sauce soja.",
@@ -1508,7 +1508,7 @@
    "ingredients": [
     {
      "name": "steak haché 5 %",
-     "quantity": 720,
+     "quantity": 750,
      "unit": "g",
      "store": "ferme_collonges",
      "scope": "famille"
@@ -1559,9 +1559,9 @@
    },
    "crudites": true,
    "macros_athlete": {
-    "protein_g": 41,
+    "protein_g": 42,
     "carbs_g": 4,
-    "fat_g": 12,
+    "fat_g": 13,
     "leucine_g": 3.2
    },
    "steps_md": "1. Cuire les steaks à la poêle fonte, 3 min par face.\n2. Dresser les bols : salade, tomates, cornichons.\n3. Émietter le steak chaud, emmental.\n4. Sauce : skyr + moutarde (facultatif).",
@@ -1687,7 +1687,7 @@
    "ingredients": [
     {
      "name": "filets de poulet",
-     "quantity": 780,
+     "quantity": 840,
      "unit": "g",
      "store": "ferme_collonges",
      "scope": "famille"
@@ -1738,7 +1738,7 @@
    },
    "crudites": false,
    "macros_athlete": {
-    "protein_g": 41,
+    "protein_g": 43,
     "carbs_g": 15,
     "fat_g": 3,
     "leucine_g": 3.2
@@ -1866,7 +1866,7 @@
    "ingredients": [
     {
      "name": "aiguillettes de poulet",
-     "quantity": 750,
+     "quantity": 840,
      "unit": "g",
      "store": "ferme_collonges",
      "scope": "famille"
@@ -1925,7 +1925,7 @@
    },
    "crudites": false,
    "macros_athlete": {
-    "protein_g": 40,
+    "protein_g": 44,
     "carbs_g": 11,
     "fat_g": 8,
     "leucine_g": 3.2
@@ -1964,7 +1964,7 @@
    "ingredients": [
     {
      "name": "bœuf à braiser maigre en cubes",
-     "quantity": 930,
+     "quantity": 990,
      "unit": "g",
      "store": "ferme_collonges",
      "scope": "famille"
@@ -2015,9 +2015,9 @@
    },
    "crudites": false,
    "macros_athlete": {
-    "protein_g": 41,
+    "protein_g": 43,
     "carbs_g": 16,
-    "fat_g": 12,
+    "fat_g": 13,
     "leucine_g": 3.2
    },
    "steps_md": "1. Saisir le bœuf 5 min dans la Doufeu.\n2. Ajouter carottes et oignons encore surgelés, tomates, thym, un verre d'eau.\n3. Couvercle rempli de glaçons, 3 h à feu doux, sans surveillance.\n4. Un dîner + deux boîtes ; se congèle très bien.",
@@ -2142,7 +2142,7 @@
    "ingredients": [
     {
      "name": "filet mignon de porc",
-     "quantity": 870,
+     "quantity": 810,
      "unit": "g",
      "store": "ferme_collonges",
      "scope": "famille"
@@ -2193,9 +2193,9 @@
    },
    "crudites": false,
    "macros_athlete": {
-    "protein_g": 41,
+    "protein_g": 39,
     "carbs_g": 10,
-    "fat_g": 7,
+    "fat_g": 6,
     "leucine_g": 3.2
    },
    "steps_md": "1. Oignons 3 min dans le bol, puis le porc émincé 5 min.\n2. Ajouter poivrons encore surgelés, tomates, paprika : 30 min à 100 °C, sens inverse, vitesse 1.\n3. Rectifier l'assaisonnement.\n4. Un dîner + deux boîtes ; se congèle très bien.",
@@ -2231,7 +2231,7 @@
    "ingredients": [
     {
      "name": "filet mignon de porc",
-     "quantity": 990,
+     "quantity": 930,
      "unit": "g",
      "store": "ferme_collonges",
      "scope": "famille"
@@ -2292,10 +2292,10 @@
    },
    "crudites": false,
    "macros_athlete": {
-    "protein_g": 42,
+    "protein_g": 39,
     "carbs_g": 10,
-    "fat_g": 10,
-    "leucine_g": 3.2
+    "fat_g": 9,
+    "leucine_g": 3.3
    },
    "steps_md": "1. Pommes et oignons en quartiers dans un plat, huile, thym, sel.\n2. Filets mignons entiers badigeonnés de moutarde, posés par-dessus.\n3. Four 180 °C, 35 min (sonde : 63 °C à cœur), sans y toucher ; reposer 5 min, trancher.\n4. Un dîner + deux boîtes (sous vide, 5 jours).",
    "oven_temp_c": 180,
@@ -2331,7 +2331,7 @@
    "ingredients": [
     {
      "name": "filet mignon de porc en médaillons",
-     "quantity": 840,
+     "quantity": 780,
      "unit": "g",
      "store": "ferme_collonges",
      "scope": "famille"
@@ -2391,7 +2391,7 @@
    },
    "crudites": false,
    "macros_athlete": {
-    "protein_g": 41,
+    "protein_g": 39,
     "carbs_g": 11,
     "fat_g": 11,
     "leucine_g": 3.2
@@ -2430,7 +2430,7 @@
    "ingredients": [
     {
      "name": "sauté de porc maigre en cubes",
-     "quantity": 930,
+     "quantity": 870,
      "unit": "g",
      "store": "ferme_collonges",
      "scope": "famille"
@@ -2483,7 +2483,7 @@
    },
    "crudites": false,
    "macros_athlete": {
-    "protein_g": 41,
+    "protein_g": 39,
     "carbs_g": 13,
     "fat_g": 7,
     "leucine_g": 3.2
@@ -2887,7 +2887,7 @@
    "ingredients": [
     {
      "name": "filets de poulet",
-     "quantity": 420,
+     "quantity": 480,
      "unit": "g",
      "store": "ferme_collonges",
      "scope": "famille"
@@ -2941,7 +2941,7 @@
    },
    "crudites": true,
    "macros_athlete": {
-    "protein_g": 40,
+    "protein_g": 43,
     "carbs_g": 75,
     "fat_g": 9,
     "leucine_g": 3.2
@@ -8316,7 +8316,7 @@
    "ingredients": [
     {
      "name": "filets de poulet",
-     "quantity": 810,
+     "quantity": 900,
      "unit": "g",
      "store": "ferme_collonges",
      "scope": "famille"
@@ -8389,7 +8389,7 @@
    },
    "crudites": false,
    "macros_athlete": {
-    "protein_g": 40,
+    "protein_g": 44,
     "carbs_g": 10,
     "fat_g": 7,
     "leucine_g": 3.2
@@ -8908,7 +8908,7 @@
    "ingredients": [
     {
      "name": "filets de poulet",
-     "quantity": 650,
+     "quantity": 720,
      "unit": "g",
      "store": "ferme_collonges",
      "scope": "famille"
@@ -8960,7 +8960,7 @@
    },
    "crudites": false,
    "macros_athlete": {
-    "protein_g": 40,
+    "protein_g": 44,
     "carbs_g": 8,
     "fat_g": 7,
     "leucine_g": 3.2
@@ -9006,7 +9006,7 @@
    "ingredients": [
     {
      "name": "aiguillettes de poulet",
-     "quantity": 650,
+     "quantity": 720,
      "unit": "g",
      "store": "ferme_collonges",
      "scope": "famille"
@@ -9059,7 +9059,7 @@
    },
    "crudites": false,
    "macros_athlete": {
-    "protein_g": 41,
+    "protein_g": 45,
     "carbs_g": 14,
     "fat_g": 7,
     "leucine_g": 3.2
@@ -9106,7 +9106,7 @@
    "ingredients": [
     {
      "name": "filets de poulet",
-     "quantity": 680,
+     "quantity": 750,
      "unit": "g",
      "store": "ferme_collonges",
      "scope": "famille"
@@ -9172,7 +9172,7 @@
    },
    "crudites": false,
    "macros_athlete": {
-    "protein_g": 41,
+    "protein_g": 44,
     "carbs_g": 9,
     "fat_g": 7,
     "leucine_g": 3.2
@@ -9308,7 +9308,7 @@
    "ingredients": [
     {
      "name": "filets de poulet",
-     "quantity": 650,
+     "quantity": 720,
      "unit": "g",
      "store": "ferme_collonges",
      "scope": "famille"
@@ -9366,7 +9366,7 @@
    },
    "crudites": false,
    "macros_athlete": {
-    "protein_g": 40,
+    "protein_g": 44,
     "carbs_g": 8,
     "fat_g": 7,
     "leucine_g": 3.2

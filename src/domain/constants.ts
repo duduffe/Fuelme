@@ -120,9 +120,9 @@ export const PROTEIN = {
    * (Athlète, 12 décembre 2026 : « ma cible est à 40 g justement pour passer ce leucine trigger […] il me faut
    * 4 de ces leucine trigger par jour, espacés de 4 h »). La collation est donc une prise complète, comme un repas.
    */
-  dailyRange: [150, 170] as const,
-  mainMeal: { value: 40, range: [35, 42] } as GramTarget,
-  collation: { value: 40, range: [35, 42] } as GramTarget,
+  dailyRange: [150, 180] as const,
+  mainMeal: { value: 40, range: [35, 45] } as GramTarget,
+  collation: { value: 40, range: [35, 45] } as GramTarget,
   /** Tampon anti-cortisol (protocole périménopause) : 15 g. */
   buffer: { value: 15, range: [15, 15] } as GramTarget,
   /** Shaker post-effort : réglable de 30 à 40 g, 40 g par défaut (≥ 3 g de leucine). */
@@ -210,6 +210,12 @@ export const POST_EFFORT = {
   shakerOffsetMin: 15,
   content: "Shaker Clear Whey (prise rapide liquide)",
 } as const;
+
+/**
+ * Espacement des quatre prises à 40 g de protéines : 4 h visées, 3 h au moins, 5 h au plus (Athlète, 12 décembre 2026).
+ * La collation se cale chaque jour entre le déjeuner et le dîner ; le dîner peut reculer d'une heure au plus.
+ */
+export const INTAKE_SPACING = { minMin: 180, targetMin: 240, maxMin: 300, dinnerPushMaxMin: 60 } as const;
 
 export type MealSchedule = Record<MealSlot, HHMM>;
 
