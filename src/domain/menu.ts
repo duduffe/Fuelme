@@ -7,6 +7,7 @@ import { PROTEIN_FAMILY, type Recipe } from "./recipe.schema";
 import { keepDays, raceIssues, richeProfile, type RicheProfile } from "./riche";
 import { addDays, isoWeekday, weekStart, type IsoDate } from "./time";
 import type { Starch } from "./shopping";
+import { inSeason, isDisliked, isLiked, isRetired, type Season } from "./recipeFeedback";
 import { MEAL_SLOTS, type DayColor, type MealSlot } from "./types";
 
 export type MenuRecipe = Pick<
@@ -22,6 +23,11 @@ export type MenuRecipe = Pick<
   yield_athlete_meals?: number;
   /** Petit-déjeuner / collation : maximum par semaine (défaut : 3 ou le rendement). */
   weekly_max?: number | null;
+  /** Avis de l'Athlète : note de 1 à 5 et retrait du menu (voir `recipeFeedback`). */
+  rating?: number | null;
+  retired?: "mine" | "general" | null;
+  /** Saisons où la recette peut être proposée (vide = toute l'année). */
+  seasons?: readonly Season[] | null;
 } & Partial<Pick<Recipe, "batch_cooking" | "appliance" | "prep_active_min" | "temps_cuisson_autonome_min" | "oven_temp_c" | "extra_tasks" | "storage" | "lego">> & {
   /** Lignes d'ingrédients : références aux bases du batch (`base`) et noms (profil Riché). */
   ingredients?: readonly { name?: string; base?: string | null; quantity?: number }[];
@@ -411,6 +417,10 @@ export function hardCandidates(recipes: readonly MenuRecipe[], day: MenuDay, slo
     (r) =>
       !r.is_sos &&
       r.kind !== "base" &&
+      // Recette retirée par l'Athlète : plus jamais proposée.
+      !isRetired(r) &&
+      // « À ne proposer qu'en saison » : hors de ses saisons, la recette n'est pas proposée.
+      inSeason(r, day.date) &&
       r.slots.includes(slot) &&
       r.allowed_colors.includes(day.colors[slot]) &&
       (!officeRequired || r.office_friendly) &&
@@ -699,7 +709,7 @@ export function rankCandidates(input: {
       // restes (dîner + boîtes) amènent la semaine à 2 ou 3 repas végétariens, la cible (`VEGETARIAN_WEEK_TARGET`).
       const vegCount = input.usages.filter((u) => isMain(u.slot) && u.date >= from && u.date <= addDays(from, 6) && !(u.date === day.date && u.slot === slot) && isVegetarianMain(byId.get(u.recipeId))).length;
       const vegNeed = isMain(slot) && isVegetarianMain(recipe) && vegCount === 0;
-      return { recipe, relaxed, nearestDays, leftover, reused, redNew, beefThird, vegNeed, riche: riche.length, redMeatDinner, familyOver: familyOver(recipe), rotation: Math.min(ROTATION_WEEKS, Math.floor(nearestDays / 7)), ...effortOf(recipe, leftover, extraBox), gap: carbGap(recipe, day, slot), small, weekUses: small ? weekUses : 0, tie: fnv1a(`${input.seed}|${current}|${recipe.slug}`) };
+      return { recipe, relaxed, nearestDays, leftover, reused, redNew, beefThird, vegNeed, riche: riche.length, redMeatDinner, disliked: Number(isDisliked(recipe)), liked: Number(isLiked(recipe)), familyOver: familyOver(recipe), rotation: Math.min(ROTATION_WEEKS, Math.floor(nearestDays / 7)), ...effortOf(recipe, leftover, extraBox), gap: carbGap(recipe, day, slot), small, weekUses: small ? weekUses : 0, tie: fnv1a(`${input.seed}|${current}|${recipe.slug}`) };
     })
     // Viande rouge / charcuterie au-delà du plafond de la semaine : le plat passe après tout plat qui tient dans le temps de cuisine (soir + batch).
     // S'il n'en existe aucun (semaine très chargée), le reste de bœuf redevient possible, signalé sur le menu.
@@ -722,6 +732,8 @@ export function rankCandidates(input: {
         Number(a.beefThird) - Number(b.beefThird) ||
         Number(b.vegNeed) - Number(a.vegNeed) ||
         Number(a.reused) - Number(b.reused) ||
+        // Avis de l'Athlète : une recette notée 1 ou 2 ne passe qu'après les autres (sans jamais vider un créneau).
+        a.disliked - b.disliked ||
         // Petit-déjeuner / collation : varier dans la semaine d'abord. À écart de glucides voisin (paliers de 15 g),
         // la recette la moins servie cette semaine passe avant celle servie la semaine précédente.
         (a.small ? Math.round(a.gap / SMALL_MEAL_GAP_STEP_G) - Math.round(b.gap / SMALL_MEAL_GAP_STEP_G) || a.weekUses - b.weekUses : 0) ||
@@ -736,6 +748,8 @@ export function rankCandidates(input: {
         Math.round(a.addedMin / BATCH_ADDED_STEP_MIN) - Math.round(b.addedMin / BATCH_ADDED_STEP_MIN) ||
         // Rotation du catalogue : à travail égal, le plat servi il y a le plus longtemps (en semaines, jusqu'à 8).
         b.rotation - a.rotation ||
+        // À rotation égale, une recette notée 4 ou 5 passe devant.
+        b.liked - a.liked ||
         // À priorités égales : la recette qui rapproche la journée de sa cible de glucides.
         a.gap - b.gap ||
         a.weekUses - b.weekUses ||

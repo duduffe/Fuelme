@@ -4,12 +4,13 @@ import { applyConversion, conversionSuggestions, type ConversionSuggestion } fro
 import { eq, ne, and } from "drizzle-orm";
 import { lintRecipe, type LintWarning } from "@/domain/recipe.lint";
 import { RecipeFileSchema, RecipeSchema, type Recipe } from "@/domain/recipe.schema";
+import { SEASONS, type Rating, type Retired, type Season } from "@/domain/recipeFeedback";
 import type { Db } from "../db/client";
-import { recipeToRow, rowToRecipe } from "../db/recipes";
+import { recipeToRow, rowToRecipe, type RecipeFeedbackFields } from "../db/recipes";
 import { recipes, weeklyMenus } from "../db/schema";
 import { getSetting, setSetting } from "../db/settings";
 
-export type RecipeWithId = Recipe & { id: number };
+export type RecipeWithId = Recipe & { id: number } & RecipeFeedbackFields;
 export interface Issue {
   path: string;
   message: string;
@@ -196,7 +197,7 @@ export function importFromPreview(db: Db, preview: ImportPreview, overwrite: boo
 
 /** Export JSON du catalogue (même format que seed_recipes.json). */
 export function exportRecipes(db: Db): { version: 1; recipes: Recipe[] } {
-  return { version: 1, recipes: listRecipes(db).map(({ id: _, ...r }) => r) };
+  return { version: 1, recipes: listRecipes(db).map(({ id: _, rating: _r, retired: _t, seasons: _s, ...r }) => r) };
 }
 
 /**
@@ -221,4 +222,20 @@ export function applyCatalogRemovals(db: Db, removals: readonly { id: string; sl
   }
   setSetting(db, "seed_catalog_fixes", [...done, ...todo.map((r) => r.id)].sort());
   return removed;
+}
+
+/**
+ * Avis de l'Athlète (note, retrait) : enregistré sans avancer `updated_at`, la fiche reste « jamais modifiée »
+ * pour les corrections du catalogue. Une base du batch ne se retire pas.
+ */
+export function setRecipeFeedback(db: Db, id: number, patch: { rating?: Rating | null; retired?: Retired | null; seasons?: Season[] }): boolean {
+  const row = db.select().from(recipes).where(eq(recipes.id, id)).get();
+  if (!row) return false;
+  if (patch.retired && row.kind === "base") return false;
+  const set: { rating?: number | null; retired?: Retired | null; seasons?: Season[] | null } = {};
+  if (patch.rating !== undefined) set.rating = patch.rating;
+  if (patch.retired !== undefined) set.retired = patch.retired;
+  if (patch.seasons !== undefined) set.seasons = patch.seasons.length === 0 || patch.seasons.length === SEASONS.length ? null : SEASONS.filter((x) => patch.seasons!.includes(x));
+  if (Object.keys(set).length === 0) return false;
+  return db.update(recipes).set(set).where(eq(recipes.id, id)).run().changes > 0;
 }

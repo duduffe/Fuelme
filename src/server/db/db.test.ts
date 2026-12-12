@@ -8,7 +8,7 @@ import { addNewCatalogRecipes, applyCatalogFixes, loadSeedIfEmpty, migrateBatchG
 import { recipes } from "./schema";
 import { eq } from "drizzle-orm";
 import { getSetting, setSetting } from "./settings";
-import { applyCatalogRemovals } from "../services/recipes";
+import { applyCatalogRemovals, exportRecipes, listRecipes, setRecipeFeedback } from "../services/recipes";
 
 const fresh = () => {
   const h = openDb(":memory:");
@@ -64,6 +64,28 @@ describe("chargement du seed", () => {
     const h = fresh();
     expect(() => loadSeedIfEmpty(h.db, bad)).toThrow(/seed_recipes.json invalide/);
     expect(countRecipes(h.db)).toBe(0);
+  });
+});
+
+describe("avis de l'Athlète sur une fiche : note, retrait, saisons", () => {
+  it("enregistrés sans modifier la fiche (corrections du catalogue toujours possibles), absents de l'export ; une base ne se retire pas", () => {
+    const h = fresh();
+    loadSeedIfEmpty(h.db, "./seed_recipes.json");
+    const all = listRecipes(h.db);
+    const plat = all.find((r) => r.kind === "plat")!;
+    const base = all.find((r) => r.kind === "base")!;
+    expect([plat.rating, plat.retired, plat.seasons]).toEqual([null, null, []]);
+    expect(setRecipeFeedback(h.db, plat.id, { rating: 4, retired: "mine", seasons: ["hiver", "automne"] })).toBe(true);
+    const row = h.db.select().from(recipes).where(eq(recipes.id, plat.id)).get()!;
+    expect([row.rating, row.retired, row.seasons, row.updatedAt === row.createdAt]).toEqual([4, "mine", ["automne", "hiver"], true]);
+    // Les quatre saisons cochées, ou aucune : toute l'année.
+    setRecipeFeedback(h.db, plat.id, { seasons: ["printemps", "ete", "automne", "hiver"], retired: null, rating: null });
+    expect(listRecipes(h.db).find((r) => r.id === plat.id)).toMatchObject({ rating: null, retired: null, seasons: [] });
+    expect(setRecipeFeedback(h.db, base.id, { retired: "general" })).toBe(false);
+    expect(setRecipeFeedback(h.db, 999999, { rating: 1 })).toBe(false);
+    setRecipeFeedback(h.db, plat.id, { rating: 5 });
+    const exported = exportRecipes(h.db).recipes.find((r) => r.slug === plat.slug)!;
+    expect("rating" in exported || "retired" in exported || "seasons" in exported).toBe(false);
   });
 });
 
