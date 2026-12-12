@@ -229,17 +229,17 @@ export const OFFICE_EXTRA_BOX = 1;
  * Pommes de terre et patate douce : poids cuit ≈ poids cru.
  */
 /**
- * `carbRatio` : glucides par gramme cuit. La dose du plan (90 / 160 / 220 g) est une dose de riz ou de pâtes
+ * `carbRatio` : glucides par gramme cuit. La dose du plan (90 / 160 / 220 g) est une dose de pâtes
  * (0,28) ; pommes de terre vapeur (≈ 0,18) et patate douce rôtie (≈ 0,20) se pèsent plus lourd pour le même
  * apport (`starchPortionG`), comme les lentilles cuites (0,16, Ciqual). Quinoa (0,28) et semoule (0,31) : comptés
- * comme le riz. Le riz basmati cuit est donné à 0,33 par Ciqual : la référence 0,28 reste prudente (jamais sous le seuil d'énergie).
+ * comme le riz. Le riz basmati cuit est à 0,33 (Ciqual) : il se pèse plus léger que les pâtes (80 / 190 / 250 g), demande de l'Athlète du 12 décembre 2026.
  * `kcalPer100Cooked` : valeurs Ciqual (riz basmati 148, pâtes 150 à 167, quinoa 149, lentilles 125, semoule 164, pomme de terre 76 à 81).
  */
 export const STARCH_INFO = {
   // Durées « tout compris » : mise à ébullition de l'eau ou montée en vapeur + cuisson (vérifié en décembre 2026 :
   // la recette officielle du riz au Monsieur Cuisine cuit 200 g à la fois dans le panier, en 2 × 15 min ; le riz
   // de la semaine (souvent 600 à 800 g crus) se cuit donc en une fois à la casserole).
-  riz_basmati: { label: "Riz basmati", cookedPerRaw: 2.5, appliance: "plaque_induction", cookMin: 25, store: "gms", kcalPer100Cooked: 148, carbRatio: 0.28 },
+  riz_basmati: { label: "Riz basmati", cookedPerRaw: 2.5, appliance: "plaque_induction", cookMin: 25, store: "gms", kcalPer100Cooked: 148, carbRatio: 0.33 },
   pates_semi_completes: { label: "Pâtes semi-complètes", cookedPerRaw: 2.3, appliance: "plaque_induction", cookMin: 20, store: "gms", kcalPer100Cooked: 150, carbRatio: 0.28 },
   quinoa: { label: "Quinoa", cookedPerRaw: 2.7, appliance: "monsieur_cuisine", cookMin: 25, store: "gms", kcalPer100Cooked: 149, carbRatio: 0.28 },
   lentilles: { label: "Lentilles", cookedPerRaw: 2.5, appliance: "monsieur_cuisine", cookMin: 35, store: "gms", kcalPer100Cooked: 125, carbRatio: 0.16 },

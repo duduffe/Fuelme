@@ -59,7 +59,7 @@ export function IntakeRow({ i, logKey, date, log, loggedAt, canEdit, changeHref,
             {starchKind ? `${STARCH_INFO[starchKind].label}, poids cuit` : "Féculents cuits"} : <strong className="text-base">{starchPortionG(i.starch.value, starchKind)} g</strong>{" "}
             <span className="text-zinc-500">({starchPortionG(i.starch.range[0], starchKind)}–{starchPortionG(i.starch.range[1], starchKind)} g)</span>
           </p>
-          {isAdjustedStarch(starchKind) && <p className="text-xs text-zinc-500">Autant de glucides que {i.starch.value} g de riz ou de pâtes.</p>}
+          {isAdjustedStarch(starchKind) && <p className="text-xs text-zinc-500">Autant de glucides que {i.starch.value} g de pâtes.</p>}
           <p className="text-xs text-zinc-500">Pour saucer : {breadLine(i.starch.value, starchKind)}</p>
         </>
       ) : null}

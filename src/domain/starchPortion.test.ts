@@ -4,8 +4,8 @@ import { COOKED_STARCH_CARB_RATIO, STARCH_INFO, STARCH_PER_MEAL } from "./consta
 import { isAdjustedStarch, starchPortionG } from "./starchPortion";
 
 describe("poids cuit par féculent", () => {
-  it("riz, pâtes, quinoa, semoule : la dose du plan, inchangée", () => {
-    for (const k of ["riz_basmati", "pates_semi_completes", "quinoa", "semoule"] as const) {
+  it("pâtes, quinoa, semoule : la dose du plan, inchangée", () => {
+    for (const k of ["pates_semi_completes", "quinoa", "semoule"] as const) {
       expect(starchPortionG(90, k)).toBe(90);
       expect(starchPortionG(160, k)).toBe(160);
       expect(isAdjustedStarch(k)).toBe(false);
@@ -20,6 +20,10 @@ describe("poids cuit par féculent", () => {
   it("lentilles cuites (16 g de glucides pour 100 g, Ciqual) : 160 / 390 / 530 g pour 90 / 220 / 300 g de riz", () => {
     expect([90, 220, 300].map((g) => starchPortionG(g, "lentilles"))).toEqual([160, 390, 530]);
     expect(isAdjustedStarch("lentilles")).toBe(true);
+  });
+  it("riz basmati cuit (33 g de glucides pour 100 g, Ciqual) : 80 / 190 / 250 g pour les doses verte, jaune, rouge", () => {
+    expect([90, 220, 300].map((g) => starchPortionG(g, "riz_basmati"))).toEqual([80, 190, 250]);
+    expect(isAdjustedStarch("riz_basmati")).toBe(true);
   });
   it("patate douce : 130 / 220 / 310 g", () => {
     expect([90, 160, 220].map((g) => starchPortionG(g, "patate_douce"))).toEqual([130, 220, 310]);
