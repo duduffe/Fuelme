@@ -2,18 +2,19 @@
 # Usage : python3 scripts/generate-seed-catalog.py src/test-fixtures/seed-minimal.json seed_recipes.json
 # (valeurs usuelles pour 100 g, proches de la table CIQUAL ; viandes pesées crues).
 import json, sys
-C = {  # protéines, glucides, lipides pour 100 g
- "poulet": (23, 0, 1.5), "dinde": (24, 0, 1.5), "boeuf5": (21, 0, 5), "rumsteck": (22, 0, 4), "porc_filet": (21.5, 0, 3.5),
- "porc_echine_maigre": (20, 0, 7), "boeuf_braiser": (21, 0, 5.5), "jambon": (20, 1, 3), "blanc_dinde_tranche": (21, 1, 1.5), "crevettes": (21, 0, 1), "moules": (19, 5, 3.5),
- "skyr": (10, 4, 0.2), "fb0": (8, 4, 0.2), "cottage": (12, 3, 4), "whey": (85, 3, 1), "lait": (3.3, 4.8, 1.6),
- "avoine": (13, 59, 7), "muesli": (10, 60, 8), "pain_complet": (9, 45, 2), "wrap": (9, 48, 6), "galette_riz": (8, 80, 3),
- "farine": (10, 72, 1), "pate_pizza": (8, 48, 3), "banane": (1, 20, 0.3), "fruits_rouges": (1, 7, 0.3), "pomme": (0.3, 12, 0.2),
+C = {  # protéines, glucides, lipides pour 100 g. Contrôlé le 12/12/2026 contre Ciqual (ANSES) et, pour les produits de marque,
+     # les étiquettes relevées sur Open Food Facts (wraps Old El Paso nature 58 g : pire cas ; skyr ; cottage ; crème 15 %).
+ "poulet": (23, 0, 1.5), "dinde": (24, 0, 1.5), "boeuf5": (21, 0, 5), "rumsteck": (23.5, 0.4, 2.5), "porc_filet": (21.5, 0, 3.5),
+ "porc_echine_maigre": (20, 0, 7), "boeuf_braiser": (21.2, 0, 6.5), "jambon": (20, 1, 3), "blanc_dinde_tranche": (21, 0, 1.7), "crevettes": (21, 0, 1), "moules": (17.2, 5.1, 2.1),
+ "skyr": (10, 4, 0.2), "fb0": (7.2, 4.2, 0.1), "cottage": (12, 1.6, 3.7), "whey": (85, 3, 1), "lait": (3.3, 4.8, 1.6),
+ "avoine": (13, 59, 7), "muesli": (10, 60, 8), "pain_complet": (9.5, 41.2, 1.7), "wrap": (8.5, 53.7, 5.2), "galette_riz": (8, 80, 3),
+ "farine": (10, 72, 1), "pate_pizza": (7, 44.2, 3.5), "banane": (1, 20, 0.3), "fruits_rouges": (1, 7, 0.3), "pomme": (0.3, 12, 0.2),
  "compote": (0.3, 12, 0.2), "miel": (0, 80, 0), "amandes": (21, 9, 53), "huile": (0, 0, 100), "legume": (2.5, 4, 0.3),
- "tomate": (1, 3, 0.2), "coulis": (1.5, 6, 0.3), "carotte": (0.8, 7, 0.2), "champignon": (3, 1, 0.3), "oignon": (1.2, 7, 0.1),
- "emmental": (28, 0, 29), "mozzarella": (18, 2, 19), "parmesan": (36, 0, 28), "creme15": (2.5, 4, 15), "haricots_rouges": (8.5, 14, 0.5),
- "mais": (3, 17, 1.5), "soja": (8, 8, 0), "moutarde": (6, 3, 10), "oeuf": (12.5, 0.7, 10), "cacao": (20, 12, 20), "patate_douce": (1.6, 18, 0.1),
+ "tomate": (1, 3, 0.2), "coulis": (2, 7.6, 0.2), "carotte": (0.8, 5.2, 0.3), "champignon": (2.1, 1.8, 0.4), "oignon": (1.2, 7, 0.1),
+ "emmental": (28, 0, 29), "mozzarella": (16.1, 0.7, 17.7), "parmesan": (30.5, 1.1, 31), "creme15": (2.6, 5.9, 15), "haricots_rouges": (9.6, 12.3, 0.6),
+ "mais": (3, 17, 1.5), "soja": (7.3, 1.7, 0), "moutarde": (6, 3, 10), "oeuf": (12.5, 0.7, 10), "cacao": (20, 12, 20), "patate_douce": (1.7, 16.3, 0.15),
  "blanc_oeuf": (10.5, 0.8, 0.1), "kiwi": (1.1, 11, 0.6),
- "fromage_frais_leger": (8, 3, 8), "vin_blanc": (0, 1, 0), "citron": (0.5, 3, 0.2), "salade": (1.3, 1.5, 0.2), "rien": (0, 0, 0),
+ "fromage_frais_leger": (10.6, 5.1, 7.5), "vin_blanc": (0, 1, 0), "citron": (0.5, 3, 0.2), "salade": (1.3, 1.5, 0.2), "rien": (0, 0, 0),
 }
 LEU = {"oeuf": 0.086, "blanc_oeuf": 0.087, "whey": 0.105, "skyr": 0.095, "fb0": 0.095, "cottage": 0.095, "lait": 0.095}
 ALL = ["vert", "jaune", "rouge"]
@@ -144,7 +145,7 @@ main("papillote-poulet-citron-courgettes", "Papillote de poulet citron-courgette
 main("moules-marinieres-legeres", "Moules marinières légères", "moules", "monsieur_cuisine",
   [ing("moules de bouchot", 3000, store=GF), ing("moules décortiquées cuites", 30, store=PI, scope="athlete"), ing("échalotes", 4, "piece"), ing("vin blanc sec", 150, "ml", GMS),
    ing("persil", 1, "piece"), ing("salade verte", 1, "piece")],
-  [("moules", 195), ("oignon", 30), ("vin_blanc", 30), ("salade", 60)],
+  [("moules", 225), ("oignon", 30), ("vin_blanc", 30), ("salade", 60)],
   "1. Gratter et rincer les moules.\n2. Échalotes + vin blanc au Monsieur Cuisine, puis moules au Varoma 12 min.\n3. Persil haché, servir aussitôt.\n4. Ne se garde pas : dîner du jour uniquement.",
   slots=("diner",), yield_=1, office=False, active=20, auto=12, batch=False, storage=None, reheat=None, crud=True, swap="Courgettes vapeur (Varoma)",
   kids="Trier les moules ouvertes", starch=("pomme_de_terre",), lego="Pommes de terre vapeur pesées à part (frites maison Air Fry pour les enfants)")
@@ -244,9 +245,9 @@ main("poelee-boeuf-hache-haricots-verts-tomate", "Poêlée de bœuf haché, hari
 
 # Plats complets (féculent inclus) — 2 créneaux par semaine au plus
 main("hachis-parmentier-patate-douce", "Hachis parmentier léger à la patate douce", "boeuf", "four_180",
-  [ing("steak haché 5 %", "FAM", store=FC), ing("steak haché 5 %", "ATH", store=FC, scope="athlete"), ing("patate douce", 1200), ing("oignons", 150),
+  [ing("steak haché 5 %", "FAM", store=FC), ing("steak haché 5 %", "ATH", store=FC, scope="athlete"), ing("patate douce", 1350), ing("oignons", 150),
    ing("lait demi-écrémé", 100, "ml", GMS), ing("emmental râpé", 60, store=GMS)],
-  [("boeuf5", 165), ("patate_douce", 240), ("oignon", 30), ("lait", 20), ("emmental", 12)],
+  [("boeuf5", 165), ("patate_douce", 265), ("oignon", 30), ("lait", 20), ("emmental", 12)],
   "1. Patate douce vapeur 20 min, écraser avec le lait.\n2. Faire revenir oignons et viande.\n3. Monter : viande, purée, emmental.\n4. Four 180 °C, 20 min. Portion Athlète : environ 1/5 du plat + supplément.",
   oven=180, active=25, auto=20, complete=True, lego="1/5 du plat (purée incluse) ; Jour Rouge : ajouter 1 tranche de pain complet", storage=("congelateur", 60, 12), kids="Écraser la purée")
 main("pizza-familiale-skyr-jambon", "Pizza familiale pâte au skyr, jambon-champignons", "jambon", "four_180",
@@ -479,8 +480,8 @@ solo("oeufs-brouilles-tomate-galettes-de-riz", "Œufs brouillés à la tomate et
   colors=("vert", "jaune"), office=False, appliance="poele_fonte", active=8, egg=EGG, cold=False)
 solo("omelette-roulee-courgette-patate-douce", "Omelette roulée courgette-dinde, patate douce et banane", "petit_dejeuner", "oeuf",
   [ing("blanc de dinde en tranches", 85, store=GMS, scope="athlete"), ing("œufs", 2, "piece", GMS, "athlete"), ing("courgette pelée", 100, scope="athlete"),
-   ing("patate douce", 280, scope="athlete"), ing("banane", 1, "piece", scope="athlete")],
-  [("blanc_dinde_tranche", 85), ("oeuf", 110), ("legume", 100), ("patate_douce", 250), ("banane", 120)],
+   ing("patate douce", 310, scope="athlete"), ing("banane", 1, "piece", scope="athlete")],
+  [("blanc_dinde_tranche", 85), ("oeuf", 110), ("legume", 100), ("patate_douce", 275), ("banane", 120)],
   "1. Patate douce pelée en dés : 6 min au micro-ondes, couverte, avec 2 c. à s. d'eau (ou cuite la veille).\n2. Courgette pelée râpée, 4 min à la poêle avec 1 c. à s. d'eau, sans huile : elle doit être fondante.\n3. Verser les œufs battus, cuire 3 min à feu doux, poser la dinde, rouler.\n4. Servir avec la patate douce et la banane. Sans gluten ni lait de vache : convient avant une compétition.",
   colors=("jaune", "rouge"), office=False, appliance="poele_fonte", active=12, egg=EGG, cold=False)
 solo("boite-oeufs-durs-dinde-pain-complet", "Boîte œufs durs, dinde, pain complet et pomme", "petit_dejeuner", "oeuf",

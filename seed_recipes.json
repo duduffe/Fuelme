@@ -520,7 +520,7 @@
    "ingredients": [
     {
      "name": "rumsteck en lanières",
-     "quantity": 650,
+     "quantity": 600,
      "unit": "g",
      "store": "ferme_collonges",
      "scope": "famille"
@@ -574,7 +574,7 @@
    "macros_athlete": {
     "protein_g": 39,
     "carbs_g": 10,
-    "fat_g": 12,
+    "fat_g": 9,
     "leucine_g": 3.0
    },
    "steps_md": "1. Émincer poivrons et oignons.\n2. Saisir le bœuf 2 min à feu vif dans le wok, réserver.\n3. Sauter les légumes 5 min, remettre le bœuf, sauce soja.\n4. Servir aussitôt ; boîtes pour le lendemain.",
@@ -610,7 +610,7 @@
    "ingredients": [
     {
      "name": "escalopes de dinde",
-     "quantity": 520,
+     "quantity": 550,
      "unit": "g",
      "store": "ferme_collonges",
      "scope": "famille"
@@ -660,8 +660,8 @@
    },
    "crudites": false,
    "macros_athlete": {
-    "protein_g": 39,
-    "carbs_g": 8,
+    "protein_g": 40,
+    "carbs_g": 10,
     "fat_g": 8,
     "leucine_g": 3.0
    },
@@ -845,7 +845,7 @@
    "crudites": false,
    "macros_athlete": {
     "protein_g": 39,
-    "carbs_g": 15,
+    "carbs_g": 17,
     "fat_g": 11,
     "leucine_g": 3.0
    },
@@ -882,7 +882,7 @@
    "ingredients": [
     {
      "name": "bœuf à braiser maigre",
-     "quantity": 600,
+     "quantity": 540,
      "unit": "g",
      "store": "ferme_collonges",
      "scope": "famille"
@@ -939,9 +939,9 @@
    },
    "crudites": false,
    "macros_athlete": {
-    "protein_g": 39,
-    "carbs_g": 23,
-    "fat_g": 6,
+    "protein_g": 40,
+    "carbs_g": 22,
+    "fat_g": 4,
     "leucine_g": 3.0
    },
    "steps_md": "1. Saisir le bœuf en cubes dans la Doufeu.\n2. Ajouter oignons, poivrons, tomates, cumin.\n3. Couvercle rempli de glaçons, 2 h à feu doux.\n4. Haricots rouges 15 min avant la fin.",
@@ -1066,7 +1066,7 @@
    "ingredients": [
     {
      "name": "dinde hachée",
-     "quantity": 660,
+     "quantity": 630,
      "unit": "g",
      "store": "ferme_collonges",
      "scope": "famille"
@@ -1119,8 +1119,8 @@
    "crudites": false,
    "macros_athlete": {
     "protein_g": 39,
-    "carbs_g": 20,
-    "fat_g": 4,
+    "carbs_g": 21,
+    "fat_g": 3,
     "leucine_g": 3.0
    },
    "steps_md": "1. Mélanger dinde hachée, flocons d'avoine mixés, herbes, sel.\n2. Former 20 boulettes, four 180 °C 18 min.\n3. Courgettes rôties sur la seconde plaque (Dual Cook).\n4. Napper de coulis chaud.",
@@ -1295,10 +1295,10 @@
    },
    "crudites": true,
    "macros_athlete": {
-    "protein_g": 38,
-    "carbs_g": 13,
-    "fat_g": 7,
-    "leucine_g": 3.0
+    "protein_g": 40,
+    "carbs_g": 15,
+    "fat_g": 5,
+    "leucine_g": 3.1
    },
    "steps_md": "1. Gratter et rincer les moules.\n2. Échalotes + vin blanc au Monsieur Cuisine, puis moules au Varoma 12 min.\n3. Persil haché, servir aussitôt.\n4. Ne se garde pas : dîner du jour uniquement.",
    "cooked_veg_swap": "Courgettes vapeur (Varoma)",
@@ -1478,7 +1478,7 @@
    "crudites": false,
    "macros_athlete": {
     "protein_g": 39,
-    "carbs_g": 12,
+    "carbs_g": 9,
     "fat_g": 10,
     "leucine_g": 3.0
    },
@@ -1657,7 +1657,7 @@
    "crudites": false,
    "macros_athlete": {
     "protein_g": 40,
-    "carbs_g": 12,
+    "carbs_g": 10,
     "fat_g": 8,
     "leucine_g": 3.1
    },
@@ -1694,7 +1694,7 @@
    "ingredients": [
     {
      "name": "filets de poulet",
-     "quantity": 750,
+     "quantity": 720,
      "unit": "g",
      "store": "ferme_collonges",
      "scope": "famille"
@@ -1746,7 +1746,7 @@
    "crudites": false,
    "macros_athlete": {
     "protein_g": 39,
-    "carbs_g": 14,
+    "carbs_g": 15,
     "fat_g": 3,
     "leucine_g": 3.0
    },
@@ -2023,8 +2023,8 @@
    "crudites": false,
    "macros_athlete": {
     "protein_g": 39,
-    "carbs_g": 19,
-    "fat_g": 10,
+    "carbs_g": 16,
+    "fat_g": 12,
     "leucine_g": 3.0
    },
    "steps_md": "1. Saisir le bœuf 5 min dans la Doufeu.\n2. Ajouter carottes et oignons encore surgelés, tomates, thym, un verre d'eau.\n3. Couvercle rempli de glaçons, 3 h à feu doux, sans surveillance.\n4. Un dîner + deux boîtes ; se congèle très bien.",
@@ -2060,7 +2060,7 @@
    "ingredients": [
     {
      "name": "sauté de dinde en cubes",
-     "quantity": 690,
+     "quantity": 720,
      "unit": "g",
      "store": "ferme_collonges",
      "scope": "famille"
@@ -2112,7 +2112,7 @@
    "crudites": false,
    "macros_athlete": {
     "protein_g": 39,
-    "carbs_g": 5,
+    "carbs_g": 6,
     "fat_g": 8,
     "leucine_g": 3.0
    },
@@ -2491,8 +2491,8 @@
    "crudites": false,
    "macros_athlete": {
     "protein_g": 39,
-    "carbs_g": 17,
-    "fat_g": 6,
+    "carbs_g": 13,
+    "fat_g": 7,
     "leucine_g": 3.0
    },
    "steps_md": "1. Tout mettre dans un plat à four avec couvercle : porc, carottes et oignons encore surgelés, bouillon, thym, sel.\n2. Four 180 °C, 1 h à couvert, sans surveillance.\n3. Rectifier l'assaisonnement.\n4. Un dîner + deux boîtes ; se congèle très bien.",
@@ -2583,7 +2583,7 @@
    "crudites": false,
    "macros_athlete": {
     "protein_g": 39,
-    "carbs_g": 13,
+    "carbs_g": 15,
     "fat_g": 9,
     "leucine_g": 3.0
    },
@@ -2725,7 +2725,7 @@
     },
     {
      "name": "patate douce",
-     "quantity": 1200,
+     "quantity": 1350,
      "unit": "g",
      "store": "grand_frais",
      "scope": "famille"
@@ -2861,8 +2861,8 @@
    "crudites": false,
    "macros_athlete": {
     "protein_g": 39,
-    "carbs_g": 66,
-    "fat_g": 12,
+    "carbs_g": 67,
+    "fat_g": 11,
     "leucine_g": 3.1
    },
    "steps_md": "1. Pétrir farine, skyr, levure, sel (KitchenAid, 3 min) : pâte sans repos.\n2. Étaler 2 pizzas, coulis, jambon, champignons, mozzarella.\n3. Four 220 °C, 12 min (deux niveaux Dual Cook).\n4. Part Athlète : 1/5 des pizzas + jambon supplémentaire.",
@@ -2894,7 +2894,7 @@
    "ingredients": [
     {
      "name": "filets de poulet",
-     "quantity": 380,
+     "quantity": 400,
      "unit": "g",
      "store": "ferme_collonges",
      "scope": "famille"
@@ -2949,7 +2949,7 @@
    "crudites": true,
    "macros_athlete": {
     "protein_g": 39,
-    "carbs_g": 69,
+    "carbs_g": 75,
     "fat_g": 9,
     "leucine_g": 3.0
    },
@@ -3176,7 +3176,7 @@
    ],
    "macros_athlete": {
     "protein_g": 2.0,
-    "carbs_g": 5.3,
+    "carbs_g": 4.6,
     "fat_g": 0.3
    },
    "storage": {
@@ -3305,9 +3305,9 @@
     }
    ],
    "macros_athlete": {
-    "protein_g": 1.5,
-    "carbs_g": 6.6,
-    "fat_g": 2.2
+    "protein_g": 2.0,
+    "carbs_g": 8.0,
+    "fat_g": 2.1
    },
    "storage": {
     "mode": "sous_vide",
@@ -3451,9 +3451,9 @@
     }
    ],
    "macros_athlete": {
-    "protein_g": 3.0,
-    "carbs_g": 2.5,
-    "fat_g": 3.8
+    "protein_g": 2.3,
+    "carbs_g": 3.5,
+    "fat_g": 3.9
    },
    "storage": {
     "mode": "sous_vide",
@@ -3519,8 +3519,8 @@
     }
    ],
    "macros_athlete": {
-    "protein_g": 2.3,
-    "carbs_g": 3.3,
+    "protein_g": 2.4,
+    "carbs_g": 4.1,
     "fat_g": 8.5
    },
    "storage": {
@@ -3589,8 +3589,8 @@
     }
    ],
    "macros_athlete": {
-    "protein_g": 2.4,
-    "carbs_g": 18.7,
+    "protein_g": 2.2,
+    "carbs_g": 16.8,
     "fat_g": 0.0
    },
    "storage": {
@@ -3668,8 +3668,8 @@
     }
    ],
    "macros_athlete": {
-    "protein_g": 1.3,
-    "carbs_g": 18.4,
+    "protein_g": 1.2,
+    "carbs_g": 18.0,
     "fat_g": 0.1
    },
    "storage": {
@@ -3746,9 +3746,9 @@
     }
    ],
    "macros_athlete": {
-    "protein_g": 1.6,
-    "carbs_g": 14.3,
-    "fat_g": 0.6
+    "protein_g": 2.1,
+    "carbs_g": 15.6,
+    "fat_g": 0.5
    },
    "storage": {
     "mode": "sous_vide",
@@ -3815,8 +3815,8 @@
     }
    ],
    "macros_athlete": {
-    "protein_g": 2.8,
-    "carbs_g": 6.1,
+    "protein_g": 2.9,
+    "carbs_g": 6.4,
     "fat_g": 2.0
    },
    "storage": {
@@ -4150,7 +4150,7 @@
    "ingredients": [
     {
      "name": "dinde basse température nature",
-     "quantity": 510,
+     "quantity": 540,
      "unit": "g",
      "store": "gms",
      "scope": "famille",
@@ -4190,10 +4190,10 @@
    },
    "crudites": false,
    "macros_athlete": {
-    "protein_g": 39,
-    "carbs_g": 10,
+    "protein_g": 40,
+    "carbs_g": 9,
     "fat_g": 6,
-    "leucine_g": 3.0
+    "leucine_g": 3.1
    },
    "steps_md": "1. Chauffer la sauce champignons 2 min.\n2. Tranches de dinde dans la sauce, 3 min à couvert, sans bouillir.\n3. Légumes vapeur 2 min au micro-ondes.\n4. Boîte bureau : assembler la veille au soir.",
    "storage": {
@@ -4268,7 +4268,7 @@
    "crudites": false,
    "macros_athlete": {
     "protein_g": 39,
-    "carbs_g": 11,
+    "carbs_g": 10,
     "fat_g": 5,
     "leucine_g": 3.0
    },
@@ -4500,8 +4500,8 @@
    "crudites": false,
    "macros_athlete": {
     "protein_g": 39,
-    "carbs_g": 12,
-    "fat_g": 5,
+    "carbs_g": 11,
+    "fat_g": 6,
     "leucine_g": 3.0
    },
    "steps_md": "1. Chauffer la sauce poivrons 2 min.\n2. Poulet effiloché, 4 min à couvert.\n3. Légumes vapeur 2 min au micro-ondes.\n4. Boîte bureau : assembler la veille au soir.",
@@ -4655,7 +4655,7 @@
    "crudites": false,
    "macros_athlete": {
     "protein_g": 39,
-    "carbs_g": 11,
+    "carbs_g": 10,
     "fat_g": 7,
     "leucine_g": 3.0
    },
@@ -4733,7 +4733,7 @@
    "crudites": false,
    "macros_athlete": {
     "protein_g": 39,
-    "carbs_g": 8,
+    "carbs_g": 7,
     "fat_g": 12,
     "leucine_g": 3.0
    },
@@ -4825,7 +4825,7 @@
    "ingredients": [
     {
      "name": "fromage blanc 0 %",
-     "quantity": 400,
+     "quantity": 445,
      "unit": "g",
      "store": "gms",
      "scope": "athlete"
@@ -4854,9 +4854,9 @@
    ],
    "macros_athlete": {
     "protein_g": 39,
-    "carbs_g": 53,
-    "fat_g": 9,
-    "leucine_g": 3.5
+    "carbs_g": 56,
+    "fat_g": 8,
+    "leucine_g": 3.6
    },
    "steps_md": "1. Fromage blanc dans un bol ou une boîte.\n2. Pomme en dés, flocons d'avoine, amandes concassées.\n3. Prêt en 5 minutes, se transporte au bureau."
   },
@@ -5020,7 +5020,7 @@
    "ingredients": [
     {
      "name": "jambon blanc supérieur dégraissé",
-     "quantity": 95,
+     "quantity": 100,
      "unit": "g",
      "store": "gms",
      "scope": "athlete"
@@ -5049,9 +5049,9 @@
    ],
    "macros_athlete": {
     "protein_g": 39,
-    "carbs_g": 61,
+    "carbs_g": 58,
     "fat_g": 5,
-    "leucine_g": 3.2
+    "leucine_g": 3.1
    },
    "steps_md": "1. Tartiner le pain de fromage blanc, poser le jambon.\n2. Pomme en quartiers.\n3. Version bureau : pain et garniture séparés."
   },
@@ -5282,8 +5282,8 @@
    ],
    "macros_athlete": {
     "protein_g": 32,
-    "carbs_g": 27,
-    "fat_g": 9,
+    "carbs_g": 25,
+    "fat_g": 8,
     "leucine_g": 2.8
    },
    "steps_md": "1. Tartiner les galettes de cottage cheese.\n2. Ajouter le jambon.\n3. Au bureau : assembler au dernier moment."
@@ -5312,7 +5312,7 @@
    "ingredients": [
     {
      "name": "blanc de dinde en tranches",
-     "quantity": 115,
+     "quantity": 110,
      "unit": "g",
      "store": "gms",
      "scope": "athlete"
@@ -5341,9 +5341,9 @@
    ],
    "macros_athlete": {
     "protein_g": 32,
-    "carbs_g": 31,
-    "fat_g": 8,
-    "leucine_g": 2.5
+    "carbs_g": 34,
+    "fat_g": 7,
+    "leucine_g": 2.4
    },
    "steps_md": "1. Tartiner le wrap de fromage frais.\n2. Dinde, bâtonnets de concombre, rouler serré.\n3. Tient 24 h au frais."
   },
@@ -5370,7 +5370,7 @@
    "ingredients": [
     {
      "name": "fromage blanc 0 %",
-     "quantity": 350,
+     "quantity": 385,
      "unit": "g",
      "store": "gms",
      "scope": "athlete"
@@ -5392,9 +5392,9 @@
    ],
    "macros_athlete": {
     "protein_g": 32,
-    "carbs_g": 56,
+    "carbs_g": 58,
     "fat_g": 3,
-    "leucine_g": 3.0
+    "leucine_g": 2.9
    },
    "steps_md": "1. Fromage blanc dans une boîte.\n2. Banane en rondelles, muesli à part.\n3. Goûter des jours de grosse séance."
   },
@@ -5472,7 +5472,7 @@
    "ingredients": [
     {
      "name": "fromage blanc 0 %",
-     "quantity": 135,
+     "quantity": 160,
      "unit": "g",
      "store": "gms",
      "scope": "athlete"
@@ -5581,7 +5581,7 @@
    ],
    "macros_athlete": {
     "protein_g": 39,
-    "carbs_g": 44,
+    "carbs_g": 43,
     "fat_g": 14,
     "leucine_g": 3.1
    },
@@ -5611,7 +5611,7 @@
    "ingredients": [
     {
      "name": "blanc de dinde en tranches",
-     "quantity": 85,
+     "quantity": 80,
      "unit": "g",
      "store": "gms",
      "scope": "athlete"
@@ -5632,7 +5632,7 @@
     },
     {
      "name": "patate douce",
-     "quantity": 280,
+     "quantity": 310,
      "unit": "g",
      "store": "grand_frais",
      "scope": "athlete"
@@ -5647,7 +5647,7 @@
    ],
    "macros_athlete": {
     "protein_g": 39,
-    "carbs_g": 75,
+    "carbs_g": 74,
     "fat_g": 13,
     "leucine_g": 3.1
    },
@@ -5677,7 +5677,7 @@
    "ingredients": [
     {
      "name": "blanc de dinde en tranches",
-     "quantity": 95,
+     "quantity": 90,
      "unit": "g",
      "store": "gms",
      "scope": "athlete"
@@ -5706,7 +5706,7 @@
    ],
    "macros_athlete": {
     "protein_g": 39,
-    "carbs_g": 44,
+    "carbs_g": 41,
     "fat_g": 14,
     "leucine_g": 3.1
    },
@@ -5771,8 +5771,8 @@
     }
    ],
    "macros_athlete": {
-    "protein_g": 40,
-    "carbs_g": 48,
+    "protein_g": 39,
+    "carbs_g": 50,
     "fat_g": 11,
     "leucine_g": 3.1
    },
@@ -5874,7 +5874,7 @@
    "ingredients": [
     {
      "name": "skyr 0 %",
-     "quantity": 150,
+     "quantity": 145,
      "unit": "g",
      "store": "gms",
      "scope": "athlete"
@@ -5918,9 +5918,9 @@
    ],
    "macros_athlete": {
     "protein_g": 39,
-    "carbs_g": 83,
+    "carbs_g": 80,
     "fat_g": 14,
-    "leucine_g": 3.4
+    "leucine_g": 3.3
    },
    "steps_md": "1. Battre les œufs avec le lait, y tremper les tranches de pain 1 min par face.\n2. Dorer à la poêle 2 min par face, sans matière grasse ajoutée.\n3. Servir avec la banane en rondelles, le miel et le skyr à côté.",
    "egg_status": "athlete_seule"
@@ -6029,7 +6029,7 @@
    ],
    "macros_athlete": {
     "protein_g": 32,
-    "carbs_g": 47,
+    "carbs_g": 46,
     "fat_g": 3,
     "leucine_g": 2.4
    },
@@ -6165,7 +6165,7 @@
    ],
    "macros_athlete": {
     "protein_g": 2.5,
-    "carbs_g": 6.6,
+    "carbs_g": 6.0,
     "fat_g": 1.5
    },
    "storage": {
@@ -6454,8 +6454,8 @@
     }
    ],
    "macros_athlete": {
-    "protein_g": 2.1,
-    "carbs_g": 10.2,
+    "protein_g": 1.9,
+    "carbs_g": 8.9,
     "fat_g": 0.2
    },
    "storage": {
@@ -6489,7 +6489,7 @@
    "ingredients": [
     {
      "name": "boulettes de dinde au four",
-     "quantity": 630,
+     "quantity": 600,
      "unit": "g",
      "store": "gms",
      "scope": "famille",
@@ -6529,10 +6529,10 @@
    },
    "crudites": false,
    "macros_athlete": {
-    "protein_g": 40,
+    "protein_g": 38,
     "carbs_g": 15,
     "fat_g": 4,
-    "leucine_g": 3.1
+    "leucine_g": 3.0
    },
    "steps_md": "1. Chauffer la sauce 2 min à la sauteuse.\n2. Ajouter les boulettes, 3 à 4 min à couvert, sans bouillir.\n3. Légumes vapeur 2 min au micro-ondes.\n4. Boîte bureau : assembler la veille au soir.",
    "kids_task": "Compter les boulettes par assiette",
@@ -6762,7 +6762,7 @@
    "crudites": false,
    "macros_athlete": {
     "protein_g": 39,
-    "carbs_g": 16,
+    "carbs_g": 15,
     "fat_g": 7,
     "leucine_g": 3.0
    },
@@ -6839,7 +6839,7 @@
    "crudites": false,
    "macros_athlete": {
     "protein_g": 39,
-    "carbs_g": 17,
+    "carbs_g": 16,
     "fat_g": 3,
     "leucine_g": 3.0
    },
@@ -6916,7 +6916,7 @@
    "crudites": false,
    "macros_athlete": {
     "protein_g": 40,
-    "carbs_g": 16,
+    "carbs_g": 15,
     "fat_g": 7,
     "leucine_g": 3.1
    },
@@ -6994,7 +6994,7 @@
    "crudites": false,
    "macros_athlete": {
     "protein_g": 40,
-    "carbs_g": 11,
+    "carbs_g": 10,
     "fat_g": 4,
     "leucine_g": 3.1
    },
@@ -7148,7 +7148,7 @@
    "crudites": false,
    "macros_athlete": {
     "protein_g": 40,
-    "carbs_g": 12,
+    "carbs_g": 11,
     "fat_g": 6,
     "leucine_g": 3.0
    },
@@ -7183,7 +7183,7 @@
    "ingredients": [
     {
      "name": "poulet rôti nature",
-     "quantity": 510,
+     "quantity": 540,
      "unit": "g",
      "store": "gms",
      "scope": "famille",
@@ -7223,10 +7223,10 @@
    },
    "crudites": false,
    "macros_athlete": {
-    "protein_g": 38,
-    "carbs_g": 10,
-    "fat_g": 6,
-    "leucine_g": 3.0
+    "protein_g": 40,
+    "carbs_g": 9,
+    "fat_g": 7,
+    "leucine_g": 3.1
    },
    "steps_md": "1. Chauffer la sauce 2 min à la sauteuse.\n2. Ajouter le poulet effiloché, 3 à 4 min à couvert, sans bouillir.\n3. Légumes vapeur 2 min au micro-ondes.\n4. Boîte bureau : assembler la veille au soir.",
    "storage": {
@@ -7378,7 +7378,7 @@
    "crudites": false,
    "macros_athlete": {
     "protein_g": 39,
-    "carbs_g": 10,
+    "carbs_g": 11,
     "fat_g": 6,
     "leucine_g": 3.0
    },
@@ -7455,7 +7455,7 @@
    "crudites": false,
    "macros_athlete": {
     "protein_g": 39,
-    "carbs_g": 14,
+    "carbs_g": 13,
     "fat_g": 5,
     "leucine_g": 3.0
    },
@@ -7532,7 +7532,7 @@
    "crudites": false,
    "macros_athlete": {
     "protein_g": 40,
-    "carbs_g": 11,
+    "carbs_g": 10,
     "fat_g": 4,
     "leucine_g": 3.1
    },
@@ -7609,7 +7609,7 @@
    "crudites": false,
    "macros_athlete": {
     "protein_g": 39,
-    "carbs_g": 10,
+    "carbs_g": 9,
     "fat_g": 4,
     "leucine_g": 3.0
    },
@@ -7686,7 +7686,7 @@
    "crudites": false,
    "macros_athlete": {
     "protein_g": 40,
-    "carbs_g": 12,
+    "carbs_g": 11,
     "fat_g": 8,
     "leucine_g": 3.1
    },
@@ -7763,7 +7763,7 @@
    "crudites": false,
    "macros_athlete": {
     "protein_g": 40,
-    "carbs_g": 10,
+    "carbs_g": 9,
     "fat_g": 14,
     "leucine_g": 3.1
    },
@@ -7839,7 +7839,7 @@
    "crudites": false,
    "macros_athlete": {
     "protein_g": 39,
-    "carbs_g": 12,
+    "carbs_g": 11,
     "fat_g": 5,
     "leucine_g": 3.0
    },
@@ -8028,7 +8028,7 @@
    "ingredients": [
     {
      "name": "dinde hachée",
-     "quantity": 570,
+     "quantity": 540,
      "unit": "g",
      "store": "ferme_collonges",
      "scope": "famille"
@@ -8095,7 +8095,7 @@
    "crudites": false,
    "macros_athlete": {
     "protein_g": 39,
-    "carbs_g": 20,
+    "carbs_g": 19,
     "fat_g": 3,
     "leucine_g": 3.0
    },
@@ -8191,7 +8191,7 @@
    "crudites": false,
    "macros_athlete": {
     "protein_g": 40,
-    "carbs_g": 31,
+    "carbs_g": 29,
     "fat_g": 8,
     "leucine_g": 3.0
    },
@@ -8286,7 +8286,7 @@
    "crudites": false,
    "macros_athlete": {
     "protein_g": 39,
-    "carbs_g": 26,
+    "carbs_g": 27,
     "fat_g": 3,
     "leucine_g": 3.0
    },
@@ -8323,7 +8323,7 @@
    "ingredients": [
     {
      "name": "filets de poulet",
-     "quantity": 750,
+     "quantity": 780,
      "unit": "g",
      "store": "ferme_collonges",
      "scope": "famille"
@@ -8397,8 +8397,8 @@
    "crudites": false,
    "macros_athlete": {
     "protein_g": 39,
-    "carbs_g": 11,
-    "fat_g": 6,
+    "carbs_g": 10,
+    "fat_g": 7,
     "leucine_g": 3.0
    },
    "steps_md": "1. Poulet en gros cubes, carottes, champignons et oignons encore surgelés, bouillon : tout dans la Doufeu.\n2. Couvercle rempli de glaçons, 45 min à feu doux, sans surveillance.\n3. Fécule délayée, crème et jus de citron, 3 min.\n4. Un dîner + deux boîtes (frigo 3 jours, ou congélateur).",
@@ -8434,7 +8434,7 @@
    "ingredients": [
     {
      "name": "hauts de cuisse de poulet sans peau",
-     "quantity": 900,
+     "quantity": 930,
      "unit": "g",
      "store": "ferme_collonges",
      "scope": "famille"
@@ -8493,8 +8493,8 @@
    "crudites": false,
    "macros_athlete": {
     "protein_g": 39,
-    "carbs_g": 6,
-    "fat_g": 9,
+    "carbs_g": 7,
+    "fat_g": 10,
     "leucine_g": 3.0
    },
    "steps_md": "1. Dorer le poulet 5 min dans la Doufeu, déglacer au vin blanc.\n2. Champignons et oignons encore surgelés, tomates, thym.\n3. Couvercle rempli de glaçons, 40 min à feu doux.\n4. Un dîner + deux boîtes ; se congèle très bien.",
@@ -8626,7 +8626,7 @@
    "ingredients": [
     {
      "name": "dinde hachée",
-     "quantity": 660,
+     "quantity": 630,
      "unit": "g",
      "store": "ferme_collonges",
      "scope": "famille"
@@ -8676,8 +8676,8 @@
    },
    "crudites": false,
    "macros_athlete": {
-    "protein_g": 40,
-    "carbs_g": 21,
+    "protein_g": 39,
+    "carbs_g": 20,
     "fat_g": 3,
     "leucine_g": 3.0
    },
@@ -8878,7 +8878,7 @@
    "crudites": false,
    "macros_athlete": {
     "protein_g": 39,
-    "carbs_g": 9,
+    "carbs_g": 8,
     "fat_g": 6,
     "leucine_g": 3.0
    },
@@ -9180,7 +9180,7 @@
    "crudites": false,
    "macros_athlete": {
     "protein_g": 39,
-    "carbs_g": 12,
+    "carbs_g": 9,
     "fat_g": 7,
     "leucine_g": 3.0
    },
@@ -9540,7 +9540,7 @@
    "crudites": false,
    "macros_athlete": {
     "protein_g": 40,
-    "carbs_g": 29,
+    "carbs_g": 30,
     "fat_g": 24,
     "leucine_g": 3.1
    },
@@ -9819,8 +9819,8 @@
    "crudites": false,
    "macros_athlete": {
     "protein_g": 39,
-    "carbs_g": 12,
-    "fat_g": 22,
+    "carbs_g": 11,
+    "fat_g": 21,
     "leucine_g": 3.4
    },
    "steps_md": "1. Courgettes en dés 6 min à la poêle, bien égoutter.\n2. Battre les œufs avec le cottage cheese, la ciboulette, sel.\n3. Tout dans un plat chemisé, four 180 °C, 25 min.\n4. Couper en parts : un repas + une boîte, froide ou tiède (3 jours au frais).",
@@ -9898,10 +9898,10 @@
    },
    "crudites": false,
    "macros_athlete": {
-    "protein_g": 39,
-    "carbs_g": 27,
+    "protein_g": 37,
+    "carbs_g": 28,
     "fat_g": 20,
-    "leucine_g": 3.0
+    "leucine_g": 2.9
    },
    "steps_md": "1. Lentilles : 25 min au Monsieur Cuisine (ou reste du batch).\n2. Champignons encore surgelés à la poêle fonte jusqu'à évaporation, 8 min.\n3. Œufs battus par-dessus, 3 min, plier.\n4. Persil ; lentilles tièdes à côté.",
    "starch_included": true,
@@ -10044,7 +10044,7 @@
    "ingredients": [
     {
      "name": "filets de colin d'Alaska",
-     "quantity": 720,
+     "quantity": 750,
      "unit": "g",
      "store": "picard",
      "scope": "famille"
@@ -10102,7 +10102,7 @@
    "crudites": false,
    "macros_athlete": {
     "protein_g": 39,
-    "carbs_g": 8,
+    "carbs_g": 9,
     "fat_g": 12,
     "leucine_g": 3.0
    },

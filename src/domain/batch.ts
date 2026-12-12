@@ -221,7 +221,11 @@ function plan(dishes: readonly PlanDish[], starches: readonly { starch: Starch; 
     for (const t of [...cooking, ...ready]) {
       const { unit, at } = unitOf(t);
       const start = Math.max(cookFree, at, t.earliest);
-      if (!best || start < best.start) best = { t, start, unit };
+      // Même appareil, même phase, même instant : la cuisson la plus courte d'abord. L'appareil finit au même moment, mais
+      // la dernière cuisson est lancée plus tôt (trois sauces de 10 à 20 min avant 30 min de vapeur, et non après).
+      const shorter = !!best && start === best.start && !!t.resource && t.resource === best.t.resource && t.phase === best.t.phase && t.kind !== "assemblage" && best.t.kind !== "assemblage" &&
+        t.activeMin + t.autonomousMin < best.t.activeMin + best.t.autonomousMin;
+      if (!best || start < best.start || shorter) best = { t, start, unit };
     }
     const { t, start, unit } = best!;
     const end = start + t.activeMin + t.autonomousMin;

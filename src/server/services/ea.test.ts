@@ -17,8 +17,8 @@ describe("tendance EA depuis SQLite", () => {
     db.insert(workouts).values({ eventId: "e", date: "2026-12-03", title: "Prévu", discipline: "run", durationMin: 60, status: "planned" }).run();
     const t = loadEaTrend(db, "2026-12-04");
     expect(t.completeDays).toBe(3);
-    // 450 + (650 + 117) + 280 + (650 + 117) = 2264 kcal ; − 500 → 1764 / 50,4 = 35
-    expect(t.days.at(-1)).toMatchObject({ date: "2026-12-03", intakeKcal: 2264, exerciseKcal: 500, ea: 35 });
+    // 450 + (650 + 133) + 280 + (650 + 133) = 2296 kcal (90 g de riz basmati cuit = 133 kcal, Ciqual) ; − 500 → 1796 / 50,4 = 35,6
+    expect(t.days.at(-1)).toMatchObject({ date: "2026-12-03", intakeKcal: 2296, exerciseKcal: 500, ea: 35.6 });
     expect(t.status).toBe("moderee");
   });
 

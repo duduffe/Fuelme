@@ -2,7 +2,7 @@ import { cookLine, type ConjointCard } from "@/domain/conjoint";
 import { starchPortionG } from "@/domain/starchPortion";
 import { fuelingText } from "@/domain/fuelingText";
 import type { EveningTask } from "@/domain/eveningTasks";
-import { STARCH_INFO, TRAVEL } from "@/domain/constants";
+import { STARCH_INFO, TRAVEL, clearWheyPowderG } from "@/domain/constants";
 import { weeklySummaryLines, type WeeklySummary } from "@/domain/weeklySummary";
 import type { DayPlan, Intake } from "@/domain/dayPlan";
 import type { Recipe } from "@/domain/recipe.schema";
@@ -116,7 +116,7 @@ export function morningBrief(
         const r = recipes[s];
         return `☐ ${i?.label ?? s}${r ? ` : ${esc(r.title)}` : ""}${i?.starch && !r?.starch_included ? ` + ${starchPortionG(i.starch.value, r?.lego?.starch_options[0])} g féculents` : ""}`;
       }),
-      ...plan.intakes.filter((i) => i.kind === "shaker").slice(0, 1).map((i) => `☐ Shaker + ${i.protein.value} g Clear Whey / HiPRO`),
+      ...plan.intakes.filter((i) => i.kind === "shaker").slice(0, 1).map((i) => `☐ Shaker + ${clearWheyPowderG(i.protein.value)} g de Clear Whey (${i.protein.value} g de protéines)`),
       ...(plan.intakes.some((i) => i.kind === "pont") || plan.intraFueling.length ? ["☐ Gels / boisson glucidique"] : []),
     ];
     lines.push("", "<b>Sac bureau</b>", ...bag);
@@ -212,7 +212,7 @@ export function preparationLines(tomorrow: DayPlan, card: ConjointCard, recipes:
   const mini = intake("tampon_seance");
   if (mini) out.push(`🥄 Mini-tampon de ${mini.time} : ${esc(mini.notes[0]?.split(" — ")[0] ?? "")}`);
   const shaker = intake("shaker");
-  if (shaker && (tomorrow.isOfficeDay || tomorrow.isTravelDay)) out.push(`🥤 Shaker + ${shaker.protein.value} g de Clear Whey / HiPRO dans le sac`);
+  if (shaker && (tomorrow.isOfficeDay || tomorrow.isTravelDay)) out.push(`🥤 Shaker + ${clearWheyPowderG(shaker.protein.value)} g de Clear Whey (${shaker.protein.value} g de protéines) dans le sac`);
   for (const f of tomorrow.intraFueling) {
     const t = fuelingText({ ...f, title: esc(f.title) });
     out.push(`⚡ ${t.title} : ${f.totalCarbsG.join("–")} g de glucides (gels / boisson) ; ${t.sodium.replace("Sodium : ", "sodium ")}`);

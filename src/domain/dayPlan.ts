@@ -6,6 +6,7 @@ import {
   MEAL_SCHEDULE,
   OFFICE_SLOTS,
   POST_EFFORT,
+  clearWheyPowderG,
   PRE_EFFORT_BUFFER,
   PRE_SESSION_BUFFER,
   PROTEIN,
@@ -569,7 +570,7 @@ export function computeDayPlan(rawInput: DayPlanInput): DayPlan {
     cookedVegInsteadOfRaw: false,
     officeFriendlyRequired: false,
     postEffort: true,
-    notes: [`${POST_EFFORT.content}, ${shakerG} g de protéines — ${note}`],
+    notes: [`${POST_EFFORT.content}, ${shakerG} g de protéines (${clearWheyPowderG(shakerG)} g de poudre) — ${note}`],
     workoutId: id,
     locked: false,
   });
@@ -674,12 +675,6 @@ export function computeDayPlan(rawInput: DayPlanInput): DayPlan {
     (acc, f) => [acc[0] + f.totalCarbsG[0], acc[1] + f.totalCarbsG[1]],
     [0, 0],
   );
-
-  // « ½ HiPRO » : proposé seulement si l'autre moitié du pot a sa place dans la journée (une deuxième prise
-  // à 15 g le même jour). Sinon on n'ouvre pas un pot pour en laisser la moitié : Clear Whey seule.
-  const HALF = " (ou ½ HiPRO)";
-  if (intakes.filter((x) => x.notes.some((n) => n.includes(HALF))).length < 2)
-    for (const x of intakes) x.notes = x.notes.map((n) => n.replace(HALF, ""));
 
   return {
     date: input.date,

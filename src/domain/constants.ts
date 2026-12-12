@@ -148,12 +148,22 @@ export const INTRA_FUELING = {
 } as const;
 
 
+/**
+ * Produits de marque de l'Athlète (étiquettes relevées sur Open Food Facts, 12 décembre 2026) :
+ * Clear Whey ESN Isoclear ≈ 82 g de protéines pour 100 g de poudre ; HiPRO nature : pot de 160 g, 9,4 g de
+ * protéines pour 100 g, soit 15 g par pot ; skyr nature ≈ 10 g pour 100 g.
+ */
+export const CLEAR_WHEY_PROTEIN_RATIO = 0.82;
+export const HIPRO_POT = { weightG: 160, proteinG: 15 } as const;
+/** Grammes de poudre Clear Whey à peser pour une dose de protéines. */
+export const clearWheyPowderG = (proteinG: number) => Math.round(proteinG / CLEAR_WHEY_PROTEIN_RATIO);
+
 export const PRE_EFFORT_BUFFER = {
   leadMin: 15,
   /** Musculation, vélotaf, mouvement du matin : protéines seules. */
-  light: { carbsG: 0, content: "15 g Clear Whey (ou ½ HiPRO), sans glucides" },
+  light: { carbsG: 0, content: "15 g de protéines : 18 g de Clear Whey (ou 1 pot de HiPRO), sans glucides" },
   /** Cardio (vélo / HT, course, natation, Brick) ou séance intense : + 30 g de glucides. */
-  cardio: { carbsG: 30, content: "15 g Clear Whey + 30 g de glucides (½ banane + compote, ou boisson)" },
+  cardio: { carbsG: 30, content: "15 g de protéines (18 g de Clear Whey) + 30 g de glucides (½ banane + compote, ou boisson)" },
 } as const;
 
 /**
@@ -182,7 +192,7 @@ export const PRE_SESSION_BUFFER = {
   minGapMin: 180,
   /** Pris 30–45 min avant la séance. */
   leadMin: 40,
-  light: { carbsG: 0, content: "15 g de protéines seules (Clear Whey ou Skyr)" },
+  light: { carbsG: 0, content: "15 g de protéines seules (18 g de Clear Whey ou 150 g de skyr)" },
   cardio: { carbsG: 15, content: "15 g de protéines + 1 compote sans sucre ajouté (≈ 15–20 g de glucides)" },
 } as const;
 
@@ -192,7 +202,7 @@ export const POST_EFFORT = {
   /** Un repas principal apportant au moins la dose du shaker, servi dans les 30 min, couvre la fenêtre. */
   mealCoversWithinMin: 30,
   shakerOffsetMin: 15,
-  content: "Shaker Clear Whey / HiPRO (prise rapide liquide)",
+  content: "Shaker Clear Whey (prise rapide liquide)",
 } as const;
 
 export type MealSchedule = Record<MealSlot, HHMM>;
@@ -221,20 +231,22 @@ export const OFFICE_EXTRA_BOX = 1;
 /**
  * `carbRatio` : glucides par gramme cuit. La dose du plan (90 / 160 / 220 g) est une dose de riz ou de pâtes
  * (0,28) ; pommes de terre vapeur (≈ 0,18) et patate douce rôtie (≈ 0,20) se pèsent plus lourd pour le même
- * apport (`starchPortionG`). Quinoa, lentilles et semoule : non adaptés pour l'instant (comptés comme le riz).
+ * apport (`starchPortionG`), comme les lentilles cuites (0,16, Ciqual). Quinoa (0,28) et semoule (0,31) : comptés
+ * comme le riz. Le riz basmati cuit est donné à 0,33 par Ciqual : la référence 0,28 reste prudente (jamais sous le seuil d'énergie).
+ * `kcalPer100Cooked` : valeurs Ciqual (riz basmati 148, pâtes 150 à 167, quinoa 149, lentilles 125, semoule 164, pomme de terre 76 à 81).
  */
 export const STARCH_INFO = {
   // Durées « tout compris » : mise à ébullition de l'eau ou montée en vapeur + cuisson (vérifié en décembre 2026 :
   // la recette officielle du riz au Monsieur Cuisine cuit 200 g à la fois dans le panier, en 2 × 15 min ; le riz
   // de la semaine (souvent 600 à 800 g crus) se cuit donc en une fois à la casserole).
-  riz_basmati: { label: "Riz basmati", cookedPerRaw: 2.5, appliance: "plaque_induction", cookMin: 25, store: "gms", kcalPer100Cooked: 130, carbRatio: 0.28 },
+  riz_basmati: { label: "Riz basmati", cookedPerRaw: 2.5, appliance: "plaque_induction", cookMin: 25, store: "gms", kcalPer100Cooked: 148, carbRatio: 0.28 },
   pates_semi_completes: { label: "Pâtes semi-complètes", cookedPerRaw: 2.3, appliance: "plaque_induction", cookMin: 20, store: "gms", kcalPer100Cooked: 150, carbRatio: 0.28 },
-  quinoa: { label: "Quinoa", cookedPerRaw: 2.7, appliance: "monsieur_cuisine", cookMin: 25, store: "gms", kcalPer100Cooked: 120, carbRatio: 0.28 },
-  lentilles: { label: "Lentilles", cookedPerRaw: 2.5, appliance: "monsieur_cuisine", cookMin: 35, store: "gms", kcalPer100Cooked: 115, carbRatio: 0.28 },
-  semoule: { label: "Semoule", cookedPerRaw: 2.5, appliance: "plaque_induction", cookMin: 10, store: "gms", kcalPer100Cooked: 112, carbRatio: 0.28 },
+  quinoa: { label: "Quinoa", cookedPerRaw: 2.7, appliance: "monsieur_cuisine", cookMin: 25, store: "gms", kcalPer100Cooked: 149, carbRatio: 0.28 },
+  lentilles: { label: "Lentilles", cookedPerRaw: 2.5, appliance: "monsieur_cuisine", cookMin: 35, store: "gms", kcalPer100Cooked: 125, carbRatio: 0.16 },
+  semoule: { label: "Semoule", cookedPerRaw: 2.5, appliance: "plaque_induction", cookMin: 10, store: "gms", kcalPer100Cooked: 164, carbRatio: 0.28 },
   // Varoma : 800 g de pommes de terre en quartiers par fournée (tableau vapeur du robot), ~10 min de montée en vapeur + 20 min.
-  pomme_de_terre: { label: "Pommes de terre (vapeur)", cookedPerRaw: 1, appliance: "monsieur_cuisine_varoma", cookMin: 30, roundCookedG: 800, store: "grand_frais", kcalPer100Cooked: 86, carbRatio: 0.18 },
-  patate_douce: { label: "Patate douce (rôtie)", cookedPerRaw: 1, appliance: "air_fry", cookMin: 25, store: "grand_frais", kcalPer100Cooked: 90, carbRatio: 0.2 },
+  pomme_de_terre: { label: "Pommes de terre (vapeur)", cookedPerRaw: 1, appliance: "monsieur_cuisine_varoma", cookMin: 30, roundCookedG: 800, store: "grand_frais", kcalPer100Cooked: 80, carbRatio: 0.18 },
+  patate_douce: { label: "Patate douce (rôtie)", cookedPerRaw: 1, appliance: "air_fry", cookMin: 25, store: "grand_frais", kcalPer100Cooked: 85, carbRatio: 0.2 },
 } as const;
 
 /** Disponibilité énergétique (EA) : indicateur de tendance 7 jours, jamais une alerte quotidienne. */

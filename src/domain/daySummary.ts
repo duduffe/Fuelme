@@ -1,4 +1,4 @@
-import { STARCH_INFO } from "./constants";
+import { STARCH_INFO, clearWheyPowderG } from "./constants";
 import type { DayPlan } from "./dayPlan";
 import { formatDuration } from "./fuelingText";
 import type { Recipe } from "./recipe.schema";
@@ -60,7 +60,7 @@ export function officeBag(plan: DayPlan, recipes: Partial<Record<MealSlot, BagRe
     if (i && what) out.push(`${i.label} de ${hour(i.time)} : ${what}`);
   }
   const shaker = intake("shaker");
-  if (shaker) out.push(`Shaker vide + ${shaker.protein.value} g de Clear Whey / HiPRO, pour après la séance`);
+  if (shaker) out.push(`Shaker vide + ${clearWheyPowderG(shaker.protein.value)} g de Clear Whey (${shaker.protein.value} g de protéines), pour après la séance`);
   for (const f of plan.intraFueling) out.push(`Pour « ${f.title} » : ${range(f.totalCarbsG)} g de glucides (gels ou boisson)`);
   // Toujours dans le sac (« je prendrai des électrolytes dans mon sac, comme ça je serai toujours prête ») ; pas de rappel d'hydratation.
   out.push("Électrolytes");

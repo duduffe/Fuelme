@@ -113,6 +113,30 @@ export const CATALOG_FIXES: readonly { id: string; slugs: readonly string[]; for
       "dinde-miel-moutarde-legumes-vapeur", "bowl-dinde-legumes-vapeur-skyr-citron", "bowl-dinde-legumes-rotis-pesto", "base-legumes-vapeur-fondants",
     ],
   },
+  {
+    // 12 décembre 2026 : valeurs nutritionnelles recalées sur Ciqual (ANSES) et sur les étiquettes des produits de
+    // marque (wraps Old El Paso nature de 58 g, pire cas) ; portions ajustées quand la protéine ou le féculent change.
+    id: "2026-12-macros-ciqual-etiquettes",
+    slugs: [
+      "boeuf-saute-wok-poivrons", "emince-dinde-moutarde-champignons", "bolognaise-boeuf-5", "chili-doux-boeuf-haricots", "boulettes-dinde-sauce-tomate",
+      "moules-marinieres-legeres", "saute-porc-gingembre-carottes", "bowl-dinde-lentilles-legumes-rotis", "effiloche-poulet-tomate-doufeu", "boeuf-carottes-doufeu",
+      "mijote-dinde-champignons-monsieur-cuisine", "mijote-porc-carottes-thym-four", "boulettes-boeuf-four-sauce-tomate", "hachis-parmentier-patate-douce",
+      "pizza-familiale-skyr-jambon", "wraps-poulet-crudites", "base-legumes-vapeur-fondants", "sauce-tomate-basilic", "sauce-champignons-creme-legere",
+      "sauce-moutarde-ancienne", "sauce-teriyaki-maison", "sauce-aigre-douce-ananas", "sauce-barbecue-maison", "sauce-poivrons-paprika-fume",
+      "dinde-sauce-champignons-legumes-vapeur", "dinde-citron-herbes-legumes-vapeur", "poulet-poivrons-paprika-legumes-vapeur", "poulet-provencale-legumes-vapeur",
+      "bowl-poulet-pesto-legumes-vapeur", "fromage-blanc-pomme-avoine-amandes", "tartines-jambon-fromage-blanc-pomme", "galettes-riz-cottage-jambon",
+      "wrap-dinde-fromage-frais", "fromage-blanc-banane-granola", "omelette-jambon-champignons-pain-complet", "oeufs-brouilles-tomate-galettes-de-riz",
+      "omelette-roulee-courgette-patate-douce", "boite-oeufs-durs-dinde-pain-complet", "wrap-omelette-dinde", "pain-perdu-proteine-banane",
+      "dinde-banane-galettes-de-riz", "base-legumes-rotis-four", "sauce-soja-gingembre-citron", "boulettes-dinde-tomate-basilic-legumes-vapeur",
+      "boulettes-dinde-provencale-legumes-rotis", "boulettes-dinde-teriyaki-legumes-wok", "poulet-miel-moutarde-legumes-rotis", "poulet-soja-gingembre-legumes-wok",
+      "bowl-poulet-legumes-rotis-skyr-citron", "poulet-champignons-legumes-vapeur", "dinde-tomate-basilic-ratatouille", "dinde-miel-moutarde-legumes-vapeur",
+      "dinde-soja-gingembre-legumes-wok", "bowl-dinde-legumes-vapeur-skyr-citron", "dinde-provencale-legumes-rotis", "bowl-dinde-legumes-rotis-pesto",
+      "dinde-poivrons-paprika-legumes-vapeur", "chili-dinde-haricots-rouges", "poulet-lentilles-carottes-doufeu", "bolognaise-dinde-lentilles-corail",
+      "blanquette-dinde-legere", "poulet-chasseur-champignons-tomate", "poelee-dinde-petits-pois-carottes", "crevettes-brocoli-soja-gingembre",
+      "poulet-saute-pois-gourmands-gingembre", "gratin-oeufs-durs-brocoli-lentilles", "frittata-courgettes-cottage", "omelette-champignons-lentilles",
+      "colin-gratine-moutarde-champignons",
+    ],
+  },
 ];
 
 export type CatalogFixResult = { updated: string[]; kept: string[] };
