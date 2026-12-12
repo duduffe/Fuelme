@@ -6,7 +6,7 @@ import { formatQuantity } from "./shopping";
  * la boîte bureau de demain (plat d'assemblage) et sortir du congélateur les portions de bases servies
  * demain. Les minutes se comparent au temps de cuisine du soir (`eveningKitchen`).
  */
-export type EveningTaskKind = "decongeler" | "diner" | "boite" | "minibatch";
+export type EveningTaskKind = "decongeler" | "diner" | "boite" | "minibatch" | "oeufs";
 
 export interface EveningTask {
   kind: EveningTaskKind;
@@ -37,10 +37,17 @@ export function eveningTasks(input: {
   midweekTonight?: readonly { title: string; grams: number; activeMin: number; autonomousMin: number; rounds?: number }[];
   /** Mini-batch demain : bases protéines dont la viande crue doit être au frigo. */
   midweekTomorrowProteins?: readonly string[];
+  /** Cuisson du jour de demain dont la viande a été congelée à l'achat (servie à partir du mercredi). */
+  tomorrowFrozenMeat?: readonly string[];
+  /** Repas de l'Athlète demain (tous créneaux) : œufs durs à cuire la veille. */
+  tomorrowMeals?: readonly Pick<TaskRecipe, "title" | "batch_cooking" | "ingredients">[];
 }): { tasks: EveningTask[]; totalMin: number } {
   const tasks: EveningTask[] = [];
   for (const b of input.frozenBases)
     if (b.grams > 0) tasks.push({ kind: "decongeler", text: `Sortir ${formatQuantity(b.grams, "g")} de « ${b.title} » du congélateur (pour demain)`, min: 0 });
+
+  for (const t of input.tomorrowFrozenMeat ?? [])
+    tasks.push({ kind: "decongeler", text: `Sortir du congélateur la viande de « ${t} » (demain), si tu l'as congelée à l'achat`, min: 0 });
 
   const d = input.dinner;
   if (d) {
@@ -71,7 +78,21 @@ export function eveningTasks(input: {
       tasks.push({ kind: "boite", text: `Assembler la boîte de demain : « ${l.title} »${basesLine(l, input.baseTitles)} (≈ ${min} min)`, min, recipeId: l.id });
     }
   }
+  const eggs = hardBoiledEggs(input.tomorrowMeals ?? []);
+  if (eggs)
+    tasks.push({ kind: "oeufs", text: `Cuire ${eggs.count > 0 ? `${eggs.count} ` : "les "}œuf${eggs.count === 1 ? "" : "s"} dur${eggs.count === 1 ? "" : "s"} pour demain (${eggs.titles.map((t) => `« ${t} »`).join(", ")}) : 10 min à l'eau bouillante`, min: 0 });
   return { tasks, totalMin: tasks.reduce((s, t) => s + t.min, 0) };
+}
+
+/**
+ * Œufs durs à cuire la veille (Athlète, 12 décembre 2026 : « préviens-moi la veille de faire les œufs durs ») :
+ * repas de demain dont le titre annonce des œufs durs et qui ne sortent pas des boîtes du batch.
+ */
+export function hardBoiledEggs(meals: readonly Pick<TaskRecipe, "title" | "batch_cooking" | "ingredients">[]): { count: number; titles: string[] } | null {
+  const hit = meals.filter((r) => /(œ|oe)ufs? durs?/i.test(r.title) && r.batch_cooking === false);
+  if (hit.length === 0) return null;
+  const count = hit.reduce((n, r) => n + (r.ingredients ?? []).filter((i) => /^(œ|oe)ufs?\b/i.test(i.name ?? "")).reduce((a, i) => a + (i.quantity ?? 0), 0), 0);
+  return { count, titles: hit.map((r) => r.title) };
 }
 
 /**

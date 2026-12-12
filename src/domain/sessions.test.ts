@@ -97,8 +97,10 @@ describe("TSS", () => {
 });
 
 describe("heure effective", () => {
-  it("séance sans heure = matin (06:00) par défaut, basculable en soir", () => {
-    expect(effectiveStart({ startTime: null })).toBe("06:00");
+  it("séance sans heure = 10h30 par défaut (jamais 6h00), basculable en matin / midi / soir", () => {
+    expect(effectiveStart({ startTime: null })).toBe("10:30");
+    expect(effectiveStart({ startTime: null, timingOverride: null })).toBe("10:30");
+    expect(effectiveStart({ startTime: null, timingOverride: "matin" })).toBe("06:00");
     expect(effectiveStart({ startTime: null, timingOverride: "soir" })).toBe("18:00");
     expect(effectiveStart({ startTime: null, timingOverride: "midi" })).toBe("12:15");
     expect(effectiveStart({ startTime: "12:15", timingOverride: "soir" })).toBe("12:15");

@@ -12,8 +12,8 @@ export interface DayClassification {
 }
 
 /**
- * Classification Vert / Jaune / Rouge sur le TSS cardio uniquement
- * (musculation, vélotaf, mouvement quotidien et séances zappées exclus).
+ * Classification Vert / Jaune / Rouge sur le TSS cardio (vélotaf, mouvement quotidien et séances zappées
+ * exclus). La musculation ne compte pas dans le TSS, mais 30 min ou plus font passer le jour en Jaune.
  */
 export function classifyDay(evals: readonly SessionEval[]): DayClassification {
   const cardio = evals.filter((e) => e.category === "cardio");
@@ -34,6 +34,8 @@ export function classifyDay(evals: readonly SessionEval[]): DayClassification {
   } else {
     if (rawTss >= COLOR_RULES.jauneMinTss) reasons.push(`TSS cardio ${cardioTss} ≥ ${COLOR_RULES.jauneMinTss}`);
     if (intense) reasons.push("Séance avec intensité");
+    const strengthMin = evals.filter((e) => e.category === "strength").reduce((s, e) => s + e.workout.durationMin, 0);
+    if (strengthMin >= COLOR_RULES.strengthJauneMinMin) reasons.push(`Musculation ${strengthMin} min`);
     if (reasons.length > 0) color = "jaune";
     else reasons.push(`TSS cardio ${cardioTss} < ${COLOR_RULES.jauneMinTss}, sans intensité`);
   }

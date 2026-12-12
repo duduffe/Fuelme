@@ -113,6 +113,68 @@ export const CATALOG_FIXES: readonly { id: string; slugs: readonly string[]; for
       "dinde-miel-moutarde-legumes-vapeur", "bowl-dinde-legumes-vapeur-skyr-citron", "bowl-dinde-legumes-rotis-pesto", "base-legumes-vapeur-fondants",
     ],
   },
+  {
+    // 12 décembre 2026 : valeurs nutritionnelles recalées sur Ciqual (ANSES) et sur les étiquettes des produits de
+    // marque (wraps Old El Paso nature de 58 g, pire cas) ; portions ajustées quand la protéine ou le féculent change ;
+    // toutes les prises, collations comprises, à 35–45 g de protéines et ≥ 3,2 g de leucine sur le repas complet (laitage en dessert de l'Athlète si besoin).
+    id: "2026-12-macros-ciqual-etiquettes",
+    slugs: [
+      "muffins-sales-jambon-brocoli", "poulet-airfry-paprika-citron", "boeuf-saute-wok-poivrons", "emince-dinde-moutarde-champignons", "crevettes-ail-persil-courgettes",
+      "bolognaise-boeuf-5", "chili-doux-boeuf-haricots", "poulet-basquaise-doufeu", "boulettes-dinde-sauce-tomate", "papillote-poulet-citron-courgettes",
+      "moules-marinieres-legeres", "saute-porc-gingembre-carottes", "burger-bowl-boeuf", "bowl-dinde-lentilles-legumes-rotis", "effiloche-poulet-tomate-doufeu",
+      "roti-dinde-basse-temp-herbes", "plaque-poulet-legumes-rotis", "boeuf-carottes-doufeu", "mijote-dinde-champignons-monsieur-cuisine",
+      "emince-porc-tomate-poivrons-monsieur-cuisine", "roti-porc-pommes-oignons-four", "plaque-porc-paprika-legumes-rotis", "mijote-porc-carottes-thym-four",
+      "boulettes-boeuf-four-sauce-tomate", "poelee-boeuf-hache-haricots-verts-tomate", "hachis-parmentier-patate-douce", "pizza-familiale-skyr-jambon",
+      "wraps-poulet-crudites", "base-legumes-vapeur-fondants", "sauce-tomate-basilic", "sauce-champignons-creme-legere", "sauce-moutarde-ancienne",
+      "sauce-teriyaki-maison", "sauce-aigre-douce-ananas", "sauce-barbecue-maison", "sauce-poivrons-paprika-fume", "poulet-tomate-basilic-legumes-vapeur",
+      "dinde-sauce-champignons-legumes-vapeur", "dinde-citron-herbes-legumes-vapeur", "porc-effiloche-barbecue-legumes-vapeur", "porc-aigre-doux-ananas-legumes-wok",
+      "poulet-poivrons-paprika-legumes-vapeur", "dinde-moutarde-ancienne-legumes-vapeur", "poulet-provencale-legumes-vapeur", "bowl-poulet-pesto-legumes-vapeur",
+      "fromage-blanc-pomme-avoine-amandes", "tartines-jambon-fromage-blanc-pomme", "skyr-compote-amandes", "galettes-riz-cottage-jambon", "wrap-dinde-fromage-frais",
+      "fromage-blanc-banane-granola", "shake-recup-lait-banane", "omelette-jambon-champignons-pain-complet", "oeufs-brouilles-tomate-galettes-de-riz",
+      "omelette-roulee-courgette-patate-douce", "boite-oeufs-durs-dinde-pain-complet", "wrap-omelette-dinde", "muffins-omelette-jambon-courgette",
+      "pain-perdu-proteine-banane", "oeufs-durs-dinde-galettes-de-riz", "dinde-banane-galettes-de-riz", "base-legumes-rotis-four", "sauce-soja-gingembre-citron",
+      "boulettes-dinde-tomate-basilic-legumes-vapeur", "boulettes-dinde-poivrons-paprika-ratatouille", "boulettes-dinde-champignons-legumes-vapeur",
+      "boulettes-dinde-provencale-legumes-rotis", "boulettes-dinde-teriyaki-legumes-wok", "poulet-miel-moutarde-legumes-rotis", "poulet-soja-gingembre-legumes-wok",
+      "poulet-ratatouille-citron-herbes", "bowl-poulet-legumes-rotis-skyr-citron", "poulet-champignons-legumes-vapeur", "poulet-moutarde-ancienne-legumes-rotis",
+      "dinde-tomate-basilic-ratatouille", "dinde-miel-moutarde-legumes-vapeur", "dinde-soja-gingembre-legumes-wok", "bowl-dinde-legumes-vapeur-skyr-citron",
+      "dinde-provencale-legumes-rotis", "bowl-dinde-legumes-rotis-pesto", "dinde-poivrons-paprika-legumes-vapeur", "dinde-tomate-basilic-legumes-vapeur",
+      "boulettes-dinde-tomate-basilic-ratatouille", "chili-dinde-haricots-rouges", "poulet-lentilles-carottes-doufeu", "bolognaise-dinde-lentilles-corail",
+      "blanquette-dinde-legere", "poulet-chasseur-champignons-tomate", "poulet-citron-olives-doufeu", "poelee-dinde-petits-pois-carottes",
+      "crevettes-haricots-blancs-tomate", "crevettes-brocoli-soja-gingembre", "escalopes-dinde-citron-capres", "aiguillettes-poulet-miel-moutarde-brocoli",
+      "poulet-saute-pois-gourmands-gingembre", "poelee-dinde-courgettes-tomates-cerises", "salade-lentilles-oeufs-durs-skyr", "gratin-oeufs-durs-brocoli-lentilles",
+      "oeufs-durs-provencale-haricots-blancs", "shakshuka-haricots-blancs", "frittata-courgettes-cottage", "omelette-champignons-lentilles",
+      "colin-provencale-tomate-olives", "colin-gratine-moutarde-champignons", "colin-beurre-citron-persil",
+    ],
+  },
+  {
+    // 12 décembre 2026, repère OMS sur la viande transformée : deux petits-déjeuners aux œufs sans blanc de dinde en
+    // tranches (skyr, cottage cheese) ; porridge et pain perdu un peu moins sucrés (jours Rouges dans la cible).
+    id: "2026-12-charcuterie-oms",
+    slugs: ["boite-oeufs-durs-dinde-pain-complet", "wrap-omelette-dinde", "porridge-proteine-banane", "pain-perdu-proteine-banane"],
+  },
+  {
+    // 12 décembre 2026, « je ne veux pas saturer du riz » : sur ces fiches, le riz passe en dernière option de féculent
+    // (pommes de terre, pâtes, quinoa, semoule ou patate douce servis à la place). Seul le féculent change.
+    id: "2026-12-moins-de-riz",
+    slugs: [
+      "poulet-airfry-paprika-citron", "boeuf-saute-wok-poivrons", "crevettes-ail-persil-courgettes", "chili-doux-boeuf-haricots",
+      "poulet-basquaise-doufeu", "papillote-poulet-citron-courgettes", "saute-porc-gingembre-carottes", "effiloche-poulet-tomate-doufeu",
+      "plaque-poulet-legumes-rotis", "mijote-dinde-champignons-monsieur-cuisine", "emince-porc-tomate-poivrons-monsieur-cuisine",
+      "roti-porc-pommes-oignons-four", "plaque-porc-paprika-legumes-rotis", "mijote-porc-carottes-thym-four", "boulettes-boeuf-four-sauce-tomate",
+      "poelee-boeuf-hache-haricots-verts-tomate", "poulet-tomate-basilic-legumes-vapeur", "poulet-teriyaki-legumes-wok",
+      "dinde-sauce-champignons-legumes-vapeur", "dinde-citron-herbes-legumes-vapeur", "porc-effiloche-barbecue-legumes-vapeur",
+      "porc-aigre-doux-ananas-legumes-wok", "poulet-poivrons-paprika-legumes-vapeur", "dinde-moutarde-ancienne-legumes-vapeur",
+      "poulet-provencale-legumes-vapeur", "bowl-poulet-pesto-legumes-vapeur", "boulettes-dinde-poivrons-paprika-ratatouille",
+      "boulettes-dinde-champignons-legumes-vapeur", "boulettes-dinde-teriyaki-legumes-wok", "poulet-miel-moutarde-legumes-rotis",
+      "poulet-soja-gingembre-legumes-wok", "poulet-ratatouille-citron-herbes", "poulet-champignons-legumes-vapeur",
+      "dinde-tomate-basilic-ratatouille", "dinde-miel-moutarde-legumes-vapeur", "dinde-soja-gingembre-legumes-wok",
+      "bowl-dinde-legumes-vapeur-skyr-citron", "dinde-provencale-legumes-rotis", "dinde-poivrons-paprika-legumes-vapeur",
+      "dinde-tomate-basilic-legumes-vapeur", "boulettes-dinde-tomate-basilic-ratatouille", "chili-dinde-haricots-rouges",
+      "poulet-lentilles-carottes-doufeu", "blanquette-dinde-legere", "poulet-citron-olives-doufeu", "poelee-dinde-petits-pois-carottes",
+      "crevettes-haricots-blancs-tomate", "crevettes-brocoli-soja-gingembre", "aiguillettes-poulet-miel-moutarde-brocoli",
+      "poulet-saute-pois-gourmands-gingembre", "colin-provencale-tomate-olives",
+    ],
+  },
 ];
 
 export type CatalogFixResult = { updated: string[]; kept: string[] };
@@ -162,5 +224,25 @@ export function migrateBatchGoal(db: Db): boolean {
   const changed = getSetting(db, "batch_work_max_min") === 120;
   if (changed) setSetting(db, "batch_work_max_min", 135);
   setSetting(db, "seed_catalog_fixes", [...done, BATCH_GOAL_MIGRATION_ID].sort());
+  return changed;
+}
+
+/**
+ * Heures réelles du petit-déjeuner (Athlète, 12 décembre 2026 : 7 h 50 à la maison, 8 h 20 au Bureau). Des horaires
+ * enregistrés dans les Réglages aux anciennes valeurs par défaut (7 h 30 et 8 h 30) passent aux nouvelles, une seule
+ * fois ; toute autre heure choisie est gardée. Sans cela, un simple enregistrement des Réglages figeait l'ancienne heure.
+ */
+export const BREAKFAST_MIGRATION_ID = "2026-12-petit-dejeuner-heures-reelles";
+export function migrateBreakfastTimes(db: Db): boolean {
+  const done = getSetting(db, "seed_catalog_fixes");
+  if (done.includes(BREAKFAST_MIGRATION_ID)) return false;
+  let changed = false;
+  for (const [key, old, next] of [["meal_schedule_remote", "07:30", "07:50"], ["meal_schedule_office", "08:30", "08:20"]] as const) {
+    const s = getSetting(db, key);
+    if (s.petit_dejeuner !== old) continue;
+    setSetting(db, key, { ...s, petit_dejeuner: next });
+    changed = true;
+  }
+  setSetting(db, "seed_catalog_fixes", [...done, BREAKFAST_MIGRATION_ID].sort());
   return changed;
 }

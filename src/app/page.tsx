@@ -21,7 +21,7 @@ import { localNow } from "@/server/guard";
 import { intervalsClientFromEnv } from "@/server/intervals/fromEnv";
 import { loadDayPlan, officeDayInfo } from "@/server/plan";
 import { getDb } from "@/server/runtime";
-import { mealLogsFor } from "@/server/services/day";
+import { mealLogsFor, mealLogTimesFor } from "@/server/services/day";
 import { loadEaTrend } from "@/server/services/ea";
 import { earnedRewards, loadMotivation, mantraFor } from "@/server/services/motivation";
 import { allergyConflicts, athleteRecipesForDate, defaultMenuWeek, getWeek, oilAdviceFor, recipesForDate, weekProgress } from "@/server/services/menu";
@@ -40,8 +40,9 @@ import { currentRole, currentView } from "@/server/session";
 import { FlashBanner } from "@/components/FlashBanner";
 import { setViewAction } from "./actions";
 import { commuteAction, officeAction, syncAction } from "./day-actions";
+import { daySummary, dayTimeline, officeBag } from "@/domain/daySummary";
 
-const TASK_ICON: Record<EveningTask["kind"], string> = { decongeler: "🧊", diner: "🍽", boite: "🍱", minibatch: "🥘" };
+const TASK_ICON: Record<EveningTask["kind"], string> = { decongeler: "🧊", diner: "🍽", boite: "🍱", minibatch: "🥘", oeufs: "🥚" };
 
 export const dynamic = "force-dynamic";
 
@@ -232,6 +233,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
     return { date: day, weekday: isoWeekday(day), color: p.classification.color, isOffice: p.isOfficeDay, isTravel: p.isTravelDay, commute: p.commute };
   });
   const logs = mealLogsFor(db, date);
+  const logTimes = mealLogTimesFor(db, date, env.APP_TIMEZONE);
   const stiffness = db.select().from(dayOverrides).where(eq(dayOverrides.date, date)).get()?.tendonStiffness ?? false;
   const sync = getSetting(db, "intervals_sync_status");
   const syncConfigured = intervalsClientFromEnv(env) !== null;
@@ -271,43 +273,45 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
   const logKeys = intakeLogKeys(plan.intakes);
   const nextIndex = date === now.date ? plan.intakes.findIndex((i, k) => !i.locked && !logs.get(logKeys[k]!)) : -1;
 
+  const summary = daySummary(plan, { thawMorning: card.thisMorning });
+  const bag = officeBag(plan, recipesToday);
+  const bagTomorrow = date === now.date ? officeBag(tomorrowPlan, athleteRecipesForDate(db, tomorrow)) : [];
+  const timeline = dayTimeline(plan);
+  // Ravitaillement d'un bloc d'effort : affiché sur la première séance du bloc.
+  const fuelingFor = (workoutId: string) => {
+    const f = plan.intraFueling.find((x) => x.workoutId === workoutId);
+    return f ? fuelingText(f) : null;
+  };
+
   return (
     <div className="flex flex-col gap-4 pb-24">
       {flash && <FlashBanner message={flash} />}
+      {/* Haut de page compact : la date et les réglages sur une ligne, la semaine sur la suivante. */}
       <header className="flex items-center justify-between gap-2">
-        <h1 className="text-2xl font-bold">Fuelme</h1>
-        <div className="flex items-center gap-1">
-          <form action={setViewAction} className="flex rounded-full bg-zinc-200 p-1 text-sm dark:bg-zinc-800">
-            {(["athlete", "conjoint"] as const).map((v) => (
-              <button key={v} name="view" value={v} className={`min-h-9 rounded-full px-3 ${view === v ? "bg-white font-semibold shadow dark:bg-zinc-950" : ""}`}>
-                {v === "athlete" ? "Athlète" : "Conjoint"}
-              </button>
-            ))}
+        <div className="min-w-0 leading-tight">
+          <h1 className="sr-only">Fuelme</h1>
+          {dayName(date, now.date) && <p className="text-[11px] font-semibold uppercase tracking-wide text-zinc-500">{dayName(date, now.date)}</p>}
+          <p className="truncate text-xl font-bold">{formatDay(date, isoWeekday(date))}</p>
+        </div>
+        <div className="flex shrink-0 items-center gap-1">
+          {date !== now.date && (
+            <Link href="/" className="flex min-h-9 items-center rounded-full bg-sky-100 px-3 text-sm font-medium text-sky-800 dark:bg-sky-950 dark:text-sky-200" aria-label="Revenir à aujourd'hui">↩ Auj.</Link>
+          )}
+          <form action={setViewAction}>
+            <button name="view" value={view === "athlete" ? "conjoint" : "athlete"} className="min-h-9 rounded-full bg-zinc-200 px-3 text-sm dark:bg-zinc-800" aria-label={`Vue ${view === "athlete" ? "Athlète" : "Conjoint"} (changer)`}>
+              {view === "athlete" ? "Athlète" : "Conjoint"} ⇄
+            </button>
           </form>
-          <Link href="/reglages" className="flex min-h-11 min-w-11 items-center justify-center text-xl" aria-label="Réglages">⚙︎</Link>
+          {canEdit && syncConfigured && (
+            <form action={syncAction}>
+              <button className="flex min-h-11 min-w-9 items-center justify-center text-xl" aria-label="Synchroniser les séances" title="Synchroniser les séances (intervals.icu)">↻</button>
+            </form>
+          )}
+          <Link href="/reglages" className="flex min-h-11 min-w-9 items-center justify-center text-xl" aria-label="Réglages">⚙︎</Link>
         </div>
       </header>
 
-      <nav className="flex items-center justify-between">
-        <div className="flex">
-          <Link href={`/?d=${addDays(date, -7)}`} className="flex min-h-11 min-w-11 items-center justify-center text-2xl" aria-label="Semaine précédente" title="Semaine précédente">«</Link>
-          <Link href={`/?d=${addDays(date, -1)}`} className="flex min-h-11 min-w-11 items-center justify-center text-2xl" aria-label="Jour précédent" title="Jour précédent">‹</Link>
-        </div>
-        <div className="text-center leading-tight">
-          {dayName(date, now.date) && <p className="text-xs font-semibold uppercase tracking-wide text-zinc-500">{dayName(date, now.date)}</p>}
-          <p className="text-lg font-semibold">{formatDay(date, isoWeekday(date))}</p>
-        </div>
-        <div className="flex">
-          <Link href={`/?d=${tomorrow}`} className="flex min-h-11 min-w-11 items-center justify-center text-2xl" aria-label="Jour suivant" title="Jour suivant">›</Link>
-          <Link href={`/?d=${addDays(date, 7)}`} className="flex min-h-11 min-w-11 items-center justify-center text-2xl" aria-label="Semaine suivante" title="Semaine suivante">»</Link>
-        </div>
-      </nav>
-
-      {date !== now.date && (
-        <Link href="/" className="mx-auto flex min-h-9 items-center rounded-full bg-sky-100 px-3 text-sm font-medium text-sky-800 dark:bg-sky-950 dark:text-sky-200">↩ Revenir à aujourd&apos;hui</Link>
-      )}
-
-      <WeekStrip days={week} selected={date} today={now.date} canEdit={canEdit} />
+      <WeekStrip days={week} selected={date} today={now.date} prev={`/?d=${addDays(date, -7)}`} next={`/?d=${addDays(date, 7)}`} />
 
       {todo && (
         <Link href={`/${todo.step.id}?w=${todo.week}`} className="flex items-center justify-between gap-3 rounded-2xl border-2 border-amber-400 bg-amber-50 p-3 text-amber-900 dark:bg-amber-950 dark:text-amber-200">
@@ -319,13 +323,31 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
         </Link>
       )}
 
-      <section className={`rounded-3xl p-5 ${COLOR_BG[c.color]}`}>
-        <div className="flex flex-wrap items-center gap-2 text-sm opacity-80">
-          <span>{plan.isTravelDay ? "Déplacement" : plan.isOfficeDay ? "Bureau" : "Télétravail"}</span>
+      {view === "athlete" && plan.untimed && plan.untimed.today.length + plan.untimed.tomorrow.length > 0 && (
+        <section role="alert" aria-label="Séances sans horaire" className="rounded-2xl border-2 border-amber-400 bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-200">
+          <p className="font-semibold">⏰ Horaire à renseigner dans intervals.icu</p>
+          {plan.untimed.today.map((u) => <p key={`t-${u.title}`} className="mt-1">{date === now.date ? "Aujourd'hui" : "Ce jour-là"} : « {u.title} », placée à {u.start.replace(":", " h ")} en attendant</p>)}
+          {plan.untimed.tomorrow.map((u) => <p key={`d-${u.title}`} className="mt-1">{date === now.date ? "Demain" : "Le lendemain"} : « {u.title} », placée à {u.start.replace(":", " h ")} en attendant</p>)}
+        </section>
+      )}
+
+      <section className={`rounded-2xl px-4 py-2 ${COLOR_BG[c.color]}`} aria-label="Type de journée">
+        <div className="flex flex-wrap items-center gap-2 text-sm">
+          <span className="font-semibold">{COLOR_LABEL[c.color]}</span>
+          {canEdit ? (
+            <form action={officeAction}>
+              <input type="hidden" name="date" value={date} />
+              <button name="value" value={plan.isTravelDay ? "bureau" : plan.isOfficeDay ? "teletravail" : "deplacement"} className="min-h-9 rounded-full bg-black/15 px-3 text-xs" aria-label="Changer de lieu de travail">
+                {plan.isTravelDay ? "🧳 Déplacement" : plan.isOfficeDay ? "🏢 Bureau" : "🏠 Télétravail"}
+              </button>
+            </form>
+          ) : (
+            <span className="opacity-80">· {plan.isTravelDay ? "Déplacement" : plan.isOfficeDay ? "Bureau" : "Télétravail"}</span>
+          )}
           {plan.commute && (canEdit ? (
             <form action={commuteAction}>
               <input type="hidden" name="date" value={date} />
-              <button name="value" value={plan.commute === "voiture" ? "velotaf" : "voiture"} className="min-h-11 rounded-full bg-black/15 px-3 text-xs" aria-label="Changer de transport">
+              <button name="value" value={plan.commute === "voiture" ? "velotaf" : "voiture"} className="min-h-9 rounded-full bg-black/15 px-3 text-xs" aria-label="Changer de transport">
                 {plan.commute === "voiture" ? "🚗 Voiture" : "🚲 Vélotaf"}
               </button>
             </form>
@@ -341,16 +363,14 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
             </form>
           )}
         </div>
-        <p className="text-3xl font-bold">{COLOR_LABEL[c.color]}</p>
         {view === "athlete" && (
-          <p className="mt-1 text-sm">
-            TSS cardio {Math.round(c.cardioTss)}
-            {c.anyTssEstimated && <span className="ml-2 rounded-full bg-black/15 px-2 py-0.5 text-xs">TSS estimé</span>}
-          </p>
+          <ul className="mt-1 flex flex-col gap-0.5 text-sm" aria-label="Résumé de la journée">
+            {summary.map((l) => <li key={l}>{l}</li>)}
+          </ul>
         )}
-        {plan.j1.active && <p className="mt-2 text-sm font-medium">Dîner anticipé J-1 : {COLOR_LABEL[plan.dinnerColor]}</p>}
+        {view !== "athlete" && plan.j1.active && <p className="mt-1 text-sm">Dîner anticipé J-1 : {COLOR_LABEL[plan.dinnerColor]}</p>}
         {view === "athlete" && (plan.recovery.maintenance || plan.luteal.active) && (
-          <div className="mt-2 flex flex-wrap gap-2 text-xs">
+          <div className="mt-1 flex flex-wrap gap-2 text-xs">
             {plan.recovery.maintenance && (
               <span className="rounded-full bg-black/15 px-2 py-0.5" title={plan.recovery.degraded.join(", ")}>
                 Vert entretien{plan.intakes.find((i) => i.kind === "diner")?.starch?.bonusG && !recipesToday.diner?.starch_included ? " · dîner 140 g" : ""}
@@ -367,28 +387,43 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
             <p className="mt-1">{TRAVEL.anchors}</p>
           </div>
         )}
-        {view === "athlete" && plan.intraFueling.map((f) => {
-          const t = fuelingText(f);
-          return (
-            <div key={f.workoutId} className="mt-2 text-sm">
-              <p className="font-medium">⚡ {t.title}</p>
-              <p>{t.carbs}</p>
-              <p>{t.sodium}</p>
-              <details className="text-xs opacity-80">
-                <summary className="cursor-pointer py-1">Comment doser le sodium ?</summary>
-                <p>{t.sodiumHelp}</p>
-              </details>
-            </div>
-          );
-        })}
         {view === "athlete" && (
-          <div className="mt-3 grid grid-cols-3 gap-2" aria-label="Cibles du jour">
+          <details className="group mt-1 text-sm">
+            <summary className="flex min-h-9 cursor-pointer list-none items-center gap-1 text-xs opacity-80 [&::-webkit-details-marker]:hidden">
+              Détails du jour (charge et cibles)
+              <span aria-hidden className="text-base leading-none transition-transform group-open:rotate-180">▾</span>
+            </summary>
+            <p className="mt-1 text-sm">
+              TSS cardio {Math.round(c.cardioTss)}
+              {c.anyTssEstimated && <span className="ml-2 rounded-full bg-black/15 px-2 py-0.5 text-xs">TSS estimé</span>}
+            </p>
+          <div className="mt-2 grid grid-cols-3 gap-2" aria-label="Cibles du jour">
             <Target label="Protéines" value={`${plan.targets.proteinG.join("–")} g`} extra={plan.targets.effortProteinG > 0 ? `+ ${plan.targets.effortProteinG} g d'effort` : null} />
             <Target label="Glucides" value={`${plan.targets.plateCarbsG.join("–")} g`} extra={plan.targets.effortCarbsG[1] > 0 ? `+ ${plan.targets.effortCarbsG.join("–")} g à l'effort` : "à l'assiette"} />
             <Target label="Lipides" value={`${plan.targets.fatG.join("–")} g`} />
           </div>
+          </details>
         )}
       </section>
+
+      {view === "athlete" && (bag.length > 0 || bagTomorrow.length > 0) && (
+        <Card>
+          <h2 className="font-semibold">🎒 {bag.length > 0 ? "Dans mon sac pour le bureau" : "Mon sac de demain (bureau)"}</h2>
+          {bag.length > 0 && (
+            <ul className="mt-1 list-disc pl-5 text-sm" aria-label="Sac du jour">
+              {bag.map((l) => <li key={l}>{l}</li>)}
+            </ul>
+          )}
+          {bagTomorrow.length > 0 && (
+            <details className="mt-1 text-sm" open={bag.length === 0}>
+              <summary className="flex min-h-9 cursor-pointer items-center font-medium text-zinc-600 dark:text-zinc-400">À préparer ce soir pour demain (bureau)</summary>
+              <ul className="list-disc pl-5" aria-label="Sac de demain">
+                {bagTomorrow.map((l) => <li key={l}>{l}</li>)}
+              </ul>
+            </details>
+          )}
+        </Card>
+      )}
 
       {view === "athlete" && mantra && (
         <p className="px-2 text-center text-[15px] italic leading-snug text-zinc-700 dark:text-zinc-300">« {mantra.text} »</p>
@@ -439,31 +474,29 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
         <ConjointCardView card={card} />
       ) : (
         <>
-          <Link href="/sos" className="flex min-h-12 items-center justify-center rounded-2xl bg-amber-400 font-semibold text-zinc-900 active:scale-[0.98]">
-            🆘 SOS Imprévu
-          </Link>
+
+          {/* Chronologie du jour : prises et séances à leur heure, la séance avec son ravitaillement. */}
+          <ul className="flex flex-col gap-3" aria-label="Chronologie du jour">
+            {timeline.flatMap((t) => [
+              // « Ce soir en cuisine » : à sa place dans la journée, juste avant le dîner (pas en tête le matin).
+              ...(evening && !t.session && plan.intakes[t.k]!.kind === "diner" ? [<li key="soir"><EveningCard k={evening} plan={tonight} /></li>] : []),
+              t.session ? (
+                <SessionRow key={`s-${t.session.workout.id}`} e={t.session} canEdit={canEdit} canZap={zappable(date)} timeline fueling={fuelingFor(t.session.workout.id)} />
+              ) : (
+                <IntakeRow key={logKeys[t.k]} i={plan.intakes[t.k]!} logKey={logKeys[t.k]!} date={date} log={logs.get(logKeys[t.k]!)} loggedAt={logTimes.get(logKeys[t.k]!)} canEdit={canEdit} next={t.k === nextIndex}
+                  changeHref={plan.intakes[t.k]!.kind in recipesToday && recipesToday[plan.intakes[t.k]!.kind as keyof typeof recipesToday] ? `/menu/choisir?w=${monday}&d=${date}&slot=${plan.intakes[t.k]!.kind}` : undefined}
+                  recipe={plan.intakes[t.k]!.kind in recipesToday ? recipesToday[plan.intakes[t.k]!.kind as keyof typeof recipesToday] : undefined}
+                  presence={plan.intakes[t.k]!.kind in presence ? presence[plan.intakes[t.k]!.kind as keyof typeof presence] : undefined} />
+              ),
+            ])}
+          </ul>
+          {evening && !plan.intakes.some((i) => i.kind === "diner") && <EveningCard k={evening} plan={tonight} />}
 
           <Card>
-            <div className="mb-2 flex items-center justify-between gap-2">
-              <h2 className="font-semibold">Séances</h2>
-              {canEdit && syncConfigured && (
-                <form action={syncAction}>
-                  <TapButton className="bg-zinc-100 dark:bg-zinc-800">↻ Synchro</TapButton>
-                </form>
-              )}
-            </div>
-            {plan.sessions.length === 0 ? (
-              <p className="text-sm text-zinc-500">Aucune séance ce jour.</p>
-            ) : (
-              <ul>
-                {plan.sessions.map((e) => (
-                  <SessionRow key={e.workout.id} e={e} canEdit={canEdit} canZap={zappable(date)} />
-                ))}
-              </ul>
-            )}
+            <h2 className="mb-2 font-semibold">Séances de demain</h2>
+            {tomorrowPlan.sessions.length === 0 && <p className="text-sm text-zinc-500">Aucune séance demain.</p>}
             {tomorrowPlan.sessions.length > 0 && (
               <>
-                <h3 className="mt-4 mb-2 text-sm font-semibold text-zinc-500">Demain</h3>
                 <ul>
                   {tomorrowPlan.sessions.map((e) => (
                     <SessionRow key={e.workout.id} e={e} canEdit={canEdit} canZap={zappable(tomorrow)} />
@@ -482,15 +515,6 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
             </p>
           </Card>
 
-          {evening && <EveningCard k={evening} plan={tonight} />}
-
-          <ul className="flex flex-col gap-3">
-            {plan.intakes.map((i, k) => (
-              <IntakeRow key={logKeys[k]} i={i} logKey={logKeys[k]!} date={date} log={logs.get(logKeys[k]!)} canEdit={canEdit} next={k === nextIndex}
-                recipe={i.kind in recipesToday ? recipesToday[i.kind as keyof typeof recipesToday] : undefined}
-                presence={i.kind in presence ? presence[i.kind as keyof typeof presence] : undefined} />
-            ))}
-          </ul>
 
           {oil && (
             <Card className={oil.status === "surplus" ? "border-amber-400 bg-amber-50 dark:bg-amber-950" : ""}>

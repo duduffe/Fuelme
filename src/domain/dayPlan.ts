@@ -2,10 +2,13 @@ import { classifyDay, upgradeColor, type DayClassification } from "./color";
 import {
   DAILY_PLATE_CARBS,
   FAT,
+  INTAKE_SPACING,
   INTRA_FUELING,
   MEAL_SCHEDULE,
+  BREAKFAST_BY_WEEKDAY,
   OFFICE_SLOTS,
   POST_EFFORT,
+  clearWheyPowderG,
   PRE_EFFORT_BUFFER,
   PRE_SESSION_BUFFER,
   PROTEIN,
@@ -20,14 +23,15 @@ import {
   type CommuteMode,
   type GramTarget,
   type MealSchedule,
+  WEEKEND_BREAKFAST,
 } from "./constants";
 import { LUTEAL_RULES } from "./luteal";
 import { RECOVERY_RULES, recoveryStatus } from "./recovery";
 import { computeJ1, workoutsForTonightsDinner, type J1Result } from "./j1";
 import { hardEffortsOf, mealWindows, type MealWindow } from "./riche";
 import { hrvIsLow, movementSlotTiming, movementStatus, proposeMovement } from "./movement";
-import { cardioBlocks, evaluateSessions, type EffortBlock, type SessionEval } from "./sessions";
-import { addDays, compareLocal, fromMinutes, toMinutes, type HHMM, type IsoDate, type LocalNow } from "./time";
+import { cardioBlocks, categorize, effectiveStart, evaluateSessions, hasAssumedStart, type EffortBlock, type SessionEval } from "./sessions";
+import { addDays, compareLocal, fromMinutes, isoWeekday, toMinutes, type HHMM, type IsoDate, type LocalNow } from "./time";
 import {
   MEAL_SLOTS,
   type DayColor,
@@ -121,6 +125,11 @@ export interface DayPlan {
   recovery: { maintenance: boolean; degraded: string[] };
   /** Phase lutéale appliquée (jour avec séance cardio ou musculation). */
   luteal: { active: boolean; applied: boolean; notes: string[] };
+  /**
+   * Séances (cardio, musculation) sans heure dans intervals.icu et sans moment choisi : l'heure affichée est
+   * supposée (10h30). Aujourd'hui et demain, pour alerter assez tôt.
+   */
+  untimed?: { today: { title: string; start: HHMM }[]; tomorrow: { title: string; start: HHMM }[] };
   /** Dîner repoussé par une séance : l'Athlète rentre tard (carte Conjoint). `null` sinon. */
   lateDinner?: { time: HHMM; planned: HHMM; session: string; sessionEnd: HHMM } | null;
 }
@@ -268,8 +277,16 @@ export function computeDayPlan(rawInput: DayPlanInput): DayPlan {
   // Voiture : pas de vélotaf aller / retour (ni tampon lié, ni shaker vestiaires, ni dîner décalé).
   const commute: CommuteMode = input.commute ?? "velotaf";
   const bike = input.office.today && commute === "velotaf";
-  const schedule = input.office.today ? schedules.office : schedules.remote;
-  const tomorrowSchedule = input.office.tomorrow ? schedules.office : schedules.remote;
+  // Week-end hors Bureau : réveil vers 9h30, le petit-déjeuner suit (les autres repas gardent leur heure).
+  const weekend = (d: IsoDate) => isoWeekday(d) >= 6;
+  // Exceptions par jour : mercredi à la maison 8h30, jeudi au Bureau 9h00 (après le HIIT du matin).
+  const scheduleFor = (office: boolean, d: IsoDate): MealSchedule => {
+    const base = office ? schedules.office : schedules.remote;
+    const special = !office && weekend(d) ? WEEKEND_BREAKFAST : BREAKFAST_BY_WEEKDAY[office ? "office" : "remote"][isoWeekday(d)];
+    return special ? { ...base, petit_dejeuner: special } : base;
+  };
+  const schedule = scheduleFor(input.office.today, input.date);
+  const tomorrowSchedule = scheduleFor(input.office.tomorrow, addDays(input.date, 1));
 
   // Vélotaf détecté seulement les jours de Bureau en vélo (en voiture, un HT court reste une séance).
   const bikeYesterday = input.office.yesterday && input.commuteAround?.yesterday !== "voiture";
@@ -428,6 +445,49 @@ export function computeDayPlan(rawInput: DayPlanInput): DayPlan {
       }
     }
   }
+  // Espacement des quatre prises à 40 g (Athlète, 12 décembre 2026 : « on cherche à avoir 4 h entre les prises,
+  // 3 h mini et 5 h maxi ») : l'heure de la collation n'est pas fixe, elle se cale chaque jour entre le déjeuner
+  // et le dîner réels (après décalages dus aux séances). Une collation déjà placée par rapport à une séance
+  // (avancée, décalée, goûter pré-séance) n'est pas touchée. Déjeuner et dîner à moins de 6 h l'un de l'autre :
+  // le dîner recule (une heure au plus) pour laisser 3 h de chaque côté.
+  {
+    const lunch = intakes.find((i) => i.kind === "dejeuner");
+    const collation = intakes.find((i) => i.kind === "collation");
+    const dinner = intakes.find((i) => i.kind === "diner");
+    const tied = (n: string) => n.startsWith("Avancée") || n.startsWith("Décalé") || n.startsWith("Goûter pré-séance");
+    // Longue séance de l'après-midi : une collation avancée à moins de 3 h du déjeuner ne fait pas une vraie prise.
+    // Elle devient la prise de récupération, 15 min après la séance (elle remplace le shaker), si cela reste à
+    // 5 h au plus du déjeuner ; le dîner recule alors pour garder 3 h (une heure au plus).
+    if (lunch && collation && dinner && snackMovedFor === null && collation.notes.some((n) => n.startsWith("Avancée avant")) &&
+        toMinutes(collation.time) - toMinutes(lunch.time) < INTAKE_SPACING.minMin) {
+      const span = spans.find((sp) => toMinutes(sp.start) >= toMinutes(collation.time));
+      const at = span ? toMinutes(span.end) + POST_EFFORT.shakerOffsetMin : null;
+      const dinnerAt = at === null ? null : Math.max(toMinutes(dinner.time), at + INTAKE_SPACING.minMin);
+      if (span && at !== null && dinnerAt !== null && at - toMinutes(lunch.time) >= INTAKE_SPACING.minMin && at - toMinutes(lunch.time) <= INTAKE_SPACING.maxMin &&
+          dinnerAt - toMinutes(dinner.time) <= INTAKE_SPACING.dinnerPushMaxMin && !inside(at)) {
+        collation.notes = collation.notes.filter((n) => !n.startsWith("Avancée avant"));
+        collation.notes.push(`Décalé après « ${span.title} » (prévu à ${schedule.collation}) : collation de récupération, à la place du shaker`);
+        collation.time = fromMinutes(at);
+        if (dinnerAt > toMinutes(dinner.time)) {
+          dinner.notes.push(`Décalé à ${fromMinutes(dinnerAt)} (prévu à ${dinner.time}) : 3 h au moins entre deux prises`);
+          dinner.time = fromMinutes(dinnerAt);
+        }
+      }
+    }
+    if (lunch && collation && dinner && snackMovedFor === null && !collation.notes.some(tied)) {
+      const { minMin, targetMin, maxMin, dinnerPushMaxMin } = INTAKE_SPACING;
+      const l = toMinutes(lunch.time);
+      let d = toMinutes(dinner.time);
+      if (d - l < 2 * minMin && l + 2 * minMin - d <= dinnerPushMaxMin && !inside(l + 2 * minMin)) {
+        const pushed = l + 2 * minMin;
+        dinner.notes.push(`Décalé à ${fromMinutes(pushed)} (prévu à ${dinner.time}) : 3 h au moins entre deux prises`);
+        dinner.time = fromMinutes(pushed);
+        d = pushed;
+      }
+      const at = d - l >= 2 * minMin ? Math.min(Math.max(l + targetMin, l + minMin, d - maxMin), d - minMin) : Math.round((l + d) / 2 / 5) * 5;
+      if (at !== toMinutes(collation.time) && !inside(at)) collation.time = fromMinutes(at);
+    }
+  }
   const mealTime = (slot: MealSlot) => toMinutes(intakes.find((i) => i.kind === slot)?.time ?? schedule[slot]);
 
   // --- Lipides allégés avant grosse séance (Jour Rouge) ---
@@ -559,7 +619,7 @@ export function computeDayPlan(rawInput: DayPlanInput): DayPlan {
     cookedVegInsteadOfRaw: false,
     officeFriendlyRequired: false,
     postEffort: true,
-    notes: [`${POST_EFFORT.content}, ${shakerG} g de protéines — ${note}`],
+    notes: [`${POST_EFFORT.content}, ${shakerG} g de protéines (${clearWheyPowderG(shakerG)} g de poudre) — ${note}`],
     workoutId: id,
     locked: false,
   });
@@ -571,10 +631,10 @@ export function computeDayPlan(rawInput: DayPlanInput): DayPlan {
     // Repas principal apportant au moins la dose du shaker dans les 30 min : il couvre la fenêtre.
     const meal = intakes.find(
       (i) =>
-        MAIN_MEALS.includes(i.kind as MealSlot) &&
+        (MAIN_MEALS.includes(i.kind as MealSlot) || (i.kind === "collation" && i.notes.some((n) => n.includes("collation de récupération")))) &&
         i.protein.value >= shakerG &&
         toMinutes(i.time) >= end &&
-        toMinutes(i.time) <= end + POST_EFFORT.mealCoversWithinMin,
+        toMinutes(i.time) <= end + (i.kind === "petit_dejeuner" || !e.evening ? POST_EFFORT.breakfastCoversWithinMin : POST_EFFORT.mealCoversWithinMin),
     );
     if (meal) {
       meal.postEffort = true;
@@ -665,6 +725,12 @@ export function computeDayPlan(rawInput: DayPlanInput): DayPlan {
     [0, 0],
   );
 
+  // « ½ HiPRO » : proposé seulement si l'autre moitié de la bouteille a sa place dans la journée (une deuxième prise
+  // à 15 g le même jour). Sinon on n'ouvre pas une bouteille pour en laisser la moitié : Clear Whey seule.
+  const HALF = " (ou ½ HiPRO à boire)";
+  if (intakes.filter((x) => x.notes.some((n) => n.includes(HALF))).length < 2)
+    for (const x of intakes) x.notes = x.notes.map((n) => n.replace(HALF, ""));
+
   return {
     date: input.date,
     isOfficeDay: input.office.today && !travel,
@@ -672,6 +738,14 @@ export function computeDayPlan(rawInput: DayPlanInput): DayPlan {
     commute: input.office.today ? commute : null,
     classification,
     sessions,
+    untimed: {
+      today: sessions
+        .filter((e) => (e.category === "cardio" || e.category === "strength") && hasAssumedStart(e.workout))
+        .map((e) => ({ title: e.workout.title, start: e.start })),
+      tomorrow: input.workouts.tomorrow
+        .filter((w) => hasAssumedStart(w) && ["cardio", "strength"].includes(categorize(w, input.office.tomorrow)))
+        .map((w) => ({ title: w.title, start: effectiveStart(w, input.office.tomorrow) })),
+    },
     lunchColor,
     dinnerColor,
     j1,

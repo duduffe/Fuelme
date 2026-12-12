@@ -1,4 +1,5 @@
 import { breadLine, completeDishLine } from "./bread";
+import { starchPortionG } from "./starchPortion";
 import { STARCH_INFO } from "./constants";
 import { formatQuantity } from "./shopping";
 import type { DayPlan } from "./dayPlan";
@@ -34,6 +35,8 @@ export interface ConjointCard {
     bread: string | null;
   };
   tomorrowMorning: string[];
+  /** À sortir du congélateur ce matin : le plat du dîner de ce soir (12 h de décongélation au frigo). */
+  thisMorning: string[];
   /** Consigne « Marge Huile Crue » du jour. */
   oil: string | null;
   /** Le conjoint partage-t-il le dîner ce soir ? */
@@ -45,6 +48,9 @@ export interface ConjointCard {
   /** Plat du dîner « contient des œufs » (prévu parce qu'il est noté absent) : à ne pas manger. */
   dinnerHasEggs: boolean;
 }
+
+/** Plat rangé au congélateur, ou à sortir à l'avance : à décongeler avant le repas. */
+const isFrozenDish = (r: R) => r.storage?.mode === "congelateur" || (r.storage?.thaw_lead_h ?? 0) > 0;
 
 export function buildConjointCard(input: {
   plan: DayPlan;
@@ -68,8 +74,10 @@ export function buildConjointCard(input: {
       : null;
 
   const tomorrowMorning: string[] = [];
+  // Le dîner de demain se sort demain matin (`thisMorning` de demain), pas la veille au soir.
   for (const [slot, r] of Object.entries(input.tomorrow) as [MealSlot, R][]) {
-    if (r.storage?.mode === "congelateur" || (r.storage?.thaw_lead_h ?? 0) > 0)
+    if (slot === "diner") continue;
+    if (isFrozenDish(r))
       tomorrowMorning.push(`Sortir « ${r.title} » du congélateur ce soir (${{ petit_dejeuner: "petit-déjeuner", dejeuner: "déjeuner", collation: "collation", diner: "dîner" }[slot]})`);
   }
 
@@ -98,14 +106,15 @@ export function buildConjointCard(input: {
     lateReturn: late ? { dinnerTime: late.time, plannedTime: late.planned, session: late.session, sessionEnd: late.sessionEnd } : null,
     athletePlate: {
       proteinG: d?.protein.value ?? 0,
-      starchG: complete ? null : (d?.starch?.value ?? null),
+      starchG: complete || !d?.starch ? null : starchPortionG(d.starch.value, starch),
       starchLabel: !complete && starch ? STARCH_INFO[starch].label : null,
       vegetables,
       lowFat: d?.lowFat ?? false,
       completeDish: complete ? completeDishLine(input.dinner?.lego.instructions) : null,
-      bread: !complete && d?.starch ? breadLine(d.starch.value) : null,
+      bread: !complete && d?.starch ? breadLine(d.starch.value, starch) : null,
     },
     tomorrowMorning,
+    thisMorning: input.dinner && isFrozenDish(input.dinner) ? [`Ce matin : sortir « ${input.dinner.title} » du congélateur`] : [],
     oil: input.oil?.text ?? null,
     partnerAtDinner: input.partnerAtDinner ?? true,
     athleteAway: input.plan.isTravelDay ?? false,

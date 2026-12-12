@@ -51,14 +51,14 @@
       "servings_famille": 4,
       "yield_athlete_meals": 4,
       "ingredients": [
-        { "name": "œufs", "quantity": 6, "unit": "piece", "store": "gms", "scope": "famille" },
-        { "name": "jambon blanc supérieur dégraissé", "quantity": 240, "unit": "g", "store": "gms", "scope": "famille" },
-        { "name": "skyr 0 %", "quantity": 300, "unit": "g", "store": "gms", "scope": "famille" },
-        { "name": "brocoli", "quantity": 300, "unit": "g", "store": "grand_frais", "scope": "famille" },
-        { "name": "farine semi-complète", "quantity": 120, "unit": "g", "store": "gms", "scope": "famille", "pantry": true },
+        { "name": "œufs", "quantity": 8, "unit": "piece", "store": "gms", "scope": "famille" },
+        { "name": "jambon blanc supérieur dégraissé", "quantity": 320, "unit": "g", "store": "gms", "scope": "famille" },
+        { "name": "skyr 0 %", "quantity": 400, "unit": "g", "store": "gms", "scope": "famille" },
+        { "name": "brocoli", "quantity": 400, "unit": "g", "store": "grand_frais", "scope": "famille" },
+        { "name": "farine semi-complète", "quantity": 160, "unit": "g", "store": "gms", "scope": "famille", "pantry": true },
         { "name": "levure chimique", "quantity": 1, "unit": "piece", "store": "gms", "scope": "famille", "pantry": true }
       ],
-      "macros_athlete": { "protein_g": 30, "carbs_g": 18, "fat_g": 9, "leucine_g": 3 },
+      "macros_athlete": { "protein_g": 40, "carbs_g": 24, "fat_g": 12, "leucine_g": 4 },
       "storage": { "mode": "frigo", "keeps_days": 4, "thaw_lead_h": 0 },
       "reheat_steps": "Se mangent froids",
       "steps_md": "1. Mélanger œufs, skyr, farine, levure.\n2. Ajouter jambon et brocoli en dés.\n3. Four 180 °C, 35 min.\nContient des œufs : jamais pour le conjoint."

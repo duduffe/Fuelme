@@ -22,12 +22,12 @@ const log = (date: string, slot: string, protein: number | null, status: "valide
   ({ date, slot, status, snapshot: { macros: protein === null ? null : { protein_g: protein, carbs_g: 0, fat_g: 0 } }, recipeId: null });
 
 describe("bilan du dimanche (domaine)", () => {
-  it("comptages : protéines ≥ 145 g, post-effort par jour d'entraînement, mouvement, zaps", () => {
+  it("comptages : protéines ≥ 150 g, post-effort par jour d'entraînement, mouvement, zaps", () => {
     const s = weeklySummary(
       [
-        { date: "2026-12-07", mealProteinG: 150, postEffortPlanned: true, postEffortHeld: true, movementDone: true, zapped: 0 },
+        { date: "2026-12-07", mealProteinG: 160, postEffortPlanned: true, postEffortHeld: true, movementDone: true, zapped: 0 },
         { date: "2026-12-08", mealProteinG: 120, postEffortPlanned: true, postEffortHeld: false, movementDone: false, zapped: 1 },
-        { date: "2026-12-09", mealProteinG: 145, postEffortPlanned: false, postEffortHeld: false, movementDone: true, zapped: 0 },
+        { date: "2026-12-09", mealProteinG: 150, postEffortPlanned: false, postEffortHeld: false, movementDone: true, zapped: 0 },
       ],
       { status: "moderee", average: 38.2, previousAverage: 35 },
     );
@@ -58,7 +58,7 @@ describe("bilan du dimanche (SQLite + Telegram)", () => {
 
   it("comptages depuis les prises validées et les plans recalculés", () => {
     const db = fresh();
-    for (const [slot, p] of [["petit_dejeuner", 40], ["dejeuner", 40], ["collation", 30], ["diner", 40]] as const)
+    for (const [slot, p] of [["petit_dejeuner", 40], ["dejeuner", 40], ["collation", 40], ["diner", 40]] as const)
       db.insert(mealLogs).values(log("2026-12-07", slot, p)).run();
     db.insert(mealLogs).values(log("2026-12-08", "dejeuner", 40, "hors_plan")).run();
     // Mardi : course à 14h00 réalisée → shaker prévu, validé ; mercredi : séance zappée.

@@ -7,6 +7,7 @@ import { PROTEIN_FAMILY, type Recipe } from "./recipe.schema";
 import { keepDays, raceIssues, richeProfile, type RicheProfile } from "./riche";
 import { addDays, isoWeekday, weekStart, type IsoDate } from "./time";
 import type { Starch } from "./shopping";
+import { inSeason, isDisliked, isLiked, isRetired, type Season } from "./recipeFeedback";
 import { MEAL_SLOTS, type DayColor, type MealSlot } from "./types";
 
 export type MenuRecipe = Pick<
@@ -22,6 +23,11 @@ export type MenuRecipe = Pick<
   yield_athlete_meals?: number;
   /** Petit-déjeuner / collation : maximum par semaine (défaut : 3 ou le rendement). */
   weekly_max?: number | null;
+  /** Avis de l'Athlète : note de 1 à 5 et retrait du menu (voir `recipeFeedback`). */
+  rating?: number | null;
+  retired?: "mine" | "general" | null;
+  /** Saisons où la recette peut être proposée (vide = toute l'année). */
+  seasons?: readonly Season[] | null;
 } & Partial<Pick<Recipe, "batch_cooking" | "appliance" | "prep_active_min" | "temps_cuisson_autonome_min" | "oven_temp_c" | "extra_tasks" | "storage" | "lego">> & {
   /** Lignes d'ingrédients : références aux bases du batch (`base`) et noms (profil Riché). */
   ingredients?: readonly { name?: string; base?: string | null; quantity?: number }[];
@@ -305,7 +311,7 @@ export interface MenuHistoryEntry {
  * allergie / allègement) : repères Riché (digestion douce avant une séance dure, approche d'une
  * compétition), surplus lipides, anti-répétition, alternance.
  */
-export type Relaxation = "digestion_avant_effort" | "approche_course" | "surplus_lipides" | "anti_repetition_14j" | "alternance_proteines" | "viande_rouge_2x" | "charcuterie_1x" | "poisson_1x" | "dinde_2x";
+export type Relaxation = "digestion_avant_effort" | "approche_course" | "surplus_lipides" | "anti_repetition_14j" | "alternance_proteines" | "viande_rouge_2x" | "charcuterie_1x" | "poisson_1x" | "dinde_2x" | "riz_3x";
 
 const RICHE_RELAXATIONS: readonly Relaxation[] = ["digestion_avant_effort", "approche_course"];
 
@@ -343,10 +349,12 @@ export const ROTATION_WEEKS = 8;
 /** Équilibre des familles de protéines : au-delà de 3 plats différents de la même famille dans la semaine, les autres familles passent devant. */
 export const FAMILY_WEEK_SOFT_MAX = 3;
 /**
- * Sources de protéines selon l'OMS (demande de l'Athlète, décembre 2026) : viande rouge (bœuf ET porc) au plus
- * 2 repas principaux par semaine ; viande transformée (jambon) au plus 1.
+ * Sources de protéines (demande de l'Athlète, décembre 2026) : viande rouge (bœuf ET porc) au plus
+ * 3 repas principaux par semaine (2 jusqu'au 12 décembre 2026 ; relevé pour la leucine, ≈ 370 g cuits par
+ * semaine, dans le repère WCRF de 350 à 500 g) ; viande transformée (jambon) au plus 1.
+ * L'identifiant de l'écart (`viande_rouge_2x`) garde son nom d'origine.
  */
-export const RED_MEAT_WEEK_MAX = 2;
+export const RED_MEAT_WEEK_MAX = 3;
 export const PROCESSED_MEAT_WEEK_MAX = 1;
 /**
  * Poisson blanc en sauce : « de temps en temps », au plus 1 repas principal par semaine, et seulement sur un
@@ -366,8 +374,30 @@ export const TURKEY_WEEK_MAX = 2;
 /** Dinde en protéine principale, ou annoncée dans le titre (« Chili doux de dinde aux haricots rouges », protéine « mixte »). */
 export const isTurkey = (r: Pick<MenuRecipe, "protein_main" | "title"> | undefined) => r?.protein_main === "dinde" || /\bdinde\b/i.test(r?.title ?? "");
 const overCap = (relaxed: readonly Relaxation[]) =>
-  relaxed.includes("viande_rouge_2x") || relaxed.includes("charcuterie_1x") || relaxed.includes("poisson_1x") || relaxed.includes("dinde_2x");
+  relaxed.includes("viande_rouge_2x") || relaxed.includes("charcuterie_1x") || relaxed.includes("poisson_1x") || relaxed.includes("dinde_2x") || relaxed.includes("riz_3x");
 export const isProcessedMeat = (r: Pick<MenuRecipe, "protein_main"> | undefined) => r?.protein_main === "jambon";
+/**
+ * Riz (Athlète, 12 décembre 2026 : « je ne veux pas saturer du riz », après six mois en Amérique latine) : au plus
+ * 3 repas principaux par semaine dont le féculent servi est le riz (premier féculent de la fiche), restes compris.
+ */
+export const RICE_WEEK_MAX = 3;
+export const isRiceMeal = (r: Pick<MenuRecipe, "starch_included" | "lego"> | undefined) => !!r && !r.starch_included && r.lego?.starch_options?.[0] === "riz_basmati";
+/**
+ * Charcuterie de toute la semaine, petits-déjeuners et collations compris (Athlète, 12 décembre 2026 : « en
+ * respectant l'OMS ») : jambon et blanc de volaille en tranches sont des viandes transformées (classées cancérogènes
+ * par le CIRC / OMS ; repère français : 150 g par semaine au plus). Grammes dans la part de l'Athlète.
+ */
+export const PROCESSED_MEAT_WEEK_MAX_G = 150;
+const PROCESSED_MEAT_RE = /jambon|en tranches|bacon|lardon|saucisse|chorizo|knack/i;
+export function processedMeatG(r: Pick<MenuRecipe, "ingredients" | "yield_athlete_meals"> & { servings_famille?: number } | undefined): number {
+  if (!r?.ingredients) return 0;
+  let g = 0;
+  for (const i of r.ingredients as readonly { name: string; quantity?: number; unit?: string; scope?: string }[]) {
+    if (!PROCESSED_MEAT_RE.test(i.name) || i.unit === "piece" || !i.quantity) continue;
+    g += i.scope === "athlete" ? i.quantity / Math.max(1, r.yield_athlete_meals ?? 1) : i.quantity / Math.max(1, r.servings_famille ?? 4);
+  }
+  return Math.round(g);
+}
 /** L'alternance des protéines s'applique aux repas principaux (déjeuner → dîner → déjeuner…). */
 const ALTERNATION_SLOTS: readonly MealSlot[] = ["dejeuner", "diner"];
 
@@ -387,6 +417,10 @@ export function hardCandidates(recipes: readonly MenuRecipe[], day: MenuDay, slo
     (r) =>
       !r.is_sos &&
       r.kind !== "base" &&
+      // Recette retirée par l'Athlète : plus jamais proposée.
+      !isRetired(r) &&
+      // « À ne proposer qu'en saison » : hors de ses saisons, la recette n'est pas proposée.
+      inSeason(r, day.date) &&
       r.slots.includes(slot) &&
       r.allowed_colors.includes(day.colors[slot]) &&
       (!officeRequired || r.office_friendly) &&
@@ -494,7 +528,16 @@ export function relaxationsFor(
     others.filter((u) => isMain(u.slot) && u.date >= from && u.date <= addDays(from, 6) && !(u.date === date && u.slot === slot) && is(byId.get(u.recipeId))).length;
   if (isMain(slot) && isRedMeat(recipe) && weekCount(isRedMeat) >= RED_MEAT_WEEK_MAX) relaxed.push("viande_rouge_2x");
   if (isMain(slot) && isProcessedMeat(recipe) && weekCount(isProcessedMeat) >= PROCESSED_MEAT_WEEK_MAX) relaxed.push("charcuterie_1x");
+  // Charcuterie en grammes sur tous les créneaux : ce repas ferait dépasser 150 g dans la semaine.
+  const pm = processedMeatG(recipe);
+  if (pm > 0 && !relaxed.includes("charcuterie_1x")) {
+    const week = others
+      .filter((u) => u.date >= from && u.date <= addDays(from, 6) && !(u.date === date && u.slot === slot))
+      .reduce((n, u) => n + processedMeatG(byId.get(u.recipeId)), 0);
+    if (week + pm > PROCESSED_MEAT_WEEK_MAX_G) relaxed.push("charcuterie_1x");
+  }
   if (isMain(slot) && isFish(recipe) && weekCount(isFish) >= FISH_WEEK_MAX) relaxed.push("poisson_1x");
+  if (isMain(slot) && isRiceMeal(recipe) && weekCount(isRiceMeal) >= RICE_WEEK_MAX) relaxed.push("riz_3x");
   if (isMain(slot) && isTurkey(recipe) && weekCount(isTurkey) >= TURKEY_WEEK_MAX) relaxed.push("dinde_2x");
   return { relaxed, nearestDays: nearest };
 }
@@ -659,11 +702,14 @@ export function rankCandidates(input: {
       // de deux plats du batch servis une fois chacun.
       const redNew = isMain(slot) && isRedMeat(recipe) && weekUses === 0 &&
         input.usages.some((u) => isMain(u.slot) && u.date >= from && u.date <= addDays(from, 6) && !(u.date === day.date && u.slot === slot) && u.recipeId !== recipe.id && isRedMeat(byId.get(u.recipeId)));
+      // 3e repas de viande rouge de la semaine : le porc (le plus riche en leucine, 8,3 à 8,7 % des protéines) avant le bœuf.
+      const beefThird = isMain(slot) && recipe.protein_main === "boeuf" && weekUses === 0 &&
+        input.usages.filter((u) => isMain(u.slot) && u.date >= from && u.date <= addDays(from, 6) && !(u.date === day.date && u.slot === slot) && isRedMeat(byId.get(u.recipeId))).length >= RED_MEAT_WEEK_MAX - 1;
       // Végétarien : tant que la semaine n'a aucun repas principal végétarien, un plat végétarien passe devant ; ses
       // restes (dîner + boîtes) amènent la semaine à 2 ou 3 repas végétariens, la cible (`VEGETARIAN_WEEK_TARGET`).
       const vegCount = input.usages.filter((u) => isMain(u.slot) && u.date >= from && u.date <= addDays(from, 6) && !(u.date === day.date && u.slot === slot) && isVegetarianMain(byId.get(u.recipeId))).length;
       const vegNeed = isMain(slot) && isVegetarianMain(recipe) && vegCount === 0;
-      return { recipe, relaxed, nearestDays, leftover, reused, redNew, vegNeed, riche: riche.length, redMeatDinner, familyOver: familyOver(recipe), rotation: Math.min(ROTATION_WEEKS, Math.floor(nearestDays / 7)), ...effortOf(recipe, leftover, extraBox), gap: carbGap(recipe, day, slot), small, weekUses: small ? weekUses : 0, tie: fnv1a(`${input.seed}|${current}|${recipe.slug}`) };
+      return { recipe, relaxed, nearestDays, leftover, reused, redNew, beefThird, vegNeed, riche: riche.length, redMeatDinner, disliked: Number(isDisliked(recipe)), liked: Number(isLiked(recipe)), familyOver: familyOver(recipe), rotation: Math.min(ROTATION_WEEKS, Math.floor(nearestDays / 7)), ...effortOf(recipe, leftover, extraBox), gap: carbGap(recipe, day, slot), small, weekUses: small ? weekUses : 0, tie: fnv1a(`${input.seed}|${current}|${recipe.slug}`) };
     })
     // Viande rouge / charcuterie au-delà du plafond de la semaine : le plat passe après tout plat qui tient dans le temps de cuisine (soir + batch).
     // S'il n'en existe aucun (semaine très chargée), le reste de bœuf redevient possible, signalé sur le menu.
@@ -683,8 +729,11 @@ export function rankCandidates(input: {
         // Dernier recours : le plus petit dépassement (soir + batch), par paliers de 5 min.
         Math.round(a.over / 5) - Math.round(b.over / 5) ||
         Number(a.redNew) - Number(b.redNew) ||
+        Number(a.beefThird) - Number(b.beefThird) ||
         Number(b.vegNeed) - Number(a.vegNeed) ||
         Number(a.reused) - Number(b.reused) ||
+        // Avis de l'Athlète : une recette notée 1 ou 2 ne passe qu'après les autres (sans jamais vider un créneau).
+        a.disliked - b.disliked ||
         // Petit-déjeuner / collation : varier dans la semaine d'abord. À écart de glucides voisin (paliers de 15 g),
         // la recette la moins servie cette semaine passe avant celle servie la semaine précédente.
         (a.small ? Math.round(a.gap / SMALL_MEAL_GAP_STEP_G) - Math.round(b.gap / SMALL_MEAL_GAP_STEP_G) || a.weekUses - b.weekUses : 0) ||
@@ -699,6 +748,8 @@ export function rankCandidates(input: {
         Math.round(a.addedMin / BATCH_ADDED_STEP_MIN) - Math.round(b.addedMin / BATCH_ADDED_STEP_MIN) ||
         // Rotation du catalogue : à travail égal, le plat servi il y a le plus longtemps (en semaines, jusqu'à 8).
         b.rotation - a.rotation ||
+        // À rotation égale, une recette notée 4 ou 5 passe devant.
+        b.liked - a.liked ||
         // À priorités égales : la recette qui rapproche la journée de sa cible de glucides.
         a.gap - b.gap ||
         a.weekUses - b.weekUses ||

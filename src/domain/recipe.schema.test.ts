@@ -203,7 +203,7 @@ describe("RecipeFileSchema", () => {
 describe("lintRecipe — avertissements non bloquants", () => {
   it("protéines hors cible repas / collation", () => {
     expect(lintRecipe(RecipeSchema.parse({ ...base, macros_athlete: { protein_g: 30, carbs_g: 5, fat_g: 8 } }))[0]?.message).toMatch(/hors cible repas/);
-    expect(lintRecipe(RecipeSchema.parse({ ...base, slots: ["collation"], lego: undefined, macros_athlete: { protein_g: 40, carbs_g: 5, fat_g: 8 } }))[0]?.message).toMatch(/hors cible collation/);
+    expect(lintRecipe(RecipeSchema.parse({ ...base, slots: ["collation"], lego: undefined, macros_athlete: { protein_g: 30, carbs_g: 5, fat_g: 8 } }))[0]?.message).toMatch(/hors cible collation/);
   });
   it("leucine < 3 g, épinards cuits, dîner batch sans conservation", () => {
     const r = RecipeSchema.parse({

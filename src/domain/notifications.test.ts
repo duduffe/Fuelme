@@ -26,8 +26,8 @@ describe("notifications du jour", () => {
 
   it("créneau matin en télétravail : rappel avant le petit-déjeuner", () => {
     const plan = computeDayPlan(planInput({ movementSlot: "matin" }));
-    expect(movementStart(plan)).toBe("06:40");
-    expect(dueNotifications(plan, TIMES).find((n) => n.type === "athlete_movement")?.due).toBe("06:10");
+    expect(movementStart(plan)).toBe("07:00");
+    expect(dueNotifications(plan, TIMES).find((n) => n.type === "athlete_movement")?.due).toBe("06:30");
   });
 
   it("créneau matin un jour de Bureau : rappel à 06h30, avant le départ en vélotaf (pas à 07h40)", () => {

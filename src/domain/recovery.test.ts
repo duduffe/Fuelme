@@ -54,11 +54,11 @@ describe("garde-fou récupération dans le plan du jour", () => {
     const jaune = wo({ discipline: "ride", durationMin: 75, startTime: "17:00", tssPlanned: 70 });
     const pj = computeDayPlan(planInput({ hrvSeries: tired, options: { recoveryGuard: true }, workouts: { yesterday: [], today: [jaune], tomorrow: [] } }));
     expect(pj.recovery.maintenance).toBe(false);
-    expect(intake(pj, "diner")?.starch?.value).toBe(160);
+    expect(intake(pj, "diner")?.starch?.value).toBe(220);
     const tomorrowVma = wo({ date: "2026-12-02", discipline: "run", durationMin: 50, startTime: "07:00", title: "VMA", tssPlanned: 70 });
     const pd = computeDayPlan(planInput({ hrvSeries: tired, options: { recoveryGuard: true }, workouts: { yesterday: [], today: [], tomorrow: [tomorrowVma] } }));
     expect(pd.recovery.maintenance).toBe(true);
-    expect(intake(pd, "diner")?.starch).toMatchObject({ value: 160, color: "jaune" });
+    expect(intake(pd, "diner")?.starch).toMatchObject({ value: 220, color: "jaune" });
     expect(intake(pd, "diner")?.starch?.bonusG).toBeUndefined();
   });
 });

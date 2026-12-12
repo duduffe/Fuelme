@@ -1,7 +1,10 @@
 import { cookLine, type ConjointCard } from "@/domain/conjoint";
+import { mealCourses } from "@/domain/courses";
+import { dairyDessertG, officeBag } from "@/domain/daySummary";
+import { starchPortionG } from "@/domain/starchPortion";
 import { fuelingText } from "@/domain/fuelingText";
 import type { EveningTask } from "@/domain/eveningTasks";
-import { STARCH_INFO, TRAVEL } from "@/domain/constants";
+import { STARCH_INFO, TRAVEL, clearWheyPowderG } from "@/domain/constants";
 import { weeklySummaryLines, type WeeklySummary } from "@/domain/weeklySummary";
 import type { DayPlan, Intake } from "@/domain/dayPlan";
 import type { Recipe } from "@/domain/recipe.schema";
@@ -11,7 +14,7 @@ import { isoWeekday, toMinutes, type LocalNow } from "@/domain/time";
 import type { MealSlot } from "@/domain/types";
 import { COLOR_EMOJI, COLOR_NAME, esc, type InlineKeyboard, type OutgoingMessage } from "./format";
 
-type R = Pick<Recipe, "title"> & { lego?: Pick<Recipe["lego"], "starch_options" | "instructions">; starch_included?: boolean };
+type R = Pick<Recipe, "title"> & { lego?: Pick<Recipe["lego"], "starch_options" | "instructions">; starch_included?: boolean; ingredients?: readonly { name: string; quantity: number }[]; yield_athlete_meals?: number };
 export type DayRecipes = Partial<Record<MealSlot, R>>;
 
 const DAYS = ["", "lun.", "mar.", "mer.", "jeu.", "ven.", "sam.", "dim."];
@@ -37,12 +40,16 @@ function intakeLine(i: Intake, recipes: DayRecipes): string {
   const parts = [`${i.time} <b>${esc(i.label)}</b>`];
   if (i.protein.value > 0) parts.push(`${i.protein.value} g prot.`);
   if (i.carbsG > 0) parts.push(`${i.carbsG} g gluc.`);
-  if (i.starch) parts.push(r?.starch_included ? "plat complet (féculent inclus)" : `${i.starch.value} g féculents cuits`);
+  if (i.starch) parts.push(r?.starch_included ? "plat complet (féculent inclus)" : `${starchPortionG(i.starch.value, r?.lego?.starch_options[0])} g ${r?.lego?.starch_options[0] ? esc(STARCH_INFO[r.lego.starch_options[0]].label.toLowerCase()) : "féculents"} cuits`);
   let line = parts.join(" · ");
   if (r) line += ` — ${esc(r.title)}`;
   const flags = [i.lowFat ? "pauvre en graisses" : null, i.cookedVegInsteadOfRaw ? "légumes cuits" : null].filter(Boolean);
   if (flags.length) line += ` (${flags.join(", ")})`;
   if (i.kind === "tampon" || i.kind === "tampon_seance" || i.kind === "pont") line += `\n    <i>${esc(i.notes[0] ?? "")}</i>`;
+  // Repas en deux temps au moins : entrée de crudités (note du plan), laitage ou fruit en dessert.
+  const c = mealCourses(i, r);
+  if (c.entree) line += "\n    <i>Entrée : crudités + huile de colza à cru</i>";
+  if (c.dessert) line += `\n    <i>${esc(c.dessert)}</i>`;
   return line;
 }
 
@@ -83,7 +90,7 @@ export function morningBrief(
   plan: DayPlan,
   recipes: DayRecipes,
   canZap: boolean,
-  extras: { oil?: { text: string; status: string } | null; allergy?: readonly string[]; motivation?: readonly string[] } = {},
+  extras: { oil?: { text: string; status: string } | null; allergy?: readonly string[]; motivation?: readonly string[]; thawMorning?: readonly string[] } = {},
 ): OutgoingMessage {
   const c = plan.classification;
   const lines = [
@@ -91,6 +98,7 @@ export function morningBrief(
     `${COLOR_EMOJI[c.color]} <b>${COLOR_NAME[c.color]}</b> · ${modeLabel(plan)} · ${dayLabel(plan.date)}`,
     `TSS cardio ${Math.round(c.cardioTss)}${c.anyTssEstimated ? " (estimé)" : ""}`,
   ];
+  for (const t of extras.thawMorning ?? []) lines.push(`🧊 <b>${esc(t)}</b>`);
   if (plan.j1.active) lines.push(`Dîner anticipé J-1 : ${COLOR_NAME[plan.dinnerColor]}`);
   if (plan.recovery.maintenance) {
     const bonus = plan.intakes.find((i) => i.kind === "diner")?.starch?.bonusG && !recipes.diner?.starch_included;
@@ -108,15 +116,8 @@ export function morningBrief(
     lines.push(`⚡ ${t.title}`, `   ${t.carbs}`, `   ${t.sodium}`);
   }
   if (plan.isOfficeDay) {
-    const bag = [
-      ...(["petit_dejeuner", "dejeuner", "collation"] as const).map((s) => {
-        const i = plan.intakes.find((x) => x.kind === s);
-        const r = recipes[s];
-        return `☐ ${i?.label ?? s}${r ? ` : ${esc(r.title)}` : ""}${i?.starch && !r?.starch_included ? ` + ${i.starch.value} g féculents` : ""}`;
-      }),
-      ...plan.intakes.filter((i) => i.kind === "shaker").slice(0, 1).map((i) => `☐ Shaker + ${i.protein.value} g Clear Whey / HiPRO`),
-      ...(plan.intakes.some((i) => i.kind === "pont") || plan.intraFueling.length ? ["☐ Gels / boisson glucidique"] : []),
-    ];
+    // Même contenu que « Dans mon sac » de l'appli (`officeBag`) : dessert laitier, tampons, shaker, glucides de séance, électrolytes.
+    const bag = officeBag(plan, recipes).map((l) => `☐ ${esc(l)}`);
     lines.push("", "<b>Sac bureau</b>", ...bag);
   }
   const m = plan.movement;
@@ -166,7 +167,7 @@ export function eveningBrief(
   lines.push("", "<b>Dîner de ce soir</b>");
   if (today.j1.active) lines.push(`⬆️ Anticipation J-1 : ${esc(today.j1.reason ?? "")}`);
   if (card.athletePlate.completeDish) lines.push(esc(card.athletePlate.completeDish));
-  else if (d?.starch) lines.push(`${d.starch.value} g de ${esc(card.athletePlate.starchLabel?.toLowerCase() ?? "féculents")} cuits`);
+  else if (d?.starch) lines.push(`${card.athletePlate.starchG ?? d.starch.value} g de ${esc(card.athletePlate.starchLabel?.toLowerCase() ?? "féculents")} cuits`);
   if (card.athletePlate.vegetables) lines.push(esc(card.athletePlate.vegetables));
   if (d?.lowFat) lines.push("Pauvre en graisses (grosse séance demain matin)");
   const dinnerTask = tonight?.tasks.find((t) => t.kind === "diner");
@@ -175,6 +176,7 @@ export function eveningBrief(
   if (tonight && tonight.totalMin > tonight.minutes)
     lines.push(`⚠️ ${tonight.totalMin} min de cuisine prévues pour ${tonight.minutes} min ce soir : avancer la boîte de demain ou échanger le dîner (« Changer » dans Menu)`);
   lines.push("", ...preparationLines(tomorrow, card, tomorrowRecipes, tonight?.tasks.find((t) => t.kind === "boite") ?? null));
+  for (const e of tonight?.tasks.filter((t) => t.kind === "oeufs") ?? []) lines.push(`🥚 ${esc(e.text)}`);
   if (motivation.length) lines.push("", ...motivation.map(esc));
 
   return { text: lines.join("\n") };
@@ -194,23 +196,29 @@ export function preparationLines(tomorrow: DayPlan, card: ConjointCard, recipes:
     const r = recipes.dejeuner;
     const starch = r?.lego?.starch_options[0];
     out.push(
-      `🍱 Boîte bureau${r ? ` : ${esc(r.title)}` : " (pas de plat planifié)"}${r?.starch_included ? " (plat complet, féculent inclus)" : lunch?.starch ? ` + peser ${lunch.starch.value} g de ${esc((starch ? STARCH_INFO[starch].label : "féculents").toLowerCase())} cuits (${COLOR_NAME[lunch.starch.color]})` : ""}${boxTask ? (boxTask.min > 0 ? ` — à assembler ce soir (≈ ${boxTask.min} min)` : " — mettre de côté une portion du dîner") : ""}`,
+      `🍱 Boîte bureau${r ? ` : ${esc(r.title)}` : " (pas de plat planifié)"}${r?.starch_included ? " (plat complet, féculent inclus)" : lunch?.starch ? ` + peser ${starchPortionG(lunch.starch.value, starch)} g de ${esc((starch ? STARCH_INFO[starch].label : "féculents").toLowerCase())} cuits (${COLOR_NAME[lunch.starch.color]})` : ""}${boxTask ? (boxTask.min > 0 ? ` — à assembler ce soir (≈ ${boxTask.min} min)` : " — mettre de côté une portion du dîner") : ""}`,
     );
+    const dessert = dairyDessertG(r);
+    if (dessert > 0) out.push(`🥛 Dessert du déjeuner : ${dessert} g de skyr ou de fromage blanc (ou 1 yaourt, ou 20 g de fromage), pour la leucine`);
     for (const slot of ["petit_dejeuner", "collation"] as const) {
       const x = recipes[slot];
       if (x) out.push(`🥡 ${slot === "petit_dejeuner" ? "Petit-déjeuner" : "Collation"} à emporter : ${esc(x.title)}`);
     }
   }
+  // Séance de demain sans horaire dans intervals.icu : l'heure des repas repose sur une supposition.
+  for (const u of tomorrow.untimed?.today ?? [])
+    out.push(`⏰ Sans horaire dans intervals.icu : « ${esc(u.title)} ». Je suppose ${u.start.replace(":", " h ")} : renseigne l'heure pour des repas à la bonne heure`);
   const tampon = intake("tampon");
   if (tampon) out.push(`🍌 Tampon de ${tampon.time} : ${esc(tampon.notes[0]?.split(" — ")[0] ?? "")}`);
   const mini = intake("tampon_seance");
   if (mini) out.push(`🥄 Mini-tampon de ${mini.time} : ${esc(mini.notes[0]?.split(" — ")[0] ?? "")}`);
   const shaker = intake("shaker");
-  if (shaker && (tomorrow.isOfficeDay || tomorrow.isTravelDay)) out.push(`🥤 Shaker + ${shaker.protein.value} g de Clear Whey / HiPRO dans le sac`);
+  if (shaker && (tomorrow.isOfficeDay || tomorrow.isTravelDay)) out.push(`🥤 Shaker + ${clearWheyPowderG(shaker.protein.value)} g de Clear Whey (${shaker.protein.value} g de protéines) dans le sac`);
   for (const f of tomorrow.intraFueling) {
     const t = fuelingText({ ...f, title: esc(f.title) });
     out.push(`⚡ ${t.title} : ${f.totalCarbsG.join("–")} g de glucides (gels / boisson) ; ${t.sodium.replace("Sodium : ", "sodium ")}`);
   }
+  if (tomorrow.isOfficeDay && !tomorrow.isTravelDay) out.push("💧 Électrolytes dans le sac");
   return out.length ? ["<b>À préparer pour demain</b>", ...out] : ["Rien de particulier à préparer pour demain"];
 }
 
@@ -343,7 +351,7 @@ export function intakeReminderMessage(r: IntakeReminder, recipes: DayRecipes, no
   const dose = [i.protein.value > 0 ? `${i.protein.value} g de protéines` : null, i.carbsG > 0 ? `${i.carbsG} g de glucides` : null].filter(Boolean);
   if (recipe) lines.push(`${esc(recipe.title)}${dose.length ? ` — ${dose.join(" + ")}` : ""}`);
   else if (dose.length) lines.push(dose.join(" + "));
-  if (i.starch) lines.push(recipe?.starch_included ? "Plat complet (féculent inclus)" : `Féculents cuits : ${i.starch.value} g`);
+  if (i.starch) lines.push(recipe?.starch_included ? "Plat complet (féculent inclus)" : `Féculents cuits : ${starchPortionG(i.starch.value, recipe?.lego?.starch_options[0])} g`);
   const flags = [i.lowFat ? "pauvre en graisses" : null, i.cookedVegInsteadOfRaw ? "légumes cuits, pas de crudités" : null, i.postEffort ? "fenêtre post-effort" : null].filter(Boolean);
   if (flags.length) lines.push(flags.join(" · "));
   for (const n of i.notes.slice(0, 2)) lines.push(`<i>${esc(n)}</i>`);

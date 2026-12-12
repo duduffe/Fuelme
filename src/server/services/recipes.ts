@@ -4,11 +4,13 @@ import { applyConversion, conversionSuggestions, type ConversionSuggestion } fro
 import { eq, ne, and } from "drizzle-orm";
 import { lintRecipe, type LintWarning } from "@/domain/recipe.lint";
 import { RecipeFileSchema, RecipeSchema, type Recipe } from "@/domain/recipe.schema";
+import { SEASONS, type Rating, type Retired, type Season } from "@/domain/recipeFeedback";
 import type { Db } from "../db/client";
-import { recipeToRow, rowToRecipe } from "../db/recipes";
+import { recipeToRow, rowToRecipe, type RecipeFeedbackFields } from "../db/recipes";
 import { recipes, weeklyMenus } from "../db/schema";
+import { getSetting, setSetting } from "../db/settings";
 
-export type RecipeWithId = Recipe & { id: number };
+export type RecipeWithId = Recipe & { id: number } & RecipeFeedbackFields;
 export interface Issue {
   path: string;
   message: string;
@@ -195,5 +197,80 @@ export function importFromPreview(db: Db, preview: ImportPreview, overwrite: boo
 
 /** Export JSON du catalogue (même format que seed_recipes.json). */
 export function exportRecipes(db: Db): { version: 1; recipes: Recipe[] } {
-  return { version: 1, recipes: listRecipes(db).map(({ id: _, ...r }) => r) };
+  return { version: 1, recipes: listRecipes(db).map(({ id: _, rating: _r, retired: _t, seasons: _s, ...r }) => r) };
+}
+
+/**
+ * Fiches retirées du catalogue de départ à la demande de l'Athlète (« Enlève toutes les recettes à la basquaise »,
+ * 12 décembre 2026) : supprimées une seule fois des installations existantes, comme une suppression à la main
+ * (le créneau d'un menu enregistré devient vide, à « Changer »). Une fiche modifiée à la main est gardée.
+ * `seed_catalog_seen` garde leur slug : elles ne reviennent pas.
+ */
+export const CATALOG_REMOVALS = [
+  { id: "2026-12-retrait-basquaise", slugs: ["poulet-basquaise-doufeu", "poulet-poivrons-paprika-legumes-vapeur"] },
+] as const;
+
+export function applyCatalogRemovals(db: Db, removals: readonly { id: string; slugs: readonly string[] }[] = CATALOG_REMOVALS): string[] {
+  const done = getSetting(db, "seed_catalog_fixes");
+  const todo = removals.filter((r) => !done.includes(r.id));
+  if (todo.length === 0) return [];
+  const removed: string[] = [];
+  for (const slug of todo.flatMap((r) => r.slugs)) {
+    const row = db.select().from(recipes).where(eq(recipes.slug, slug)).get();
+    if (!row || row.updatedAt !== row.createdAt) continue;
+    if (deleteRecipe(db, row.id)) removed.push(slug);
+  }
+  setSetting(db, "seed_catalog_fixes", [...done, ...todo.map((r) => r.id)].sort());
+  return removed;
+}
+
+/**
+ * Avis de l'Athlète (note, retrait) : enregistré sans avancer `updated_at`, la fiche reste « jamais modifiée »
+ * pour les corrections du catalogue. Une base du batch ne se retire pas.
+ */
+export function setRecipeFeedback(db: Db, id: number, patch: { rating?: Rating | null; retired?: Retired | null; seasons?: Season[] }): boolean {
+  const row = db.select().from(recipes).where(eq(recipes.id, id)).get();
+  if (!row) return false;
+  if (patch.retired && row.kind === "base") return false;
+  const set: { rating?: number | null; retired?: Retired | null; seasons?: Season[] | null } = {};
+  if (patch.rating !== undefined) set.rating = patch.rating;
+  if (patch.retired !== undefined) set.retired = patch.retired;
+  if (patch.seasons !== undefined) set.seasons = patch.seasons.length === 0 || patch.seasons.length === SEASONS.length ? null : SEASONS.filter((x) => patch.seasons!.includes(x));
+  if (Object.keys(set).length === 0) return false;
+  return db.update(recipes).set(set).where(eq(recipes.id, id)).run().changes > 0;
+}
+
+/**
+ * Saisons du catalogue de départ (Athlète, 12 décembre 2026 : « Ce qui est clairement un plat hivernal, oui classe-le
+ * directement ») : mijotés, gratins, hachis, blanquette, chilis et plats en sauce crémée aux champignons ne sont
+ * proposés qu'en automne et en hiver. Posées une seule fois, et seulement sur une fiche qui n'a pas encore de saison :
+ * un choix fait sur la fiche n'est jamais écrasé.
+ */
+export const CATALOG_SEASONS: readonly { id: string; seasons: readonly Season[]; slugs: readonly string[] }[] = [
+  {
+    id: "2026-12-plats-hivernaux",
+    seasons: ["automne", "hiver"],
+    slugs: [
+      "boeuf-carottes-doufeu", "effiloche-boeuf-tomate-paprika-doufeu", "boeuf-stroganoff-leger-champignons", "chili-doux-boeuf-haricots",
+      "chili-dinde-haricots-rouges", "hachis-parmentier-patate-douce", "mijote-dinde-champignons-monsieur-cuisine", "mijote-porc-carottes-thym-four",
+      "roti-porc-pommes-oignons-four", "blanquette-dinde-legere", "poulet-chasseur-champignons-tomate", "poulet-lentilles-carottes-doufeu",
+      "gratin-jambon-brocoli-skyr", "gratin-oeufs-durs-brocoli-lentilles", "colin-gratine-moutarde-champignons",
+    ],
+  },
+];
+
+export function applyCatalogSeasons(db: Db, sets: typeof CATALOG_SEASONS = CATALOG_SEASONS): string[] {
+  const done = getSetting(db, "seed_catalog_fixes");
+  const todo = sets.filter((x) => !done.includes(x.id));
+  if (todo.length === 0) return [];
+  const changed: string[] = [];
+  for (const set of todo)
+    for (const slug of set.slugs) {
+      const row = db.select().from(recipes).where(eq(recipes.slug, slug)).get();
+      if (!row || (row.seasons && row.seasons.length > 0)) continue;
+      db.update(recipes).set({ seasons: [...set.seasons] }).where(eq(recipes.id, row.id)).run();
+      changed.push(slug);
+    }
+  setSetting(db, "seed_catalog_fixes", [...done, ...todo.map((x) => x.id)].sort());
+  return changed;
 }

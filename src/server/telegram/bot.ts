@@ -99,7 +99,7 @@ export function createBot(token: string, deps: BotDeps, botInfo?: UserFromGetMe,
     if (ctx.role !== "athlete") return reply(ctx, { text: "Le brief du jour est réservé au profil Athlète. Essaie /conjoint." });
     const c = context();
     const motivation = motivationLines(deps.getDb(), c.plan, deps.now(), "matin");
-    return reply(ctx, morningBrief(c.plan, c.recipes, zappable(c.plan, c.tomorrowPlan).length > 0, { oil: c.oil, allergy: c.card.allergyAlerts, motivation }));
+    return reply(ctx, morningBrief(c.plan, c.recipes, zappable(c.plan, c.tomorrowPlan).length > 0, { oil: c.oil, allergy: c.card.allergyAlerts, thawMorning: c.card.thisMorning, motivation }));
   });
 
   bot.command("conjoint", (ctx) => {
@@ -170,7 +170,7 @@ export function createBot(token: string, deps: BotDeps, botInfo?: UserFromGetMe,
     setOfficeDay(deps.getDb(), date, false);
     await ctx.answerCallbackQuery({ text: "Passé en Télétravail" });
     const c = context();
-    const brief = morningBrief(c.plan, c.recipes, zappable(c.plan, c.tomorrowPlan).length > 0, { oil: c.oil, allergy: c.card.allergyAlerts });
+    const brief = morningBrief(c.plan, c.recipes, zappable(c.plan, c.tomorrowPlan).length > 0, { oil: c.oil, allergy: c.card.allergyAlerts, thawMorning: c.card.thisMorning });
     return reply(ctx, { text: `🏠 <b>Télétravail</b> — plan mis à jour\n\n${brief.text}`, keyboard: brief.keyboard });
   });
 
@@ -182,7 +182,7 @@ export function createBot(token: string, deps: BotDeps, botInfo?: UserFromGetMe,
     setCommuteMode(deps.getDb(), date, mode);
     await ctx.answerCallbackQuery({ text: mode === "voiture" ? "Passé en Voiture" : "Passé en Vélotaf" });
     const c = context();
-    const brief = morningBrief(c.plan, c.recipes, zappable(c.plan, c.tomorrowPlan).length > 0, { oil: c.oil, allergy: c.card.allergyAlerts });
+    const brief = morningBrief(c.plan, c.recipes, zappable(c.plan, c.tomorrowPlan).length > 0, { oil: c.oil, allergy: c.card.allergyAlerts, thawMorning: c.card.thisMorning });
     return reply(ctx, { text: `${mode === "voiture" ? "🚗 <b>Voiture</b>" : "🚲 <b>Vélotaf</b>"} — plan mis à jour\n\n${brief.text}`, keyboard: brief.keyboard });
   });
 

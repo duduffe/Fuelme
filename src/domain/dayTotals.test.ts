@@ -10,7 +10,7 @@ describe("bilan du jour planifié", () => {
     const late = wo({ discipline: "run", durationMin: 50, startTime: "14:00" });
     const plan = computeDayPlan(planInput({ workouts: { yesterday: [], today: [late], tomorrow: [] } }));
     const t = dayTotals(plan, { petit_dejeuner: r(40, 50), dejeuner: r(40, 20), collation: r(30, 25), diner: r(40, 20) });
-    expect(t).toMatchObject({ complete: true, planned: 4, proteinG: 150, proteinTarget: [145, 160], effortProteinG: 40 });
+    expect(t).toMatchObject({ complete: true, planned: 4, proteinG: 150, proteinTarget: [150, 180], effortProteinG: 40 });
     // 115 g des recettes + (90 + 90) × 0,28 = 50,4
     expect(t.carbsG).toBe(165);
     expect(t.carbsTarget).toEqual([120, 145]);

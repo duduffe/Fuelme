@@ -197,6 +197,15 @@ export const recipes = sqliteTable("recipes", {
   storage: text("storage_json", { mode: "json" }).$type<Recipe["storage"]>(),
   reheatSteps: text("reheat_steps"),
   stepsMd: text("steps_md").notNull(),
+  /**
+   * Avis de l'Athlète, hors contenu de la fiche (ne compte pas comme une modification, absent des exports) :
+   * note de 1 à 5 (`null` = pas encore notée) et retrait du menu, de son catalogue (`mine`) ou signalé pour le
+   * catalogue général (`general` : à retirer pour tout le monde).
+   */
+  rating: integer("rating"),
+  retired: text("retired", { enum: ["mine", "general"] }),
+  /** Saisons où la recette peut être proposée (`null` ou vide = toute l'année). */
+  seasons: text("seasons_json", { mode: "json" }).$type<("printemps" | "ete" | "automne" | "hiver")[]>(),
   ...timestamps,
 });
 

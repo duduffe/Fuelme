@@ -4,10 +4,11 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { openDb, runMigrations } from "./client";
 import { countRecipes, listSosRecipes } from "./recipes";
-import { addNewCatalogRecipes, applyCatalogFixes, loadSeedIfEmpty, migrateBatchGoal } from "./seed";
+import { addNewCatalogRecipes, applyCatalogFixes, loadSeedIfEmpty, migrateBatchGoal, migrateBreakfastTimes } from "./seed";
 import { recipes } from "./schema";
 import { eq } from "drizzle-orm";
 import { getSetting, setSetting } from "./settings";
+import { applyCatalogRemovals, applyCatalogSeasons, CATALOG_SEASONS, exportRecipes, listRecipes, setRecipeFeedback } from "../services/recipes";
 
 const fresh = () => {
   const h = openDb(":memory:");
@@ -66,14 +67,71 @@ describe("chargement du seed", () => {
   });
 });
 
+describe("avis de l'Athlète sur une fiche : note, retrait, saisons", () => {
+  it("enregistrés sans modifier la fiche (corrections du catalogue toujours possibles), absents de l'export ; une base ne se retire pas", () => {
+    const h = fresh();
+    loadSeedIfEmpty(h.db, "./seed_recipes.json");
+    const all = listRecipes(h.db);
+    const plat = all.find((r) => r.kind === "plat")!;
+    const base = all.find((r) => r.kind === "base")!;
+    expect([plat.rating, plat.retired, plat.seasons]).toEqual([null, null, []]);
+    expect(setRecipeFeedback(h.db, plat.id, { rating: 4, retired: "mine", seasons: ["hiver", "automne"] })).toBe(true);
+    const row = h.db.select().from(recipes).where(eq(recipes.id, plat.id)).get()!;
+    expect([row.rating, row.retired, row.seasons, row.updatedAt === row.createdAt]).toEqual([4, "mine", ["automne", "hiver"], true]);
+    // Les quatre saisons cochées, ou aucune : toute l'année.
+    setRecipeFeedback(h.db, plat.id, { seasons: ["printemps", "ete", "automne", "hiver"], retired: null, rating: null });
+    expect(listRecipes(h.db).find((r) => r.id === plat.id)).toMatchObject({ rating: null, retired: null, seasons: [] });
+    expect(setRecipeFeedback(h.db, base.id, { retired: "general" })).toBe(false);
+    expect(setRecipeFeedback(h.db, 999999, { rating: 1 })).toBe(false);
+    setRecipeFeedback(h.db, plat.id, { rating: 5 });
+    const exported = exportRecipes(h.db).recipes.find((r) => r.slug === plat.slug)!;
+    expect("rating" in exported || "retired" in exported || "seasons" in exported).toBe(false);
+  });
+});
+
+describe("saisons du catalogue de départ", () => {
+  it("plats hivernaux classés en automne et hiver une seule fois ; une saison choisie sur la fiche n'est pas écrasée ; chaque slug existe", () => {
+    const h = fresh();
+    loadSeedIfEmpty(h.db, "./seed_recipes.json");
+    const slugs = CATALOG_SEASONS.flatMap((x) => x.slugs);
+    const bySlug = new Map(listRecipes(h.db).map((r) => [r.slug, r]));
+    expect(slugs.filter((x) => !bySlug.has(x))).toEqual([]);
+    setRecipeFeedback(h.db, bySlug.get("boeuf-carottes-doufeu")!.id, { seasons: ["hiver"] });
+    expect(applyCatalogSeasons(h.db).length).toBe(slugs.length - 1);
+    const after = new Map(listRecipes(h.db).map((r) => [r.slug, r.seasons]));
+    expect(after.get("boeuf-carottes-doufeu")).toEqual(["hiver"]);
+    expect(after.get("blanquette-dinde-legere")).toEqual(["automne", "hiver"]);
+    // L'Athlète remet une fiche à « toute l'année » : elle n'est pas reclassée au redémarrage.
+    setRecipeFeedback(h.db, bySlug.get("blanquette-dinde-legere")!.id, { seasons: [] });
+    expect(applyCatalogSeasons(h.db)).toEqual([]);
+    expect(listRecipes(h.db).find((r) => r.slug === "blanquette-dinde-legere")!.seasons).toEqual([]);
+  });
+});
+
 describe("mise à jour : nouvelles recettes du catalogue de départ", () => {
+  it("fiches retirées du catalogue : supprimées une seule fois, une fiche modifiée à la main est gardée, et elles ne reviennent pas", () => {
+    const h = fresh();
+    loadSeedIfEmpty(h.db, "./src/test-fixtures/seed-minimal.json");
+    const [x, y] = h.db.select().from(recipes).all();
+    h.db.update(recipes).set({ updatedAt: "2030-01-01T00:00:00.000Z" }).where(eq(recipes.id, y!.id)).run();
+    const before = countRecipes(h.db);
+    expect(applyCatalogRemovals(h.db, [{ id: "test-retrait", slugs: [x!.slug, y!.slug, "inconnue"] }])).toEqual([x!.slug]);
+    expect(countRecipes(h.db)).toBe(before - 1);
+    expect(applyCatalogRemovals(h.db, [{ id: "test-retrait", slugs: [y!.slug] }])).toEqual([]);
+    // Le catalogue réel ne contient plus aucune recette à la basquaise.
+    const full = fresh();
+    loadSeedIfEmpty(full.db, "./seed_recipes.json");
+    expect(full.db.select().from(recipes).all().filter((r) => /basquaise|poireau/i.test(r.title))).toEqual([]);
+    expect(applyCatalogRemovals(full.db)).toEqual([]);
+  });
+
   it("base existante (5 recettes du premier démarrage) : le catalogue complet arrive tout seul, sans rien remplacer", () => {
     const h = fresh();
     loadSeedIfEmpty(h.db, "./src/test-fixtures/seed-minimal.json");
     h.db.update(recipes).set({ title: "Mon filet mignon modifié" }).where(eq(recipes.slug, "filet-mignon-basse-temp-moutarde")).run();
     const res = addNewCatalogRecipes(h.db, "./seed_recipes.json");
     expect(res.status).toBe("added");
-    expect(countRecipes(h.db)).toBe(128);
+    expect(countRecipes(h.db)).toBe(140);
     // Recette déjà présente : jamais remplacée.
     expect(h.db.select().from(recipes).where(eq(recipes.slug, "filet-mignon-basse-temp-moutarde")).get()!.title).toBe("Mon filet mignon modifié");
     // Redémarrage : plus rien à faire.
@@ -118,6 +176,19 @@ describe("mise à jour : nouvelles recettes du catalogue de départ", () => {
     expect(getSetting(b.db, "batch_work_max_min")).toBe(90);
   });
 
+  it("petit-déjeuner : anciennes heures par défaut enregistrées (7 h 30, 8 h 30) remplacées une seule fois, une heure choisie est gardée", () => {
+    const a = fresh();
+    setSetting(a.db, "meal_schedule_remote", { petit_dejeuner: "07:30", dejeuner: "12:30", collation: "16:30", diner: "19:30" });
+    setSetting(a.db, "meal_schedule_office", { petit_dejeuner: "08:00", dejeuner: "12:30", collation: "17:00", diner: "19:30" });
+    expect(migrateBreakfastTimes(a.db)).toBe(true);
+    expect(getSetting(a.db, "meal_schedule_remote").petit_dejeuner).toBe("07:50");
+    expect(getSetting(a.db, "meal_schedule_office").petit_dejeuner).toBe("08:00");
+    setSetting(a.db, "meal_schedule_remote", { ...getSetting(a.db, "meal_schedule_remote"), petit_dejeuner: "07:30" });
+    expect(migrateBreakfastTimes(a.db)).toBe(false);
+    expect(getSetting(a.db, "meal_schedule_remote").petit_dejeuner).toBe("07:30");
+    expect(migrateBreakfastTimes(fresh().db)).toBe(false);
+  });
+
   it("correction du catalogue : une fiche modifiée qui contient encore des blancs d'œufs en brique est quand même remplacée", () => {
     const h = fresh();
     loadSeedIfEmpty(h.db, "./seed_recipes.json");
@@ -144,7 +215,7 @@ describe("mise à jour : nouvelles recettes du catalogue de départ", () => {
     expect(addNewCatalogRecipes(h.db, "./seed_recipes.json")).toMatchObject({ status: "skipped" });
     h.db.delete(recipes).where(eq(recipes.slug, "moules-marinieres-legeres")).run();
     expect(addNewCatalogRecipes(h.db, "./seed_recipes.json")).toMatchObject({ status: "skipped" });
-    expect(countRecipes(h.db)).toBe(127);
+    expect(countRecipes(h.db)).toBe(139);
   });
 
   it("catalogue plus récent : seules les recettes jamais proposées sont ajoutées ; fichier absent ou invalide → démarrage normal", () => {
@@ -152,12 +223,12 @@ describe("mise à jour : nouvelles recettes du catalogue de départ", () => {
     loadSeedIfEmpty(h.db, "./src/test-fixtures/seed-minimal.json");
     expect(addNewCatalogRecipes(h.db, "./src/test-fixtures/seed-minimal.json")).toMatchObject({ status: "skipped" });
     const res = addNewCatalogRecipes(h.db, "./seed_recipes.json");
-    expect(res.status === "added" && res.slugs.length).toBe(123);
+    expect(res.status === "added" && res.slugs.length).toBe(135);
     expect(addNewCatalogRecipes(h.db, "./absent.json")).toMatchObject({ status: "skipped" });
     const bad = join(mkdtempSync(join(tmpdir(), "fuelme-")), "bad.json");
     writeFileSync(bad, "{ pas du json");
     expect(addNewCatalogRecipes(h.db, bad)).toMatchObject({ status: "skipped" });
-    expect(countRecipes(h.db)).toBe(128);
+    expect(countRecipes(h.db)).toBe(140);
   });
 });
 

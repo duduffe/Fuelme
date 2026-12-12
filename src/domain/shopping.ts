@@ -244,6 +244,20 @@ export function preparationIngredients(p: Preparation): { name: string; quantity
     .filter((i) => i.quantity > 0);
 }
 
+const WEEKDAYS = ["", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"];
+/** Premier jour, à partir du mercredi, où une cuisson du jour est servie (voir `FRESH_MEAT_FREEZE_FROM_WEEKDAY`). */
+export const FRESH_MEAT_FREEZE_FROM_WEEKDAY = 3;
+/**
+ * Cuisson du jour servie à partir du mercredi : sa viande fraîche, achetée le week-end avec le reste, ne tient pas
+ * jusque-là au réfrigérateur (2 à 3 jours pour la volaille crue) → « à congeler à l'achat » sur la liste, et rappel
+ * de sortie du congélateur la veille au soir (`eveningTasks`). Renvoie le jour (« jeudi »), ou `null`.
+ */
+export function freezeDay(p: Pick<Preparation, "meals"> & { recipe: Pick<Recipe, "batch_cooking"> }): string | null {
+  if (p.recipe.batch_cooking !== false || !p.meals?.length) return null;
+  const first = p.meals.map((m) => m.date).sort()[0]!;
+  return isoWeekday(first) >= FRESH_MEAT_FREEZE_FROM_WEEKDAY ? WEEKDAYS[isoWeekday(first)]! : null;
+}
+
 /** Besoin d'une base du batch sur la semaine (voir `baseNeeds` dans `bases.ts`). */
 export interface BaseNeedLike {
   base: Pick<Recipe, "title" | "ingredients">;
@@ -263,6 +277,8 @@ export function buildShoppingList(input: {
   starchCookedG: ReadonlyMap<Starch, number>;
   /** Bases du batch : leurs ingrédients crus, à la place des lignes « base » des plats. */
   bases?: readonly BaseNeedLike[];
+  /** Hors fiches : crudités des entrées, huile à cru, Clear Whey, compotes (voir `weekExtras`). */
+  extras?: readonly { name: string; quantity: number; unit: ShoppingItem["unit"]; store: Store; pantry: boolean; source: string }[];
 }): ShoppingGroup[] {
   const items = new Map<string, ShoppingItem>();
   const add = (rawName: string, rawQuantity: number, rawUnit: ShoppingItem["unit"], rawStore: Store, pantry: boolean, source: string) => {
@@ -283,7 +299,7 @@ export function buildShoppingList(input: {
       // Ligne tirée d'une base : rien à acheter (les ingrédients de la base sont ajoutés plus bas).
       if (ing.base) continue;
       // Part famille selon les présents ; supplément athlète inchangé (× préparations).
-      add(ing.name, ing.quantity * lineFactor(p, ing), ing.unit, ing.store, ing.pantry, p.recipe.title);
+      add(ing.name, ing.quantity * lineFactor(p, ing), ing.unit, ing.store, ing.pantry, ing.store === "ferme_collonges" && freezeDay(p) ? `${p.recipe.title} (${freezeDay(p)} : à congeler à l'achat)` : p.recipe.title);
     }
   for (const b of input.bases ?? [])
     for (const ing of b.base.ingredients)
@@ -293,6 +309,8 @@ export function buildShoppingList(input: {
     const info = STARCH_INFO[starch];
     add(`${info.label} (Lego athlète)`, rawStarchG(starch, cooked), "g", info.store, false, `Féculents Lego : ${Math.round(cooked)} g cuits`);
   }
+
+  for (const e of input.extras ?? []) add(e.name, e.quantity, e.unit, e.store, e.pantry, e.source);
 
   return STORES.map((store) => ({
     store,

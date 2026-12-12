@@ -10,7 +10,7 @@ const meal = (kind: LoggedIntake["kind"], p: Partial<LoggedIntake> = {}): Logged
 
 describe("apport d'une prise validée", () => {
   it("macros 4/4/9 + féculents Lego cuits", () => {
-    expect(intakeKcal(meal("dejeuner", { starch: "riz_basmati", starchCookedG: 160 }))).toEqual({ kcal: 335 + 208, estimated: false });
+    expect(intakeKcal(meal("dejeuner", { starch: "riz_basmati", starchCookedG: 160 }))).toEqual({ kcal: 335 + 237, estimated: false });
   });
   it("kcal explicites de la recette prioritaires", () => {
     expect(intakeKcal(meal("diner", { macros: { protein_g: 40, carbs_g: 10, fat_g: 15, kcal: 400 } })).kcal).toBe(400);

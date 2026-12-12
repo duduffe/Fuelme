@@ -12,7 +12,8 @@ import { readFileSync } from "node:fs";
 import { getEnv } from "@/server/env";
 import { parseSteps } from "@/domain/cookView";
 import { fireDueCookTimers, startCookTimer, stopCookTimer } from "@/server/services/cookTimers";
-import { getRecipe } from "@/server/services/recipes";
+import { getRecipe, setRecipeFeedback } from "@/server/services/recipes";
+import { isRating, SEASONS } from "@/domain/recipeFeedback";
 import { getNotifier } from "@/server/telegram/notifier";
 
 export type RecipeFormState = { issues: Issue[] } | null;
@@ -58,6 +59,33 @@ export async function deleteRecipeAction(fd: FormData) {
   deleteRecipe(getDb(), z.coerce.number().int().positive().parse(fd.get("id")));
   refreshMenus();
   redirect("/recettes");
+}
+
+/** Note de 1 à 5 (0 = effacer la note). Athlète seulement ; la fiche n'est pas modifiée. */
+export async function rateRecipeAction(fd: FormData) {
+  await requireRole();
+  const id = z.coerce.number().int().positive().parse(fd.get("id"));
+  const n = z.coerce.number().int().min(0).max(5).parse(fd.get("rating"));
+  setRecipeFeedback(getDb(), id, { rating: isRating(n) ? n : null });
+  revalidatePath("/", "layout");
+}
+
+/** Retrait du menu : de mon catalogue (`mine`), signalé pour le catalogue général (`general`), ou remise au menu (vide). */
+export async function retireRecipeAction(fd: FormData) {
+  await requireRole();
+  const id = z.coerce.number().int().positive().parse(fd.get("id"));
+  const retired = z.enum(["mine", "general", ""]).parse(fd.get("retired") ?? "");
+  setRecipeFeedback(getDb(), id, { retired: retired === "" ? null : retired });
+  revalidatePath("/", "layout");
+}
+
+/** Saisons où la recette peut être proposée (cases à cocher ; aucune ou toutes = toute l'année). */
+export async function seasonsRecipeAction(fd: FormData) {
+  await requireRole();
+  const id = z.coerce.number().int().positive().parse(fd.get("id"));
+  const seasons = z.array(z.enum(SEASONS)).parse(fd.getAll("season"));
+  setRecipeFeedback(getDb(), id, { seasons });
+  revalidatePath("/", "layout");
 }
 
 export async function duplicateRecipeAction(fd: FormData) {

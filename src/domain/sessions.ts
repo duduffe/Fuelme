@@ -5,10 +5,12 @@ import {
   NEGATION_RE,
   MOVEMENT_RULES,
   TSS_ESTIMATE_PER_HOUR,
+  OFFICE_UNTIMED_START,
+  UNTIMED_DEFAULT_START,
   UNTIMED_START,
 } from "./constants";
 import { normalizeText } from "./text";
-import { fromMinutes, toMinutes, type HHMM } from "./time";
+import { fromMinutes, isoWeekday, toMinutes, type HHMM, type IsoDate } from "./time";
 import type { Discipline, Workout } from "./types";
 
 /**
@@ -41,8 +43,18 @@ export function hasIntensity(w: Pick<Workout, "title" | "description" | "isRace"
   return INTENSITY_RE.test(text);
 }
 
-export function effectiveStart(w: Pick<Workout, "startTime" | "timingOverride">): HHMM {
-  return w.startTime ?? UNTIMED_START[w.timingOverride ?? "matin"];
+/** Heure supposée d'une séance sans heure ni moment choisi : 10h30, sauf Bureau (lundi et mardi 12h30, jeudi 7h45). */
+export function assumedStart(date: IsoDate | undefined, isOfficeDay: boolean): HHMM {
+  return (isOfficeDay && date ? OFFICE_UNTIMED_START[isoWeekday(date)] : undefined) ?? UNTIMED_DEFAULT_START;
+}
+
+export function effectiveStart(w: Pick<Workout, "startTime" | "timingOverride"> & { date?: IsoDate }, isOfficeDay = false): HHMM {
+  return w.startTime ?? (w.timingOverride ? UNTIMED_START[w.timingOverride] : assumedStart(w.date, isOfficeDay));
+}
+
+/** Séance planifiée sans heure dans intervals.icu et sans moment choisi : son heure est une supposition (10h30). */
+export function hasAssumedStart(w: Pick<Workout, "startTime" | "timingOverride" | "status">): boolean {
+  return w.startTime === null && !w.timingOverride && w.status === "planned";
 }
 
 function within(t: HHMM, [from, to]: readonly [string, string]): boolean {
@@ -95,7 +107,7 @@ export function categorize(w: Workout, isOfficeDay: boolean): SessionCategory {
 export function evaluateSession(w: Workout, isOfficeDay: boolean): SessionEval {
   const category = categorize(w, isOfficeDay);
   const { tss, estimated } = sessionTss(w);
-  const start = effectiveStart(w);
+  const start = effectiveStart(w, isOfficeDay);
   return {
     workout: w,
     category,

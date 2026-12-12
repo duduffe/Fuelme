@@ -2,8 +2,10 @@ import Link from "next/link";
 import { canonicalLine } from "@/domain/ingredientCanon";
 import { notFound, redirect } from "next/navigation";
 import { CookSteps } from "@/components/CookSteps";
+import { RecipeFeedback } from "@/components/RecipeFeedback";
 import { APPLIANCE_LABEL, applianceWithTemp, STARCH_LABEL } from "@/components/labels";
 import { COOK_FACTORS, formatQuantity, parseFactor, parseSteps, scaleQuantity } from "@/domain/cookView";
+import { RETIRED_LABEL } from "@/domain/recipeFeedback";
 import { getSetting } from "@/server/db/settings";
 import { getDb } from "@/server/runtime";
 import { getRecipe, listRecipes } from "@/server/services/recipes";
@@ -38,6 +40,7 @@ export default async function CookRecipePage({ params, searchParams }: { params:
           <Link href={`/recettes/${recipe.id}/modifier`} className="flex min-h-11 items-center rounded-full bg-zinc-100 px-4 text-sm font-medium dark:bg-zinc-800">Modifier</Link>
         )}
       </header>
+      {recipe.retired && !isBase && <p role="status" className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-200">{RETIRED_LABEL[recipe.retired]} : le menu ne la propose plus.</p>}
       {saved && <p role="status" className="rounded-xl bg-green-50 p-3 text-sm text-green-800 dark:bg-green-950 dark:text-green-300">Recette enregistrée.</p>}
 
       <section className="flex flex-wrap gap-2 text-sm">
@@ -130,6 +133,7 @@ export default async function CookRecipePage({ params, searchParams }: { params:
           {recipe.reheat_steps && <p className="mt-1">🔥 Pour réchauffer : {recipe.reheat_steps}</p>}
         </section>
       )}
+      {role === "athlete" && <RecipeFeedback id={recipe.id} rating={recipe.rating} retired={recipe.retired} seasons={recipe.seasons} isBase={isBase} />}
     </div>
   );
 }

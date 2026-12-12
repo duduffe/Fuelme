@@ -18,14 +18,19 @@ export const FAT_BUDGET = {
   tablespoonG: 10,
 } as const;
 
-export type OilStatus = "huile" | "quota" | "surplus";
+/** Noix, amandes : environ 65 g de lipides pour 100 g. */
+const NUTS_FAT_RATIO = 0.65;
+
+export type OilStatus = "huile" | "noix" | "quota" | "surplus";
 
 export interface OilAdvice {
   sumFatG: number;
   marginG: number;
   status: OilStatus;
   tablespoons: number | null;
-  slots: ("dejeuner" | "diner")[];
+  slots: MealSlot[];
+  /** Rattrapage en fruits à coque (g de lipides) quand le déjeuner ET le dîner sont allégés. */
+  nutsFatG?: number;
   text: string;
 }
 
@@ -45,11 +50,23 @@ export function oilMargin(fatBySlot: Partial<Record<MealSlot, number>>, lowFatSl
   const sum = Math.round(values.reduce((s, v) => s + v, 0) * 10) / 10;
   const margin = Math.round((FAT_BUDGET.target - sum) * 10) / 10;
   const low = new Set(lowFatSlots);
-  const slots = (["dejeuner", "diner"] as const).filter((s) => !low.has(s));
+  const slots: MealSlot[] = (["dejeuner", "diner"] as const).filter((s) => !low.has(s));
   const base = { sumFatG: sum, marginG: margin, slots };
 
   if (sum > FAT_BUDGET.dailyCap)
     return { ...base, status: "surplus", tablespoons: null, slots: [], text: `Surplus lipides (+${fmt(Math.round((sum - FAT_BUDGET.dailyCap) * 10) / 10)} g)` };
+  // Déjeuner ET dîner allégés (grosse séance l'après-midi, puis une autre le lendemain matin) : sans rattrapage,
+  // la journée perd 30 à 50 g de lipides et passe sous le seuil d'énergie. Les lipides manquants se prennent
+  // loin de la séance, en noix ou amandes (≈ 65 g de lipides pour 100 g), au petit-déjeuner ou à la collation.
+  const away = (["petit_dejeuner", "collation"] as const).filter((s) => !low.has(s) && typeof fatBySlot[s] === "number");
+  if (slots.length === 0 && away.length > 0) {
+    const fat = Math.floor(Math.min(Math.max(margin, FAT_BUDGET.omega3MinG), FAT_BUDGET.dailyCap - sum) / 5) * 5;
+    if (fat >= 5) {
+      const nuts = Math.round(fat / NUTS_FAT_RATIO / 5) * 5;
+      const where = away.length === 2 ? "au petit-déjeuner et à la collation" : away[0] === "petit_dejeuner" ? "au petit-déjeuner" : "à la collation";
+      return { ...base, status: "noix", tablespoons: null, slots: [...away], nutsFatG: fat, text: `Repas allégés aujourd'hui (grosse séance) : ~${nuts} g de noix ou d'amandes ${where}, pour garder les lipides du jour` };
+    }
+  }
   if (slots.length === 0)
     return { ...base, status: "quota", tablespoons: null, slots: [], text: "Repas allégés aujourd'hui (grosse séance) → pas d'huile ajoutée" };
   const grams = Math.min(Math.max(margin, FAT_BUDGET.omega3MinG), FAT_BUDGET.dailyCap - sum);
@@ -59,7 +76,11 @@ export function oilMargin(fatBySlot: Partial<Record<MealSlot, number>>, lowFatSl
     const short = tbsp * FAT_BUDGET.tablespoonG < FAT_BUDGET.omega3MinG ? " (plats déjà riches : oméga-3 incomplets)" : "";
     return {
       ...base, status: "huile", tablespoons: tbsp,
-      text: `Bons lipides : ~${fmt(tbsp)} c. à s. d'huile de colza, lin ou noix, à cru (oméga-3), ${where}${short}`,
+      // Au-delà de 2 c. à s. (oméga-3), le reste se prend au choix : fromage, avocat, noix (« on peut aussi prendre
+      // du fromage », Athlète, 12 décembre 2026) plutôt que 4 à 5 cuillerées d'huile par jour.
+      text: tbsp > 2
+        ? `Bons lipides : 2 c. à s. d'huile de colza, lin ou noix, à cru (oméga-3), ${where} ; puis ~${fmt((tbsp - 2) * FAT_BUDGET.tablespoonG)} g de lipides au choix : 30 g de fromage (9 g), ½ avocat (15 g), 20 g de noix (13 g) ou 1 c. à s. d'huile (10 g)`
+        : `Bons lipides : ~${fmt(tbsp)} c. à s. d'huile de colza, lin ou noix, à cru (oméga-3), ${where}${short}`,
     };
   }
   return { ...base, status: "quota", tablespoons: null, slots: [], text: "Plafond lipides atteint via les plats → pas d'huile ajoutée" };
@@ -71,7 +92,8 @@ export function oilMargin(fatBySlot: Partial<Record<MealSlot, number>>, lowFatSl
  * Figée à la validation du repas pour l'estimation de l'apport (EA).
  */
 export function oilShareG(advice: OilAdvice | null, slot: string): number {
-  if (!advice || advice.status !== "huile" || advice.tablespoons === null) return 0;
-  if (!(advice.slots as readonly string[]).includes(slot)) return 0;
+  if (!advice || !(advice.slots as readonly string[]).includes(slot)) return 0;
+  if (advice.status === "noix" && advice.nutsFatG) return Math.round((advice.nutsFatG / advice.slots.length) * 10) / 10;
+  if (advice.status !== "huile" || advice.tablespoons === null) return 0;
   return Math.round(((advice.tablespoons * FAT_BUDGET.tablespoonG) / advice.slots.length) * 10) / 10;
 }

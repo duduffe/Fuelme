@@ -1,5 +1,6 @@
 import { eq, sql } from "drizzle-orm";
 import type { Recipe } from "@/domain/recipe.schema";
+import type { Season } from "@/domain/recipeFeedback";
 import type { Db } from "./client";
 import { recipes } from "./schema";
 
@@ -43,7 +44,10 @@ export function recipeToRow(r: Recipe): typeof recipes.$inferInsert {
   };
 }
 
-export function rowToRecipe(row: RecipeRow): Recipe & { id: number } {
+/** Avis de l'Athlète sur la fiche : note de 1 à 5 et retrait du menu (voir `domain/recipeFeedback`). */
+export type RecipeFeedbackFields = { rating: number | null; retired: "mine" | "general" | null; seasons: Season[] };
+
+export function rowToRecipe(row: RecipeRow): Recipe & { id: number } & RecipeFeedbackFields {
   return {
     id: row.id,
     slug: row.slug,
@@ -80,6 +84,9 @@ export function rowToRecipe(row: RecipeRow): Recipe & { id: number } {
     storage: row.storage ?? null,
     reheat_steps: row.reheatSteps,
     steps_md: row.stepsMd,
+    rating: row.rating ?? null,
+    retired: row.retired ?? null,
+    seasons: row.seasons ?? [],
   };
 }
 

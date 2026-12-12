@@ -1,5 +1,6 @@
 import { getDbHandle, runMigrations, type Db } from "./db/client";
-import { addNewCatalogRecipes, applyCatalogFixes, migrateBatchGoal, loadSeedIfEmpty } from "./db/seed";
+import { applyCatalogRemovals, applyCatalogSeasons } from "./services/recipes";
+import { addNewCatalogRecipes, applyCatalogFixes, migrateBatchGoal, migrateBreakfastTimes, loadSeedIfEmpty } from "./db/seed";
 import { pinSources, setPins } from "./auth/pins";
 import { CONNECTION_KEYS, connectionStatus, saveConnections } from "./connections";
 import { authPins, connections } from "./db/schema";
@@ -27,7 +28,12 @@ export function bootstrap(): void {
   const fixed = applyCatalogFixes(handle.db, env.SEED_PATH);
   if (fixed.updated.length + fixed.kept.length > 0)
     console.info(`[fuelme] catalogue de départ : ${fixed.updated.length} fiche(s) corrigée(s), ${fixed.kept.length} laissée(s) telle(s) quelle(s) (modifiées à la main)`);
+  const removed = applyCatalogRemovals(handle.db);
+  if (removed.length > 0) console.info(`[fuelme] catalogue de départ : ${removed.length} fiche(s) retirée(s) à la demande de l'Athlète`);
+  const seasonal = applyCatalogSeasons(handle.db);
+  if (seasonal.length > 0) console.info(`[fuelme] catalogue de départ : ${seasonal.length} plat(s) classé(s) en automne et hiver`);
   if (migrateBatchGoal(handle.db)) console.info("[fuelme] objectif du batch : 120 → 135 min");
+  if (migrateBreakfastTimes(handle.db)) console.info("[fuelme] petit-déjeuner : heures par défaut mises à jour (7 h 50 à la maison, 8 h 20 au Bureau)");
   // Clé secrète neuve à côté d'une base qui contient déjà des PIN ou des connexions : la clé d'origine
   // a été perdue (base restaurée seule). Rien n'est rouvert tout seul ; on le dit clairement.
   if (secretWasJustCreated(env.DATABASE_PATH) && !process.env.SESSION_SECRET?.trim()) {
