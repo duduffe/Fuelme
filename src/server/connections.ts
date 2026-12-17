@@ -17,6 +17,7 @@ export const CONNECTION_KEYS = [
   "TELEGRAM_BOT_TOKEN",
   "TELEGRAM_ATHLETE_CHAT_ID",
   "TELEGRAM_CONJOINT_CHAT_ID",
+  "GARMIN_PERSONAL_API_KEY",
   "TODOIST_API_TOKEN",
   "TODOIST_PROJECT_ID",
 ] as const;
@@ -52,6 +53,7 @@ export const CONNECTION_RULES: Record<ConnectionKey, { label: string; check: Che
   TELEGRAM_BOT_TOKEN: { label: "Jeton du bot Telegram", check: re(/^\d{5,}:[A-Za-z0-9_-]{20,}$/, "jeton Telegram invalide (format 123456:ABC… de BotFather)"), hint: last4 },
   TELEGRAM_ATHLETE_CHAT_ID: { label: "chat_id Telegram — Athlète", check: re(/^\d{1,20}$/, "chat_id d'une conversation privée (nombre positif) attendu"), hint: last4 },
   TELEGRAM_CONJOINT_CHAT_ID: { label: "chat_id Telegram — Conjoint", check: re(/^\d{1,20}$/, "chat_id d'une conversation privée (nombre positif) attendu"), hint: last4 },
+  GARMIN_PERSONAL_API_KEY: { label: "Clé personnelle Garmin Connect", check: re(/^[\x21-\x7E]{16,2000}$/, "clé Garmin invalide (à copier telle quelle, sans espace)"), hint: last4 },
   TODOIST_API_TOKEN: { label: "Jeton d'API Todoist", check: re(/^[A-Za-z0-9]{20,100}$/, "jeton Todoist invalide"), hint: last4 },
   TODOIST_PROJECT_ID: { label: "Identifiant du projet Todoist", check: re(/^[A-Za-z0-9]{1,40}$/, "identifiant de projet Todoist invalide"), hint: last4 },
 };

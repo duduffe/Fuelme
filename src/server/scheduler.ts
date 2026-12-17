@@ -8,6 +8,7 @@ import { runSync } from "./intervals/sync";
 import { clearAthleteCalendar, syncAthleteCalendar } from "./athleteCalendar";
 import { clearPartnerCalendar, syncPartnerCalendar } from "./partner";
 import { getDb } from "./runtime";
+import { clearGarminCycle, syncGarminCycle } from "./garmin/sync";
 import { BOT_COMMANDS, botTransport, createBot } from "./telegram/bot";
 import { setNotifier } from "./telegram/notifier";
 import { runNotifications } from "./telegram/runner";
@@ -84,6 +85,20 @@ export function startScheduler(): void {
     console.info("[fuelme] synchro intervals.icu planifiée toutes les 30 min");
   } else {
     console.info("[fuelme] intervals.icu non configuré (INTERVALS_API_KEY / INTERVALS_ATHLETE_ID) : synchro désactivée");
+  }
+
+  // --- Garmin Connect (clé personnelle) : cycle, pour le suivi du poids ---
+  if (env.GARMIN_PERSONAL_API_KEY) {
+    const key = env.GARMIN_PERSONAL_API_KEY;
+    const syncGarmin = async () => {
+      const r = await syncGarminCycle(getDb(), key, now().date);
+      if (!r.skipped) console.info(`[fuelme] Garmin (cycle) : ${r.ok ? "lu" : `échec, ${r.message}`}`);
+    };
+    g.__fuelmeTasks.push(cron.schedule("23 */6 * * *", syncGarmin, { timezone: env.APP_TIMEZONE, name: "garmin-cycle", noOverlap: true }));
+    later(() => void syncGarmin(), 8_000);
+    console.info("[fuelme] cycle Garmin Connect lu toutes les 6 h");
+  } else {
+    clearGarminCycle(getDb());
   }
 
   // --- Agenda du conjoint (flux iCal privé) ---

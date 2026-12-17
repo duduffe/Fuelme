@@ -7,6 +7,7 @@ import { getSetting } from "@/server/db/settings";
 import { getDb } from "@/server/runtime";
 import { currentRole } from "@/server/session";
 import { localNow } from "@/server/guard";
+import { CYCLE_RULES, nextPeriodStart } from "@/domain/cycle";
 import { lutealFor } from "@/server/plan";
 import { addDays } from "@/domain/time";
 import { GOAL_LABEL, nextMaintenanceWeek } from "@/domain/goal";
@@ -61,6 +62,15 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
   // Conversation inconnue proposée seulement tant qu'elle n'est pas déjà enregistrée.
   const cfg = getConfig(db);
   const seen = lastUnknownChat();
+  const garmin = getSetting(db, "garmin_cycle");
+  const garminNext = garmin?.cycle ? nextPeriodStart(garmin.cycle, today) : null;
+  const garminNote = !garmin
+    ? null
+    : garmin.error
+      ? `Dernière lecture du cycle en échec : ${garmin.error}.`
+      : garmin.cycle
+        ? `Cycle lu : ${garmin.cycle.cycleLengthDays} jours, dernières règles le ${garmin.cycle.startDate}${garminNext ? `, prochaines prévues vers le ${garminNext}` : ""}. Rétention d'eau supposée pendant les règles et les ${CYCLE_RULES.beforePeriodDays} jours d'avant.`
+        : null;
   const pendingChat =
     seen && seen.id !== cfg.TELEGRAM_ATHLETE_CHAT_ID && seen.id !== cfg.TELEGRAM_CONJOINT_CHAT_ID
       ? { id: seen.id, name: seen.name, time: toLocalNow(new Date(seen.at), cfg.APP_TIMEZONE).time }
@@ -446,7 +456,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
         )}
       </fieldset>
     </form>
-    <Connections status={connectionStatus(db)} unknownChat={pendingChat} />
+    <Connections status={connectionStatus(db)} unknownChat={pendingChat} garminNote={garminNote} />
     {!readOnly && getEnv().AUTH_MODE === "pin" && <Security sources={pinSources(db, getEnv())} />}
     <form action={logoutAction}>
       <button type="submit" className="min-h-12 w-full rounded-2xl border border-zinc-300 font-medium text-zinc-600 dark:border-zinc-700 dark:text-zinc-300">

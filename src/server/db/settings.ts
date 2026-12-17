@@ -157,6 +157,15 @@ export const SETTINGS_SCHEMA = {
       log: z.array(z.object({ date: isoDate, steps: z.number().int().min(0).max(2) })),
     })
     .default({ steps: 0, nextFrom: null, pauseUntil: null, last: null, autoRemovedOn: null, log: [] }),
+  /** Dernier cycle lu dans Garmin Connect (clé personnelle) : rétention d'eau autour des règles (`domain/cycle.ts`). */
+  garmin_cycle: z
+    .object({
+      cycle: z.object({ startDate: isoDate, periodLengthDays: z.number().int().min(1).max(12), cycleLengthDays: z.number().int().min(15).max(60) }).nullable(),
+      at: z.string(),
+      error: z.string().nullable(),
+    })
+    .nullable()
+    .default(null),
   /** Rappel quotidien de créatine (3 à 5 g), facultatif. */
   creatine_reminder: z.object({ enabled: z.boolean(), doseG: z.number().min(3).max(5) }).default({ enabled: false, doseG: 3 }),
 } as const;
