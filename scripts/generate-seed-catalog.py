@@ -894,6 +894,114 @@ main("saucisses-lentilles-carottes-doufeu", "Saucisses aux lentilles et aux caro
   "1. Piquer les saucisses, les dorer 5 min dans la Doufeu et jeter le gras rendu.\n2. Lentilles rincées, carottes et oignons encore surgelés, bouillon, thym.\n3. Couvercle rempli de glaçons, 45 min à feu doux, sans surveillance.\n4. Un dîner + une boîte (frigo 3 jours, ou congélateur). Plat gras : proposé seulement quand des saucisses ont été achetées.",
   active=10, auto=45, yield_=2, fixed=True, storage=FREEZE, kids="Rincer les lentilles", starch=("pomme_de_terre", "riz_basmati"))
 
+# ======================= Décembre 2026 : achats du conjoint (gnocchi, jambon, quenelles, andouillettes) =======================
+# Athlète, 17/12/2026 : « mon mari a tendance aussi à acheter des gnocchi, des escalopes de poulet, du jambon, des quenelles,
+# des andouillettes » ; « faut que les recettes collent avec mes macros cibles, et attention aussi à mes micronutriments ».
+# Valeurs Ciqual (ANSES) relevées le 17/12/2026 : gnocchi à la pomme de terre, à cuire 4,66 / 35 / 1,42 ; quenelle de
+# volaille, à cuire 9,37 / 14,7 / 10,1 ; andouillette, à cuire 18,8 / 0,5 / 16,3. Ces produits sont pauvres en protéines
+# (gnocchi, quenelles) ou gras (quenelles, andouillettes) : petite portion, complétée par une protéine maigre ou des
+# lentilles (fer, fibres), et au moins 200 g de légumes colorés (cadre Riché). Gnocchi et quenelles : partageables, le
+# conjoint mange ceux qu'il achète (carte « Oui, les deux », Athlète, 17/12/2026).
+C.update({"gnocchi": (4.7, 35, 1.4), "quenelle_volaille": (9.4, 14.7, 10.1), "andouillette": (18.8, 0.5, 16.3)})
+main("gnocchi-poeles-poulet-courgettes-tomates", "Gnocchi poêlés, escalopes de poulet, courgettes et tomates", "poulet", "poele_fonte",
+  [ing("escalopes de poulet", "FAM", store=FC), ing("escalopes de poulet", "ATH", store=FC, scope="athlete"), ing("gnocchi à poêler", 600, store=GMS),
+   ing("courgettes", 700), ing("tomates cerises", 400), ing("basilic", 1, "piece"), ing("huile d'olive", 20, "ml", GMS, pantry=True)],
+  [("poulet", 120), ("gnocchi", 150), ("legume", 175), ("tomate", 100), ("huile", 5)],
+  "1. Escalopes en lanières, 5 min à la poêle fonte avec la moitié de l'huile ; réserver.\n2. Courgettes en demi-rondelles 6 min, puis tomates cerises 2 min.\n3. Gnocchi dans la même poêle, 5 min, jusqu'à ce qu'ils dorent.\n4. Tout mélanger, basilic. Assiette Athlète : 150 g de gnocchi (ils remplacent le féculent), les légumes à volonté.",
+  active=20, auto=0, yield_=1, batch=False, office=False, storage=("frigo", 2, 0), kids="Effeuiller le basilic", colors=("jaune",), complete=True)
+main("gratin-quenelles-jambon-brocoli", "Gratin de quenelles au jambon et au brocoli, sauce tomate", "jambon", "four_180",
+  [ing("jambon blanc supérieur dégraissé", "FAM", store=GMS), ing("jambon blanc supérieur dégraissé", "ATH", store=GMS, scope="athlete"), ing("quenelles de volaille", 600, store=GMS),
+   ing("brocoli", 1000), ing("coulis de tomate", 500, store=GMS), ing("skyr 0 %", 400, store=GMS), ing("emmental râpé", 50, store=GMS), ing("herbes de Provence", 5, store=GMS, pantry=True)],
+  [("jambon", 60), ("quenelle_volaille", 120), ("legume", 200), ("coulis", 100), ("skyr", 80), ("emmental", 10)],
+  "1. Brocoli vapeur 10 min au Varoma.\n2. Plat à gratin : coulis de tomate, herbes, quenelles coupées en deux, brocoli, jambon en lanières.\n3. Skyr par-dessus, emmental.\n4. Four 180 °C, 25 min : les quenelles gonflent. Assiette Athlète : 120 g de quenelles (2 petites), beaucoup de brocoli. Un dîner + une boîte.",
+  oven=180, active=15, auto=25, yield_=2, fixed=True, extra=varoma("Brocoli vapeur (Varoma)"), kids="Parsemer l'emmental", colors=("vert",), complete=True)
+main("andouillettes-four-lentilles-carottes", "Andouillettes au four à la moutarde, lentilles et carottes", "porc", "four_180",
+  [ing("andouillettes", "FAM", store=FC), ing("andouillettes", "ATH", store=FC, scope="athlete"), ing("lentilles vertes", 300, store=GMS, pantry=True),
+   ing("carottes en rondelles surgelées", 800, store=PI), ing("oignons émincés surgelés", 150, store=PI), ing("moutarde à l'ancienne", 30, store=GMS, pantry=True), ing("persil", 1, "piece")],
+  [("andouillette", 115), ("lentilles_cuites", 150), ("carotte", 160), ("oignon", 25), ("moutarde", 6)],
+  "1. Lentilles, carottes et oignons encore surgelés : 30 min au Monsieur Cuisine (1 L d'eau chaude, 100 °C, sens inverse), égoutter.\n2. Andouillettes piquées sur une grille au-dessus d'un plat, four 200 °C, 20 min en les retournant : le gras tombe dans le plat, on le jette.\n3. Moutarde à table, persil.\n4. Un dîner + une boîte (frigo 3 jours). Charcuterie grasse : proposée seulement quand des andouillettes ont été achetées.",
+  oven=200, active=10, auto=30, yield_=2, fixed=True, extra=[{"label": "Lentilles et carottes (Monsieur Cuisine)", "appliance": "monsieur_cuisine", "prep_active_min": 5, "temps_cuisson_autonome_min": 30}],
+  kids="Rincer les lentilles", colors=("vert",), complete=True)
+
+# ======================= Décembre 2026 : variété des légumes =======================
+# Athlète, 17/12/2026 : le catalogue ne comptait que 10 légumes, la courgette dans un plat sur trois. Légumes validés :
+# chou-fleur, butternut, fenouil, aubergine, betterave, salade, ratatouille, tomates, soupes en brique « type Liebig »
+# (ni chou ni navet). Ciqual relevé le 17/12/2026 : butternut crue 1 / 5,4 / 0,1 ; betterave rouge cuite 1,44 / 7,13 / 0,4 ;
+# soupe aux légumes variés préemballée 0,84 / 4,5 / 1,45 ; chou-fleur, fenouil et aubergine crus proches du « légume » moyen.
+C.update({"butternut": (1, 5.4, 0.1), "betterave": (1.4, 7.1, 0.4), "soupe": (0.8, 4.5, 1.5)})
+main("poulet-chou-fleur-roti-paprika", "Poulet et chou-fleur rôtis au paprika sur une seule plaque", "poulet", "four_180",
+  [ing("filets de poulet", "FAM", store=FC), ing("filets de poulet", "ATH", store=FC, scope="athlete"), ing("chou-fleur en fleurettes surgelé", 1000, store=PI),
+   ing("oignons rouges", 150), ing("paprika fumé", 5, store=GMS, pantry=True), ing("huile d'olive", 20, "ml", GMS, pantry=True)],
+  [("poulet", 170), ("legume", 220), ("oignon", 30), ("huile", 5)],
+  "1. Chou-fleur encore surgelé et oignons en quartiers sur la plaque, huile, paprika, sel.\n2. Filets de poulet coupés en deux dans l'épaisseur, posés par-dessus.\n3. Four 200 °C, 30 min, sans y toucher : le chou-fleur dore.\n4. Répartir : un dîner + deux boîtes (frigo 3 jours).",
+  oven=200, active=10, auto=30, yield_=3, kids="Saupoudrer le paprika", starch=("quinoa", "semoule", "riz_basmati"))
+main("dinde-chou-fleur-moutarde-monsieur-cuisine", "Mijoté de dinde au chou-fleur et à la moutarde (Monsieur Cuisine)", "dinde", "monsieur_cuisine",
+  [ing("sauté de dinde en cubes", "FAM", store=FC), ing("sauté de dinde en cubes", "ATH", store=FC, scope="athlete"), ing("chou-fleur en fleurettes surgelé", 800, store=PI),
+   ing("oignons émincés surgelés", 150, store=PI), ing("crème légère 15 %", 150, "ml", GMS), ing("moutarde à l'ancienne", 30, store=GMS, pantry=True)],
+  [("dinde", 165), ("legume", 180), ("oignon", 30), ("creme15", 30), ("moutarde", 6)],
+  "1. Oignons 3 min dans le bol, puis la dinde 5 min.\n2. Chou-fleur encore surgelé : 25 min à 100 °C, sens inverse, vitesse 1.\n3. Crème et moutarde en fin de cuisson.\n4. Un dîner + deux boîtes ; se congèle très bien.",
+  active=10, auto=30, yield_=3, storage=FREEZE, kids="Verser le chou-fleur dans le bol", starch=("pomme_de_terre", "pates_semi_completes", "riz_basmati"))
+main("porc-butternut-roti-thym", "Filet mignon de porc et butternut rôtie au thym", "porc", "four_180",
+  [ing("filet mignon de porc en médaillons", "FAM", store=FC), ing("filet mignon de porc en médaillons", "ATH", store=FC, scope="athlete"), ing("butternut en cubes surgelée", 1000, store=PI),
+   ing("oignons rouges", 150), ing("thym", 1, "piece", pantry=True), ing("huile d'olive", 20, "ml", GMS, pantry=True)],
+  [("porc_filet", 180), ("butternut", 220), ("oignon", 30), ("huile", 5)],
+  "1. Butternut encore surgelée et oignons en quartiers sur la plaque, huile, thym, sel.\n2. Médaillons de porc posés par-dessus.\n3. Four 200 °C, 30 min, sans y toucher.\n4. Répartir : un dîner + deux boîtes (frigo 3 jours).",
+  oven=200, active=10, auto=30, yield_=3, kids="Effeuiller le thym", starch=("quinoa", "semoule", "riz_basmati"))
+main("veloute-butternut-emince-poulet", "Velouté de butternut et émincé de poulet au paprika", "poulet", "monsieur_cuisine",
+  [ing("filets de poulet", "FAM", store=FC), ing("filets de poulet", "ATH", store=FC, scope="athlete"), ing("butternut en cubes surgelée", 1200, store=PI),
+   ing("oignons émincés surgelés", 150, store=PI), ing("bouillon de volaille", 700, "ml", GMS, pantry=True), ing("crème légère 15 %", 100, "ml", GMS), ing("paprika doux", 5, store=GMS, pantry=True)],
+  [("poulet", 170), ("butternut", 250), ("oignon", 30), ("creme15", 20)],
+  "1. Butternut et oignons encore surgelés, bouillon : 25 min à 100 °C dans le bol, puis mixer 1 min avec la crème.\n2. Pendant ce temps, poulet en lanières roulé dans le paprika, 6 min à la poêle.\n3. Servir le velouté en entrée, le poulet et le féculent ensuite.\n4. Un dîner + une boîte : velouté dans un bocal, poulet à part.",
+  active=15, auto=25, yield_=2, kids="Appuyer sur le bouton du mixeur", starch=("pates_semi_completes", "quinoa", "riz_basmati"))
+main("soupe-legumes-brique-escalopes-dinde-citron", "Soupe de légumes en brique et escalopes de dinde au citron", "dinde", "poele_fonte",
+  [ing("escalopes de dinde", "FAM", store=FC), ing("escalopes de dinde", "ATH", store=FC, scope="athlete"), ing("soupe de légumes variés en brique", 1000, "ml", GMS),
+   ing("haricots verts extra-fins surgelés", 600, store=PI), ing("citron", 1, "piece"), ing("huile d'olive", 10, "ml", GMS, pantry=True)],
+  [("dinde", 165), ("soupe", 300), ("legume", 130), ("huile", 3)],
+  "1. Soupe réchauffée à la casserole : choisir une brique sans crème ni fromage, la liste d'ingrédients la plus courte.\n2. Haricots verts 4 min au micro-ondes.\n3. Escalopes 3 min par face à la poêle fonte, jus de citron.\n4. La soupe en entrée, l'escalope, les haricots verts et le féculent ensuite. Prêt en 15 min.",
+  active=15, auto=0, batch=False, office=False, storage=("frigo", 2, 0), kids="Presser le citron", starch=("pates_semi_completes", "semoule", "riz_basmati"))
+main("poulet-fenouil-citron-doufeu", "Poulet mijoté au fenouil et au citron (Doufeu)", "poulet", "cocotte_doufeu",
+  [ing("hauts de cuisse de poulet sans peau", "FAM", store=FC), ing("filets de poulet", "ATH", store=FC, scope="athlete"), ing("fenouil", 1000),
+   ing("oignons émincés surgelés", 150, store=PI), ing("citron", 2, "piece"), ing("bouillon de volaille", 300, "ml", GMS, pantry=True), ing("thym", 1, "piece", pantry=True)],
+  [("cuisse_poulet", 190), ("legume", 200), ("oignon", 30), ("citron", 15)],
+  "1. Dorer le poulet 5 min dans la Doufeu.\n2. Fenouils émincés, oignons encore surgelés, citron en quartiers, bouillon, thym.\n3. Couvercle rempli de glaçons, 45 min à feu doux : le fenouil devient fondant et perd son goût d'anis.\n4. Un dîner + deux boîtes (frigo 3 jours, ou congélateur).",
+  active=15, auto=45, yield_=3, storage=FREEZE, kids="Remplir le couvercle de glaçons", starch=("pomme_de_terre", "semoule", "riz_basmati"))
+main("crevettes-fenouil-tomate-wok", "Crevettes au fenouil et à la tomate", "crevettes", "wok_inox",
+  [ing("crevettes crues décortiquées", "FAM", store=PI), ing("crevettes crues décortiquées", "ATH", store=PI, scope="athlete"), ing("fenouil", 800), ing("tomates concassées", 400, store=GMS),
+   ing("ail", 2, "piece"), ing("huile d'olive", 15, "ml", GMS, pantry=True)],
+  [("crevettes", 185), ("legume", 200), ("tomate", 100), ("huile", 4)],
+  "1. Fenouil émincé très fin, 8 min au wok avec l'huile et l'ail.\n2. Tomates concassées, 5 min.\n3. Crevettes décongelées, 3 min : elles doivent juste rosir.\n4. Servir aussitôt.",
+  active=20, auto=0, batch=False, office=False, storage=("frigo", 2, 0), kids="Compter les crevettes", starch=("pates_semi_completes", "semoule", "riz_basmati"))
+main("boeuf-hache-aubergines-tomate-four", "Gratin d'aubergines au bœuf haché et à la tomate", "boeuf", "four_180",
+  [ing("bœuf haché 5 % MG", "FAM", store=FC), ing("bœuf haché 5 % MG", "ATH", store=FC, scope="athlete"), ing("aubergines grillées surgelées", 900, store=PI),
+   ing("tomates concassées", 600, store=GMS), ing("oignons émincés surgelés", 150, store=PI), ing("emmental râpé", 60, store=GMS), ing("herbes de Provence", 5, store=GMS, pantry=True)],
+  [("boeuf5", 165), ("legume", 180), ("tomate", 120), ("oignon", 30), ("emmental", 12)],
+  "1. Bœuf haché et oignons 5 min à la poêle, tomates concassées, herbes, 5 min.\n2. Plat à gratin : une couche d'aubergines encore surgelées, la viande, une couche d'aubergines.\n3. Emmental, four 180 °C, 30 min.\n4. Un dîner + deux boîtes ; se congèle très bien.",
+  oven=180, active=15, auto=30, yield_=3, storage=FREEZE, kids="Parsemer l'emmental", starch=("pates_semi_completes", "semoule", "riz_basmati"))
+main("porc-ratatouille-aubergines-monsieur-cuisine", "Sauté de porc à la ratatouille d'aubergines (Monsieur Cuisine)", "porc", "monsieur_cuisine",
+  [ing("filet mignon de porc", "FAM", store=FC), ing("filet mignon de porc", "ATH", store=FC, scope="athlete"), ing("aubergines grillées surgelées", 600, store=PI),
+   ing("poivrons en lanières surgelés", 300, store=PI), ing("courgettes", 300), ing("tomates concassées", 400, store=GMS), ing("oignons émincés surgelés", 150, store=PI), ing("herbes de Provence", 5, store=GMS, pantry=True)],
+  [("porc_filet", 180), ("legume", 240), ("tomate", 80), ("oignon", 30)],
+  "1. Oignons 3 min dans le bol, puis le porc émincé 5 min.\n2. Aubergines et poivrons encore surgelés, courgettes en dés, tomates, herbes : 30 min à 100 °C, sens inverse, vitesse 1.\n3. Rectifier l'assaisonnement.\n4. Un dîner + deux boîtes ; se congèle très bien.",
+  active=10, auto=35, yield_=3, storage=FREEZE, kids="Verser les aubergines dans le bol", starch=("semoule", "quinoa", "riz_basmati"))
+main("dinde-tomates-provencales-four", "Escalopes de dinde et tomates à la provençale au four", "dinde", "four_180",
+  [ing("escalopes de dinde", "FAM", store=FC), ing("escalopes de dinde", "ATH", store=FC, scope="athlete"), ing("tomates", 1200), ing("ail", 2, "piece"),
+   ing("persil", 1, "piece"), ing("herbes de Provence", 5, store=GMS, pantry=True), ing("huile d'olive", 20, "ml", GMS, pantry=True)],
+  [("dinde", 165), ("tomate", 250), ("huile", 5)],
+  "1. Tomates coupées en deux dans un plat, ail haché, herbes, huile, sel.\n2. Four 200 °C, 15 min.\n3. Poser les escalopes entre les tomates, 12 min de plus.\n4. Persil. Un dîner + une boîte (frigo 3 jours).",
+  oven=200, active=10, auto=27, yield_=2, kids="Hacher le persil aux ciseaux", starch=("semoule", "quinoa", "riz_basmati"))
+main("salade-poulet-betterave-mache", "Salade de poulet, betterave et mâche, sauce skyr-moutarde", "poulet", "air_fry",
+  [ing("filets de poulet", "FAM", store=FC), ing("filets de poulet", "ATH", store=FC, scope="athlete"), ing("betteraves cuites sous vide", 600), ing("mâche", 250),
+   ing("skyr 0 %", 200, store=GMS), ing("moutarde", 15, store=GMS, pantry=True), ing("cerneaux de noix", 40, store=GMS, pantry=True)],
+  [("poulet", 165), ("betterave", 130), ("salade", 60), ("skyr", 40), ("noix", 8), ("moutarde", 3)],
+  "1. Poulet à l'Air Fry 200 °C, 16 min, puis en tranches.\n2. Betteraves en dés.\n3. Sauce : skyr, moutarde, une cuillère d'eau.\n4. Dresser : mâche, betterave, poulet, noix, sauce à part. Se mange froid ; mâche à part dans la boîte.",
+  oven=200, active=15, auto=16, yield_=2, cold=True, crud=True, swap="Betterave tiède et haricots verts vapeur à la place de la mâche", kids="Dresser son assiette", starch=("pomme_de_terre", "quinoa"))
+main("dinde-betteraves-carottes-roties", "Dinde, betteraves et carottes rôties au thym", "dinde", "four_180",
+  [ing("escalopes de dinde", "FAM", store=FC), ing("escalopes de dinde", "ATH", store=FC, scope="athlete"), ing("betteraves crues", 700), ing("carottes", 400),
+   ing("oignons rouges", 150), ing("thym", 1, "piece", pantry=True), ing("huile d'olive", 20, "ml", GMS, pantry=True)],
+  [("dinde", 165), ("betterave", 140), ("carotte", 80), ("oignon", 30), ("huile", 5)],
+  "1. Betteraves et carottes pelées, en bâtonnets fins, oignons en quartiers : sur la plaque, huile, thym, sel.\n2. Four 200 °C, 20 min.\n3. Ajouter les escalopes en lanières, 12 min de plus.\n4. Répartir : un dîner + deux boîtes (frigo 3 jours).",
+  oven=200, active=15, auto=32, yield_=3, kids="Mélanger les légumes avec l'huile, à la main", starch=("quinoa", "semoule", "riz_basmati"))
+
 seed = json.load(open(sys.argv[1]))
 keep = [r for r in seed["recipes"]]
 slugs = {r["slug"] for r in keep}

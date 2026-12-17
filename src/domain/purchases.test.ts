@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { COOKED_STARCH_CARB_RATIO, DAILY_PLATE_CARBS, STARCH_PER_MEAL } from "./constants";
 import { generateWeekMenu, menuUsages, slotCarbTargets, type MenuDay } from "./menu";
-import { allocateStock, basesBySlug, cutOfName, defaultMeatPlates, mealMeatG, recipeCut, stockByCut, subtractStock } from "./purchases";
+import { allocateStock, basesBySlug, cutOfName, pantryIdeas, recipeCuts, cutById, SOS_IDEA_MAX_MIN, defaultMeatPlates, mealMeatG, recipeCut, stockByCut, subtractStock } from "./purchases";
 import { RecipeFileSchema } from "./recipe.schema";
 import { addDays } from "./time";
 import type { DayColor, MealSlot } from "./types";
@@ -19,6 +19,9 @@ const days: MenuDay[] = (["vert", "jaune", "vert", "jaune", "vert", "rouge", "ja
 const plates = (date: string, slot: MealSlot) => defaultMeatPlates(slot, days.find((d) => d.date === date)?.partnerPresent?.[slot] ?? true);
 const cutsOf = (menu: ReturnType<typeof generateWeekMenu>) =>
   menuUsages(menu).filter((u) => u.slot === "dejeuner" || u.slot === "diner").map((u) => recipeCut(byId.get(u.recipeId), bases)?.id ?? null);
+
+const cutsAll = (menu: ReturnType<typeof generateWeekMenu>) =>
+  menuUsages(menu).filter((u) => u.slot === "dejeuner" || u.slot === "diner").flatMap((u) => recipeCuts(byId.get(u.recipeId), bases).map((c) => c.id));
 
 describe("J'ai acheté : morceaux reconnus", () => {
   it("les achats de l'exemple et les morceaux des fiches", () => {
@@ -148,5 +151,51 @@ describe("J'ai acheté : stock, répartition, courses", () => {
       new Map([["roti_porc", 1000], ["saucisses", 800]]),
     );
     expect(res.map((r) => [r.item.quantity, r.covered])).toEqual([[300, 1000], [1000, 0], [0, 500]]);
+  });
+});
+
+describe("J'ai acheté : achats du conjoint (gnocchi, escalopes, jambon, quenelles, andouillettes)", () => {
+  const id = (n: string) => cutOfName(n)?.id ?? null;
+  const base = { weekStart: WEEK, days, recipes: catalog, history: [] };
+
+  it("produits reconnus ; chacun a au moins une recette, partageable avec le conjoint", () => {
+    expect(id("gnocchi à poêler")).toBe("gnocchi");
+    expect(id("escalopes de poulet")).toBe("poulet");
+    expect(id("jambon blanc supérieur dégraissé")).toBe("jambon");
+    expect(id("quenelles de volaille")).toBe("quenelles");
+    expect(id("andouillettes")).toBe("andouillettes");
+    for (const c of ["gnocchi", "poulet", "jambon", "quenelles", "andouillettes"]) {
+      const using = catalog.filter((r) => !r.is_sos && r.kind !== "base" && r.slots.includes("diner") && recipeCuts(r, bases).some((x) => x.id === c));
+      expect(using.length, c).toBeGreaterThan(0);
+      expect(using.some((r) => r.egg_status === "aucun"), c).toBe(true);
+    }
+  });
+
+  it("une recette peut utiliser deux achats : gnocchi + escalopes, quenelles + jambon", () => {
+    const g = catalog.find((r) => r.slug === "gnocchi-poeles-poulet-courgettes-tomates")!;
+    expect(recipeCuts(g).map((c) => c.id).sort()).toEqual(["gnocchi", "poulet"]);
+    // 600 g de gnocchi pour 4 assiettes : 150 g par assiette, selon les présents.
+    expect(mealMeatG(g, 3, bases, "gnocchi")).toBeCloseTo(450);
+    const q = catalog.find((r) => r.slug === "gratin-quenelles-jambon-brocoli")!;
+    expect(recipeCuts(q).map((c) => c.id).sort()).toEqual(["jambon", "quenelles"]);
+    const menu = { [WEEK]: { diner: { recipeId: q.id } } };
+    const alloc = allocateStock({ stock: new Map([["quenelles", 400], ["jambon", 300]]), menu, recipes: catalog, plates });
+    expect(alloc.map((a) => [a.cut.id, a.meals.length])).toEqual([["quenelles", 1], ["jambon", 1]]);
+  });
+
+  it("andouillettes : jamais sans achat ; gnocchi et quenelles achetés : au menu", () => {
+    expect(cutById("andouillettes")?.onlyWhenBought).toBe(true);
+    expect(cutsAll(generateWeekMenu(base))).not.toContain("andouillettes");
+    // Chaque achat seul arrive au menu (ensemble, les plats complets sont plafonnés à 2 par semaine).
+    for (const [c, g] of [["andouillettes", 600], ["gnocchi", 500], ["quenelles", 400]] as const)
+      expect(cutsAll(generateWeekMenu({ ...base, stock: new Map([[c, g]]) })), c).toContain(c);
+  });
+
+  it("garde-manger SOS : reste d'un achat → recettes rapides qui l'utilisent, les plus courtes d'abord", () => {
+    const ideas = pantryIdeas([{ cut: cutById("gnocchi")!, left: 500 }, { cut: cutById("jambon")!, left: 60 }, { cut: cutById("roti_boeuf")!, left: 800 }], catalog);
+    expect(ideas.map((i) => i.cut.id)).toEqual(["gnocchi", "roti_boeuf"]); // 60 g de jambon : trop peu
+    expect(ideas[0]!.recipes.map((r) => r.slug)).toContain("gnocchi-poeles-poulet-courgettes-tomates");
+    for (const i of ideas) for (const r of i.recipes) expect(r.prep_active_min + r.temps_cuisson_autonome_min).toBeLessThanOrEqual(SOS_IDEA_MAX_MIN);
+    expect(ideas[1]!.recipes).toEqual([]); // un rôti ne se cuit pas en 35 min
   });
 });

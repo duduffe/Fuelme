@@ -18,7 +18,8 @@ import { getDb } from "@/server/runtime";
 import { allergyConflicts, defaultMenuWeek, liveWeek, menuDays, menuHistory, staleSlots, weekProgress } from "@/server/services/menu";
 import { listRecipes } from "@/server/services/recipes";
 import { listPurchases } from "@/server/services/purchases";
-import { cutById } from "@/domain/purchases";
+import { basesBySlug, cutById } from "@/domain/purchases";
+import { weekVegetables } from "@/domain/vegetables";
 import { currentRole } from "@/server/session";
 import { loadPresence } from "@/server/partner";
 import { AllergyBanner, PartnerToggle } from "@/components/Partner";
@@ -112,6 +113,22 @@ export default async function MenuPage({ searchParams }: { searchParams: Promise
                 : "Les plats « Batch » sont cuits en une fois et resservis en boîtes ; le reste se cuisine le jour même."}
             </p>
           </Link>
+        );
+      })()}
+      {stored && (() => {
+        // Variété des légumes : légumes différents des déjeuners et dîners de la semaine (plats différents).
+        const ids = new Set(days.flatMap((d) => (["dejeuner", "diner"] as const).map((s) => stored.menu[d.date]?.[s]?.recipeId)).filter((x): x is number => x != null));
+        const veg = weekVegetables([...ids].map((id) => byId.get(id)), basesBySlug(recipes));
+        if (veg.length === 0) return null;
+        const often = veg.filter((v) => v.dishes >= 4);
+        return (
+          <details className="rounded-2xl bg-emerald-50 px-4 py-2 text-sm text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200">
+            <summary className="flex min-h-11 cursor-pointer items-center font-medium">
+              🥦 {veg.length} légume{veg.length > 1 ? "s" : ""} différent{veg.length > 1 ? "s" : ""} cette semaine{often.length > 0 ? ` · beaucoup de ${often.map((v) => v.label).join(", ")}` : ""}
+            </summary>
+            <p className="pb-2">{veg.map((v) => `${v.label} (${v.dishes} plat${v.dishes > 1 ? "s" : ""})`).join(" · ")}</p>
+            <p className="pb-2 text-xs">Hors entrées de crudités. Pour varier, « Changer » un plat dont le légume revient souvent.</p>
+          </details>
         );
       })()}
       <AllergyBanner

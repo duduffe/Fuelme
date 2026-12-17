@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { menuStock } from "@/domain/menu";
-import { allocateStock, basesBySlug, cutById, MEAT_CUTS, recipeCut, stockByCut, stockFromByCut, type CutId, type MeatCut, type Purchase, type StockAllocation } from "@/domain/purchases";
+import { allocateStock, basesBySlug, cutById, MEAT_CUTS, pantryIdeas, recipeCuts, stockByCut, stockFromByCut, type CutId, type MeatCut, type Purchase, type StockAllocation } from "@/domain/purchases";
 import type { IsoDate } from "@/domain/time";
 import type { Db } from "../db/client";
 import { purchases } from "../db/schema";
@@ -57,7 +57,7 @@ export function purchaseOverview(
   const recipes = listRecipes(db);
   const bases = basesBySlug(recipes);
   const usable = recipes.filter((r) => r.kind !== "base" && !r.is_sos && !r.retired && (r.slots.includes("dejeuner") || r.slots.includes("diner")));
-  const recipeCount = (cut: MeatCut) => usable.filter((r) => recipeCut(r, bases)?.id === cut.id).length;
+  const recipeCount = (cut: MeatCut) => usable.filter((r) => recipeCuts(r, bases).some((c) => c.id === cut.id)).length;
   const plates = menuStock(stock, days)?.plates ?? (() => 1);
   const allocations = menu ? allocateStock({ stock, from: stockFromByCut(list, weekStart), menu, recipes, plates }) : [...stock].flatMap(([id, g]) => {
     const cut = cutById(id);
@@ -67,6 +67,15 @@ export function purchaseOverview(
     purchases: list.map((p) => ({ ...p, label: cutById(p.cut)?.label ?? p.cut })),
     cuts: allocations.map((a) => ({ ...a, recipes: recipeCount(a.cut), left: Math.max(0, a.bought - a.used) })),
   };
+}
+
+/**
+ * Garde-manger du jour pour la page SOS : achats de la semaine pas encore prévus au menu (repas passés compris
+ * dans « prévus »), avec les recettes rapides qui les utilisent.
+ */
+export function sosPantry(db: Db, weekStart: IsoDate, menu: Parameters<typeof allocateStock>[0]["menu"] | null, days: Parameters<typeof menuStock>[1]) {
+  const view = purchaseOverview(db, weekStart, menu, days);
+  return pantryIdeas(view.cuts, listRecipes(db));
 }
 
 export { MEAT_CUTS };
