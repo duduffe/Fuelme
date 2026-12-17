@@ -20,7 +20,7 @@ import { getSetting } from "@/server/db/settings";
 import { getEnv } from "@/server/env";
 import { localNow } from "@/server/guard";
 import { intervalsClientFromEnv } from "@/server/intervals/fromEnv";
-import { loadDayPlan, officeDayInfo } from "@/server/plan";
+import { loadDayPlan, officeDayInfo, retentionLikely } from "@/server/plan";
 import { getDb } from "@/server/runtime";
 import { mealLogsFor, mealLogTimesFor } from "@/server/services/day";
 import { loadEaTrend } from "@/server/services/ea";
@@ -41,6 +41,7 @@ import { currentRole, currentView } from "@/server/session";
 import { FlashBanner } from "@/components/FlashBanner";
 import { BodyTracking } from "@/components/BodyTracking";
 import { recentMeasures } from "@/server/services/body";
+import { loadCheckpoint } from "@/server/services/checkpoint";
 import { setViewAction } from "./actions";
 import { commuteAction, officeAction, syncAction } from "./day-actions";
 import { daySummary, dayTimeline, officeBag } from "@/domain/daySummary";
@@ -547,7 +548,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
 
           {ea && <EaCard trend={ea} />}
 
-          {date === now.date && <BodyTracking date={date} measures={recentMeasures(db, date)} goal={plan.targets.energy.goal} canEdit={canEdit} />}
+          {date === now.date && <BodyTracking date={date} measures={recentMeasures(db, date)} goal={plan.targets.energy.goal} canEdit={canEdit} checkpoint={loadCheckpoint(db, date)} luteal={retentionLikely(db, date)} />}
 
         </>
       )}

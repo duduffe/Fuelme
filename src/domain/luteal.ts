@@ -21,6 +21,12 @@ export interface LutealState {
   mode: LutealMode;
 }
 
+/**
+ * Jours de rétention d'eau probables « autour des règles » : phase lutéale ou règles (intervals.icu : LUTEAL, PERIOD).
+ * Sert seulement à précocher la case « Rétention d'eau » du suivi ; l'Athlète garde la main.
+ */
+export const isRetentionPhase = (v: string | null | undefined): boolean => !!v && /luteal|period|menstr|r[eè]gles/i.test(v);
+
 const isLuteal = (v: string | null | undefined) => !!v && /luteal|luteale/i.test(v);
 
 /**

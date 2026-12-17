@@ -152,6 +152,8 @@ export const bodyMeasurements = sqliteTable("body_measurements", {
   weightKg: real("weight_kg"),
   waistCm: real("waist_cm"),
   hipsCm: real("hips_cm"),
+  /** Rétention d'eau autour des règles : mesure gardée, mais écartée des tendances et du point des 4 semaines. */
+  waterRetention: integer("water_retention", { mode: "boolean" }).notNull().default(false),
   ...timestamps,
 });
 

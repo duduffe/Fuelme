@@ -25,6 +25,14 @@ describe("suivi « m'affiner » depuis SQLite", () => {
     expect(saveMeasure(db, { date: "2026-12-16", weightKg: null, waistCm: null, hipsCm: null })).toEqual({ ok: false, error: "Aucune mesure saisie" });
   });
 
+  it("rétention d'eau : la mesure est gardée mais marquée, et la case se décoche", () => {
+    const db = fresh();
+    saveMeasure(db, { date: "2026-12-16", weightKg: 81, waistCm: null, hipsCm: null, retention: true });
+    expect(listMeasures(db, "2026-12-01", "2026-12-31")).toEqual([{ date: "2026-12-16", weightKg: 81, waistCm: null, hipsCm: null, retention: true }]);
+    saveMeasure(db, { date: "2026-12-16", weightKg: 81, waistCm: null, hipsCm: null });
+    expect(listMeasures(db, "2026-12-01", "2026-12-31")[0]).not.toHaveProperty("retention");
+  });
+
   it("perte de plus de 0,5 % par semaine : déficit en pause, glucides d'entretien", () => {
     const db = fresh();
     const before = loadDayPlan(db, NOW.date, NOW);
@@ -57,5 +65,20 @@ describe("suivi « m'affiner » depuis SQLite", () => {
     const msg = weeklySummaryMessage(summary, true, [], ["Tour de taille : 90,5 cm"]).text;
     expect(msg).toContain("📏 <b>Suivi</b>");
     expect(msg).toContain("Tour de taille : 90,5 cm");
+  });
+});
+
+describe("case « Rétention d'eau » précochée", () => {
+  it("phase lutéale ou règles lues dans intervals.icu ; rien sans donnée de cycle", async () => {
+    const { wellness } = await import("./db/schema");
+    const { retentionLikely } = await import("./plan");
+    const db = fresh();
+    db.insert(wellness).values([
+      { date: "2026-12-14", menstrualPhase: "LUTEAL" },
+      { date: "2026-12-15", menstrualPhase: "PERIOD" },
+      { date: "2026-12-16", menstrualPhase: "FOLLICULAR", menstrualPhasePredicted: "PERIOD" },
+      { date: "2026-12-17", menstrualPhasePredicted: "PERIOD" },
+    ]).run();
+    expect(["2026-12-14", "2026-12-15", "2026-12-16", "2026-12-17", "2026-12-18"].map((d) => retentionLikely(db, d))).toEqual([true, true, false, true, false]);
   });
 });

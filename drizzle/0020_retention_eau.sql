@@ -1,0 +1,1 @@
+ALTER TABLE `body_measurements` ADD `water_retention` integer DEFAULT false NOT NULL;
