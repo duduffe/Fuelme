@@ -5,6 +5,8 @@ import { COOKED_STARCH_CARB_RATIO, DAILY_PLATE_CARBS, STARCH_PER_MEAL } from "@/
 import { emptySlots, generateWeekMenu, menuUsages, slotCarbTargets, weekBatchLoad, type MenuDay } from "@/domain/menu";
 import { RecipeFileSchema } from "@/domain/recipe.schema";
 import { addDays } from "@/domain/time";
+import { basesBySlug } from "@/domain/purchases";
+import { mainVegetable } from "@/domain/vegetables";
 import type { DayColor, MealSlot } from "@/domain/types";
 import { CATALOG_SEASONS } from "../services/recipes";
 
@@ -22,7 +24,7 @@ const week = (start: string): MenuDay[] =>
   }));
 
 describe("saisons du catalogue : l'été reste jouable sans les plats hivernaux", () => {
-  it("trois semaines de juillet : aucun repas vide, aucun plat d'hiver, batch dans l'objectif ; en décembre ils sont proposés", () => {
+  it("trois semaines de juillet : aucun repas vide, aucun plat d'hiver, légumes variés, batch proche de l'objectif ; en décembre ils sont proposés", () => {
     let history: { date: string; slot: MealSlot; recipeId: number }[] = [];
     for (let w = 0; w < 3; w++) {
       const ws = addDays("2027-07-05", 7 * w);
@@ -31,7 +33,14 @@ describe("saisons du catalogue : l'été reste jouable sans les plats hivernaux"
       expect(emptySlots(menu, days), `semaine ${w + 1}`).toEqual({ petit_dejeuner: 0, dejeuner: 0, collation: 0, diner: 0 });
       const used = menuUsages(menu).map((u) => catalog.find((r) => r.id === u.recipeId)!);
       expect(used.filter((r) => r.seasons.length > 0).map((r) => r.slug), `semaine ${w + 1}`).toEqual([]);
-      expect(weekBatchLoad(menu, catalog).activeMin, `semaine ${w + 1} : batch`).toBeLessThanOrEqual(BATCH_WORK_MAX_MIN);
+      // Variété des légumes avant le temps de batch (Athlète, 17 décembre 2026) : le batch peut dépasser l'objectif de 20 min.
+      expect(weekBatchLoad(menu, catalog).activeMin, `semaine ${w + 1} : batch`).toBeLessThanOrEqual(BATCH_WORK_MAX_MIN + 20);
+      const mains = new Map<string, Set<number>>();
+      for (const u of menuUsages(menu)) {
+        const v = u.slot === "dejeuner" || u.slot === "diner" ? mainVegetable(catalog.find((r) => r.id === u.recipeId), basesBySlug(catalog)) : null;
+        if (v) mains.set(v, (mains.get(v) ?? new Set<number>()).add(u.recipeId));
+      }
+      expect(Math.max(...[...mains.values()].map((x) => x.size)), `semaine ${w + 1} : plats avec le même légume principal`).toBeLessThanOrEqual(2);
       history = [...history, ...menuUsages(menu)];
     }
     let winter = 0;

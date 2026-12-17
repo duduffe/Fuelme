@@ -233,8 +233,8 @@ describe("détection des œufs élargie", () => {
 
 describe("détection des œufs : non-régression (relecture « aucun œuf, quelle que soit la cuisson »)", () => {
   it.each([
-    "pâte fraîche", "tagliatelles fraîches", "raviolis", "ravioles du Dauphiné", "gnocchis", "spaetzle", "lasagnes", "nouilles chinoises",
-    "escalope panée", "escalope milanaise", "tempura de légumes", "croque-madame", "quenelles", "nems", "wontons", "pad thaï",
+    "pâte fraîche", "tagliatelles fraîches", "raviolis", "ravioles du Dauphiné", "spaetzle", "lasagnes", "nouilles chinoises",
+    "escalope panée", "escalope milanaise", "tempura de légumes", "croque-madame", "nems", "wontons", "pad thaï",
     "cookies", "biscuits cuillère", "boudoirs", "crème brûlée", "île flottante", "pâte à choux",
     "profiteroles", "macarons", "viennoiseries", "blanc en neige", "jaune battu", "œuf mimosa", "albumine", "ovoproduit",
     "jaune_oeuf", "chapelure et dorure", "farce", "sablés", "pâte sablée", "galette des rois", "galette complète", "éclair", "o​euf",

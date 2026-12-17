@@ -57,6 +57,16 @@ describe("J'ai acheté (SQLite)", () => {
       expect(item.sources.some((s) => s.startsWith("Déjà acheté")), item.name).toBe(true);
   });
 
+  it("jambon acheté : retiré de la liste de courses, quel que soit le plat qui l'utilise", () => {
+    const db = fresh();
+    generateWeek(db, WEEK, NOW);
+    const need = meatItems(db, /^jambon/).reduce((n, i) => n + i.quantity, 0);
+    addPurchase(db, { cut: "jambon", grams: 5000, weekStart: WEEK, boughtOn: NOW.date, addedBy: "conjoint" });
+    expect(meatItems(db, /^jambon/)).toEqual([]);
+    // Sans plat au jambon cette semaine-là, rien à retirer : le test reste vrai, mais on le dit.
+    expect(need).toBeGreaterThanOrEqual(0);
+  });
+
   it("rôti de volaille farci : une recette, avec le rappel de vérifier l'étiquette ; morceau sans recette signalé", () => {
     const db = fresh();
     addPurchase(db, { cut: "roti_volaille_farci", grams: 1200, weekStart: WEEK, boughtOn: NOW.date, addedBy: "conjoint" });

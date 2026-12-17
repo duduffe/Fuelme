@@ -9,7 +9,8 @@ import { addDays, isoWeekday, weekStart, type IsoDate } from "./time";
 import type { Starch } from "./shopping";
 import { inSeason, isDisliked, isLiked, isRetired, type Season } from "./recipeFeedback";
 import { MEAL_SLOTS, type DayColor, type MealSlot } from "./types";
-import { defaultMeatPlates, mealMeatG, recipeCut, STOCK_MIN_SHARE, type CutId } from "./purchases";
+import { mainVegetable, VEGETABLE_WEEK_SOFT_MAX } from "./vegetables";
+import { defaultMeatPlates, mealMeatG, recipeCuts, STOCK_MIN_SHARE, type CutId } from "./purchases";
 
 export type MenuRecipe = Pick<
   Recipe,
@@ -427,7 +428,7 @@ export const isRiceMeal = (r: Pick<MenuRecipe, "starch_included" | "lego"> | und
  * par le CIRC / OMS ; repère français : 150 g par semaine au plus). Grammes dans la part de l'Athlète.
  */
 export const PROCESSED_MEAT_WEEK_MAX_G = 150;
-const PROCESSED_MEAT_RE = /jambon|en tranches|bacon|lardon|saucisse|chorizo|knack/i;
+const PROCESSED_MEAT_RE = /jambon|en tranches|bacon|lardon|saucisse|andouillette|chorizo|knack/i;
 export function processedMeatG(r: Pick<MenuRecipe, "ingredients" | "yield_athlete_meals"> & { servings_famille?: number } | undefined): number {
   if (!r?.ingredients) return 0;
   let g = 0;
@@ -719,28 +720,53 @@ export function rankCandidates(input: {
     for (const u of input.usages) {
       if (!isMain(u.slot) || u.date < weekFrom || u.date > weekTo || (u.date === day.date && u.slot === slot)) continue;
       const r = byId.get(u.recipeId);
-      const cut = recipeCut(r, baseBySlug);
-      if (r && cut && u.date >= (input.stock.from?.get(cut.id) ?? "")) stockUsed.set(cut.id, (stockUsed.get(cut.id) ?? 0) + mealMeatG(r, input.stock.plates(u.date, u.slot), baseBySlug));
+      for (const cut of recipeCuts(r, baseBySlug))
+        if (r && u.date >= (input.stock.from?.get(cut.id) ?? "")) stockUsed.set(cut.id, (stockUsed.get(cut.id) ?? 0) + mealMeatG(r, input.stock.plates(u.date, u.slot), baseBySlug, cut.id));
     }
-  /** Le plat utilise un achat dont il reste au moins la moitié de la viande du repas. */
+  /** Le plat utilise un achat dont il reste au moins la moitié de ce que le repas en demande. */
   const fromStock = (r: MenuRecipe): boolean => {
-    const cut = recipeCut(r, baseBySlug);
-    if (!input.stock || !cut || !isMain(slot) || day.date < (input.stock.from?.get(cut.id) ?? "")) return false;
-    const left = (input.stock.grams.get(cut.id) ?? 0) - (stockUsed.get(cut.id) ?? 0);
-    return left > 0 && left >= STOCK_MIN_SHARE * mealMeatG(r, input.stock.plates(day.date, slot), baseBySlug);
+    if (!input.stock || !isMain(slot)) return false;
+    const stock = input.stock;
+    return recipeCuts(r, baseBySlug).some((cut) => {
+      if (day.date < (stock.from?.get(cut.id) ?? "")) return false;
+      const left = (stock.grams.get(cut.id) ?? 0) - (stockUsed.get(cut.id) ?? 0);
+      return left > 0 && left >= STOCK_MIN_SHARE * mealMeatG(r, stock.plates(day.date, slot), baseBySlug, cut.id);
+    });
   };
-  // Morceaux proposés seulement quand on en a acheté (saucisses) : sauf reste d'un plat déjà au menu.
-  // Morceau acheté en cours de semaine : ses plats sont gardés pour après l'achat (sinon le plat, servi avant,
+  // Produit acheté en cours de semaine : ses plats sont gardés pour après l'achat (sinon le plat, servi avant,
   // aurait atteint son plafond de la semaine et l'achat resterait au congélateur).
-  const reserved = (r: MenuRecipe): boolean => {
-    const cut = recipeCut(r, baseBySlug);
-    const from = cut ? input.stock?.from?.get(cut.id) : undefined;
-    return !!from && (input.stock?.grams.get(cut!.id) ?? 0) > 0 && day.date < from;
-  };
+  const reserved = (r: MenuRecipe): boolean =>
+    recipeCuts(r, baseBySlug).some((cut) => {
+      const from = input.stock?.from?.get(cut.id);
+      return !!from && (input.stock?.grams.get(cut.id) ?? 0) > 0 && day.date < from;
+    });
+  // Produits proposés seulement quand on en a acheté (saucisses, andouillettes) : sauf reste d'un plat déjà au menu.
   const boughtOnly = (r: MenuRecipe): boolean => {
     if (reserved(r)) return true;
-    const cut = recipeCut(r, baseBySlug);
-    return !!cut?.onlyWhenBought && !fromStock(r) && !(isMain(slot) && (leftoverPartner(r.id, day.date, slot, input.usages) || weekMainUses(r.id, day.date, slot, input.usages) > 0));
+    return recipeCuts(r, baseBySlug).some((c) => c.onlyWhenBought) && !fromStock(r) &&
+      !(isMain(slot) && (leftoverPartner(r.id, day.date, slot, input.usages) || weekMainUses(r.id, day.date, slot, input.usages) > 0));
+  };
+  // Variété des légumes : plats différents de la semaine par légume principal, et légumes de la semaine d'avant.
+  const vegDishes = new Map<string, Set<number>>();
+  const vegLastWeek = new Set<string>();
+  for (const u of input.usages) {
+    if (!isMain(u.slot) || (u.date === day.date && u.slot === slot)) continue;
+    const v = mainVegetable(byId.get(u.recipeId), baseBySlug);
+    if (!v) continue;
+    if (u.date >= weekFrom && u.date <= weekTo) vegDishes.set(v, (vegDishes.get(v) ?? new Set<number>()).add(u.recipeId));
+    else if (u.date >= addDays(weekFrom, -7) && u.date < weekFrom) vegLastWeek.add(v);
+  }
+  /** Plats en trop avec le même légume principal dans la semaine (0 = variété tenue). */
+  const vegOver = (r: MenuRecipe): number => {
+    const v = isMain(slot) ? mainVegetable(r, baseBySlug) : null;
+    if (!v) return 0;
+    const others = [...(vegDishes.get(v) ?? [])].filter((id) => id !== r.id).length;
+    return Math.max(0, others + 1 - VEGETABLE_WEEK_SOFT_MAX);
+  };
+  /** Même légume principal que la semaine d'avant (un plat déjà au menu de la semaine ne compte pas). */
+  const vegRepeat = (r: MenuRecipe): number => {
+    const v = isMain(slot) ? mainVegetable(r, baseBySlug) : null;
+    return v && vegLastWeek.has(v) && !vegDishes.get(v)?.has(r.id) ? 1 : 0;
   };
   const profileOf = richeProfiler(input.recipes);
   const cappedFor = (veg: boolean) => (slot === "dejeuner" || slot === "diner") && starchIncludedCapReached(day.date, slot, input.usages, byId, veg);
@@ -779,7 +805,7 @@ export function rankCandidates(input: {
       // restes (dîner + boîtes) amènent la semaine à 2 ou 3 repas végétariens, la cible (`VEGETARIAN_WEEK_TARGET`).
       const vegCount = input.usages.filter((u) => isMain(u.slot) && u.date >= from && u.date <= addDays(from, 6) && !(u.date === day.date && u.slot === slot) && isVegetarianMain(byId.get(u.recipeId))).length;
       const vegNeed = isMain(slot) && isVegetarianMain(recipe) && vegCount === 0;
-      return { recipe, stock: fromStock(recipe), relaxed, nearestDays, leftover, reused, redNew, beefThird, vegNeed, riche: riche.length, redMeatDinner, disliked: Number(isDisliked(recipe)), liked: Number(isLiked(recipe)), familyOver: familyOver(recipe), rotation: Math.min(ROTATION_WEEKS, Math.floor(nearestDays / 7)), ...effortOf(recipe, leftover, extraBox), gap: carbGap(recipe, day, slot), small, weekUses: small ? weekUses : 0, tie: fnv1a(`${input.seed}|${current}|${recipe.slug}`) };
+      return { recipe, stock: fromStock(recipe), relaxed, nearestDays, leftover, reused, redNew, beefThird, vegNeed, riche: riche.length, redMeatDinner, disliked: Number(isDisliked(recipe)), liked: Number(isLiked(recipe)), familyOver: familyOver(recipe), vegOver: vegOver(recipe), vegRepeat: vegRepeat(recipe), rotation: Math.min(ROTATION_WEEKS, Math.floor(nearestDays / 7)), ...effortOf(recipe, leftover, extraBox), gap: carbGap(recipe, day, slot), small, weekUses: small ? weekUses : 0, tie: fnv1a(`${input.seed}|${current}|${recipe.slug}`) };
     })
     // Viande rouge / charcuterie au-delà du plafond de la semaine : le plat passe après tout plat qui tient dans le temps de cuisine (soir + batch).
     // S'il n'en existe aucun (semaine très chargée), le reste de bœuf redevient possible, signalé sur le menu.
@@ -799,6 +825,9 @@ export function rankCandidates(input: {
         Number(a.redOver) - Number(b.redOver) ||
         // Reste du dîner de la veille pour le déjeuner (une préparation = 2 repas), avant toute autre recette.
         Number(b.leftover) - Number(a.leftover) ||
+        // Variété des légumes avant le temps de batch (Athlète, 17 décembre 2026 : « je préfère de la variété ») :
+        // pas plus de 2 plats avec le même légume principal dans la semaine, quitte à dépasser l'objectif de travail.
+        a.vegOver - b.vegOver ||
         // Batch tenu dans l'objectif de travail : plats du batch en semaine, cuisson du jour le week-end.
         a.effort - b.effort ||
         // Dernier recours : le plus petit dépassement (soir + batch), par paliers de 5 min.
@@ -823,6 +852,8 @@ export function rankCandidates(input: {
         Math.round(a.addedMin / BATCH_ADDED_STEP_MIN) - Math.round(b.addedMin / BATCH_ADDED_STEP_MIN) ||
         // Rotation du catalogue : à travail égal, le plat servi il y a le plus longtemps (en semaines, jusqu'à 8).
         b.rotation - a.rotation ||
+        // À travail et rotation égaux : un légume qui n'était pas au menu la semaine d'avant.
+        a.vegRepeat - b.vegRepeat ||
         // À rotation égale, une recette notée 4 ou 5 passe devant.
         b.liked - a.liked ||
         // À priorités égales : la recette qui rapproche la journée de sa cible de glucides.
