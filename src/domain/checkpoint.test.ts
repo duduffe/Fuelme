@@ -42,6 +42,31 @@ describe("point des 4 semaines : tendance réelle", () => {
   });
 });
 
+describe("point des 4 semaines : cycle et rétention d'eau", () => {
+  const swollen = (m: BodyMeasure[], lastDays: number, extraKg: number): BodyMeasure[] =>
+    m.map((x) => (x.date > addDays(D, -lastDays) ? { ...x, weightKg: x.weightKg! + extraKg, retention: true } : x));
+  it("semaine de rétention : pesées écartées, point reporté, aucune question", () => {
+    const m = swollen(weights(80, 79), 7, 1.5);
+    expect(fourWeekProgress(m, D)).toEqual({ status: "retention", weightPctPerWeek: null, waistDeltaCm: null });
+    const v = checkpointView({ setting, state: CHECKPOINT_INITIAL, measures: m, date: D });
+    expect(v.due).toBe(false);
+    expect(checkpointLines(v, CHECKPOINT_INITIAL)[0]).toContain("reporté : rétention d'eau");
+  });
+  it("quelques jours de rétention seulement : la tendance se lit sur les pesées hors rétention", () => {
+    // 3 jours gonflés de 1,5 kg : sans la case, la perte passerait pour une stagnation.
+    const m = swollen(weights(80, 79), 3, 1.5);
+    expect(fourWeekProgress(m.map((x) => ({ ...x, retention: false })), D).status).toBe("stagnation");
+    expect(fourWeekProgress(m, D).status).toBe("perte");
+  });
+  it("tour de taille mesuré en rétention : ignoré", () => {
+    const m = [waist(addDays(D, -29), 92), waist(addDays(D, -8), 90.5), { ...waist(addDays(D, -1), 93), retention: true }];
+    // La dernière mesure hors rétention (il y a 8 jours) compte ; la mesure gonflée ne masque pas la baisse.
+    expect(fourWeekProgress(m, D)).toMatchObject({ status: "perte", waistDeltaCm: -1.5 });
+    // Plus de mesure propre assez récente : point reporté.
+    expect(fourWeekProgress(m, addDays(D, 3))).toMatchObject({ status: "retention" });
+  });
+});
+
 describe("point des 4 semaines : décision", () => {
   it("tout va bien : un cran à partir de demain, prochain point dans 4 semaines", () => {
     const r = decideCheckpoint(CHECKPOINT_INITIAL, OK, CALM, D);

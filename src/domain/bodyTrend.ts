@@ -10,6 +10,11 @@ export interface BodyMeasure {
   weightKg: number | null;
   waistCm: number | null;
   hipsCm: number | null;
+  /**
+   * Rétention d'eau autour des règles (cochée par l'Athlète, précochée en phase lutéale) : la mesure est gardée mais
+   * écartée des tendances (« je fais pas mal de rétention d'eau autour de mes règles », 17 décembre 2026).
+   */
+  retention?: boolean;
 }
 
 export const BODY_TREND = {
@@ -26,7 +31,7 @@ const avg = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
 const round1 = (n: number) => Math.round(n * 10) / 10;
 
 function weightsBetween(m: readonly BodyMeasure[], from: IsoDate, to: IsoDate): number[] {
-  return m.filter((x) => x.date >= from && x.date <= to && x.weightKg !== null).map((x) => x.weightKg!);
+  return m.filter((x) => x.date >= from && x.date <= to && x.weightKg !== null && !x.retention).map((x) => x.weightKg!);
 }
 
 export interface WeightTrend {
@@ -61,7 +66,7 @@ export interface WaistTrend {
 }
 
 export function waistTrend(m: readonly BodyMeasure[], date: IsoDate): WaistTrend | null {
-  const w = m.filter((x) => x.waistCm !== null && x.date <= date).sort((a, b) => a.date.localeCompare(b.date));
+  const w = m.filter((x) => x.waistCm !== null && !x.retention && x.date <= date).sort((a, b) => a.date.localeCompare(b.date));
   const last = w.at(-1);
   if (!last) return null;
   const limit = addDays(last.date, -BODY_TREND.waistCompareMinDays);
@@ -74,6 +79,12 @@ export function waistTrend(m: readonly BodyMeasure[], date: IsoDate): WaistTrend
     sinceStartCm: first.date < last.date ? round1(last.waistCm! - first.waistCm!) : null,
     due: last.date <= addDays(date, -BODY_TREND.waistReminderAfterDays),
   };
+}
+
+/** Une mesure marquée « rétention d'eau » dans les 7 derniers jours. */
+export function retentionRecent(m: readonly BodyMeasure[], date: IsoDate): boolean {
+  const from = addDays(date, -(BODY_TREND.windowDays - 1));
+  return m.some((x) => x.retention && x.date >= from && x.date <= date);
 }
 
 const signed = (n: number, unit: string) => `${n > 0 ? "+" : n < 0 ? "−" : "±"}${String(Math.abs(n)).replace(".", ",")} ${unit}`;
@@ -95,6 +106,7 @@ export function bodyTrendLines(m: readonly BodyMeasure[], date: IsoDate): string
     else if (ws.sinceStartCm !== null) parts.push(`${signed(ws.sinceStartCm, "cm")} depuis la première mesure`);
     lines.push(parts.join(", "));
   }
+  if (retentionRecent(m, date)) lines.push("Mesures en rétention d'eau (autour des règles) écartées des tendances");
   if (!ws || ws.due) lines.push("À mesurer cette semaine : tour de taille, le matin, au nombril");
   return lines;
 }

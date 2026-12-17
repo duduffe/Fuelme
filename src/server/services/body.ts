@@ -11,6 +11,8 @@ export const MeasureInputSchema = z.object({
   weightKg: z.number().min(30, "Poids entre 30 et 200 kg").max(200, "Poids entre 30 et 200 kg").nullable(),
   waistCm: z.number().min(40, "Tour de taille entre 40 et 200 cm").max(200, "Tour de taille entre 40 et 200 cm").nullable(),
   hipsCm: z.number().min(40, "Tour de hanches entre 40 et 200 cm").max(200, "Tour de hanches entre 40 et 200 cm").nullable(),
+  /** Rétention d'eau autour des règles : la mesure du jour est écartée des tendances. */
+  retention: z.boolean().default(false),
 });
 
 /** Mesures de `from` à `to` incluses, par date croissante. */
@@ -21,7 +23,7 @@ export function listMeasures(db: Db, from: IsoDate, to: IsoDate): BodyMeasure[] 
     .where(and(gte(bodyMeasurements.date, from), lte(bodyMeasurements.date, to)))
     .orderBy(bodyMeasurements.date)
     .all()
-    .map((r) => ({ date: r.date, weightKg: r.weightKg, waistCm: r.waistCm, hipsCm: r.hipsCm }));
+    .map((r) => ({ date: r.date, weightKg: r.weightKg, waistCm: r.waistCm, hipsCm: r.hipsCm, ...(r.waterRetention ? { retention: true } : {}) }));
 }
 
 /** Mesures utiles aux tendances (90 derniers jours, pour le tour de taille d'il y a 4 semaines et la première mesure récente). */
@@ -38,6 +40,7 @@ export function saveMeasure(db: Db, raw: unknown): { ok: true } | { ok: false; e
     weightKg: m.weightKg ?? before?.weightKg ?? null,
     waistCm: m.waistCm ?? before?.waistCm ?? null,
     hipsCm: m.hipsCm ?? before?.hipsCm ?? null,
+    waterRetention: m.retention,
   };
   db.insert(bodyMeasurements)
     .values({ date: m.date, ...row })

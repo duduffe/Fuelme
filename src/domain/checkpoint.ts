@@ -1,4 +1,4 @@
-import { BODY_TREND, waistTrend, weightTrend, type BodyMeasure } from "./bodyTrend";
+import { BODY_TREND, retentionRecent, waistTrend, weightTrend, type BodyMeasure } from "./bodyTrend";
 import type { GoalSetting } from "./goal";
 import { addDays, type IsoDate } from "./time";
 
@@ -61,7 +61,8 @@ const withSteps = (state: CheckpointState, steps: number, from: IsoDate): Checkp
 export const CHECKPOINT_INITIAL: CheckpointState = { steps: 0, nextFrom: null, pauseUntil: null, last: null, autoRemovedOn: null, log: [] };
 
 export interface Progress {
-  status: "perte" | "stagnation" | "donnees_insuffisantes";
+  /** `retention` : mesures récentes en rétention d'eau (autour des règles), le point est reporté. */
+  status: "perte" | "stagnation" | "donnees_insuffisantes" | "retention";
   /** Évolution du poids moyen sur 7 jours par rapport à il y a 4 semaines, en % par semaine (négatif = perte). */
   weightPctPerWeek: number | null;
   /** Écart du tour de taille avec la mesure d'il y a 4 semaines environ (cm). */
@@ -75,6 +76,8 @@ export function fourWeekProgress(measures: readonly BodyMeasure[], date: IsoDate
   const weightPctPerWeek = now && then ? Math.round((((now.averageKg - then.averageKg) / then.averageKg) * 100 / 4) * 100) / 100 : null;
   const w = waistTrend(measures, date);
   const waistDeltaCm = w && w.deltaCm !== null && w.lastDate >= addDays(date, -CHECKPOINT.waistFreshDays) ? w.deltaCm : null;
+  // Rétention d'eau en cours et aucune comparaison « propre » possible : on ne conclut rien (ni perte ni stagnation).
+  if (weightPctPerWeek === null && waistDeltaCm === null && retentionRecent(measures, date)) return { status: "retention", weightPctPerWeek, waistDeltaCm };
   if (weightPctPerWeek === null && waistDeltaCm === null) return { status: "donnees_insuffisantes", weightPctPerWeek, waistDeltaCm };
   const losing = (weightPctPerWeek !== null && weightPctPerWeek <= -CHECKPOINT.minLossPctPerWeek) || (waistDeltaCm !== null && waistDeltaCm <= -CHECKPOINT.waistDropCm);
   return { status: losing ? "perte" : "stagnation", weightPctPerWeek, waistDeltaCm };
@@ -157,7 +160,9 @@ export function checkpointLines(view: CheckpointView, state: CheckpointState): s
   if (state.steps > 0) lines.push(`Déficit creusé de ${state.steps} cran${state.steps > 1 ? "s" : ""} (${state.steps * CHECKPOINT.stepStarchPerMealG} g de féculents en moins par repas, Jours Verts et de musculation)`);
   if (!view.open) return lines;
   const p = view.progress;
-  if (p.status === "donnees_insuffisantes")
+  if (p.status === "retention")
+    lines.push(`Point des 4 semaines reporté : rétention d'eau autour des règles. Il reprendra avec ${BODY_TREND.minWeighIns} pesées hors rétention`);
+  else if (p.status === "donnees_insuffisantes")
     lines.push(`Point des 4 semaines : pas assez de mesures (au moins ${BODY_TREND.minWeighIns} pesées par semaine, ou le tour de taille chaque semaine)`);
   else if (p.status === "perte")
     lines.push(`Point des 4 semaines : tu perds${p.weightPctPerWeek !== null ? ` (${pct(p.weightPctPerWeek)} par semaine)` : ""}, on ne change rien`);

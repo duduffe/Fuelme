@@ -9,7 +9,7 @@ import { Card } from "./ui";
 const input = "min-h-11 w-full rounded-xl border border-zinc-300 bg-white px-3 tabular-nums dark:border-zinc-700 dark:bg-zinc-950";
 
 /** Suivi « m'affiner » : saisie du jour et tendances (jamais de cible de poids). */
-export function BodyTracking({ date, measures, goal, canEdit, checkpoint }: { date: IsoDate; measures: readonly BodyMeasure[]; goal: GoalPhase; canEdit: boolean; checkpoint: CheckpointInfo }) {
+export function BodyTracking({ date, measures, goal, canEdit, checkpoint, luteal }: { luteal: boolean; date: IsoDate; measures: readonly BodyMeasure[]; goal: GoalPhase; canEdit: boolean; checkpoint: CheckpointInfo }) {
   const today = measures.find((m) => m.date === date);
   const lines = [...bodyTrendLines(measures, date), ...checkpoint.lines];
   const questions = [
@@ -56,6 +56,10 @@ export function BodyTracking({ date, measures, goal, canEdit, checkpoint }: { da
           <label className="flex flex-col gap-1">Poids (kg)<input name="weightKg" inputMode="decimal" defaultValue={fmt(today?.weightKg)} placeholder="ex. 79,4" className={input} /></label>
           <label className="flex flex-col gap-1">Taille (cm)<input name="waistCm" inputMode="decimal" defaultValue={fmt(today?.waistCm)} placeholder="nombril" className={input} /></label>
           <label className="flex flex-col gap-1">Hanches (cm)<input name="hipsCm" inputMode="decimal" defaultValue={fmt(today?.hipsCm)} className={input} /></label>
+          <label className="col-span-3 flex min-h-11 items-center gap-2">
+            <input type="checkbox" name="retention" defaultChecked={today ? !!today.retention : luteal} className="size-5" />
+            Rétention d&apos;eau (autour des règles) : ne pas compter dans les tendances
+          </label>
           <button className="col-span-3 min-h-11 rounded-xl bg-violet-600 font-semibold text-white">Enregistrer</button>
         </form>
       )}

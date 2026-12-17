@@ -152,7 +152,7 @@ export async function measureAction(fd: FormData) {
     return v === "" ? null : Number(v);
   };
   const day = date.parse(field(fd, "date"));
-  const res = saveMeasure(getDb(), { date: day, weightKg: num("weightKg"), waistCm: num("waistCm"), hipsCm: num("hipsCm") });
+  const res = saveMeasure(getDb(), { date: day, weightKg: num("weightKg"), waistCm: num("waistCm"), hipsCm: num("hipsCm"), retention: fd.get("retention") === "on" });
   const removed = res.ok && autoRemoveAfterMeasure(getDb(), day);
   await setFlash(!res.ok ? res.error : removed ? "Mesure enregistrée. Tu perds plus de 0,5 % par semaine : un cran de déficit est retiré à partir de demain" : "Mesure enregistrée");
   done();

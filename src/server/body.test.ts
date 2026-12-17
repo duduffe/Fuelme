@@ -25,6 +25,14 @@ describe("suivi « m'affiner » depuis SQLite", () => {
     expect(saveMeasure(db, { date: "2026-12-16", weightKg: null, waistCm: null, hipsCm: null })).toEqual({ ok: false, error: "Aucune mesure saisie" });
   });
 
+  it("rétention d'eau : la mesure est gardée mais marquée, et la case se décoche", () => {
+    const db = fresh();
+    saveMeasure(db, { date: "2026-12-16", weightKg: 81, waistCm: null, hipsCm: null, retention: true });
+    expect(listMeasures(db, "2026-12-01", "2026-12-31")).toEqual([{ date: "2026-12-16", weightKg: 81, waistCm: null, hipsCm: null, retention: true }]);
+    saveMeasure(db, { date: "2026-12-16", weightKg: 81, waistCm: null, hipsCm: null });
+    expect(listMeasures(db, "2026-12-01", "2026-12-31")[0]).not.toHaveProperty("retention");
+  });
+
   it("perte de plus de 0,5 % par semaine : déficit en pause, glucides d'entretien", () => {
     const db = fresh();
     const before = loadDayPlan(db, NOW.date, NOW);
