@@ -20,7 +20,7 @@ import { getSetting } from "@/server/db/settings";
 import { getEnv } from "@/server/env";
 import { localNow } from "@/server/guard";
 import { intervalsClientFromEnv } from "@/server/intervals/fromEnv";
-import { loadDayPlan, officeDayInfo } from "@/server/plan";
+import { loadDayPlan, officeDayInfo, retentionLikely } from "@/server/plan";
 import { getDb } from "@/server/runtime";
 import { mealLogsFor, mealLogTimesFor } from "@/server/services/day";
 import { loadEaTrend } from "@/server/services/ea";
@@ -548,7 +548,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
 
           {ea && <EaCard trend={ea} />}
 
-          {date === now.date && <BodyTracking date={date} measures={recentMeasures(db, date)} goal={plan.targets.energy.goal} canEdit={canEdit} checkpoint={loadCheckpoint(db, date)} luteal={plan.luteal.active} />}
+          {date === now.date && <BodyTracking date={date} measures={recentMeasures(db, date)} goal={plan.targets.energy.goal} canEdit={canEdit} checkpoint={loadCheckpoint(db, date)} luteal={retentionLikely(db, date)} />}
 
         </>
       )}

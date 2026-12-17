@@ -67,3 +67,18 @@ describe("suivi « m'affiner » depuis SQLite", () => {
     expect(msg).toContain("Tour de taille : 90,5 cm");
   });
 });
+
+describe("case « Rétention d'eau » précochée", () => {
+  it("phase lutéale ou règles lues dans intervals.icu ; rien sans donnée de cycle", async () => {
+    const { wellness } = await import("./db/schema");
+    const { retentionLikely } = await import("./plan");
+    const db = fresh();
+    db.insert(wellness).values([
+      { date: "2026-12-14", menstrualPhase: "LUTEAL" },
+      { date: "2026-12-15", menstrualPhase: "PERIOD" },
+      { date: "2026-12-16", menstrualPhase: "FOLLICULAR", menstrualPhasePredicted: "PERIOD" },
+      { date: "2026-12-17", menstrualPhasePredicted: "PERIOD" },
+    ]).run();
+    expect(["2026-12-14", "2026-12-15", "2026-12-16", "2026-12-17", "2026-12-18"].map((d) => retentionLikely(db, d))).toEqual([true, true, false, true, false]);
+  });
+});
