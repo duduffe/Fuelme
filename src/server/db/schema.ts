@@ -240,3 +240,25 @@ export const notificationsSent = sqliteTable(
   },
   (t) => [primaryKey({ columns: [t.date, t.type] })],
 );
+
+/**
+ * « J'ai acheté » : viande achetée (promos du boucher, courses du conjoint) pour une semaine de menu.
+ * Le menu met en avant les plats qui l'utilisent ; la liste de courses retire ce qui est déjà acheté.
+ */
+export const purchases = sqliteTable(
+  "purchases",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    /** Semaine de menu (lundi) où l'achat doit être mangé. */
+    weekStartDate: text("week_start_date").notNull(),
+    /** Morceau (`MEAT_CUTS` dans `src/domain/purchases.ts`). */
+    cut: text("cut").notNull(),
+    /** Grammes crus. */
+    grams: integer("grams").notNull(),
+    boughtOn: text("bought_on").notNull(),
+    /** Profil qui a déclaré l'achat. */
+    addedBy: text("added_by", { enum: ["athlete", "conjoint"] }).notNull(),
+    ...timestamps,
+  },
+  (t) => [index("purchases_week_idx").on(t.weekStartDate)],
+);

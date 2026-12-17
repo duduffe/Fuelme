@@ -11545,6 +11545,422 @@
     "thaw_lead_h": 12
    },
    "reheat_steps": "1 min 30 au micro-ondes"
+  },
+  {
+   "slug": "roti-boeuf-four-haricots-verts",
+   "title": "Rôti de bœuf au four, haricots verts",
+   "slots": [
+    "diner",
+    "dejeuner"
+   ],
+   "allowed_colors": [
+    "vert",
+    "jaune",
+    "rouge"
+   ],
+   "office_friendly": true,
+   "eaten_cold": true,
+   "protein_main": "boeuf",
+   "appliance": "four_180",
+   "prep_active_min": 10,
+   "temps_cuisson_autonome_min": 40,
+   "batch_cooking": true,
+   "servings_famille": 4,
+   "yield_athlete_meals": 3,
+   "ingredients": [
+    {
+     "name": "rôti de bœuf",
+     "quantity": 720,
+     "unit": "g",
+     "store": "ferme_collonges",
+     "scope": "famille"
+    },
+    {
+     "name": "rôti de bœuf",
+     "quantity": 75,
+     "unit": "g",
+     "store": "ferme_collonges",
+     "scope": "athlete"
+    },
+    {
+     "name": "haricots verts extra-fins surgelés",
+     "quantity": 900,
+     "unit": "g",
+     "store": "picard",
+     "scope": "famille"
+    },
+    {
+     "name": "moutarde à l'ancienne",
+     "quantity": 30,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    },
+    {
+     "name": "thym",
+     "quantity": 1,
+     "unit": "piece",
+     "store": "grand_frais",
+     "scope": "famille",
+     "pantry": true
+    },
+    {
+     "name": "huile d'olive",
+     "quantity": 15,
+     "unit": "ml",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    },
+    {
+     "name": "skyr 0 % ou yaourt (dessert de l'Athlète)",
+     "quantity": 150,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
+    }
+   ],
+   "lego": {
+    "starch_options": [
+     "pomme_de_terre",
+     "riz_basmati"
+    ],
+    "instructions": "Féculent pesé à part selon la couleur du jour"
+   },
+   "crudites": false,
+   "macros_athlete": {
+    "protein_g": 44,
+    "carbs_g": 11,
+    "fat_g": 9,
+    "leucine_g": 3.4
+   },
+   "steps_md": "1. Sortir le rôti 30 min avant ; huile, thym, sel.\n2. Four 220 °C, 10 min, puis 180 °C : 15 min par livre pour un rôti rosé (sonde : 55 °C à cœur).\n3. Reposer 10 min sous une feuille d'alu, trancher finement ; moutarde à table.\n4. Haricots verts au Varoma 20 min. Un dîner + deux boîtes : se mange aussi froid (sous vide, 5 jours).\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
+   "oven_temp_c": 180,
+   "kids_task": "Masser le rôti avec l'huile et le thym",
+   "extra_tasks": [
+    {
+     "label": "Haricots verts vapeur (Varoma)",
+     "appliance": "monsieur_cuisine",
+     "prep_active_min": 5,
+     "temps_cuisson_autonome_min": 30
+    }
+   ],
+   "storage": {
+    "mode": "sous_vide",
+    "keeps_days": 5,
+    "thaw_lead_h": 0
+   }
+  },
+  {
+   "slug": "roti-porc-four-carottes-moutarde",
+   "title": "Rôti de porc au four, carottes et moutarde à l'ancienne",
+   "slots": [
+    "diner",
+    "dejeuner"
+   ],
+   "allowed_colors": [
+    "vert",
+    "jaune",
+    "rouge"
+   ],
+   "office_friendly": true,
+   "eaten_cold": true,
+   "protein_main": "porc",
+   "appliance": "four_180",
+   "prep_active_min": 10,
+   "temps_cuisson_autonome_min": 70,
+   "batch_cooking": true,
+   "servings_famille": 4,
+   "yield_athlete_meals": 3,
+   "ingredients": [
+    {
+     "name": "rôti de porc",
+     "quantity": 840,
+     "unit": "g",
+     "store": "ferme_collonges",
+     "scope": "famille"
+    },
+    {
+     "name": "rôti de porc",
+     "quantity": 75,
+     "unit": "g",
+     "store": "ferme_collonges",
+     "scope": "athlete"
+    },
+    {
+     "name": "carottes en rondelles surgelées",
+     "quantity": 1000,
+     "unit": "g",
+     "store": "picard",
+     "scope": "famille"
+    },
+    {
+     "name": "oignons émincés surgelés",
+     "quantity": 200,
+     "unit": "g",
+     "store": "picard",
+     "scope": "famille"
+    },
+    {
+     "name": "moutarde à l'ancienne",
+     "quantity": 40,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    },
+    {
+     "name": "bouillon de volaille",
+     "quantity": 200,
+     "unit": "ml",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    },
+    {
+     "name": "thym",
+     "quantity": 1,
+     "unit": "piece",
+     "store": "grand_frais",
+     "scope": "famille",
+     "pantry": true
+    }
+   ],
+   "lego": {
+    "starch_options": [
+     "pomme_de_terre",
+     "pates_semi_completes",
+     "riz_basmati"
+    ],
+    "instructions": "Féculent pesé à part selon la couleur du jour"
+   },
+   "crudites": false,
+   "macros_athlete": {
+    "protein_g": 39,
+    "carbs_g": 14,
+    "fat_g": 13,
+    "leucine_g": 3.3
+   },
+   "steps_md": "1. Badigeonner le rôti de moutarde, sel, poivre.\n2. Dans un plat : carottes et oignons encore surgelés, bouillon, thym ; le rôti par-dessus.\n3. Four 180 °C, 1 h 10 pour 1 kg (sonde : 68 °C à cœur), sans y toucher ; reposer 10 min, trancher.\n4. Un dîner + deux boîtes (sous vide, 5 jours) ; se mange aussi froid.",
+   "oven_temp_c": 180,
+   "kids_task": "Badigeonner le rôti de moutarde au pinceau",
+   "storage": {
+    "mode": "sous_vide",
+    "keeps_days": 5,
+    "thaw_lead_h": 0
+   }
+  },
+  {
+   "slug": "roti-volaille-farci-legumes-rotis",
+   "title": "Rôti de volaille farci, légumes rôtis",
+   "slots": [
+    "diner",
+    "dejeuner"
+   ],
+   "allowed_colors": [
+    "vert",
+    "jaune",
+    "rouge"
+   ],
+   "office_friendly": true,
+   "eaten_cold": false,
+   "protein_main": "poulet",
+   "appliance": "four_180",
+   "prep_active_min": 10,
+   "temps_cuisson_autonome_min": 75,
+   "batch_cooking": true,
+   "servings_famille": 4,
+   "yield_athlete_meals": 3,
+   "ingredients": [
+    {
+     "name": "rôti de volaille farci",
+     "quantity": 900,
+     "unit": "g",
+     "store": "ferme_collonges",
+     "scope": "famille"
+    },
+    {
+     "name": "rôti de volaille farci",
+     "quantity": 75,
+     "unit": "g",
+     "store": "ferme_collonges",
+     "scope": "athlete"
+    },
+    {
+     "name": "courgettes",
+     "quantity": 600,
+     "unit": "g",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "poivrons",
+     "quantity": 400,
+     "unit": "g",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "oignons rouges",
+     "quantity": 150,
+     "unit": "g",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "herbes de Provence",
+     "quantity": 5,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    },
+    {
+     "name": "huile d'olive",
+     "quantity": 15,
+     "unit": "ml",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    },
+    {
+     "name": "skyr 0 % ou yaourt (dessert de l'Athlète)",
+     "quantity": 150,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
+    }
+   ],
+   "lego": {
+    "starch_options": [
+     "pomme_de_terre",
+     "quinoa",
+     "riz_basmati"
+    ],
+    "instructions": "Féculent pesé à part selon la couleur du jour"
+   },
+   "crudites": false,
+   "macros_athlete": {
+    "protein_g": 44,
+    "carbs_g": 14,
+    "fat_g": 17,
+    "leucine_g": 3.5
+   },
+   "steps_md": "1. Vérifier les allergènes sur l'étiquette du rôti (allergie du conjoint).\n2. Légumes en gros morceaux dans un plat, huile, herbes, sel ; le rôti au milieu, un verre d'eau au fond.\n3. Four 180 °C, 1 h 15 pour 1 kg (sonde : 75 °C à cœur), arroser une fois ; reposer 10 min, trancher.\n4. Un dîner + deux boîtes (sous vide, 5 jours). Plus gras qu'une volaille nature (chair à saucisse dans le rôti).\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
+   "oven_temp_c": 180,
+   "kids_task": "Mélanger les légumes avec l'huile, à la main",
+   "storage": {
+    "mode": "sous_vide",
+    "keeps_days": 5,
+    "thaw_lead_h": 0
+   },
+   "reheat_steps": "2 min 30 au micro-ondes, couvert"
+  },
+  {
+   "slug": "saucisses-lentilles-carottes-doufeu",
+   "title": "Saucisses aux lentilles et aux carottes (Doufeu)",
+   "slots": [
+    "diner",
+    "dejeuner"
+   ],
+   "allowed_colors": [
+    "vert",
+    "jaune",
+    "rouge"
+   ],
+   "office_friendly": true,
+   "eaten_cold": false,
+   "protein_main": "porc",
+   "appliance": "cocotte_doufeu",
+   "prep_active_min": 10,
+   "temps_cuisson_autonome_min": 45,
+   "batch_cooking": true,
+   "servings_famille": 4,
+   "yield_athlete_meals": 2,
+   "ingredients": [
+    {
+     "name": "saucisses de Toulouse",
+     "quantity": 380,
+     "unit": "g",
+     "store": "ferme_collonges",
+     "scope": "famille"
+    },
+    {
+     "name": "saucisses de Toulouse",
+     "quantity": 50,
+     "unit": "g",
+     "store": "ferme_collonges",
+     "scope": "athlete"
+    },
+    {
+     "name": "lentilles vertes",
+     "quantity": 300,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    },
+    {
+     "name": "carottes en rondelles surgelées",
+     "quantity": 600,
+     "unit": "g",
+     "store": "picard",
+     "scope": "famille"
+    },
+    {
+     "name": "oignons émincés surgelés",
+     "quantity": 150,
+     "unit": "g",
+     "store": "picard",
+     "scope": "famille"
+    },
+    {
+     "name": "bouillon de volaille",
+     "quantity": 700,
+     "unit": "ml",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    },
+    {
+     "name": "thym",
+     "quantity": 1,
+     "unit": "piece",
+     "store": "grand_frais",
+     "scope": "famille",
+     "pantry": true
+    },
+    {
+     "name": "skyr 0 % ou yaourt (dessert de l'Athlète)",
+     "quantity": 300,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
+    }
+   ],
+   "lego": {
+    "starch_options": [
+     "pomme_de_terre",
+     "riz_basmati"
+    ],
+    "instructions": "Féculent pesé à part selon la couleur du jour"
+   },
+   "crudites": false,
+   "macros_athlete": {
+    "protein_g": 43,
+    "carbs_g": 39,
+    "fat_g": 31,
+    "leucine_g": 3.4
+   },
+   "steps_md": "1. Piquer les saucisses, les dorer 5 min dans la Doufeu et jeter le gras rendu.\n2. Lentilles rincées, carottes et oignons encore surgelés, bouillon, thym.\n3. Couvercle rempli de glaçons, 45 min à feu doux, sans surveillance.\n4. Un dîner + une boîte (frigo 3 jours, ou congélateur). Plat gras : proposé seulement quand des saucisses ont été achetées.\nDessert de l'Athlète, pour la leucine : 150 g de skyr ou de fromage blanc (ou 3 yaourts nature, ou 60 g d'emmental).",
+   "kids_task": "Rincer les lentilles",
+   "storage": {
+    "mode": "congelateur",
+    "keeps_days": 60,
+    "thaw_lead_h": 12
+   },
+   "reheat_steps": "2 min 30 au micro-ondes, couvert"
   }
  ]
 }

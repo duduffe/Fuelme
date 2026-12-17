@@ -76,6 +76,10 @@ export default async function ShoppingPage({ searchParams }: { searchParams: Pro
             </div>
             <p className="mt-2 text-xs text-zinc-500">Une ligne par article, préfixée par l&apos;enseigne : prête pour un Raccourci Apple « Rappels ».</p>
           </Card>
+          <Link href={`/achats?w=${week}`} className="flex min-h-11 items-center justify-between rounded-2xl border border-zinc-200 bg-white px-4 py-2 text-sm dark:border-zinc-800 dark:bg-zinc-900">
+            <span><span className="font-semibold">🥩 J&apos;ai acheté…</span> <span className="text-zinc-500">la viande notée n&apos;est plus dans la liste</span></span>
+            <span aria-hidden className="text-zinc-400">›</span>
+          </Link>
           <details className="rounded-2xl bg-emerald-50 px-4 py-2 text-sm text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200">
             <summary className="flex min-h-11 cursor-pointer items-center font-medium">Repères d&apos;achat (cadre Riché)</summary>
             <ul className="list-disc pb-2 pl-5">
