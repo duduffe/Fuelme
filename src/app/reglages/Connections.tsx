@@ -1,3 +1,4 @@
+import { withBase } from "@/basePath";
 import { Card } from "@/components/ui";
 import type { ConnectionKey, ConnectionStatus } from "@/server/connections";
 import { saveConnectionsAction } from "./actions";
@@ -36,6 +37,14 @@ const GROUPS: { title: string; help: string; keys: { key: ConnectionKey; placeho
     keys: [{ key: "GARMIN_PERSONAL_API_KEY", placeholder: "coller la clé personnelle" }],
   },
   {
+    title: "Withings (facultatif)",
+    help: "Pour importer chaque jour ton poids et ta composition (masse grasse, muscle, eau, os). Sur developer.withings.com → Dashboard, crée une application « Public API » avec l'adresse de retour indiquée ci-dessous, colle ici son Client ID et son secret, enregistre, puis autorise l'accès.",
+    keys: [
+      { key: "WITHINGS_CLIENT_ID", placeholder: "Client ID" },
+      { key: "WITHINGS_CLIENT_SECRET", placeholder: "Secret" },
+    ],
+  },
+  {
     title: "Todoist (facultatif)",
     help: "Todoist → Paramètres → Intégrations → Développeur : jeton d'API. Identifiant du projet : fin de l'adresse du projet « Courses ».",
     keys: [
@@ -53,7 +62,7 @@ const SOURCE: Record<ConnectionStatus["source"], string> = {
 };
 
 /** Connexions : on colle un jeton, il est chiffré sur le serveur et n'est jamais réaffiché. */
-export function Connections({ status, unknownChat, garminNote }: { status: ConnectionStatus[]; unknownChat: { id: string; name: string; time: string } | null; garminNote?: string | null }) {
+export function Connections({ status, unknownChat, garminNote, withings }: { status: ConnectionStatus[]; unknownChat: { id: string; name: string; time: string } | null; garminNote?: string | null; withings?: { callbackUrl: string; ready: boolean; authorized: boolean; note: string | null } }) {
   const byKey = new Map(status.map((s) => [s.key, s]));
   return (
     <form action={saveConnectionsAction} id="connexions" className="flex scroll-mt-16 flex-col gap-4" autoComplete="off">
@@ -85,6 +94,19 @@ export function Connections({ status, unknownChat, garminNote }: { status: Conne
                       </label>
                     )}
                   </div>
+                  {key === "WITHINGS_CLIENT_SECRET" && withings && (
+                    <div className="mt-1 text-xs text-zinc-500">
+                      <p>
+                        Adresse de retour à déclarer chez Withings : <strong className="select-all break-all">{withings.callbackUrl}</strong>
+                      </p>
+                      {withings.note && <p className="mt-1">{withings.note}</p>}
+                      {withings.ready && (
+                        <a href={withBase("/api/withings/connect")} className="mt-2 flex min-h-11 items-center justify-center rounded-xl border border-zinc-300 text-sm font-semibold text-zinc-900 dark:border-zinc-700 dark:text-zinc-100">
+                          {withings.authorized ? "Redonner l'autorisation Withings" : "Autoriser l'accès à Withings"}
+                        </a>
+                      )}
+                    </div>
+                  )}
                   {key === "GARMIN_PERSONAL_API_KEY" && garminNote && <p className="mt-1 text-xs text-zinc-500">{garminNote}</p>}
                   {key === "TELEGRAM_ATHLETE_CHAT_ID" && unknownChat && (
                     <p className="mt-1 rounded-xl bg-sky-50 p-2 text-xs text-sky-900 dark:bg-sky-950 dark:text-sky-100">

@@ -154,6 +154,15 @@ export const bodyMeasurements = sqliteTable("body_measurements", {
   hipsCm: real("hips_cm"),
   /** Rétention d'eau autour des règles : mesure gardée, mais écartée des tendances et du point des 4 semaines. */
   waterRetention: integer("water_retention", { mode: "boolean" }).notNull().default(false),
+  /** Origine du poids : `withings` (importé, remplaçable par une lecture suivante) ou `null` (saisi à la main, jamais remplacé). */
+  weightSource: text("weight_source"),
+  /** Composition corporelle (balance à impédance, importée de Withings) : masse grasse, masse maigre, muscle, eau, os. */
+  fatPct: real("fat_pct"),
+  fatMassKg: real("fat_mass_kg"),
+  leanMassKg: real("lean_mass_kg"),
+  muscleKg: real("muscle_kg"),
+  waterKg: real("water_kg"),
+  boneKg: real("bone_kg"),
   ...timestamps,
 });
 

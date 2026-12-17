@@ -21,6 +21,7 @@ import { setPartnerOverride, syncPartnerCalendar } from "@/server/partner";
 import { syncAthleteCalendar } from "@/server/athleteCalendar";
 import { getNotifier } from "@/server/telegram/notifier";
 import { syncGarminCycle } from "@/server/garmin/sync";
+import { syncWithings } from "@/server/withings/sync";
 import { saveMeasure } from "@/server/services/body";
 import { answerCheckpoint, autoRemoveAfterMeasure, removeCheckpointStep } from "@/server/services/checkpoint";
 
@@ -104,12 +105,12 @@ export async function syncAction() {
   await requireRole();
   const env = getConfig(getDb(), getEnv());
   const client = intervalsClientFromEnv(env);
-  if (!client && !env.PARTNER_ICAL_URL && !env.ATHLETE_ICAL_URL && !env.GARMIN_PERSONAL_API_KEY) {
+  if (!client && !env.PARTNER_ICAL_URL && !env.ATHLETE_ICAL_URL && !env.GARMIN_PERSONAL_API_KEY && !env.WITHINGS_REFRESH_TOKEN) {
     await setFlash("Ni intervals.icu ni les agendas ne sont configurés (Réglages → Connexions)");
     return done();
   }
   const db = getDb();
-  const last = getSetting(db, "intervals_sync_status") ?? getSetting(db, "partner_sync_status") ?? getSetting(db, "athlete_sync_status") ?? getSetting(db, "garmin_cycle");
+  const last = getSetting(db, "intervals_sync_status") ?? getSetting(db, "partner_sync_status") ?? getSetting(db, "athlete_sync_status") ?? getSetting(db, "garmin_cycle") ?? getSetting(db, "withings_sync_status");
   if (last && Date.now() - Date.parse(last.at) < 60_000) {
     await setFlash("Synchro déjà faite il y a moins d'une minute");
     return done();
@@ -123,6 +124,10 @@ export async function syncAction() {
   if (env.GARMIN_PERSONAL_API_KEY) {
     const s = await syncGarminCycle(db, env.GARMIN_PERSONAL_API_KEY, now.date, { force: true });
     messages.push(s.ok ? `Cycle Garmin : ${s.message}` : `Échec cycle Garmin : ${s.message}`);
+  }
+  if (env.WITHINGS_REFRESH_TOKEN) {
+    const s = await syncWithings(db, now.date);
+    messages.push(s.ok ? `Withings : ${s.message}` : `Échec Withings : ${s.message}`);
   }
   if (env.ATHLETE_ICAL_URL) {
     const s = await syncAthleteCalendar(db, env.ATHLETE_ICAL_URL, now.date, env.APP_TIMEZONE);

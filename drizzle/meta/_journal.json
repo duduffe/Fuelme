@@ -148,6 +148,20 @@
       "when": 1797543584585,
       "tag": "0020_retention_eau",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "6",
+      "when": 1797550755126,
+      "tag": "0021_weight_source",
+      "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "6",
+      "when": 1797550831027,
+      "tag": "0022_composition",
+      "breakpoints": true
     }
   ]
 }

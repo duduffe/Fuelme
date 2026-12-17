@@ -15,6 +15,12 @@ export const MeasureInputSchema = z.object({
   retention: z.boolean().default(false),
 });
 
+const COMPOSITION = ["fatMassKg", "fatPct", "leanMassKg", "muscleKg", "waterKg", "boneKg"] as const;
+/** Champs de composition présents seulement quand la balance les a mesurés. */
+function composition(r: typeof bodyMeasurements.$inferSelect): Partial<Pick<BodyMeasure, (typeof COMPOSITION)[number]>> {
+  return Object.fromEntries(COMPOSITION.filter((k) => r[k] !== null).map((k) => [k, r[k]]));
+}
+
 /** Mesures de `from` à `to` incluses, par date croissante. */
 export function listMeasures(db: Db, from: IsoDate, to: IsoDate): BodyMeasure[] {
   return db
@@ -23,7 +29,7 @@ export function listMeasures(db: Db, from: IsoDate, to: IsoDate): BodyMeasure[] 
     .where(and(gte(bodyMeasurements.date, from), lte(bodyMeasurements.date, to)))
     .orderBy(bodyMeasurements.date)
     .all()
-    .map((r) => ({ date: r.date, weightKg: r.weightKg, waistCm: r.waistCm, hipsCm: r.hipsCm, ...(r.waterRetention ? { retention: true } : {}) }));
+    .map((r) => ({ date: r.date, weightKg: r.weightKg, waistCm: r.waistCm, hipsCm: r.hipsCm, ...(r.waterRetention ? { retention: true } : {}), ...composition(r) }));
 }
 
 /** Mesures utiles aux tendances (90 derniers jours, pour le tour de taille d'il y a 4 semaines et la première mesure récente). */
@@ -41,6 +47,8 @@ export function saveMeasure(db: Db, raw: unknown): { ok: true } | { ok: false; e
     waistCm: m.waistCm ?? before?.waistCm ?? null,
     hipsCm: m.hipsCm ?? before?.hipsCm ?? null,
     waterRetention: m.retention,
+    // Poids importé laissé tel quel (champ vide ou même valeur) : il reste « importé » ; modifié à la main, il devient manuel.
+    weightSource: m.weightKg === null || m.weightKg === before?.weightKg ? (before?.weightSource ?? null) : null,
   };
   db.insert(bodyMeasurements)
     .values({ date: m.date, ...row })
