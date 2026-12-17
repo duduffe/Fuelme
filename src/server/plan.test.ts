@@ -53,7 +53,7 @@ describe("garde-fou récupération et phase lutéale depuis SQLite", () => {
     tiredWeek(db);
     const today = loadDayPlan(db, "2026-12-01", NOW);
     expect(today.recovery.maintenance).toBe(true);
-    expect(today.intakes.find((i) => i.kind === "diner")?.starch?.value).toBe(140);
+    expect(today.intakes.find((i) => i.kind === "diner")?.starch?.value).toBe(160);
     const ahead = loadDayPlan(db, "2026-12-01", { date: "2026-11-30", time: "20:00" });
     expect(ahead.recovery.maintenance).toBe(false);
   });

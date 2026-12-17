@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { COOKED_STARCH_CARB_RATIO, DAILY_PLATE_CARBS, DAIRY_DESSERT_PREFIX, FAT, PROTEIN, STARCH_PER_MEAL } from "./constants";
+import { COOKED_STARCH_CARB_RATIO, DAILY_PLATE_CARBS, DAIRY_DESSERT_PREFIX, DAY_TARGETS, FAT, KIND_OF_COLOR, PROTEIN, STARCH_PER_MEAL } from "./constants";
 import { BATCH_WORK_MAX_MIN, batchLoad } from "./batch";
 import { baseReferenceIssues, catalogEntry } from "./bases";
 import { FAT_BUDGET, oilMargin, oilShareG } from "./fatBudget";
@@ -83,9 +83,10 @@ describe("catalogue de départ (seed_recipes.json)", () => {
     }
   });
 
-  it("lipides réels des menus : plats + consigne d'huile ou de noix = 70 à 80 g chaque jour, même avec déjeuner et dîner allégés", () => {
-    // Le contrôle « aucun jour sous 30 » (eaByColor.test.ts) suppose 75 g de lipides : c'est ce que les menus apportent
-    // quand la consigne du jour est suivie (huile crue, ou noix quand les deux repas principaux sont allégés).
+  it("lipides réels des menus : plats + consigne d'huile ou de noix dans la plage du jour (60 à 80 g), même avec déjeuner et dîner allégés", () => {
+    // Le contrôle « aucun jour sous 30 » (eaByColor.test.ts) suppose le milieu de la plage de lipides du type de journée :
+    // c'est ce que les menus apportent quand la consigne du jour est suivie (huile crue, ou noix quand les deux repas
+    // principaux sont allégés). Plage du jour : Vert 60–65 g, Jaune (endurance) 65–70 g, Rouge 70–80 g.
     const totals: number[] = [];
     for (const cs of [["vert", "vert", "vert", "vert", "vert", "vert", "vert"], ["vert", "jaune", "vert", "jaune", "vert", "rouge", "jaune"], ["jaune", "rouge", "jaune", "rouge", "jaune", "rouge", "rouge"]] as DayColor[][]) {
       const days = week(cs);
@@ -93,17 +94,19 @@ describe("catalogue de départ (seed_recipes.json)", () => {
       for (const d of days) {
         const fat = Object.fromEntries(MEALS.map((sl) => [sl, byId.get(menu[d.date]![sl].recipeId!)!.macros_athlete.fat_g])) as Record<MealSlot, number>;
         const dishes = MEALS.reduce((t, sl) => t + fat[sl], 0);
+        const range = DAY_TARGETS[KIND_OF_COLOR[d.colors.dejeuner]].fat;
         for (const low of [[], ["dejeuner"], ["dejeuner", "diner"]] as MealSlot[][]) {
-          const advice = oilMargin(fat, low);
+          const advice = oilMargin(fat, low, range);
           const total = dishes + MEALS.reduce((t, sl) => t + oilShareG(advice, sl), 0);
-          expect(total, `${d.date} allégés : ${low.join("+") || "aucun"}`).toBeGreaterThanOrEqual(FAT.normalDailyRange[0]);
-          expect(total, d.date).toBeLessThanOrEqual(FAT.normalDailyRange[1]);
-          totals.push(total);
+          // Plancher 60 g ; un jour aux plats déjà riches peut finir à l'arrondi de la demi-cuillère près.
+          expect(total, `${d.date} allégés : ${low.join("+") || "aucun"}`).toBeGreaterThanOrEqual(range[0]);
+          expect(total, d.date).toBeLessThanOrEqual(range[1]);
+          totals.push(total - (range[0] + range[1]) / 2);
         }
       }
     }
-    // En moyenne, à 3 g près de l'hypothèse de 75 g.
-    expect(Math.abs(totals.reduce((a, b) => a + b, 0) / totals.length - 75)).toBeLessThanOrEqual(3);
+    // En moyenne, à 3 g près du milieu de la plage du jour.
+    expect(Math.abs(totals.reduce((a, b) => a + b, 0) / totals.length)).toBeLessThanOrEqual(3);
   });
 
   it("petits-déjeuners aux œufs : Athlète seule, protéines, leucine et lipides dans les cibles, dont des boîtes bureau", () => {
@@ -173,7 +176,7 @@ describe("catalogue de départ (seed_recipes.json)", () => {
         const protein = picks.reduce((t, r) => t + r.macros_athlete.protein_g, 0);
         const lego = picks.filter((r, i) => (i === 1 || i === 3) && !r.starch_included).length * STARCH_PER_MEAL[color].value * COOKED_STARCH_CARB_RATIO;
         const carbs = picks.reduce((t, r) => t + r.macros_athlete.carbs_g, 0) + lego;
-        expect(protein, `${day.date} protéines`).toBeGreaterThanOrEqual(PROTEIN.dailyRange[0]);
+        expect(protein, `${day.date} protéines`).toBeGreaterThanOrEqual(PROTEIN.dayHeldFromG);
         expect(protein, `${day.date} protéines`).toBeLessThanOrEqual(PROTEIN.dailyRange[1]);
         // Tolérance de ± 15 g autour de la fourchette d'assiette du jour.
         expect(carbs, `${day.date} glucides (${color})`).toBeGreaterThanOrEqual(DAILY_PLATE_CARBS[color][0] - 15);
@@ -250,7 +253,7 @@ describe("catalogue de départ : un vrai batch, pas plus de 2 h de travail", () 
         // Les 4 prises restent dans les cibles de protéines.
         for (const d of wd) {
           const protein = (["petit_dejeuner", "dejeuner", "collation", "diner"] as const).reduce((t, s) => t + byId.get(menu[d.date]![s].recipeId!)!.macros_athlete.protein_g, 0);
-          expect(protein, `${d.date} protéines`).toBeGreaterThanOrEqual(PROTEIN.dailyRange[0]);
+          expect(protein, `${d.date} protéines`).toBeGreaterThanOrEqual(PROTEIN.dayHeldFromG);
         }
         history = [...history, ...menuUsages(menu)];
       }
@@ -358,9 +361,9 @@ describe("catalogue de départ : bases, sauces et plats d'assemblage (étape 6)"
 
 describe("cibles de glucides par prise", () => {
   it("milieu de la fourchette du jour, moins les féculents Lego, réparti entre les prises", () => {
-    const vert = slotCarbTargets(DAILY_PLATE_CARBS.vert, { dejeuner: 90, diner: 90 }, COOKED_STARCH_CARB_RATIO);
-    expect(vert.lego).toEqual({ petit_dejeuner: 0, dejeuner: 25, collation: 0, diner: 25 });
-    expect(vert.target).toEqual({ petit_dejeuner: 37, dejeuner: 37, collation: 21, diner: 37 });
+    const vert = slotCarbTargets(DAILY_PLATE_CARBS.vert, { dejeuner: 110, diner: 110 }, COOKED_STARCH_CARB_RATIO);
+    expect(vert.lego).toEqual({ petit_dejeuner: 0, dejeuner: 31, collation: 0, diner: 31 });
+    expect(vert.target).toEqual({ petit_dejeuner: 46, dejeuner: 46, collation: 26, diner: 46 });
     const rouge = slotCarbTargets(DAILY_PLATE_CARBS.rouge, { dejeuner: 220, diner: 220 }, COOKED_STARCH_CARB_RATIO);
     expect(rouge.target.petit_dejeuner).toBeGreaterThan(60);
     expect(rouge.target.collation).toBeGreaterThan(30);

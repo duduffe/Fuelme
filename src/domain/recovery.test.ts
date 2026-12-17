@@ -36,13 +36,13 @@ describe("garde-fou récupération : signaux", () => {
 
 describe("garde-fou récupération dans le plan du jour", () => {
   const tired = series({ sleepSecs: 5 * 3600, restingHr: 57 });
-  it("Jour Vert → « Vert entretien » : dîner à 140 g, déjeuner inchangé, glucides d'assiette +14 g", () => {
+  it("Jour Vert → « Vert entretien » : dîner à 160 g, déjeuner inchangé, glucides d'assiette +14 g", () => {
     const p = computeDayPlan(planInput({ hrvSeries: tired, options: { recoveryGuard: true } }));
     expect(p.classification.color).toBe("vert");
     expect(p.recovery.maintenance).toBe(true);
-    expect(intake(p, "diner")?.starch).toMatchObject({ value: 140, color: "vert", bonusG: 50 });
-    expect(intake(p, "dejeuner")?.starch?.value).toBe(90);
-    expect(p.targets.plateCarbsG).toEqual([134, 159]);
+    expect(intake(p, "diner")?.starch).toMatchObject({ value: 160, color: "vert", bonusG: 50 });
+    expect(intake(p, "dejeuner")?.starch?.value).toBe(110);
+    expect(p.targets.plateCarbsG).toEqual([164, 194]);
   });
   it("empreinte du dîner (alerte Conjoint) inchangée par le bonus", () => {
     const a = computeDayPlan(planInput({ hrvSeries: tired, options: { recoveryGuard: true } }));
@@ -54,11 +54,11 @@ describe("garde-fou récupération dans le plan du jour", () => {
     const jaune = wo({ discipline: "ride", durationMin: 75, startTime: "17:00", tssPlanned: 70 });
     const pj = computeDayPlan(planInput({ hrvSeries: tired, options: { recoveryGuard: true }, workouts: { yesterday: [], today: [jaune], tomorrow: [] } }));
     expect(pj.recovery.maintenance).toBe(false);
-    expect(intake(pj, "diner")?.starch?.value).toBe(220);
+    expect(intake(pj, "diner")?.starch?.value).toBe(280);
     const tomorrowVma = wo({ date: "2026-12-02", discipline: "run", durationMin: 50, startTime: "07:00", title: "VMA", tssPlanned: 70 });
     const pd = computeDayPlan(planInput({ hrvSeries: tired, options: { recoveryGuard: true }, workouts: { yesterday: [], today: [], tomorrow: [tomorrowVma] } }));
     expect(pd.recovery.maintenance).toBe(true);
-    expect(intake(pd, "diner")?.starch).toMatchObject({ value: 220, color: "jaune" });
+    expect(intake(pd, "diner")?.starch).toMatchObject({ value: 280, color: "jaune" });
     expect(intake(pd, "diner")?.starch?.bonusG).toBeUndefined();
   });
 });
@@ -105,7 +105,7 @@ describe("phase lutéale", () => {
     const tired = series({ sleepSecs: 5 * 3600, restingHr: 57 });
     const easy = wo({ discipline: "run", durationMin: 40, startTime: "06:00", tssPlanned: 30 });
     const p = computeDayPlan(planInput({ hrvSeries: tired, workouts: { yesterday: [], today: [easy], tomorrow: [] }, options: { recoveryGuard: true, luteal: true, shakerProteinG: 40 } }));
-    expect(intake(p, "diner")?.starch?.value).toBe(140);
+    expect(intake(p, "diner")?.starch?.value).toBe(160);
     expect(intake(p, "tampon")).toMatchObject({ protein: { value: 15 }, carbsG: 40 });
     expect(p.intakes.filter((i) => i.kind === "shaker").every((i) => i.protein.value <= 40)).toBe(true);
     expect(p.classification.color).toBe("vert");

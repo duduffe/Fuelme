@@ -102,8 +102,8 @@ describe("validation des repas 1-tap", () => {
 
   it("deux shakers le même jour : chacun se valide séparément (clés « shaker » et « shaker#2 »)", () => {
     const { db, add } = setup();
-    // Musculation tôt le matin (shaker avant un petit-déjeuner trop éloigné) + séance du soir (shaker avant le dîner décalé).
-    add({ title: "Renforcement", discipline: "strength", durationMin: 45, tssPlanned: 0, startTime: "06:30" });
+    // Musculation tôt le matin (shaker : petit-déjeuner à plus de 2 h) + séance du soir (shaker avant le dîner décalé).
+    add({ title: "Renforcement", discipline: "strength", durationMin: 45, tssPlanned: 0, startTime: "05:30" });
     add({ title: "Home-Trainer", startTime: "18:00" });
     setOfficeDay(db, TODAY, true);
     const plan = loadDayPlan(db, TODAY, NOW);

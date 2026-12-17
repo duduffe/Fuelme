@@ -109,6 +109,7 @@ export function loadDayPlan(db: Db, date: IsoDate, now: LocalNow): DayPlan {
       // Garde-fou récupération : le jour même seulement (wellness du matin) ; jamais pour les courses à venir.
       recoveryGuard: date === now.date,
       luteal: lutealFor(db, date).active,
+      leanMassKg: getSetting(db, "athlete_ffm_kg"),
     },
   });
 }

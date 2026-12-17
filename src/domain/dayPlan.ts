@@ -1,6 +1,7 @@
 import { classifyDay, upgradeColor, type DayClassification } from "./color";
 import {
-  DAILY_PLATE_CARBS,
+  COMMUTE_CARB_BONUS,
+  DAY_TARGETS,
   FAT,
   INTAKE_SPACING,
   INTRA_FUELING,
@@ -13,6 +14,7 @@ import {
   PRE_SESSION_BUFFER,
   PROTEIN,
   STARCH_PER_MEAL,
+  type DayKind,
   COMMUTE_RULES,
   COOKED_STARCH_CARB_RATIO,
   EVENING_OFFICE_SESSION,
@@ -71,8 +73,11 @@ export interface Intake {
   protein: GramTarget;
   /** Glucides de la prise d'effort (tampon), en g ; 0 pour les repas (cibles portées par les recettes). */
   carbsG: number;
-  /** Féculents Lego cuits (déjeuner / dîner uniquement). `bonusG` : bonus « Vert entretien » (hors courses). */
-  starch: (GramTarget & { color: DayColor; bonusG?: number }) | null;
+  /**
+   * Féculents Lego cuits (déjeuner / dîner uniquement). `bonusG` : bonus « Vert entretien » (hors courses).
+   * `topUpG` : appoint du plancher d'énergie (dans les courses, mais sans alerte Conjoint dédiée).
+   */
+  starch: (GramTarget & { color: DayColor; bonusG?: number; topUpG?: number }) | null;
   /** Repas pauvre en graisses (vidange gastrique avant grosse séance en Jour Rouge). */
   lowFat: boolean;
   /** Règle J-1, ou séance dure dans les 24 h (cadre Riché) : légumes cuits digestes à la place des crudités. */
@@ -119,9 +124,19 @@ export interface DayPlan {
     /** Protéines d'effort (tampon + shaker), affichées EN PLUS de la cible des plats. */
     effortProteinG: number;
     fatG: readonly [number, number];
+    /**
+     * Déficit visé (kcal, phase « m'affiner ») et énergie disponible visée (kcal / kg de masse maigre).
+     * Pas de déficit les jours d'endurance, les Jours Rouges ni la veille d'une grosse séance (J-1).
+     */
+    energy: {
+      deficitKcal: readonly [number, number];
+      ea: readonly [number, number];
+      /** Énergie disponible estimée du plan suivi à la lettre (après l'appoint de féculents), kcal / kg de masse maigre ; jamais sous 32. */
+      plannedEa: number;
+    };
   };
   movement: { mode: MovementMode; reasons: string[]; slot: MovementSlot | null; status: MovementStatus };
-  /** Garde-fou récupération : « Vert entretien » (dîner à 140 g de féculents). */
+  /** Garde-fou récupération : « Vert entretien » (dîner à 160 g de féculents). */
   recovery: { maintenance: boolean; degraded: string[] };
   /** Phase lutéale appliquée (jour avec séance cardio ou musculation). */
   luteal: { active: boolean; applied: boolean; notes: string[] };
@@ -169,6 +184,8 @@ export interface DayPlanOptions {
   recoveryGuard?: boolean;
   /** Phase lutéale active ce jour (bascule manuelle ou intervals.icu). */
   luteal?: boolean;
+  /** Masse maigre (kg, Réglages) pour le plancher d'énergie disponible ; défaut 50,4 kg. */
+  leanMassKg?: number;
 }
 
 const MAIN_MEALS: readonly MealSlot[] = ["petit_dejeuner", "dejeuner", "diner"];
@@ -256,13 +273,71 @@ export function fuelingBlocks(sessions: readonly SessionEval[], isOfficeDay: boo
   });
 }
 
+/**
+ * Féculents Lego d'un repas : type de journée (Jaune musculation ou endurance), bonus vélotaf d'un Jour Jaune
+ * musculation ; un dîner monté par le J-1 prend la dose de sa couleur (Jaune endurance ou Rouge).
+ */
+export function starchFor(kind: DayKind, mealColor: DayColor, commuteBonus: boolean): GramTarget {
+  const base = DAY_TARGETS[kind].starch;
+  const own = kind === "jaune_force" || kind === "jaune_endurance" ? "jaune" : kind;
+  if (own !== mealColor) return STARCH_PER_MEAL[mealColor];
+  if (!commuteBonus) return base;
+  const b = COMMUTE_CARB_BONUS.starchPerMealG;
+  return { value: base.value + b, range: [base.range[0] + b, base.range[1] + b] };
+}
+
+/** Le bonus vélotaf (+30 g de glucides) ne vaut que pour un Jour Jaune musculation avec vélotaf réellement fait. */
+export const commuteBonusApplies = (kind: DayKind, bike: boolean) => kind === "jaune_force" && bike;
+
 /** Glucides d'assiette du jour : la montée J-1 du dîner décale la fourchette d'autant. */
-export function plateCarbs(dayColor: DayColor, dinnerColor: DayColor): readonly [number, number] {
-  const [lo, hi] = DAILY_PLATE_CARBS[dayColor];
-  const extra = Math.round(
-    (STARCH_PER_MEAL[dinnerColor].value - STARCH_PER_MEAL[dayColor].value) * COOKED_STARCH_CARB_RATIO,
+export function plateCarbs(kind: DayKind, dinnerColor: DayColor, commuteBonus = false): readonly [number, number] {
+  const [lo, hi] = DAY_TARGETS[kind].plateCarbs;
+  const bonus = commuteBonus ? COMMUTE_CARB_BONUS.plateCarbsG : 0;
+  const lunch = DAY_TARGETS[kind].starch.value + (commuteBonus ? COMMUTE_CARB_BONUS.starchPerMealG : 0);
+  const extra = Math.round((starchFor(kind, dinnerColor, commuteBonus).value - lunch) * COOKED_STARCH_CARB_RATIO);
+  return extra === 0 && bonus === 0 ? DAY_TARGETS[kind].plateCarbs : [lo + bonus + extra, hi + bonus + extra];
+}
+
+/**
+ * Plancher d'énergie disponible (17 décembre 2026) : le déficit se règle par type de journée, mais une séance
+ * longue un Jour Vert (course de 1 h) ou la musculation + le vélotaf ne doivent pas faire tomber la journée sous
+ * 32 kcal/kg de masse maigre (« je ne veux pas avoir de jour sous les 30 », Athlète, 12 décembre 2026 ; 2 de marge,
+ * l'estimation étant grossière). Ce n'est pas la cible : l'énergie visée par type de journée (`DAY_TARGETS[…].ea`)
+ * est un repère du document des nutritionnistes, que les dépenses estimées à 7 kcal/min ne permettent pas de suivre
+ * au jour près.
+ * Journée suivie à la lettre : 4 prises + protéines et glucides d'effort, milieu des fourchettes de glucides
+ * d'assiette et de lipides, fueling au bas de sa fourchette ; dépense à 7 kcal/min (musculation, cardio, vélotaf,
+ * mouvement). Sous le plancher, on ajoute des féculents midi et soir, par 10 g, au plus 150 g par repas.
+ */
+export const ENERGY_FLOOR = { eaMin: 32, defaultLeanMassKg: 50.4, kcalPerMin: 7, commuteMin: 50, stepG: 10, maxPerMealG: 150 } as const;
+
+export function energyTopUp(a: {
+  sessions: readonly SessionEval[];
+  bike: boolean;
+  intakes: readonly Intake[];
+  effortCarbsLowG: number;
+  plateCarbsG: readonly [number, number];
+  fatG: readonly [number, number];
+  eaFloor: number;
+  leanMassKg: number;
+}): { perMealG: number; plannedEa: number } {
+  const minutes = (c: SessionEval["category"]) => a.sessions.filter((e) => e.category === c).reduce((t, e) => t + e.workout.durationMin, 0);
+  const commute = Math.max(minutes("commute"), a.bike ? ENERGY_FLOOR.commuteMin : 0);
+  const spent = ENERGY_FLOOR.kcalPerMin * (minutes("cardio") + minutes("strength") + minutes("movement") + commute);
+  const protein = a.intakes.reduce((t, i) => t + i.protein.value, 0);
+  const effortCarbs = a.intakes.reduce((t, i) => t + i.carbsG, 0) + a.effortCarbsLowG;
+  const mid = (r: readonly [number, number]) => (r[0] + r[1]) / 2;
+  const intake = 4 * protein + 9 * mid(a.fatG) + 4 * (mid(a.plateCarbsG) + effortCarbs);
+  const ea = (intake - spent) / a.leanMassKg;
+  const lego = a.intakes.filter((i) => i.starch).length;
+  if (ea >= a.eaFloor || lego === 0) return { perMealG: 0, plannedEa: Math.round(ea * 10) / 10 };
+  const carbsNeeded = ((a.eaFloor - ea) * a.leanMassKg) / 4;
+  const perMeal = Math.min(
+    ENERGY_FLOOR.maxPerMealG,
+    Math.ceil(carbsNeeded / COOKED_STARCH_CARB_RATIO / lego / ENERGY_FLOOR.stepG) * ENERGY_FLOOR.stepG,
   );
-  return extra === 0 ? DAILY_PLATE_CARBS[dayColor] : [lo + extra, hi + extra];
+  const plannedEa = ea + (4 * perMeal * lego * COOKED_STARCH_CARB_RATIO) / a.leanMassKg;
+  return { perMealG: perMeal, plannedEa: Math.round(plannedEa * 10) / 10 };
 }
 
 const shiftRange = (r: readonly [number, number], d: number): readonly [number, number] => (d === 0 ? r : [r[0] + d, r[1] + d]);
@@ -306,6 +381,8 @@ export function computeDayPlan(rawInput: DayPlanInput): DayPlan {
 
   const classification = classifyDay(sessions);
   const color = classification.color;
+  const kind = classification.kind;
+  const commuteBonus = commuteBonusApplies(kind, bike);
   const j1 = computeJ1(tomorrowForDinner);
   const lunchColor = color;
   const dinnerColor = j1.active ? upgradeColor(color) : color;
@@ -337,7 +414,7 @@ export function computeDayPlan(rawInput: DayPlanInput): DayPlan {
       label: MEAL_LABELS[slot],
       protein: slot === "collation" ? PROTEIN.collation : PROTEIN.mainMeal,
       carbsG: 0,
-      starch: isLegoMeal ? { ...STARCH_PER_MEAL[mealColor], color: mealColor } : null,
+      starch: isLegoMeal ? { ...starchFor(kind, mealColor, commuteBonus), color: mealColor } : null,
       lowFat: false,
       cookedVegInsteadOfRaw: cookedVeg,
       officeFriendlyRequired: input.office.today && OFFICE_SLOTS.includes(slot),
@@ -731,6 +808,26 @@ export function computeDayPlan(rawInput: DayPlanInput): DayPlan {
   if (intakes.filter((x) => x.notes.some((n) => n.includes(HALF))).length < 2)
     for (const x of intakes) x.notes = x.notes.map((n) => n.replace(HALF, ""));
 
+  // --- Plancher d'énergie disponible (déficit par type de journée) ---
+  // Pas de déficit la veille d'une grosse séance (J-1 : dîner monté d'un cran).
+  const energy = {
+    deficitKcal: j1.active ? ([0, 0] as const) : DAY_TARGETS[kind].deficitKcal,
+    ea: j1.active && DAY_TARGETS[kind].deficitKcal[1] > 0 ? DAY_TARGETS.jaune_endurance.ea : DAY_TARGETS[kind].ea,
+  };
+  const basePlate = shiftRange(plateCarbs(kind, dinnerColor, commuteBonus), Math.round((intakes.find((i) => i.kind === "diner")?.starch?.bonusG ?? 0) * COOKED_STARCH_CARB_RATIO));
+  const topUp = energyTopUp({
+    sessions, bike, intakes, effortCarbsLowG: effortCarbsG[0], plateCarbsG: basePlate, fatG: DAY_TARGETS[kind].fat,
+    eaFloor: ENERGY_FLOOR.eaMin, leanMassKg: input.options?.leanMassKg ?? ENERGY_FLOOR.defaultLeanMassKg,
+  });
+  if (topUp.perMealG > 0) {
+    for (const i of intakes)
+      if (i.starch) i.starch = { ...i.starch, value: i.starch.value + topUp.perMealG, range: [i.starch.range[0] + topUp.perMealG, i.starch.range[1] + topUp.perMealG], topUpG: topUp.perMealG };
+    const lunch = intakes.find((i) => i.kind === "dejeuner");
+    lunch?.notes.push(`+${topUp.perMealG} g de féculents midi et soir : séance(s) du jour, pour ne pas descendre sous ${ENERGY_FLOOR.eaMin} kcal/kg de masse maigre`);
+  }
+  const lego = intakes.filter((i) => i.starch).length;
+  const plateCarbsG = shiftRange(basePlate, Math.round(topUp.perMealG * lego * COOKED_STARCH_CARB_RATIO));
+
   return {
     date: input.date,
     isOfficeDay: input.office.today && !travel,
@@ -753,11 +850,12 @@ export function computeDayPlan(rawInput: DayPlanInput): DayPlan {
     intraFueling,
     targets: {
       proteinG: PROTEIN.dailyRange,
-      plateCarbsG: shiftRange(plateCarbs(color, dinnerColor), Math.round((intakes.find((i) => i.kind === "diner")?.starch?.bonusG ?? 0) * COOKED_STARCH_CARB_RATIO)),
+      plateCarbsG,
       effortCarbsG,
       effortProteinG: intakes.filter((i) => EFFORT_PROTEIN_KINDS.includes(i.kind)).reduce((s, i) => s + i.protein.value, 0),
       // Allègement porté par les repas concernés (≤ 12 g chacun) ; retour aux lipides normaux après la séance.
-      fatG: FAT.normalDailyRange,
+      fatG: DAY_TARGETS[kind].fat,
+      energy: { ...energy, plannedEa: topUp.plannedEa },
     },
     movement: {
       mode: proposal.mode,
@@ -788,8 +886,9 @@ export function dinnerSignature(plan: DayPlan): string {
   const d = plan.intakes.find((i) => i.kind === "diner");
   return JSON.stringify({
     color: plan.dinnerColor,
-    // Bonus « Vert entretien » exclu : pas d'alerte Conjoint dédiée.
-    starchG: d?.starch ? d.starch.value - (d.starch.bonusG ?? 0) : null,
+    // Bonus « Vert entretien » et appoint du plancher d'énergie (quelques dizaines de grammes qui suivent les séances
+    // du jour) exclus : pas d'alerte Conjoint dédiée.
+    starchG: d?.starch ? d.starch.value - (d.starch.bonusG ?? 0) - (d.starch.topUpG ?? 0) : null,
     cookedVeg: d?.cookedVegInsteadOfRaw ?? false,
     lowFat: d?.lowFat ?? false,
     // Athlète en déplacement : pas d'assiette Athlète (carte Conjoint différente).

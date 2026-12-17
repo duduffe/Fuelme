@@ -557,3 +557,35 @@ Demande de l'Athlète : « Refais une passe sur absolument tout […] selon les 
 - **Diversité : jamais le même plat 3 fois dans la semaine** (Athlète, 12 décembre 2026, après la mise en service : « y'a pas assez de diversité de plats. Fais préparer un plat de plus sur la semaine pour pas manger 3 fois les mêmes repas dans la semaine »). `MAIN_DISH_WEEK_MAX = 2` : un plat sert au plus 2 déjeuners / dîners par semaine, quel que soit son rendement (contrainte dure, `weekUseCap`). La « portion en plus pour une boîte bureau » ne fait plus jamais passer un plat à 3 repas (elle ne reste possible que pour un plat du batch à une portion). Conséquence : un plat de plus au batch ; semaine simulée à 10 plats différents sur 14 repas, batch toujours à 135 min. Les courses suivent les repas réellement servis (part famille et viande), le supplément Athlète reste celui de la préparation entière. **Plats complets aux légumineuses** (27 à 35 g de glucides, sans féculent à côté) : réservés aux Jours Verts (correction `2026-12-plats-complets-jours-verts`) ; un Jour Jaune, ils laissaient la journée environ 35 g sous sa cible. Limite : une semaine sans Jour Vert n'a plus ces plats végétariens.
 - **Accueil : flèches de semaine et « À faire »** (même message : « quand on clique sur la flèche pour changer de semaine, faut aller au lundi. Quand on revient en arrière, faut revoir ce qu'il reste à faire (à quelle étape on en est) ») : les flèches ‹ › de la bande des jours amènent au lundi de la semaine visée (avant : même jour de la semaine). La carte « À faire · étape n sur 3 » s'affiche quel que soit le jour regardé (avant : seulement aujourd'hui, donc elle disparaissait en revenant par la flèche) ; sur une semaine à venir, elle montre l'étape de cette semaine-là.
 - **Points laissés à la décision de l'Athlète** : petites quantités d'un produit frais (40 g de concombre, 30 g de fromage frais) ; horaires quelconques (petit-déjeuner à plus de 5 h du déjeuner sans prise entre les deux).
+
+## Objectif « m'affiner » : déficit par type de journée (17 décembre 2026)
+Source : document « Nutrition sportive femme 40+ : avis d'une équipe de nutritionnistes », approuvé par l'Athlète (« fais comme tu penses que c'est le mieux »). Objectif : passer du 46 au 42 en 12 à 18 mois, environ 1 kg par mois, sans perdre de muscle. Semaine type : musculation lundi, mardi et jeudi (vélotaf certains jours), course le mercredi, vélo le vendredi, HIIT de 20 min le week-end. Ce n'est pas un avis médical. **Prime sur** les sections Féculents Lego, Protéines (cible journalière) et Lipides ci-dessus.
+
+### Type de journée (`src/domain/color.ts`, `DAY_TARGETS` dans `constants.ts`)
+- Un Jour Jaune est **« Jaune musculation »** s'il ne vient que de la musculation (≥ 30 min), **« Jaune endurance »** s'il vient du cardio (TSS ≥ 50 ou séance intense), même avec de la musculation le même jour. La couleur ne change pas : le menu, le J-1 et les alertes continuent de regarder la couleur.
+- **Séance intense courte** : une séance intense de moins de **30 min** (HIIT de 20 min) ne fait plus passer le jour en Jaune et ne déclenche plus le J-1 (« le J-1 est excessif avant un HIIT de 20 min »). Une compétition compte toujours. Le tampon du HIIT garde ses 30 g de glucides.
+
+| Type | Féculents / repas | Glucides d'assiette | Lipides | Déficit visé | Énergie dispo. (repère) |
+|---|---|---|---|---|---|
+| Vert | **110 g** (100–120) | 150–180 g | 60–65 g | −450 kcal | ≈ 35 |
+| Jaune musculation | **200 g** (180–220) | 200–240 g | 60–70 g | −100 à −150 kcal | 40–42 |
+| Jaune musculation + vélotaf | **250 g** (230–270) | 230–270 g | 60–70 g | −100 à −150 kcal | 40–42 |
+| Jaune endurance | **280 g** (260–300) | 260–300 g | 65–70 g | aucun | 40 et plus |
+| Rouge | 300 g (280–320) | 295–325 g + effort | 70–80 g | aucun | 40 et plus |
+
+- Avant : Vert 90 g et 120–145 g, un seul Jaune à 220 g, lipides 70–80 g tous les jours ; les jours de musculation tombaient vers 31 kcal/kg, comme les Verts.
+- **Bonus vélotaf** (+30 g de glucides, +50 g de féculents par repas) : seulement un Jour Jaune musculation de Bureau **en vélo** (pas en voiture, pas en télétravail).
+- **Dîner monté par le J-1** : dose de sa couleur (Jaune endurance 280 g, Rouge 300 g). **Pas de déficit la veille** d'une grosse séance (J-1 actif).
+- **Vert entretien** : dîner à **160 g** (150–170 ; +50 g comme avant, où c'était 140 g au lieu de 90 g).
+- **Semaine type** (`deficitWeek.test.ts`) : 3 Verts × 450 + 3 musculations × 100 à 150 = **1 650 à 1 800 kcal par semaine**, environ 1 kg par mois.
+- **Lipides** : la Marge Huile Crue vise le milieu de la plage du jour et ne dépasse jamais son haut (`oilMargin(…, plage)`), arrondie à la demi-cuillère la plus proche (avant : inférieure ; la plage d'un Jour Vert ne fait que 5 g). Les 2 c. à s. d'huile crue (oméga-3) restent conseillées. Test : `seedCatalog.test.ts` (chaque jour des menus générés dans sa plage).
+
+### Plancher d'énergie disponible (`energyTopUp`, `ENERGY_FLOOR` dans `dayPlan.ts`)
+- Le plan suivi à la lettre est estimé (4 prises + prises d'effort, milieu des fourchettes de glucides et de lipides, fueling au bas de sa fourchette ; dépense à 7 kcal/min de musculation, cardio, mouvement et 50 min de vélotaf). Sous **32 kcal/kg de masse maigre** (« jamais sous 30 », avec 2 de marge), on ajoute des féculents **midi et soir**, par 10 g, au plus 150 g par repas, avec une note sur le déjeuner. Ex. : Jour Vert de Bureau en vélotaf → 130 g ; Jour Vert avec 50 à 60 min de course → 160 à 200 g.
+- L'appoint entre dans les courses ; comme le bonus « Vert entretien », il ne déclenche **pas d'alerte Conjoint** dédiée (`dinnerSignature`).
+- **Écart assumé** : avec la dépense estimée de l'appli, un jour de musculation + vélotaf ressort vers 33 kcal/kg, pas à 40–42 comme dans le document (qui suppose une dépense plus faible). Les cibles de glucides du document sont appliquées telles quelles ; le document demande de corriger toutes les 3 à 4 semaines **selon la tendance réelle** (poids moyen sur 7 jours, tour de taille), pas selon la formule.
+
+### Protéines
+- Cible des plats **160–175 g** (4 × 40 g, 2,0 à 2,2 g/kg ; avant 150–180 g). Journée comptée « tenue » dans le bilan du dimanche à partir de **155 g** (`PROTEIN.dayHeldFromG` : les plats du catalogue sont à 38–40 g).
+- **Pas de shaker quand un repas principal suit dans les 2 h** (`POST_EFFORT.breakfastCoversWithinMin` = 120 ; avant 1 h). Exception inchangée : séance du soir un jour de Bureau (shaker aux vestiaires).
+- **Non repris pour l'instant** (à décider par l'Athlète) : retirer les 15 g de protéines des tampons anti-cortisol (le document le propose, c'est le protocole périménopause choisi par l'Athlète).

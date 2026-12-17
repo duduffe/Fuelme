@@ -5,6 +5,7 @@ import { starchPortionG } from "@/domain/starchPortion";
 import { fuelingText } from "@/domain/fuelingText";
 import type { EveningTask } from "@/domain/eveningTasks";
 import { STARCH_INFO, TRAVEL, clearWheyPowderG } from "@/domain/constants";
+import { RECOVERY_RULES } from "@/domain/recovery";
 import { weeklySummaryLines, type WeeklySummary } from "@/domain/weeklySummary";
 import type { DayPlan, Intake } from "@/domain/dayPlan";
 import type { Recipe } from "@/domain/recipe.schema";
@@ -95,14 +96,16 @@ export function morningBrief(
   const c = plan.classification;
   const lines = [
     ...(extras.allergy ?? []).map((a) => `<b>${esc(a)}</b>\n`),
-    `${COLOR_EMOJI[c.color]} <b>${COLOR_NAME[c.color]}</b> · ${modeLabel(plan)} · ${dayLabel(plan.date)}`,
+    `${COLOR_EMOJI[c.color]} <b>${COLOR_NAME[c.color]}${c.kind === "jaune_force" ? " musculation" : c.kind === "jaune_endurance" ? " endurance" : ""}</b> · ${modeLabel(plan)} · ${dayLabel(plan.date)}`,
     `TSS cardio ${Math.round(c.cardioTss)}${c.anyTssEstimated ? " (estimé)" : ""}`,
   ];
+  const deficit = plan.targets.energy.deficitKcal;
+  if (deficit[1] > 0) lines.push(`Déficit visé : −${deficit[0] === deficit[1] ? deficit[0] : deficit.join(" à −")} kcal`);
   for (const t of extras.thawMorning ?? []) lines.push(`🧊 <b>${esc(t)}</b>`);
   if (plan.j1.active) lines.push(`Dîner anticipé J-1 : ${COLOR_NAME[plan.dinnerColor]}`);
   if (plan.recovery.maintenance) {
     const bonus = plan.intakes.find((i) => i.kind === "diner")?.starch?.bonusG && !recipes.diner?.starch_included;
-    lines.push(`🛌 Vert entretien (${esc(plan.recovery.degraded.join(", "))})${bonus ? " : dîner à 140 g de féculents" : ""}`);
+    lines.push(`🛌 Vert entretien (${esc(plan.recovery.degraded.join(", "))})${bonus ? ` : dîner à ${RECOVERY_RULES.dinnerStarch.value} g de féculents` : ""}`);
   }
   if (plan.luteal.active) lines.push("🌙 Phase lutéale");
   for (const n of plan.luteal.notes) lines.push(`💧 ${esc(n)}`);

@@ -7,6 +7,7 @@ import type { EaTrend } from "@/domain/ea";
 import { dayTotals } from "@/domain/dayTotals";
 import { intakeLogKeys } from "@/domain/dayPlan";
 import { TRAVEL } from "@/domain/constants";
+import { RECOVERY_RULES } from "@/domain/recovery";
 import { addDays, isoWeekday, weekStart } from "@/domain/time";
 import { IntakeRow } from "@/components/Intakes";
 import { MovementCard } from "@/components/Movement";
@@ -335,7 +336,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
 
       <section className={`rounded-2xl px-4 py-2 ${COLOR_BG[c.color]}`} aria-label="Type de journée">
         <div className="flex flex-wrap items-center gap-2 text-sm">
-          <span className="font-semibold">{COLOR_LABEL[c.color]}</span>
+          <span className="font-semibold">{COLOR_LABEL[c.color]}{c.color === "jaune" ? (c.kind === "jaune_force" ? " · musculation" : " · endurance") : ""}</span>
           {canEdit ? (
             <form action={officeAction}>
               <input type="hidden" name="date" value={date} />
@@ -375,7 +376,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
           <div className="mt-1 flex flex-wrap gap-2 text-xs">
             {plan.recovery.maintenance && (
               <span className="rounded-full bg-black/15 px-2 py-0.5" title={plan.recovery.degraded.join(", ")}>
-                Vert entretien{plan.intakes.find((i) => i.kind === "diner")?.starch?.bonusG && !recipesToday.diner?.starch_included ? " · dîner 140 g" : ""}
+                Vert entretien{plan.intakes.find((i) => i.kind === "diner")?.starch?.bonusG && !recipesToday.diner?.starch_included ? ` · dîner ${RECOVERY_RULES.dinnerStarch.value} g` : ""}
               </span>
             )}
             {plan.luteal.active && <span className="rounded-full bg-black/15 px-2 py-0.5">Phase lutéale</span>}
@@ -404,6 +405,11 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
             <Target label="Glucides" value={`${plan.targets.plateCarbsG.join("–")} g`} extra={plan.targets.effortCarbsG[1] > 0 ? `+ ${plan.targets.effortCarbsG.join("–")} g à l'effort` : "à l'assiette"} />
             <Target label="Lipides" value={`${plan.targets.fatG.join("–")} g`} />
           </div>
+          <p className="mt-2 text-xs opacity-80" aria-label="Déficit du jour">
+            {plan.targets.energy.deficitKcal[1] > 0
+              ? `Déficit visé : −${plan.targets.energy.deficitKcal[0] === plan.targets.energy.deficitKcal[1] ? plan.targets.energy.deficitKcal[0] : plan.targets.energy.deficitKcal.join(" à −")} kcal (phase « m'affiner »)`
+              : plan.j1.active ? "Pas de déficit : veille d'une grosse séance" : "Pas de déficit aujourd'hui : séance d'endurance ou grosse journée"}
+          </p>
           </details>
         )}
       </section>

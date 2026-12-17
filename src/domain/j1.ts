@@ -1,4 +1,4 @@
-import { J1_RULES } from "./constants";
+import { J1_RULES, countsAsIntense } from "./constants";
 import { cardioBlocks, evaluateSessions, hasAssumedStart, type SessionEval } from "./sessions";
 import { toMinutes, type IsoDate } from "./time";
 import type { Workout } from "./types";
@@ -31,7 +31,7 @@ export function computeJ1(tomorrowEvals: readonly SessionEval[]): J1Result {
   const early = tomorrowEvals.find(
     // Sans heure ni moment choisi, l'heure est inconnue : par prudence, la séance intense reste traitée comme
     // matinale pour le dîner de la veille (même si les repas du jour la placent à 10h30).
-    (e) => e.category === "cardio" && e.intense && (toMinutes(e.start) < toMinutes(J1_RULES.intenseBefore) || hasAssumedStart(e.workout)),
+    (e) => e.category === "cardio" && countsAsIntense(e) && (toMinutes(e.start) < toMinutes(J1_RULES.intenseBefore) || hasAssumedStart(e.workout)),
   );
   if (early) {
     const when = early.workout.startTime
