@@ -28,7 +28,7 @@ export interface WeeklySummary {
 export function weeklySummary(days: readonly SummaryDay[], ea: WeeklySummary["ea"]): WeeklySummary {
   return {
     days: days.length,
-    proteinDays: days.filter((d) => d.mealProteinG >= PROTEIN.dailyRange[0]).length,
+    proteinDays: days.filter((d) => d.mealProteinG >= PROTEIN.dayHeldFromG).length,
     postEffortDays: days.filter((d) => d.postEffortPlanned).length,
     postEffortHeldDays: days.filter((d) => d.postEffortPlanned && d.postEffortHeld).length,
     movementDays: days.filter((d) => d.movementDone).length,
@@ -51,7 +51,7 @@ export function weeklySummaryLines(s: WeeklySummary, nextWeekMenuReady: boolean)
       ? ` (${s.ea.average - s.ea.previousAverage >= 0 ? "+" : ""}${(s.ea.average - s.ea.previousAverage).toFixed(1)} vs semaine précédente)`
       : "";
   return [
-    `Protéines ≥ ${PROTEIN.dailyRange[0]} g (plats validés) : ${s.proteinDays}/${s.days} jours`,
+    `Protéines ≥ ${PROTEIN.dayHeldFromG} g (plats validés) : ${s.proteinDays}/${s.days} jours`,
     s.postEffortDays > 0 ? `Fenêtre post-effort tenue : ${s.postEffortHeldDays}/${s.postEffortDays} jours d'entraînement` : "Aucune fenêtre post-effort cette semaine",
     `Mouvement quotidien : ${s.movementDays}/${s.days}`,
     `EA 7 j : ${EA_TEXT[s.ea.status]}${s.ea.average !== null ? `, ${s.ea.average} kcal/kg MM` : ""}${trend}`,

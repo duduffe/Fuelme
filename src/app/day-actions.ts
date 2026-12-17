@@ -20,6 +20,7 @@ import { alertAllergyIfNeeded } from "@/server/telegram/runner";
 import { setPartnerOverride, syncPartnerCalendar } from "@/server/partner";
 import { syncAthleteCalendar } from "@/server/athleteCalendar";
 import { getNotifier } from "@/server/telegram/notifier";
+import { saveMeasure } from "@/server/services/body";
 
 const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 const id = z.coerce.number().int().positive();
@@ -139,5 +140,17 @@ export async function partnerAction(fd: FormData) {
   const value = z.enum(["avec", "sans", "auto"]).parse(fd.get("value"));
   setPartnerOverride(getDb(), d, slot, value === "auto" ? null : value === "avec");
   if (await alertAllergyIfNeeded(getDb(), getNotifier(), localNow())) await setFlash("⚠️ Conjoint prévenu : le plat prévu contient des œufs");
+  done();
+}
+
+/** Mesures du jour (poids, tour de taille, tour de hanches) : profil Athlète, champs vides ignorés. */
+export async function measureAction(fd: FormData) {
+  await requireRole();
+  const num = (k: string) => {
+    const v = String(fd.get(k) ?? "").trim().replace(",", ".");
+    return v === "" ? null : Number(v);
+  };
+  const res = saveMeasure(getDb(), { date: date.parse(field(fd, "date")), weightKg: num("weightKg"), waistCm: num("waistCm"), hipsCm: num("hipsCm") });
+  await setFlash(res.ok ? "Mesure enregistrée" : res.error);
   done();
 }

@@ -36,8 +36,8 @@ describe("repas en deux temps au moins : entrée, dessert ou fromage (Athlète, 
     const get = (n: string) => extras.find((e) => e.name.startsWith(n));
     expect(get("crudités")?.quantity).toBe(100 * plan.intakes.filter((i) => i.notes.some((n) => n.startsWith("Entrée : crudités"))).length);
     expect(get("huile de colza")).toMatchObject({ quantity: 20, unit: "ml", pantry: true });
-    // Tampon du matin (15 g, avec glucides) et shaker de 40 g après la natation : 18 + 49 g de poudre.
-    expect(get("Clear Whey")?.quantity).toBe(67);
+    // Le tampon n'a plus de protéines : seul le shaker de 40 g après la natation compte (49 g de poudre).
+    expect(get("Clear Whey")?.quantity).toBe(49);
     expect(get("compote")?.quantity).toBe(1);
     expect(get("banane")?.quantity).toBe(1);
     // Jour de déplacement : rien à acheter pour ce jour-là.

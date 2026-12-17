@@ -5,6 +5,7 @@ import { eveningKitchenFor } from "../evening";
 import { baseThawFor, eveningTasksFor } from "../eveningTasks";
 import { loadPresence } from "../partner";
 import { loadDayPlan } from "../plan";
+import { getSetting } from "../db/settings";
 import { allergyConflicts, athleteRecipesForDate, oilAdviceFor, recipesForDate } from "../services/menu";
 
 /** Tout ce qu'il faut pour composer les messages et cartes d'une journée. */
@@ -30,5 +31,8 @@ export function loadContext(db: Db, date: IsoDate, now: LocalNow) {
   });
   // Tâches de cuisine du soir (Athlète) et temps disponible ; rien en déplacement.
   const tonight = plan.isTravelDay ? null : { ...eveningTasksFor(db, date), minutes: eveningKitchenFor(db, date, plan).minutes };
-  return { plan, tomorrowPlan, recipes, tomorrowRecipes, card, presence, oil, allergy, tonight };
+  // Rappel de créatine (Réglages, facultatif).
+  const creatine = getSetting(db, "creatine_reminder");
+  const creatineG = creatine.enabled ? creatine.doseG : null;
+  return { plan, tomorrowPlan, recipes, tomorrowRecipes, card, presence, oil, allergy, tonight, creatineG };
 }

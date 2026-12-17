@@ -10,8 +10,11 @@ export const RECOVERY_RULES = {
   windowDays: 7,
   minPoints: 4,
   minDegraded: 2,
-  /** Dîner encore au niveau Vert porté à 140 g de féculents cuits (au lieu de 90 g). */
-  dinnerStarch: { value: 140, range: [130, 150] as const },
+  /**
+   * Dîner encore au niveau Vert porté à 160 g de féculents cuits (au lieu de 110 g ; +50 g comme avant le
+   * 17 décembre 2026, où c'était 140 g au lieu de 90 g).
+   */
+  dinnerStarch: { value: 160, range: [150, 170] as const },
 } as const;
 
 export interface RecoveryStatus {

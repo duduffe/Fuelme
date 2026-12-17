@@ -5,6 +5,8 @@ import { starchPortionG } from "@/domain/starchPortion";
 import { fuelingText } from "@/domain/fuelingText";
 import type { EveningTask } from "@/domain/eveningTasks";
 import { STARCH_INFO, TRAVEL, clearWheyPowderG } from "@/domain/constants";
+import { RECOVERY_RULES } from "@/domain/recovery";
+import { PAUSE_TEXT } from "@/domain/goal";
 import { weeklySummaryLines, type WeeklySummary } from "@/domain/weeklySummary";
 import type { DayPlan, Intake } from "@/domain/dayPlan";
 import type { Recipe } from "@/domain/recipe.schema";
@@ -90,19 +92,24 @@ export function morningBrief(
   plan: DayPlan,
   recipes: DayRecipes,
   canZap: boolean,
-  extras: { oil?: { text: string; status: string } | null; allergy?: readonly string[]; motivation?: readonly string[]; thawMorning?: readonly string[] } = {},
+  extras: { oil?: { text: string; status: string } | null; allergy?: readonly string[]; motivation?: readonly string[]; thawMorning?: readonly string[]; creatineG?: number | null } = {},
 ): OutgoingMessage {
   const c = plan.classification;
   const lines = [
     ...(extras.allergy ?? []).map((a) => `<b>${esc(a)}</b>\n`),
-    `${COLOR_EMOJI[c.color]} <b>${COLOR_NAME[c.color]}</b> · ${modeLabel(plan)} · ${dayLabel(plan.date)}`,
+    `${COLOR_EMOJI[c.color]} <b>${COLOR_NAME[c.color]}${c.kind === "jaune_force" ? " musculation" : c.kind === "jaune_endurance" ? " endurance" : ""}</b> · ${modeLabel(plan)} · ${dayLabel(plan.date)}`,
     `TSS cardio ${Math.round(c.cardioTss)}${c.anyTssEstimated ? " (estimé)" : ""}`,
   ];
+  const deficit = plan.targets.energy.deficitKcal;
+  if (deficit[1] > 0) lines.push(`Déficit visé : −${deficit[0] === deficit[1] ? deficit[0] : deficit.join(" à −")} kcal`);
+  const pause = plan.targets.energy.goal.reasons.filter((r) => r !== "reglage");
+  if (pause.length) lines.push(`Pas de déficit : ${esc(pause.map((r) => PAUSE_TEXT[r]).join(", "))}`);
+  if (extras.creatineG) lines.push(`💊 Créatine : ${String(extras.creatineG).replace(".", ",")} g (avec un repas)`);
   for (const t of extras.thawMorning ?? []) lines.push(`🧊 <b>${esc(t)}</b>`);
   if (plan.j1.active) lines.push(`Dîner anticipé J-1 : ${COLOR_NAME[plan.dinnerColor]}`);
   if (plan.recovery.maintenance) {
     const bonus = plan.intakes.find((i) => i.kind === "diner")?.starch?.bonusG && !recipes.diner?.starch_included;
-    lines.push(`🛌 Vert entretien (${esc(plan.recovery.degraded.join(", "))})${bonus ? " : dîner à 140 g de féculents" : ""}`);
+    lines.push(`🛌 Vert entretien (${esc(plan.recovery.degraded.join(", "))})${bonus ? ` : dîner à ${RECOVERY_RULES.dinnerStarch.value} g de féculents` : ""}`);
   }
   if (plan.luteal.active) lines.push("🌙 Phase lutéale");
   for (const n of plan.luteal.notes) lines.push(`💧 ${esc(n)}`);
@@ -283,7 +290,7 @@ export function zapAlert(
   for (const kind of ["tampon", "tampon_seance", "shaker", "pont"] as const) {
     const n0 = before.intakes.filter((i) => i.kind === kind).length;
     const n1 = after.intakes.filter((i) => i.kind === kind).length;
-    const label = { tampon: "Tampon anti-cortisol", tampon_seance: "Mini-tampon pré-séance", shaker: "Shaker post-effort", pont: "Pont liquide" }[kind];
+    const label = { tampon: "Tampon avant la séance", tampon_seance: "Mini-tampon pré-séance", shaker: "Shaker post-effort", pont: "Pont liquide" }[kind];
     if (n1 < n0) lines.push(`${label} supprimé`);
     if (n1 > n0) lines.push(`${label} ajouté`);
   }
@@ -308,8 +315,10 @@ export function sosMessage(recipes: readonly (Pick<Recipe, "title" | "sos_kind" 
 }
 
 /** Bilan du dimanche (avant le batch). */
-export function weeklySummaryMessage(summary: WeeklySummary, nextWeekMenuReady: boolean, motivation: readonly string[] = []): OutgoingMessage {
+export function weeklySummaryMessage(summary: WeeklySummary, nextWeekMenuReady: boolean, motivation: readonly string[] = [], body: readonly string[] = []): OutgoingMessage {
   const lines = ["📊 <b>Bilan de la semaine</b>", "", ...weeklySummaryLines(summary, nextWeekMenuReady).map((l) => `• ${esc(l)}`)];
+  // Suivi « m'affiner » : tendances seulement (poids moyen sur 7 jours, tour de taille).
+  if (body.length) lines.push("", "📏 <b>Suivi</b>", ...body.map((l) => `• ${esc(l)}`));
   if (motivation.length) lines.push("", ...motivation.map(esc));
   return { text: lines.join("\n") };
 }

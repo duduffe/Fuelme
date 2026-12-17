@@ -7,27 +7,28 @@ const intake = (p: DayPlan, kind: string) => p.intakes.find((i) => i.kind === ki
 const kinds = (p: DayPlan) => p.intakes.map((i) => `${i.time} ${i.kind}`);
 
 describe("plan du jour — structure", () => {
-  it("jour Vert télétravail sans séance : 4 prises, féculents 90 g midi et soir, pas de tampon", () => {
+  it("jour Vert télétravail sans séance : 4 prises, féculents 110 g midi et soir, pas de tampon", () => {
     const p = computeDayPlan(planInput());
     expect(kinds(p)).toEqual(["07:50 petit_dejeuner", "12:30 dejeuner", "16:30 collation", "19:30 diner"]);
-    expect(intake(p, "dejeuner")?.starch).toMatchObject({ value: 90, range: [80, 100], color: "vert" });
-    expect(intake(p, "diner")?.starch?.value).toBe(90);
+    expect(intake(p, "dejeuner")?.starch).toMatchObject({ value: 110, range: [100, 120], color: "vert" });
+    expect(intake(p, "diner")?.starch?.value).toBe(110);
     expect(intake(p, "petit_dejeuner")?.starch).toBeNull();
     expect(intake(p, "collation")?.protein.value).toBe(40);
     expect(intake(p, "dejeuner")?.protein.value).toBe(40);
-    expect(p.targets).toMatchObject({ proteinG: [150, 180], plateCarbsG: [120, 145], fatG: [70, 80], effortCarbsG: [0, 0] });
+    expect(p.classification.kind).toBe("vert");
+    expect(p.targets).toMatchObject({ proteinG: [160, 175], plateCarbsG: [150, 180], fatG: [60, 65], effortCarbsG: [0, 0], energy: { deficitKcal: [450, 450], ea: [33, 38] } });
   });
 
-  it("protéines planifiées dans la cible 145–160 g", () => {
+  it("protéines planifiées dans la cible 160–175 g", () => {
     const p = computeDayPlan(planInput());
     const total = p.intakes.reduce((s, i) => s + i.protein.value, 0);
-    expect(total).toBeGreaterThanOrEqual(145);
-    expect(total).toBeLessThanOrEqual(160);
+    expect(total).toBeGreaterThanOrEqual(160);
+    expect(total).toBeLessThanOrEqual(175);
   });
 
-  it("jour de Bureau : tampon 07h00 avant vélotaf, petit-déj au bureau, goûter pré-côte, boîtes bureau", () => {
+  it("jour de Bureau : pas de tampon avant le vélotaf, petit-déj au bureau, goûter pré-côte, boîtes bureau", () => {
     const p = computeDayPlan(planInput({ office: { yesterday: false, today: true, tomorrow: false } }));
-    expect(kinds(p)).toEqual(["07:00 tampon", "08:20 petit_dejeuner", "12:30 dejeuner", "16:30 collation", "19:30 diner"]);
+    expect(kinds(p)).toEqual(["08:20 petit_dejeuner", "12:30 dejeuner", "16:30 collation", "19:30 diner"]);
     expect(intake(p, "collation")?.notes.join()).toContain("pré-côte");
     expect(intake(p, "petit_dejeuner")?.officeFriendlyRequired).toBe(true);
     expect(intake(p, "dejeuner")?.officeFriendlyRequired).toBe(true);
@@ -35,14 +36,79 @@ describe("plan du jour — structure", () => {
     expect(intake(p, "diner")?.officeFriendlyRequired).toBe(false);
   });
 
-  it("Jaune : 220 g de féculents ; Rouge : 300 g", () => {
+  it("Jaune endurance : 280 g de féculents ; Rouge : 300 g", () => {
     const jaune = computeDayPlan(planInput({ workouts: { yesterday: [], today: [wo({ discipline: "ride", durationMin: 60, tssPlanned: 70, startTime: "17:00" })], tomorrow: [] } }));
-    expect(jaune.classification.color).toBe("jaune");
-    expect(intake(jaune, "dejeuner")?.starch?.value).toBe(220);
-    expect(jaune.targets.plateCarbsG).toEqual([215, 250]);
+    expect(jaune.classification).toMatchObject({ color: "jaune", kind: "jaune_endurance" });
+    expect(intake(jaune, "dejeuner")?.starch?.value).toBe(280);
+    expect(jaune.targets).toMatchObject({ plateCarbsG: [260, 300], fatG: [65, 70], energy: { deficitKcal: [0, 0] } });
     const rouge = computeDayPlan(planInput({ workouts: { yesterday: [], today: [wo({ discipline: "ride", durationMin: 150, tssPlanned: 140, startTime: "09:00" })], tomorrow: [] } }));
     expect(intake(rouge, "dejeuner")?.starch?.value).toBe(300);
-    expect(rouge.targets.plateCarbsG).toEqual([295, 325]);
+    expect(rouge.targets).toMatchObject({ plateCarbsG: [295, 325], fatG: [70, 80], energy: { deficitKcal: [0, 0] } });
+  });
+});
+
+describe("type de journée : Jaune musculation ou Jaune endurance (17 décembre 2026)", () => {
+  const office = { yesterday: false, today: true, tomorrow: false };
+  const gym = (p: Partial<Workout> = {}) => wo({ id: "gym", discipline: "strength", durationMin: 45, startTime: "12:30", ...p });
+  it("musculation seule en télétravail → Jaune musculation : 200 g de féculents, 200–240 g de glucides, déficit 100–150 kcal", () => {
+    const p = computeDayPlan(planInput({ workouts: { yesterday: [], today: [gym()], tomorrow: [] } }));
+    expect(p.classification).toMatchObject({ color: "jaune", kind: "jaune_force" });
+    expect(intake(p, "dejeuner")?.starch).toMatchObject({ value: 200, range: [180, 220], color: "jaune" });
+    expect(intake(p, "diner")?.starch?.value).toBe(200);
+    expect(p.targets).toMatchObject({ plateCarbsG: [200, 240], fatG: [60, 70], energy: { deficitKcal: [100, 150], ea: [40, 42] } });
+  });
+  it("musculation + vélotaf tranquille : pas de bonus (« je vais vraiment doucement », 17 décembre 2026), 200 g par repas", () => {
+    const p = computeDayPlan(planInput({ office, workouts: { yesterday: [], today: [gym()], tomorrow: [] } }));
+    expect(p.classification.kind).toBe("jaune_force");
+    expect(intake(p, "dejeuner")?.starch).toMatchObject({ value: 200, range: [180, 220] });
+    expect(intake(p, "diner")?.starch?.value).toBe(200);
+    expect(p.targets.plateCarbsG).toEqual([200, 240]);
+    expect(p.targets.energy.plannedEa).toBeGreaterThanOrEqual(32);
+    // En voiture : pareil.
+    const car = computeDayPlan(planInput({ office, commute: "voiture", workouts: { yesterday: [], today: [gym()], tomorrow: [] } }));
+    expect(intake(car, "dejeuner")?.starch?.value).toBe(200);
+    expect(car.targets.plateCarbsG).toEqual([200, 240]);
+  });
+  it("le vélotaf seul ne fait pas un Jour Jaune ni d'appoint : 50 min tranquilles à 4 kcal/min", () => {
+    const p = computeDayPlan(planInput({ office }));
+    expect(p.classification.kind).toBe("vert");
+    expect(intake(p, "dejeuner")?.starch?.value).toBe(110);
+    expect(p.targets.energy.plannedEa).toBeGreaterThanOrEqual(32);
+    expect(p.targets.energy.deficitKcal).toEqual([450, 450]);
+  });
+  it("plancher d'énergie : un Jour Vert avec 1 h de course facile reçoit des féculents en plus, jamais sous 32", () => {
+    const run = wo({ discipline: "run", durationMin: 60, tssPlanned: 45, startTime: "17:30" });
+    const p = computeDayPlan(planInput({ workouts: { yesterday: [], today: [run], tomorrow: [] } }));
+    expect(p.classification.kind).toBe("vert");
+    expect(intake(p, "dejeuner")?.starch?.value).toBeGreaterThan(110);
+    expect(intake(p, "dejeuner")?.notes.join()).toContain("féculents midi et soir");
+    expect(p.targets.energy.plannedEa).toBeGreaterThanOrEqual(32);
+    expect(p.targets.plateCarbsG[0]).toBeGreaterThan(150);
+    // Sans séance, pas d'appoint.
+    const rest = computeDayPlan(planInput());
+    expect(intake(rest, "dejeuner")?.starch?.value).toBe(110);
+    expect(rest.targets.energy.plannedEa).toBeGreaterThanOrEqual(35);
+  });
+  it("musculation + séance d'endurance le même jour → Jaune endurance (pas de déficit)", () => {
+    const ride = wo({ id: "r", discipline: "ride", durationMin: 60, tssPlanned: 60, startTime: "17:00" });
+    const p = computeDayPlan(planInput({ workouts: { yesterday: [], today: [gym(), ride], tomorrow: [] } }));
+    expect(p.classification.kind).toBe("jaune_endurance");
+    expect(intake(p, "dejeuner")?.starch?.value).toBe(280);
+    expect(p.targets.energy.deficitKcal).toEqual([0, 0]);
+  });
+  it("course intense courte (TSS < 50) → Jaune endurance", () => {
+    const p = computeDayPlan(planInput({ workouts: { yesterday: [], today: [wo({ discipline: "run", durationMin: 35, tssPlanned: 40, startTime: "17:00", title: "VMA 10x30/30" })], tomorrow: [] } }));
+    expect(p.classification.kind).toBe("jaune_endurance");
+  });
+  it("Jaune musculation la veille d'une sortie longue : dîner monté en Rouge, pas de déficit", () => {
+    const long = wo({ id: "l", date: "2026-12-02", discipline: "ride", durationMin: 150, tssPlanned: 130, startTime: "09:00" });
+    const p = computeDayPlan(planInput({ workouts: { yesterday: [], today: [gym()], tomorrow: [long] } }));
+    expect(p.dinnerColor).toBe("rouge");
+    expect(intake(p, "dejeuner")?.starch?.value).toBe(200);
+    expect(intake(p, "diner")?.starch?.value).toBe(300);
+    // (300 − 200) × 0,28 = 28 g de plus au dîner.
+    expect(p.targets.plateCarbsG).toEqual([228, 268]);
+    expect(p.targets.energy.deficitKcal).toEqual([0, 0]);
   });
 });
 
@@ -120,14 +186,14 @@ describe("séance zappée — recalcul instantané", () => {
     expect(before.classification.color).toBe("jaune");
     expect(intake(before, "tampon")).toBeDefined();
     expect(intake(before, "petit_dejeuner")?.postEffort).toBe(true);
-    expect(intake(before, "dejeuner")?.starch?.value).toBe(220);
+    expect(intake(before, "dejeuner")?.starch?.value).toBe(280);
 
     const after = computeDayPlan(planInput({ workouts: { yesterday: [], today: [{ ...ride, status: "skipped" }], tomorrow: [] } }));
     expect(after.classification.color).toBe("vert");
     expect(intake(after, "tampon")).toBeUndefined();
     expect(intake(after, "petit_dejeuner")?.postEffort).toBe(false);
-    expect(intake(after, "dejeuner")?.starch?.value).toBe(90);
-    expect(intake(after, "diner")?.starch?.value).toBe(90);
+    expect(intake(after, "dejeuner")?.starch?.value).toBe(110);
+    expect(intake(after, "diner")?.starch?.value).toBe(110);
   });
 
   it("les repas déjà passés sont marqués verrouillés", () => {
@@ -145,8 +211,10 @@ describe("anticipation J-1 dans le plan", () => {
     expect(p.j1.active).toBe(true);
     expect(p.lunchColor).toBe("vert");
     expect(p.dinnerColor).toBe("jaune");
-    expect(intake(p, "diner")).toMatchObject({ cookedVegInsteadOfRaw: true, starch: { value: 220, color: "jaune" } });
-    expect(intake(p, "dejeuner")?.starch?.value).toBe(90);
+    expect(intake(p, "diner")).toMatchObject({ cookedVegInsteadOfRaw: true, starch: { value: 280, color: "jaune" } });
+    expect(intake(p, "dejeuner")?.starch?.value).toBe(110);
+    // Veille d'une grosse séance : pas de déficit.
+    expect(p.targets.energy.deficitKcal).toEqual([0, 0]);
   });
 
   it("zap de la séance de demain à 18h00 → anticipation annulée, empreinte du dîner modifiée (alerte Conjoint)", () => {
@@ -156,7 +224,7 @@ describe("anticipation J-1 dans le plan", () => {
       workouts: { yesterday: [], today: [], tomorrow: [tomorrowVO2({ status: "skipped", skippedAt: { date: "2026-12-01", time: "18:00" } })] },
     }));
     expect(after.j1.active).toBe(false);
-    expect(intake(after, "diner")?.starch?.value).toBe(90);
+    expect(intake(after, "diner")?.starch?.value).toBe(110);
     expect(dinnerSignature(after)).not.toBe(dinnerSignature(before));
   });
 
@@ -247,11 +315,9 @@ describe("mouvement quotidien dans le plan", () => {
     expect(done.movement.status).toBe("done");
   });
 
-  it("créneau mouvement « matin » → tampon anti-cortisol avant", () => {
+  it("créneau mouvement « matin » : pas de tampon (séance facile courte)", () => {
     const p = computeDayPlan(planInput({ movementSlot: "matin" }));
-    expect(intake(p, "tampon")).toMatchObject({ time: "06:45" });
-    const done = computeDayPlan(planInput({ movementSlot: "matin", movementManualStatus: "done" }));
-    expect(intake(done, "tampon")).toBeUndefined();
+    expect(intake(p, "tampon")).toBeUndefined();
   });
 
   it("CAP prévue hier mais jamais réalisée → pas de marche rapide imposée", () => {
@@ -278,10 +344,10 @@ describe("repas pendant une séance", () => {
 });
 
 describe("glucides d'assiette avec anticipation J-1", () => {
-  it("Vert + dîner Jaune → fourchette décalée de (220 − 90) × 0,28 ≈ 36 g", () => {
+  it("Vert + dîner Jaune → fourchette décalée de (280 − 110) × 0,28 ≈ 48 g", () => {
     const w = wo({ date: "2026-12-02", discipline: "ride", durationMin: 60, startTime: "06:00", tssPlanned: 70, title: "VO2" });
     const p = computeDayPlan(planInput({ workouts: { yesterday: [], today: [], tomorrow: [w] } }));
-    expect(p.targets.plateCarbsG).toEqual([156, 181]);
+    expect(p.targets.plateCarbsG).toEqual([198, 228]);
   });
 });
 
@@ -473,8 +539,10 @@ describe("enchaînement vélo / HT → natation rapprochés", () => {
   });
 
   it("natation qui finit loin du prochain repas → shaker 40 g juste après la natation", () => {
-    const p = plan([ht({ startTime: "08:30" }), swim({ startTime: "09:45", durationMin: 45 })]);
-    expect(intake(p, "shaker")).toMatchObject({ time: "10:30", workoutId: "swim" });
+    // Fin 10h30, déjeuner 12h30 : à 2 h pile, le déjeuner couvre la fenêtre (17 décembre 2026).
+    expect(intake(plan([ht({ startTime: "08:30" }), swim({ startTime: "09:45", durationMin: 45 })]), "shaker")).toBeUndefined();
+    const p = plan([ht({ startTime: "08:15" }), swim({ startTime: "09:30", durationMin: 45 })]);
+    expect(intake(p, "shaker")).toMatchObject({ time: "10:15", workoutId: "swim" });
     expect(p.intakes.filter((i) => i.kind === "shaker")).toHaveLength(1);
   });
 
@@ -537,12 +605,13 @@ describe("prises et plages d'effort successives (relecture)", () => {
 
 describe("fenêtre post-effort : repas principal dans l'heure ou shaker", () => {
   const plan = (today: Workout[]) => computeDayPlan(planInput({ workouts: { yesterday: [], today, tomorrow: [] } }));
-  it("déjeuner dans l'heure qui suit la fin → pas de shaker (« Le repas sert de récupération », 12 décembre 2026) ; 61 min → shaker", () => {
+  it("déjeuner dans les 2 h qui suivent la fin → pas de shaker (« Le repas sert de récupération », 12 décembre 2026 ; 2 h depuis le 17 décembre 2026) ; 121 min → shaker", () => {
     expect(intake(plan([wo({ discipline: "run", startTime: "11:15", durationMin: 45, tssPlanned: 40 })]), "shaker")).toBeUndefined();
     const hour = plan([wo({ discipline: "run", startTime: "10:45", durationMin: 45, tssPlanned: 40 })]);
     expect(intake(hour, "shaker")).toBeUndefined();
     expect(intake(hour, "dejeuner")).toMatchObject({ time: "12:30", postEffort: true });
-    expect(intake(plan([wo({ discipline: "run", startTime: "10:44", durationMin: 45, tssPlanned: 40 })]), "shaker")).toMatchObject({ time: "11:44" });
+    expect(intake(plan([wo({ discipline: "run", startTime: "09:45", durationMin: 45, tssPlanned: 40 })]), "shaker")).toBeUndefined();
+    expect(intake(plan([wo({ discipline: "run", startTime: "09:44", durationMin: 45, tssPlanned: 40 })]), "shaker")).toMatchObject({ time: "10:44" });
   });
   it("une collation (30 g) ne couvre pas la fenêtre : shaker", () => {
     const p = plan([wo({ discipline: "strength", startTime: "15:30", durationMin: 50 })]);
@@ -551,22 +620,21 @@ describe("fenêtre post-effort : repas principal dans l'heure ou shaker", () => 
   });
 });
 
-describe("protocole périménopause : tampon différencié et shaker réglable", () => {
+describe("tampon avant une séance à jeun (17 décembre 2026) et shaker réglable", () => {
   const tampon = (p: ReturnType<typeof computeDayPlan>) => intake(p, "tampon");
-  it("Home-Trainer à 06h00 → 15 g de protéines + 30 g de glucides", () => {
+  it("Home-Trainer de 60 min à 06h00 (plus de 45 min) → 30 g de glucides, sans protéines", () => {
     const w = wo({ discipline: "ride", durationMin: 60, startTime: "06:00", tssPlanned: 45 });
     const t = tampon(computeDayPlan(planInput({ workouts: { yesterday: [], today: [w], tomorrow: [] } })));
-    expect(t).toMatchObject({ time: "05:45", protein: { value: 15 }, carbsG: 30 });
+    expect(t).toMatchObject({ time: "05:45", protein: { value: 0 }, carbsG: 30 });
   });
-  it("musculation à 06h30 → 15 g de protéines seules (plus de ½ banane)", () => {
+  it("musculation de 45 min à 06h30, petit-déjeuner dans l'heure → pas de tampon ; à 05h30 (petit-déjeuner 1 h 35 après) → tampon", () => {
     const w = wo({ discipline: "strength", durationMin: 45, startTime: "06:30" });
-    const t = tampon(computeDayPlan(planInput({ workouts: { yesterday: [], today: [w], tomorrow: [] } })));
-    expect(t).toMatchObject({ protein: { value: 15 }, carbsG: 0 });
-    expect(t?.notes[0]).toContain("sans glucides");
+    expect(tampon(computeDayPlan(planInput({ workouts: { yesterday: [], today: [w], tomorrow: [] } })))).toBeUndefined();
+    const early = wo({ discipline: "strength", durationMin: 45, startTime: "05:30" });
+    expect(tampon(computeDayPlan(planInput({ workouts: { yesterday: [], today: [early], tomorrow: [] } })))).toMatchObject({ time: "05:15", carbsG: 30 });
   });
-  it("vélotaf seul un jour de Bureau → 15 g de protéines seules", () => {
-    const t = tampon(computeDayPlan(planInput({ office: { yesterday: false, today: true, tomorrow: false } })));
-    expect(t).toMatchObject({ time: "07:00", protein: { value: 15 }, carbsG: 0 });
+  it("vélotaf seul un jour de Bureau → pas de tampon", () => {
+    expect(tampon(computeDayPlan(planInput({ office: { yesterday: false, today: true, tomorrow: false } })))).toBeUndefined();
   });
   it("musculation puis course avant le petit-déjeuner → la plus exigeante décide (+ 30 g)", () => {
     const m = wo({ discipline: "strength", durationMin: 30, startTime: "06:00" });
@@ -574,18 +642,17 @@ describe("protocole périménopause : tampon différencié et shaker réglable",
     const t = tampon(computeDayPlan(planInput({ workouts: { yesterday: [], today: [m, r], tomorrow: [] } })));
     expect(t).toMatchObject({ time: "05:45", carbsG: 30 });
   });
-  it("mouvement du matin seul → protéines seules", () => {
-    const t = tampon(computeDayPlan(planInput({ movementSlot: "matin" })));
-    expect(t).toMatchObject({ carbsG: 0 });
+  it("mouvement du matin seul → pas de tampon", () => {
+    expect(tampon(computeDayPlan(planInput({ movementSlot: "matin" })))).toBeUndefined();
   });
   it("shaker réglable 30–40 g (borné) ; protéines d'effort comptées à part", () => {
     const w = wo({ discipline: "ride", durationMin: 60, startTime: "06:00", tssPlanned: 45 });
     const base = planInput({ workouts: { yesterday: [], today: [w], tomorrow: [] } });
     const p40 = computeDayPlan(base);
-    expect(p40.targets.proteinG).toEqual([150, 180]);
+    expect(p40.targets.proteinG).toEqual([160, 175]);
     // Petit-déjeuner à 07h30 = 30 min après la fin → couvre la fenêtre (40 g ≥ 40 g) : pas de shaker.
     expect(intake(p40, "shaker")).toBeUndefined();
-    expect(p40.targets.effortProteinG).toBe(15);
+    expect(p40.targets.effortProteinG).toBe(0);
     const late = wo({ discipline: "run", durationMin: 50, startTime: "14:00" });
     const p35 = computeDayPlan(planInput({ workouts: { yesterday: [], today: [late], tomorrow: [] }, options: { shakerProteinG: 35 } }));
     expect(intake(p35, "shaker")?.protein.value).toBe(35);
@@ -602,7 +669,7 @@ describe("mini-tampon pré-séance (séance ≥ 3 h après la dernière prise)",
     const p = computeDayPlan(planInput({ office, workouts: { yesterday: [], today: [run], tomorrow: [] } }));
     expect(intake(p, "tampon_seance")).toMatchObject({ time: "11:35", protein: { value: 15 }, carbsG: 15 });
     expect(intake(p, "dejeuner")?.time).toBe("13:05");
-    expect(p.targets.effortProteinG).toBe(15 + 15 + (intake(p, "shaker")?.protein.value ?? 0));
+    expect(p.targets.effortProteinG).toBe(15 + (intake(p, "shaker")?.protein.value ?? 0));
   });
   it("musculation à 12h15 → protéines seules ; phase lutéale : compote +10 g seulement pour le cardio", () => {
     const m = wo({ discipline: "strength", durationMin: 45, startTime: "12:15" });
@@ -642,7 +709,7 @@ describe("mode Déplacement dans le plan du jour", () => {
     expect(intake(p, "tampon")).toBeUndefined(); // pas de vélotaf aller
     expect(p.intakes.some((i) => i.officeFriendlyRequired)).toBe(false);
     expect(intake(p, "dejeuner")?.notes.join(" ")).toContain("Hors maison");
-    expect(intake(p, "dejeuner")?.starch?.value).toBe(90);
+    expect(intake(p, "dejeuner")?.starch?.value).toBe(110);
   });
 });
 
@@ -701,7 +768,7 @@ describe("transport Vélotaf / Voiture et collation des fins de journée", () =>
     const p = computeDayPlan(planInput({ office, commute: "velotaf", workouts: { yesterday: [], today: [swim], tomorrow: [] } }));
     expect(intake(p, "shaker")?.notes[0]).toContain("vestiaires");
     expect(intake(p, "diner")?.time).toBe("19:45");
-    expect(intake(p, "tampon")?.time).toBe("07:00");
+    expect(intake(p, "tampon")).toBeUndefined();
   });
   it("natation 18h00 au Bureau → collation à 16h00 ; 17h30 → 15h30 ; jamais avant déjeuner + 2 h 30 ; hors Bureau inchangée", () => {
     expect(intake(computeDayPlan(planInput({ office, workouts: { yesterday: [], today: [swim], tomorrow: [] } })), "collation")?.time).toBe("16:00");
@@ -895,7 +962,7 @@ describe("½ HiPRO", () => {
     computeDayPlan(planInput({ date: "2026-12-18", now: { date: "2026-12-18", time: "05:00" }, office: { yesterday: false, today: true, tomorrow: false }, workouts: { yesterday: [], today: today.map((w) => wo({ ...w, date: "2026-12-18" })), tomorrow: [] } }));
   it("une seule prise à 15 g dans la journée : pas de demi-pot proposé", () => {
     const notes = bureau([]).intakes.flatMap((i) => i.notes).join(" | ");
-    expect(notes).toContain("18 g de Clear Whey, sans glucides");
+    expect(notes).not.toContain("Clear Whey, sans glucides");
     expect(notes).not.toContain("½ HiPRO");
   });
   it("jamais un seul demi-pot dans une journée, quelle que soit la séance", () => {
@@ -925,8 +992,8 @@ describe("heures réelles du petit-déjeuner (Athlète, 12 décembre 2026)", () 
     expect(p.intakes.map((i) => `${i.time} ${i.kind}`)).toEqual(["07:00 tampon", "09:00 petit_dejeuner", "12:30 dejeuner", "16:30 collation", "19:30 diner"]);
     expect(intake(p, "petit_dejeuner")?.postEffort).toBe(true);
     expect(p.intakes.some((i) => i.kind === "shaker")).toBe(false);
-    // HIIT = séance intense : le tampon anti-cortisol porte 30 g de glucides ; la couleur du jour reste Verte.
-    expect(intake(p, "tampon")).toMatchObject({ carbsG: 30, protein: { value: 15 } });
+    // HIIT = séance intense : tampon de 30 g de glucides, avant le vélotaf aller ; la couleur du jour reste Verte.
+    expect(intake(p, "tampon")).toMatchObject({ carbsG: 30, protein: { value: 0 } });
     expect(p.classification.color).toBe("vert");
   });
   it("séance à midi en télétravail : petit-déjeuner à 7h50, petite prise avant la séance, déjeuner après", () => {

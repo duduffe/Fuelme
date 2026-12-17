@@ -135,11 +135,15 @@ export function allergyConflicts(db: Db, date: IsoDate): { slot: MealSlot; recip
 }
 
 /** Marge Huile Crue du jour (plats planifiés), `null` sans menu. */
-export function oilAdviceFor(db: Db, date: IsoDate, plan: { intakes: readonly { kind: string; lowFat: boolean }[] }) {
+export function oilAdviceFor(
+  db: Db,
+  date: IsoDate,
+  plan: { intakes: readonly { kind: string; lowFat: boolean }[]; targets?: { fatG: readonly [number, number] } },
+) {
   const recipes = athleteRecipesForDate(db, date);
   const fat = Object.fromEntries(MEAL_SLOTS.filter((s) => recipes[s]).map((s) => [s, recipes[s]!.macros_athlete.fat_g]));
   const low = MEAL_SLOTS.filter((s) => plan.intakes.find((i) => i.kind === s)?.lowFat);
-  return oilMargin(fat, low);
+  return oilMargin(fat, low, plan.targets?.fatG);
 }
 
 function readWeek(db: Db, weekStart: IsoDate): StoredWeek | null {

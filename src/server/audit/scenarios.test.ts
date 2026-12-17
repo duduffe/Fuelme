@@ -99,7 +99,9 @@ const TOLERATED: Record<string, Record<string, number>> = {
   // Décembre 2026, durées réalistes (montée en vapeur, bol du Monsieur Cuisine limité à 2,8 kg, riz à la casserole) :
   // une semaine où aucun soir ne permet de cuisiner repose entièrement sur le batch, et le bol unique fait la queue.
   // Mesuré : jusqu'à 130 min de travail et un dernier lancement à 165 min, 2 semaines sur 4.
-  "3.": {},
+  // 17 décembre 2026 : les cibles de glucides par type de journée changent le choix des plats ; une semaine sur quatre
+  // de ce scénario sans aucun soir de cuisine dépasse l'objectif de 5 min (140 min pour 135).
+  "3.": { BATCH_TRAVAIL: 1 },
 };
 
 /**

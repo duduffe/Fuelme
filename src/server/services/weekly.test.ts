@@ -22,12 +22,12 @@ const log = (date: string, slot: string, protein: number | null, status: "valide
   ({ date, slot, status, snapshot: { macros: protein === null ? null : { protein_g: protein, carbs_g: 0, fat_g: 0 } }, recipeId: null });
 
 describe("bilan du dimanche (domaine)", () => {
-  it("comptages : protéines ≥ 150 g, post-effort par jour d'entraînement, mouvement, zaps", () => {
+  it("comptages : protéines ≥ 155 g, post-effort par jour d'entraînement, mouvement, zaps", () => {
     const s = weeklySummary(
       [
         { date: "2026-12-07", mealProteinG: 160, postEffortPlanned: true, postEffortHeld: true, movementDone: true, zapped: 0 },
         { date: "2026-12-08", mealProteinG: 120, postEffortPlanned: true, postEffortHeld: false, movementDone: false, zapped: 1 },
-        { date: "2026-12-09", mealProteinG: 150, postEffortPlanned: false, postEffortHeld: false, movementDone: true, zapped: 0 },
+        { date: "2026-12-09", mealProteinG: 155, postEffortPlanned: false, postEffortHeld: false, movementDone: true, zapped: 0 },
       ],
       { status: "moderee", average: 38.2, previousAverage: 35 },
     );

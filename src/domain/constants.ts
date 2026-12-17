@@ -15,7 +15,17 @@ export const COLOR_RULES = {
    * pas avoir de jour sous les 30 » kcal/kg de masse maigre). Son TSS reste exclu du TSS cardio.
    */
   strengthJauneMinMin: 30,
+  /**
+   * Une séance intense compte pour la couleur du jour (et pour le J-1) à partir de 30 min (avis des nutritionnistes,
+   * 17 décembre 2026 : un HIIT de 20 min reste un Jour Vert, « le J-1 est excessif avant un HIIT de 20 min »).
+   * Une compétition compte toujours.
+   */
+  intenseMinMin: 30,
 } as const;
+
+/** Séance intense assez longue pour peser sur la couleur du jour et sur le dîner de la veille. */
+export const countsAsIntense = (e: { intense: boolean; workout: { durationMin: number; isRace?: boolean } }) =>
+  e.intense && (e.workout.isRace === true || e.workout.durationMin >= COLOR_RULES.intenseMinMin);
 
 /** Mots-clés d'intensité, HIIT compris (son tampon du matin porte 30 g de glucides ; la couleur du jour ne regarde que le cardio) (titre + description, insensible à la casse et aux accents, mots entiers). */
 export const INTENSITY_RE = /\b(vo2(?:\s?max)?|seuils?|vma|pma|tempo|sweet\s?spot|z4|z5|hiit)\b/i;
@@ -28,7 +38,7 @@ export const TSS_ESTIMATE_PER_HOUR = { endurance: 50, intense: 65 } as const;
 export const COMMUTE_RULES = {
   titleRe: /\b(v[eé]lo\s?taf|commute)\b/i,
   maxDurationMin: 35,
-  /** Départ habituel du vélotaf aller (tampon anti-cortisol). */
+  /** Départ habituel du vélotaf aller (heure du tampon). */
   outbound: "07:15" as HHMM,
   /** Créneaux de détection (jour de Bureau, vélo ≤ 35 min sans intensité). */
   morningWindow: ["06:15", "08:15"] as const,
@@ -100,30 +110,80 @@ export interface GramTarget {
   range: readonly [number, number];
 }
 
-/** Féculents Lego cuits, déjeuner ET dîner uniquement. */
-export const STARCH_PER_MEAL: Record<DayColor, GramTarget> = {
-  vert: { value: 90, range: [80, 100] },
-  jaune: { value: 220, range: [200, 240] },
-  rouge: { value: 300, range: [280, 320] },
+/**
+ * Type de journée (avis de l'équipe de nutritionnistes, validé par l'Athlète le 17 décembre 2026) : la couleur
+ * dit la charge, le type dit la nature de la séance. Un Jour Jaune n'a pas les mêmes besoins selon qu'il vient de
+ * la musculation seule (45 min consomment peu de glycogène) ou d'une séance d'endurance (vélo, course intense).
+ */
+export const DAY_KINDS = ["vert", "jaune_force", "jaune_endurance", "rouge"] as const;
+export type DayKind = (typeof DAY_KINDS)[number];
+
+export const DAY_KIND_LABEL: Record<DayKind, string> = {
+  vert: "Vert",
+  jaune_force: "Jaune musculation",
+  jaune_endurance: "Jaune endurance",
+  rouge: "Rouge",
 };
 
-/** Glucides d'assiette / jour (hors glucides d'effort, comptés à part). */
-export const DAILY_PLATE_CARBS: Record<DayColor, readonly [number, number]> = {
-  vert: [120, 145],
-  jaune: [215, 250],
-  rouge: [295, 325],
+/**
+ * Cibles par type de journée, phase « m'affiner » (17 décembre 2026, objectif : passer du 46 au 42 en gardant le
+ * muscle) : le déficit porte surtout sur les Jours Verts, un peu sur la musculation, jamais sur l'endurance.
+ * - `starch` : féculents Lego cuits par repas (déjeuner et dîner), calés pour que la journée type tombe dans
+ *   `plateCarbs` avec les glucides des recettes (≈ 100 g par jour hors féculents Lego) ;
+ * - `plateCarbs` : glucides d'assiette du jour (hors glucides d'effort) ;
+ * - `fat` : lipides du jour, plancher 60 g (le déficit vient des lipides et des extras, pas des féculents) ;
+ * - `deficitKcal` : déficit visé, affiché ; `ea` : énergie disponible visée (kcal / kg de masse maigre).
+ * Avant (jusqu'au 17 décembre 2026) : un seul Jaune à 220 g, Vert 90 g et 120–145 g de glucides, lipides 70–80 g
+ * tous les jours ; les Jours Jaunes tombaient vers 31 kcal/kg, comme les Verts (déficit étalé sur toute la semaine).
+ */
+export const DAY_TARGETS: Record<DayKind, {
+  starch: GramTarget;
+  plateCarbs: readonly [number, number];
+  fat: readonly [number, number];
+  deficitKcal: readonly [number, number];
+  ea: readonly [number, number];
+}> = {
+  vert: { starch: { value: 110, range: [100, 120] }, plateCarbs: [150, 180], fat: [60, 65], deficitKcal: [450, 450], ea: [33, 38] },
+  jaune_force: { starch: { value: 200, range: [180, 220] }, plateCarbs: [200, 240], fat: [60, 70], deficitKcal: [100, 150], ea: [40, 42] },
+  jaune_endurance: { starch: { value: 280, range: [260, 300] }, plateCarbs: [260, 300], fat: [65, 70], deficitKcal: [0, 0], ea: [40, 45] },
+  rouge: { starch: { value: 300, range: [280, 320] }, plateCarbs: [295, 325], fat: [70, 80], deficitKcal: [0, 0], ea: [40, 45] },
 };
+
+
+/** Féculents Lego cuits, déjeuner ET dîner uniquement, par couleur (un dîner monté par le J-1 prend le Jaune endurance). */
+export const STARCH_PER_MEAL: Record<DayColor, GramTarget> = {
+  vert: DAY_TARGETS.vert.starch,
+  jaune: DAY_TARGETS.jaune_endurance.starch,
+  rouge: DAY_TARGETS.rouge.starch,
+};
+
+/** Glucides d'assiette / jour par couleur (hors glucides d'effort, comptés à part). */
+export const DAILY_PLATE_CARBS: Record<DayColor, readonly [number, number]> = {
+  vert: DAY_TARGETS.vert.plateCarbs,
+  jaune: DAY_TARGETS.jaune_endurance.plateCarbs,
+  rouge: DAY_TARGETS.rouge.plateCarbs,
+};
+
+/** Type de journée « par défaut » d'une couleur (menus simulés, dîner monté par le J-1). */
+export const KIND_OF_COLOR: Record<DayColor, DayKind> = { vert: "vert", jaune: "jaune_endurance", rouge: "rouge" };
 
 export const PROTEIN = {
   /**
    * Quatre prises par jour à 40 g de protéines, chacune au-dessus du seuil de leucine, espacées d'environ 4 h
    * (Athlète, 12 décembre 2026 : « ma cible est à 40 g justement pour passer ce leucine trigger […] il me faut
    * 4 de ces leucine trigger par jour, espacés de 4 h »). La collation est donc une prise complète, comme un repas.
+   * Cible des plats 160–175 g (2,0 à 2,2 g/kg, haut de la fourchette ISSN ; avis des nutritionnistes du 17 décembre
+   * 2026 : « 4 × 40 g, à condition de ne rien ajouter autour » ; avant : 150–180 g).
    */
-  dailyRange: [150, 180] as const,
+  dailyRange: [160, 175] as const,
+  /**
+   * Journée comptée « protéines tenues » (bilan du dimanche, contrôle des menus) : 155 g, soit 4 prises dans leur
+   * fourchette de 35 à 45 g à 1 g près en moyenne (les plats du catalogue sont à 38–40 g).
+   */
+  dayHeldFromG: 155,
   mainMeal: { value: 40, range: [35, 45] } as GramTarget,
   collation: { value: 40, range: [35, 45] } as GramTarget,
-  /** Tampon anti-cortisol (protocole périménopause) : 15 g. */
+  /** Ancien tampon protéiné (15 g) : le tampon avant la séance est désormais glucidique seul (PRE_EFFORT_BUFFER). */
   buffer: { value: 15, range: [15, 15] } as GramTarget,
   /** Shaker post-effort : réglable de 30 à 40 g, 40 g par défaut (≥ 3 g de leucine). */
   postEffort: { value: 40, range: [30, 40] } as GramTarget,
@@ -138,7 +198,10 @@ export const PROTEIN = {
 export const COOKED_STARCH_CARB_RATIO = 0.28;
 
 export const FAT = {
-  /** Cadre Riché : total stable 70–80 g/j, y compris les jours d'allègement (rattrapage au dîner). */
+  /**
+   * Cadre Riché : 70–80 g/j, y compris les jours d'allègement (rattrapage au dîner). Depuis le 17 décembre 2026 :
+   * plage selon le type de journée (`DAY_TARGETS[…].fat`, 60 à 80 g) ; cette plage reste celle des Jours Rouges.
+   */
   normalDailyRange: [70, 80] as const,
   lowFatMealMaxG: 12,
   /** Repas principaux du même jour dans les 6 h précédant la grosse séance. */
@@ -170,10 +233,14 @@ export const clearWheyPowderG = (proteinG: number) => Math.round(proteinG / CLEA
 
 export const PRE_EFFORT_BUFFER = {
   leadMin: 15,
-  /** Musculation, vélotaf, mouvement du matin : protéines seules. */
-  light: { carbsG: 0, content: "15 g de protéines : 18 g de Clear Whey (ou ½ HiPRO à boire), sans glucides" },
-  /** Cardio (vélo / HT, course, natation, Brick) ou séance intense : + 30 g de glucides. */
-  cardio: { carbsG: 30, content: "15 g de protéines (18 g de Clear Whey) + 30 g de glucides (½ banane + compote, ou boisson)" },
+  /** Séance facile jusqu'à 45 min : pas de tampon si le petit-déjeuner suit dans l'heure. */
+  easyMaxMin: 45,
+  breakfastWithinMin: 60,
+  /**
+   * Glucides seuls (17 décembre 2026 ; avant : 15 g de protéines, + 30 g de glucides avant le cardio). Les 4 prises
+   * de 40 g couvrent les protéines ; ce qui compte avant une séance à jeun, ce sont 20 à 30 g de glucides.
+   */
+  carbs: { carbsG: 30, content: "30 g de glucides : ½ banane + compote, ou boisson" },
 } as const;
 
 /**
@@ -215,8 +282,10 @@ export const POST_EFFORT = {
    * Un repas à 40 g pris dans l'heure qui suit la séance la couvre, sans shaker en plus (Athlète, 12 décembre 2026 :
    * « Le repas sert de récupération » ; d'abord le petit-déjeuner après le HIIT du jeudi, puis tous les repas).
    * Exception : séance du soir un jour de Bureau (shaker aux vestiaires, puis vélotaf retour) : 30 min (`mealCoversWithinMin`).
+   * Fenêtre portée à 2 h le 17 décembre 2026 (avis des nutritionnistes : « pas de shaker quand un repas suit dans les
+   * 2 h », pour rester à 160–175 g de protéines par jour ; avant : 1 h).
    */
-  breakfastCoversWithinMin: 60,
+  breakfastCoversWithinMin: 120,
   shakerOffsetMin: 15,
   content: "Shaker Clear Whey (prise rapide liquide)",
 } as const;

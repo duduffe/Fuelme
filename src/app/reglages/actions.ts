@@ -4,6 +4,7 @@ import { parseCustomMantras, parseRewards } from "@/domain/motivation";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { MEAL_SLOTS } from "@/domain/types";
+import { addDays, isoWeekday } from "@/domain/time";
 import { setSetting } from "@/server/db/settings";
 import { localNow, requireRole } from "@/server/guard";
 import { lutealFor } from "@/server/plan";
@@ -72,6 +73,15 @@ export async function saveSettingsAction(fd: FormData) {
       });
       setSetting(db, "midweek_batch", fd.get("midweek_batch") === "on");
       setSetting(db, "shaker_protein_g", Number(fd.get("shaker_protein_g") ?? 40));
+      // « M'affiner » repris après une phase d'entretien : les 8 semaines repartent du lundi de cette semaine.
+      const goalBefore = getSetting(db, "body_goal");
+      const goalMode = fd.get("goal_mode") === "entretien" ? "entretien" : "affiner";
+      const now = localNow().date;
+      setSetting(db, "body_goal", {
+        mode: goalMode,
+        since: goalMode === "affiner" && goalBefore.mode === "entretien" ? addDays(now, 1 - isoWeekday(now)) : goalBefore.since,
+      });
+      setSetting(db, "creatine_reminder", { enabled: fd.get("creatine_enabled") === "on", doseG: Number(fd.get("creatine_dose_g") ?? 3) });
       setSetting(db, "mantras_enabled", fd.get("mantras_enabled") === "on");
       setSetting(db, "session_reminder_min", Number(fd.get("session_reminder_min") ?? 60));
       setSetting(db, "session_go_min", Number(fd.get("session_go_min") ?? 5));
