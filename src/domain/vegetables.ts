@@ -24,13 +24,14 @@ export const VEGETABLES: readonly Vegetable[] = [
   { id: "epinard", label: "épinards", re: /\bepinards?\b/ },
   { id: "chou", label: "chou", re: /\bchoux?( rouge| blanc| vert| chinois| kale)?\b(?![- ]fleur)/ },
   { id: "fenouil", label: "fenouil", re: /\bfenouils?\b/ },
-  { id: "courge", label: "courge", re: /\b(courges?|butternut|potimarrons?|potirons?)\b/ },
+  { id: "courge", label: "courge", re: /\b(courges?|butternuts?|potimarrons?|potirons?)\b/ },
   { id: "betterave", label: "betterave", re: /\bbetteraves?\b/ },
   { id: "concombre", label: "concombre", re: /\bconcombres?\b/ },
   { id: "salade", label: "salade", re: /\b(salades?|mache|roquette|laitue|endives?)\b/ },
   { id: "asperge", label: "asperge", re: /\basperges?\b/ },
   { id: "navet", label: "navet", re: /\bnavets?\b/ },
   { id: "celeri", label: "céleri", re: /\bceleris?\b/ },
+  { id: "soupe", label: "soupe de légumes", re: /\b(soupes?|veloutes?|potages?)\b/ },
 ];
 const BY_ID = new Map(VEGETABLES.map((v) => [v.id, v]));
 export const vegetableLabel = (id: string) => BY_ID.get(id)?.label ?? id;
