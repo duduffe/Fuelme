@@ -11,6 +11,7 @@ import type { Db } from "./db/client";
 import { dayOverrides, mealLogs, wellness, workouts as workoutsTable } from "./db/schema";
 import { weightTrend } from "@/domain/bodyTrend";
 import { stepsOn } from "@/domain/checkpoint";
+import { retentionFromCycle } from "@/domain/cycle";
 import type { EaStatus } from "@/domain/ea";
 import type { GoalInput } from "@/domain/goal";
 import { loadEaTrend } from "./services/ea";
@@ -66,9 +67,10 @@ export function lutealFor(db: Db, date: IsoDate): LutealState {
   return lutealState({ date, mode: getSetting(db, "luteal_mode"), forcedAt: getSetting(db, "luteal_forced_at"), phase: w?.phase, predicted: w?.predicted });
 }
 
-/** Case « Rétention d'eau » précochée : phase lutéale (réglage ou intervals.icu) ou règles saisies dans intervals.icu. */
+/** Case « Rétention d'eau » précochée : cycle lu dans Garmin Connect, phase lutéale (réglage ou intervals.icu) ou règles saisies dans intervals.icu. */
 export function retentionLikely(db: Db, date: IsoDate): boolean {
   const w = db.select({ phase: wellness.menstrualPhase, predicted: wellness.menstrualPhasePredicted }).from(wellness).where(eq(wellness.date, date)).get();
+  if (retentionFromCycle(getSetting(db, "garmin_cycle")?.cycle, date)) return true;
   return lutealFor(db, date).active || isRetentionPhase(w?.phase) || (!w?.phase && isRetentionPhase(w?.predicted));
 }
 

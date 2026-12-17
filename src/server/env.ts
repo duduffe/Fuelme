@@ -69,6 +69,8 @@ export const EnvSchema = z
       .refine((u) => u === "" || /^https:\/\//i.test(u) || /^http:\/\/(localhost|127\.0\.0\.1)[:/]/i.test(u), "https obligatoire")
       .optional()
       .transform((u) => (u ? u : undefined)),
+    /** Facultatif : clé personnelle Garmin Connect (lecture du cycle pour le suivi du poids). */
+    GARMIN_PERSONAL_API_KEY: optionalStr,
     /** Facultatif : export de la liste de courses vers Todoist (bouton visible seulement si renseigné). */
     TODOIST_API_TOKEN: optionalStr,
     TODOIST_PROJECT_ID: optionalStr,

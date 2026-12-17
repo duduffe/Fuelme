@@ -12,6 +12,7 @@ import { getSetting } from "@/server/db/settings";
 import { getDb } from "@/server/runtime";
 import { CONNECTION_KEYS, getConfig, saveConnections } from "@/server/connections";
 import { restartScheduler } from "@/server/scheduler";
+import { clearGarminCycle } from "@/server/garmin/sync";
 
 /**
  * Connexions (jetons, liens iCal, chat_id) : chiffrées en base, jamais réaffichées. Ouvert aux deux
@@ -23,6 +24,8 @@ export async function saveConnectionsAction(fd: FormData) {
   const clear = CONNECTION_KEYS.filter((k) => fd.get(`clear_${k}`) === "on");
   const res = saveConnections(getDb(), input, clear);
   if (!res.ok) redirect(`/reglages?error=${encodeURIComponent(res.error)}#connexions`);
+  // Nouvelle clé Garmin : on oublie la lecture précédente pour relire tout de suite.
+  if (res.changed.includes("GARMIN_PERSONAL_API_KEY")) clearGarminCycle(getDb());
   if (res.changed.length > 0) await restartScheduler();
   revalidatePath("/", "layout");
   redirect(`/reglages?connexions=${res.changed.length}#connexions`);
