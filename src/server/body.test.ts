@@ -1,0 +1,61 @@
+import { describe, expect, it } from "vitest";
+import { addDays } from "@/domain/time";
+import { openDb, runMigrations } from "./db/client";
+import { workouts } from "./db/schema";
+import { setSetting } from "./db/settings";
+import { goalFor, loadDayPlan } from "./plan";
+import { listMeasures, saveMeasure } from "./services/body";
+import { morningBrief, weeklySummaryMessage } from "./telegram/messages";
+import { loadContext } from "./telegram/context";
+
+const fresh = () => {
+  const h = openDb(":memory:");
+  runMigrations(h, "./drizzle");
+  return h.db;
+};
+const NOW = { date: "2026-12-16", time: "05:00" };
+
+describe("suivi « m'affiner » depuis SQLite", () => {
+  it("mesures : enregistrées par jour, un champ vide ne remplace pas une valeur déjà saisie, valeurs bornées", () => {
+    const db = fresh();
+    expect(saveMeasure(db, { date: "2026-12-16", weightKg: 79.4, waistCm: null, hipsCm: null })).toEqual({ ok: true });
+    expect(saveMeasure(db, { date: "2026-12-16", weightKg: null, waistCm: 90.5, hipsCm: null })).toEqual({ ok: true });
+    expect(listMeasures(db, "2026-12-01", "2026-12-31")).toEqual([{ date: "2026-12-16", weightKg: 79.4, waistCm: 90.5, hipsCm: null }]);
+    expect(saveMeasure(db, { date: "2026-12-16", weightKg: 12, waistCm: null, hipsCm: null })).toMatchObject({ ok: false });
+    expect(saveMeasure(db, { date: "2026-12-16", weightKg: null, waistCm: null, hipsCm: null })).toEqual({ ok: false, error: "Aucune mesure saisie" });
+  });
+
+  it("perte de plus de 0,5 % par semaine : déficit en pause, glucides d'entretien", () => {
+    const db = fresh();
+    const before = loadDayPlan(db, NOW.date, NOW);
+    expect(before.targets.energy).toMatchObject({ deficitKcal: [450, 450], goal: { phase: "affiner" } });
+    for (let i = 0; i < 14; i++) saveMeasure(db, { date: addDays("2026-12-03", i), weightKg: i < 7 ? 80 : 79.4, waistCm: null, hipsCm: null });
+    expect(goalFor(db, NOW.date, NOW).weightTrendPctPerWeek).toBe(-0.8);
+    const after = loadDayPlan(db, NOW.date, NOW);
+    expect(after.targets.energy).toMatchObject({ deficitKcal: [0, 0], goal: { phase: "entretien", reasons: ["perte_rapide"] } });
+    expect(after.intakes.find((i) => i.kind === "dejeuner")?.starch?.value).toBeGreaterThan(before.intakes.find((i) => i.kind === "dejeuner")!.starch!.value);
+    expect(morningBrief(after, {}, false).text).toContain("Pas de déficit : perte de poids plus rapide que 0,5 % par semaine");
+  });
+
+  it("compétition A dans les 7 jours, ou réglage « entretien » : pas de déficit", () => {
+    const db = fresh();
+    db.insert(workouts).values({ eventId: "race", date: "2026-12-20", startTime: "09:00", title: "10 km", discipline: "run", durationMin: 50, tssPlanned: 70, isRace: true, raceCategory: "A" }).run();
+    expect(loadDayPlan(db, NOW.date, NOW).targets.energy.goal.reasons).toEqual(["course"]);
+    const db2 = fresh();
+    setSetting(db2, "body_goal", { mode: "entretien", since: "2026-12-14" });
+    expect(loadDayPlan(db2, NOW.date, NOW).targets.energy).toMatchObject({ deficitKcal: [0, 0], goal: { reasons: ["reglage"] } });
+  });
+
+  it("rappel de créatine dans le brief du matin (facultatif) ; suivi dans le bilan du dimanche", () => {
+    const db = fresh();
+    const ctx = loadContext(db, NOW.date, NOW);
+    expect(ctx.creatineG).toBeNull();
+    setSetting(db, "creatine_reminder", { enabled: true, doseG: 3 });
+    const on = loadContext(db, NOW.date, NOW);
+    expect(morningBrief(on.plan, on.recipes, false, { creatineG: on.creatineG }).text).toContain("💊 Créatine : 3 g");
+    const summary = { days: 6, proteinDays: 5, postEffortDays: 3, postEffortHeldDays: 3, movementDays: 5, zapped: 0, ea: { status: "moderee" as const, average: 36, previousAverage: 35 } };
+    const msg = weeklySummaryMessage(summary, true, [], ["Tour de taille : 90,5 cm"]).text;
+    expect(msg).toContain("📏 <b>Suivi</b>");
+    expect(msg).toContain("Tour de taille : 90,5 cm");
+  });
+});

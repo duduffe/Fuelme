@@ -17,6 +17,8 @@ import {
   weeklySummaryMessage, zappable,
 } from "./messages";
 import { loadWeeklySummary } from "../services/weekly";
+import { recentMeasures } from "../services/body";
+import { bodyTrendLines } from "@/domain/bodyTrend";
 import { notify, type Notifier } from "./notifier";
 
 export function sentToday(db: Db, date: string): Map<NotificationType, string | null> {
@@ -56,7 +58,7 @@ async function runOnce(db: Db, notifier: Notifier | null, now: LocalNow): Promis
     const msg =
       n.type === "athlete_morning"
         ? morningBrief(ctx.plan, ctx.recipes, zappable(ctx.plan, ctx.tomorrowPlan).length > 0, {
-            oil: ctx.oil, allergy: ctx.card.allergyAlerts, thawMorning: ctx.card.thisMorning, motivation: motivationLines(db, ctx.plan, now, "matin"),
+            oil: ctx.oil, allergy: ctx.card.allergyAlerts, thawMorning: ctx.card.thisMorning, motivation: motivationLines(db, ctx.plan, now, "matin"), creatineG: ctx.creatineG,
           })
         : n.type === "athlete_movement"
           ? movementReminder(ctx.plan, n.expires ? toMinutes(n.expires) - toMinutes(n.due) : 30)
@@ -65,7 +67,7 @@ async function runOnce(db: Db, notifier: Notifier | null, now: LocalNow): Promis
             : n.type === "weekly_summary"
               ? (() => {
                   const w = loadWeeklySummary(db, now);
-                  return weeklySummaryMessage(w.summary, w.nextWeekMenuReady, motivationLines(db, ctx.plan, now, "matin"));
+                  return weeklySummaryMessage(w.summary, w.nextWeekMenuReady, motivationLines(db, ctx.plan, now, "matin"), bodyTrendLines(recentMeasures(db, now.date), now.date));
                 })()
               : eveningBrief(ctx.plan, ctx.tomorrowPlan, ctx.card, ctx.tomorrowRecipes, motivationLines(db, ctx.plan, now, "soir"), ctx.tonight);
     if (!(await notify(notifier, n.role, msg))) continue;

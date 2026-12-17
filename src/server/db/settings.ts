@@ -137,6 +137,15 @@ export const SETTINGS_SCHEMA = {
     .default(DEFAULT_REWARDS.map((r) => ({ ...r }))),
   /** Masse maigre (kg) pour la disponibilité énergétique. */
   athlete_ffm_kg: z.number().min(30).max(120).default(50.4),
+  /**
+   * Objectif « m'affiner » et phase de saison (17 décembre 2026) : `affiner` = déficit par type de journée,
+   * `entretien` = entretien ou grosse charge. `since` : lundi de début, pour la semaine d'entretien toutes les 8 semaines.
+   */
+  body_goal: z
+    .object({ mode: z.enum(["affiner", "entretien"]), since: z.string().regex(/^\d{4}-\d{2}-\d{2}$/) })
+    .default({ mode: "affiner", since: "2026-12-14" }),
+  /** Rappel quotidien de créatine (3 à 5 g), facultatif. */
+  creatine_reminder: z.object({ enabled: z.boolean(), doseG: z.number().min(3).max(5) }).default({ enabled: false, doseG: 3 }),
 } as const;
 
 export type SettingKey = keyof typeof SETTINGS_SCHEMA;

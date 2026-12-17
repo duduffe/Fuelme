@@ -1,4 +1,4 @@
-import { and, gte, lte, eq } from "drizzle-orm";
+import { and, count, gte, lte, eq } from "drizzle-orm";
 import { computeDayPlan, type DayPlan } from "@/domain/dayPlan";
 import { isRaceA } from "@/domain/riche";
 import { effectiveStart } from "@/domain/sessions";
@@ -8,7 +8,12 @@ import { lutealState, type LutealState } from "@/domain/luteal";
 import type { CommuteMode } from "@/domain/constants";
 import { athleteAgendaIsFresh, athleteEventsOn } from "./athleteCalendar";
 import type { Db } from "./db/client";
-import { dayOverrides, wellness } from "./db/schema";
+import { dayOverrides, mealLogs, wellness, workouts as workoutsTable } from "./db/schema";
+import { weightTrend } from "@/domain/bodyTrend";
+import type { EaStatus } from "@/domain/ea";
+import type { GoalInput } from "@/domain/goal";
+import { loadEaTrend } from "./services/ea";
+import { recentMeasures } from "./services/body";
 import { getSetting } from "./db/settings";
 import { listWorkoutsBetween } from "./db/workouts";
 
@@ -71,6 +76,39 @@ export function isOfficeDay(db: Db, date: IsoDate): boolean {
   return officeDayInfo(db, date).office;
 }
 
+/**
+ * Énergie disponible des 7 derniers jours clos, pour la pause automatique de « m'affiner ». Calcul coûteux (14 jours
+ * de journal) : gardé en mémoire tant que la date et le journal des prises et les séances réalisées ne changent pas.
+ */
+const eaStatusCache = new WeakMap<Db, { key: string; status: EaStatus }>();
+function eaStatusFor(db: Db, today: IsoDate): EaStatus {
+  const logs = db.select({ n: count() }).from(mealLogs).get()?.n ?? 0;
+  const done = db.select({ n: count() }).from(workoutsTable).where(eq(workoutsTable.status, "completed")).get()?.n ?? 0;
+  const key = `${today}|${logs}|${done}`;
+  const hit = eaStatusCache.get(db);
+  if (hit?.key === key) return hit.status;
+  const status = loadEaTrend(db, today).status;
+  eaStatusCache.set(db, { key, status });
+  return status;
+}
+
+/**
+ * Objectif « m'affiner » (Réglages) et données des pauses automatiques : compétition A ou B dans les 7 jours,
+ * énergie disponible basse sur 7 jours, perte de poids trop rapide. Pour un jour passé, on lit ce qui était connu
+ * ce jour-là ; pour un jour à venir, ce qui est connu aujourd'hui.
+ */
+export function goalFor(db: Db, date: IsoDate, now: LocalNow): Omit<GoalInput, "date" | "recoveryTriggered"> {
+  const asOf = date < now.date ? date : now.date;
+  const raceSoon = listWorkoutsBetween(db, addDays(date, 1), addDays(date, 7)).some((w) => w.isRace && w.status !== "skipped" && w.raceCategory !== "C");
+  const trend = weightTrend(recentMeasures(db, asOf), asOf);
+  return {
+    setting: getSetting(db, "body_goal"),
+    raceSoon,
+    eaStatus: date >= now.date ? eaStatusFor(db, now.date) : null,
+    weightTrendPctPerWeek: trend?.pctPerWeek ?? null,
+  };
+}
+
 /** Plan du jour recalculé à la volée (aucun cache) à partir des séances + choix locaux. */
 export function loadDayPlan(db: Db, date: IsoDate, now: LocalNow): DayPlan {
   const y = addDays(date, -1);
@@ -110,6 +148,7 @@ export function loadDayPlan(db: Db, date: IsoDate, now: LocalNow): DayPlan {
       recoveryGuard: date === now.date,
       luteal: lutealFor(db, date).active,
       leanMassKg: getSetting(db, "athlete_ffm_kg"),
+      goal: goalFor(db, date, now),
     },
   });
 }

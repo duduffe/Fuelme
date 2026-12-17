@@ -127,6 +127,13 @@
       "when": 1797068117167,
       "tag": "0017_recipe_feedback_seasons",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "6",
+      "when": 1797533732709,
+      "tag": "0018_mesures_corporelles",
+      "breakpoints": true
     }
   ]
 }

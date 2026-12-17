@@ -39,6 +39,8 @@ import { BottomNav } from "@/components/BottomNav";
 import { readFlash } from "@/server/flash";
 import { currentRole, currentView } from "@/server/session";
 import { FlashBanner } from "@/components/FlashBanner";
+import { BodyTracking } from "@/components/BodyTracking";
+import { recentMeasures } from "@/server/services/body";
 import { setViewAction } from "./actions";
 import { commuteAction, officeAction, syncAction } from "./day-actions";
 import { daySummary, dayTimeline, officeBag } from "@/domain/daySummary";
@@ -276,7 +278,8 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
   const logKeys = intakeLogKeys(plan.intakes);
   const nextIndex = date === now.date ? plan.intakes.findIndex((i, k) => !i.locked && !logs.get(logKeys[k]!)) : -1;
 
-  const summary = daySummary(plan, { thawMorning: card.thisMorning });
+  const creatine = getSetting(db, "creatine_reminder");
+  const summary = [...daySummary(plan, { thawMorning: card.thisMorning }), ...(creatine.enabled ? [`💊 Créatine : ${String(creatine.doseG).replace(".", ",")} g (avec un repas)`] : [])];
   const bag = officeBag(plan, recipesToday);
   const bagTomorrow = date === now.date ? officeBag(tomorrowPlan, athleteRecipesForDate(db, tomorrow)) : [];
   const timeline = dayTimeline(plan);
@@ -543,6 +546,8 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
           <MovementCard plan={plan} tendonStiffness={stiffness} canEdit={canEdit} />
 
           {ea && <EaCard trend={ea} />}
+
+          {date === now.date && <BodyTracking date={date} measures={recentMeasures(db, date)} goal={plan.targets.energy.goal} canEdit={canEdit} />}
 
         </>
       )}

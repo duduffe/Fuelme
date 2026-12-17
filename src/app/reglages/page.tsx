@@ -9,6 +9,7 @@ import { currentRole } from "@/server/session";
 import { localNow } from "@/server/guard";
 import { lutealFor } from "@/server/plan";
 import { addDays } from "@/domain/time";
+import { GOAL_LABEL, nextMaintenanceWeek } from "@/domain/goal";
 import { logoutAction } from "../actions";
 import { saveSettingsAction } from "./actions";
 import { Connections } from "./Connections";
@@ -32,6 +33,7 @@ const SECTIONS = [
   { id: "notifications", label: "Notifications" },
   { id: "batch", label: "Batch" },
   { id: "motivation", label: "Motivation" },
+  { id: "objectif", label: "Objectif" },
   { id: "effort", label: "Effort" },
   { id: "foyer", label: "Foyer" },
   { id: "cycle", label: "Cycle" },
@@ -54,6 +56,8 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
   const forcedAt = getSetting(db, "luteal_forced_at");
   const household = getSetting(db, "household");
   const evening = getSetting(db, "evening_kitchen");
+  const goal = getSetting(db, "body_goal");
+  const creatine = getSetting(db, "creatine_reminder");
   // Conversation inconnue proposée seulement tant qu'elle n'est pas déjà enregistrée.
   const cfg = getConfig(db);
   const seen = lastUnknownChat();
@@ -252,6 +256,36 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
           </p>
         </Card>
 
+        <Card id="objectif">
+          <h2 className="font-semibold">Objectif et phase de saison</h2>
+          <div className="mt-2 grid grid-cols-2 gap-1">
+            {(["affiner", "entretien"] as const).map((value) => (
+              <label key={value} className="flex min-h-11 cursor-pointer items-center justify-center rounded-xl bg-zinc-100 px-2 text-center text-sm has-[:checked]:bg-violet-600 has-[:checked]:text-white dark:bg-zinc-800">
+                <input type="radio" name="goal_mode" value={value} defaultChecked={goal.mode === value} className="sr-only" />
+                {GOAL_LABEL[value]}
+              </label>
+            ))}
+          </div>
+          <p className="mt-2 text-xs text-zinc-500">
+            M&apos;affiner : déficit surtout les Jours Verts (−450 kcal), petit les jours de musculation (−100 à −150 kcal), aucun les jours
+            d&apos;endurance, la veille d&apos;une grosse séance ni les Jours Rouges ; environ 1 kg par mois. Entretien ou grosse charge : pas de
+            déficit, Vert +20 g et Jaune +30 g de glucides.
+            {goal.mode === "affiner" && <> Pause automatique : compétition dans les 7 jours, garde-fou récupération, énergie disponible basse sur 7 jours,
+            perte de plus de 0,5 % par semaine ; semaine d&apos;entretien le {nextMaintenanceWeek(goal.since, today).split("-").reverse().join("/")}, puis toutes les 8 semaines.</>}
+          </p>
+          <label className="mt-3 flex min-h-11 items-center justify-between gap-3 text-sm">
+            Rappel quotidien de créatine
+            <input type="checkbox" name="creatine_enabled" defaultChecked={creatine.enabled} className="h-6 w-6" />
+          </label>
+          <label className="flex min-h-11 items-center justify-between gap-3 text-sm">
+            Dose (g, 3 à 5)
+            <input type="number" name="creatine_dose_g" min={3} max={5} step={0.5} defaultValue={creatine.doseG} required className={`${input} w-24`} />
+          </label>
+          <p className="text-xs text-zinc-500">
+            Utile avec la musculation (muscle), pas d&apos;effet démontré sur l&apos;os. Prévoir 1 à 2 kg d&apos;eau sur la balance au début. Ce n&apos;est pas un avis médical.
+          </p>
+        </Card>
+
         <Card id="effort">
           <h2 className="font-semibold">Protocole autour de l'effort</h2>
           <label className="mt-2 flex min-h-11 items-center justify-between gap-3 text-sm">
@@ -260,7 +294,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
           </label>
           <p className="text-xs text-zinc-500">
             Tampon avant le petit-déjeuner : 15 g de protéines seules (musculation, vélotaf, mouvement) ou + 30 g de glucides (cardio, intensité).
-            Tampon et shaker sont des protéines d'effort, en plus de la cible de 145–160 g des plats.
+            Tampon et shaker sont des protéines d'effort, en plus de la cible de 160–175 g des plats. Pas de shaker quand un repas suit dans les 2 h.
           </p>
         </Card>
 

@@ -6,6 +6,7 @@ import { fuelingText } from "@/domain/fuelingText";
 import type { EveningTask } from "@/domain/eveningTasks";
 import { STARCH_INFO, TRAVEL, clearWheyPowderG } from "@/domain/constants";
 import { RECOVERY_RULES } from "@/domain/recovery";
+import { PAUSE_TEXT } from "@/domain/goal";
 import { weeklySummaryLines, type WeeklySummary } from "@/domain/weeklySummary";
 import type { DayPlan, Intake } from "@/domain/dayPlan";
 import type { Recipe } from "@/domain/recipe.schema";
@@ -91,7 +92,7 @@ export function morningBrief(
   plan: DayPlan,
   recipes: DayRecipes,
   canZap: boolean,
-  extras: { oil?: { text: string; status: string } | null; allergy?: readonly string[]; motivation?: readonly string[]; thawMorning?: readonly string[] } = {},
+  extras: { oil?: { text: string; status: string } | null; allergy?: readonly string[]; motivation?: readonly string[]; thawMorning?: readonly string[]; creatineG?: number | null } = {},
 ): OutgoingMessage {
   const c = plan.classification;
   const lines = [
@@ -101,6 +102,9 @@ export function morningBrief(
   ];
   const deficit = plan.targets.energy.deficitKcal;
   if (deficit[1] > 0) lines.push(`Déficit visé : −${deficit[0] === deficit[1] ? deficit[0] : deficit.join(" à −")} kcal`);
+  const pause = plan.targets.energy.goal.reasons.filter((r) => r !== "reglage");
+  if (pause.length) lines.push(`Pas de déficit : ${esc(pause.map((r) => PAUSE_TEXT[r]).join(", "))}`);
+  if (extras.creatineG) lines.push(`💊 Créatine : ${String(extras.creatineG).replace(".", ",")} g (avec un repas)`);
   for (const t of extras.thawMorning ?? []) lines.push(`🧊 <b>${esc(t)}</b>`);
   if (plan.j1.active) lines.push(`Dîner anticipé J-1 : ${COLOR_NAME[plan.dinnerColor]}`);
   if (plan.recovery.maintenance) {
@@ -311,8 +315,10 @@ export function sosMessage(recipes: readonly (Pick<Recipe, "title" | "sos_kind" 
 }
 
 /** Bilan du dimanche (avant le batch). */
-export function weeklySummaryMessage(summary: WeeklySummary, nextWeekMenuReady: boolean, motivation: readonly string[] = []): OutgoingMessage {
+export function weeklySummaryMessage(summary: WeeklySummary, nextWeekMenuReady: boolean, motivation: readonly string[] = [], body: readonly string[] = []): OutgoingMessage {
   const lines = ["📊 <b>Bilan de la semaine</b>", "", ...weeklySummaryLines(summary, nextWeekMenuReady).map((l) => `• ${esc(l)}`)];
+  // Suivi « m'affiner » : tendances seulement (poids moyen sur 7 jours, tour de taille).
+  if (body.length) lines.push("", "📏 <b>Suivi</b>", ...body.map((l) => `• ${esc(l)}`));
   if (motivation.length) lines.push("", ...motivation.map(esc));
   return { text: lines.join("\n") };
 }

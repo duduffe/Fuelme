@@ -28,6 +28,7 @@ import {
   WEEKEND_BREAKFAST,
 } from "./constants";
 import { LUTEAL_RULES } from "./luteal";
+import { goalPhase, maintenanceCarbs, type GoalInput, type GoalPhase } from "./goal";
 import { RECOVERY_RULES, recoveryStatus } from "./recovery";
 import { computeJ1, workoutsForTonightsDinner, type J1Result } from "./j1";
 import { hardEffortsOf, mealWindows, type MealWindow } from "./riche";
@@ -133,6 +134,8 @@ export interface DayPlan {
       ea: readonly [number, number];
       /** Énergie disponible estimée du plan suivi à la lettre (après l'appoint de féculents), kcal / kg de masse maigre ; jamais sous 32. */
       plannedEa: number;
+      /** Phase du jour (« m'affiner » ou entretien) et raisons d'une pause automatique. */
+      goal: GoalPhase;
     };
   };
   movement: { mode: MovementMode; reasons: string[]; slot: MovementSlot | null; status: MovementStatus };
@@ -186,6 +189,11 @@ export interface DayPlanOptions {
   luteal?: boolean;
   /** Masse maigre (kg, Réglages) pour le plancher d'énergie disponible ; défaut 50,4 kg. */
   leanMassKg?: number;
+  /**
+   * Objectif « m'affiner » et phase de saison (Réglages), avec ce qu'il faut pour les pauses automatiques.
+   * Absent : phase « m'affiner », sans pause automatique (hors garde-fou récupération).
+   */
+  goal?: Omit<GoalInput, "date" | "recoveryTriggered">;
 }
 
 const MAIN_MEALS: readonly MealSlot[] = ["petit_dejeuner", "dejeuner", "diner"];
@@ -808,13 +816,31 @@ export function computeDayPlan(rawInput: DayPlanInput): DayPlan {
   if (intakes.filter((x) => x.notes.some((n) => n.includes(HALF))).length < 2)
     for (const x of intakes) x.notes = x.notes.map((n) => n.replace(HALF, ""));
 
+  // --- Objectif « m'affiner » / entretien (phase de saison et pauses automatiques) ---
+  const goal: GoalPhase = goalPhase({
+    setting: input.options?.goal?.setting ?? { mode: "affiner", since: input.date },
+    ...input.options?.goal,
+    date: input.date,
+    recoveryTriggered: maintenance,
+  });
+  // Pause due au seul garde-fou récupération : le bonus « Vert entretien » du dîner tient lieu de glucides en plus (non-cumul).
+  const extraCarbs = goal.phase === "entretien" && goal.reasons.some((r) => r !== "recuperation");
+  const extra = extraCarbs ? maintenanceCarbs(kind) : { plateG: 0, starchPerMealG: 0 };
+  if (extra.starchPerMealG > 0)
+    for (const i of intakes)
+      if (i.starch) i.starch = { ...i.starch, value: i.starch.value + extra.starchPerMealG, range: [i.starch.range[0] + extra.starchPerMealG, i.starch.range[1] + extra.starchPerMealG] };
+
   // --- Plancher d'énergie disponible (déficit par type de journée) ---
-  // Pas de déficit la veille d'une grosse séance (J-1 : dîner monté d'un cran).
+  // Pas de déficit en entretien, ni la veille d'une grosse séance (J-1 : dîner monté d'un cran).
+  const noDeficit = j1.active || goal.phase === "entretien";
   const energy = {
-    deficitKcal: j1.active ? ([0, 0] as const) : DAY_TARGETS[kind].deficitKcal,
-    ea: j1.active && DAY_TARGETS[kind].deficitKcal[1] > 0 ? DAY_TARGETS.jaune_endurance.ea : DAY_TARGETS[kind].ea,
+    deficitKcal: noDeficit ? ([0, 0] as const) : DAY_TARGETS[kind].deficitKcal,
+    ea: noDeficit && DAY_TARGETS[kind].deficitKcal[1] > 0 ? DAY_TARGETS.jaune_endurance.ea : DAY_TARGETS[kind].ea,
   };
-  const basePlate = shiftRange(plateCarbs(kind, dinnerColor, commuteBonus), Math.round((intakes.find((i) => i.kind === "diner")?.starch?.bonusG ?? 0) * COOKED_STARCH_CARB_RATIO));
+  const basePlate = shiftRange(
+    plateCarbs(kind, dinnerColor, commuteBonus),
+    extra.plateG + Math.round((intakes.find((i) => i.kind === "diner")?.starch?.bonusG ?? 0) * COOKED_STARCH_CARB_RATIO),
+  );
   const topUp = energyTopUp({
     sessions, bike, intakes, effortCarbsLowG: effortCarbsG[0], plateCarbsG: basePlate, fatG: DAY_TARGETS[kind].fat,
     eaFloor: ENERGY_FLOOR.eaMin, leanMassKg: input.options?.leanMassKg ?? ENERGY_FLOOR.defaultLeanMassKg,
@@ -855,7 +881,7 @@ export function computeDayPlan(rawInput: DayPlanInput): DayPlan {
       effortProteinG: intakes.filter((i) => EFFORT_PROTEIN_KINDS.includes(i.kind)).reduce((s, i) => s + i.protein.value, 0),
       // Allègement porté par les repas concernés (≤ 12 g chacun) ; retour aux lipides normaux après la séance.
       fatG: DAY_TARGETS[kind].fat,
-      energy: { ...energy, plannedEa: topUp.plannedEa },
+      energy: { ...energy, plannedEa: topUp.plannedEa, goal },
     },
     movement: {
       mode: proposal.mode,

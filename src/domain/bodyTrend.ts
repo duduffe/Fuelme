@@ -1,0 +1,100 @@
+import { addDays, type IsoDate } from "./time";
+
+/**
+ * Suivi « m'affiner » (avis des nutritionnistes, 17 décembre 2026) : poids chaque matin, lu en moyenne sur 7 jours ;
+ * tour de taille une fois par semaine, au nombril, le matin. Le tour de taille bouge en premier (2 tailles ≈ 8 à 10 cm).
+ * Jamais de poids cible : seulement des tendances.
+ */
+export interface BodyMeasure {
+  date: IsoDate;
+  weightKg: number | null;
+  waistCm: number | null;
+  hipsCm: number | null;
+}
+
+export const BODY_TREND = {
+  windowDays: 7,
+  /** Pesées minimales dans chaque fenêtre de 7 jours pour parler de tendance. */
+  minWeighIns: 3,
+  /** Tour de taille : comparé à la mesure d'il y a 4 semaines environ (au moins 21 jours). */
+  waistCompareMinDays: 21,
+  /** Rappel de mesure du tour de taille au-delà de 7 jours sans mesure. */
+  waistReminderAfterDays: 7,
+} as const;
+
+const avg = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
+const round1 = (n: number) => Math.round(n * 10) / 10;
+
+function weightsBetween(m: readonly BodyMeasure[], from: IsoDate, to: IsoDate): number[] {
+  return m.filter((x) => x.date >= from && x.date <= to && x.weightKg !== null).map((x) => x.weightKg!);
+}
+
+export interface WeightTrend {
+  /** Moyenne des 7 derniers jours (kg). */
+  averageKg: number;
+  /** Moyenne des 7 jours précédents (kg), `null` si pas assez de pesées. */
+  previousKg: number | null;
+  /** Évolution en % par semaine (négatif = perte), `null` sans comparaison possible. */
+  pctPerWeek: number | null;
+}
+
+/** Poids moyen sur 7 jours jusqu'à `date` incluse, comparé aux 7 jours d'avant. `null` sous 3 pesées. */
+export function weightTrend(m: readonly BodyMeasure[], date: IsoDate): WeightTrend | null {
+  const last = weightsBetween(m, addDays(date, -(BODY_TREND.windowDays - 1)), date);
+  if (last.length < BODY_TREND.minWeighIns) return null;
+  const prev = weightsBetween(m, addDays(date, -(2 * BODY_TREND.windowDays - 1)), addDays(date, -BODY_TREND.windowDays));
+  const averageKg = avg(last);
+  if (prev.length < BODY_TREND.minWeighIns) return { averageKg: round1(averageKg), previousKg: null, pctPerWeek: null };
+  const previousKg = avg(prev);
+  return { averageKg: round1(averageKg), previousKg: round1(previousKg), pctPerWeek: Math.round(((averageKg - previousKg) / previousKg) * 1000) / 10 };
+}
+
+export interface WaistTrend {
+  lastCm: number;
+  lastDate: IsoDate;
+  /** Écart avec la mesure d'environ 4 semaines plus tôt (cm, négatif = baisse), `null` sans mesure assez ancienne. */
+  deltaCm: number | null;
+  /** Écart depuis la première mesure. */
+  sinceStartCm: number | null;
+  /** Plus de 7 jours sans mesure : rappel. */
+  due: boolean;
+}
+
+export function waistTrend(m: readonly BodyMeasure[], date: IsoDate): WaistTrend | null {
+  const w = m.filter((x) => x.waistCm !== null && x.date <= date).sort((a, b) => a.date.localeCompare(b.date));
+  const last = w.at(-1);
+  if (!last) return null;
+  const limit = addDays(last.date, -BODY_TREND.waistCompareMinDays);
+  const ref = [...w].reverse().find((x) => x.date <= limit);
+  const first = w[0]!;
+  return {
+    lastCm: last.waistCm!,
+    lastDate: last.date,
+    deltaCm: ref ? round1(last.waistCm! - ref.waistCm!) : null,
+    sinceStartCm: first.date < last.date ? round1(last.waistCm! - first.waistCm!) : null,
+    due: last.date <= addDays(date, -BODY_TREND.waistReminderAfterDays),
+  };
+}
+
+const signed = (n: number, unit: string) => `${n > 0 ? "+" : n < 0 ? "−" : "±"}${String(Math.abs(n)).replace(".", ",")} ${unit}`;
+
+/** Lignes de suivi (tableau de bord, bilan du dimanche). */
+export function bodyTrendLines(m: readonly BodyMeasure[], date: IsoDate): string[] {
+  const lines: string[] = [];
+  const wt = weightTrend(m, date);
+  if (wt)
+    lines.push(
+      wt.pctPerWeek === null
+        ? `Poids moyen sur 7 jours : ${String(wt.averageKg).replace(".", ",")} kg`
+        : `Poids moyen sur 7 jours : ${String(wt.averageKg).replace(".", ",")} kg (${signed(wt.pctPerWeek, "%")} en une semaine)`,
+    );
+  const ws = waistTrend(m, date);
+  if (ws) {
+    const parts = [`Tour de taille : ${String(ws.lastCm).replace(".", ",")} cm`];
+    if (ws.deltaCm !== null) parts.push(`${signed(ws.deltaCm, "cm")} en 4 semaines environ`);
+    else if (ws.sinceStartCm !== null) parts.push(`${signed(ws.sinceStartCm, "cm")} depuis la première mesure`);
+    lines.push(parts.join(", "));
+  }
+  if (!ws || ws.due) lines.push("À mesurer cette semaine : tour de taille, le matin, au nombril");
+  return lines;
+}

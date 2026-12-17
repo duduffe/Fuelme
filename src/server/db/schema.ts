@@ -143,6 +143,18 @@ export const wellness = sqliteTable("wellness", {
   syncedAt: text("synced_at"),
 });
 
+/**
+ * Mesures corporelles (17 décembre 2026, objectif « m'affiner ») : poids du matin, tour de taille au nombril et
+ * tour de hanches, une ligne par jour. Seules les tendances sont affichées (moyenne sur 7 jours), jamais de cible.
+ */
+export const bodyMeasurements = sqliteTable("body_measurements", {
+  date: text("date").primaryKey(),
+  weightKg: real("weight_kg"),
+  waistCm: real("waist_cm"),
+  hipsCm: real("hips_cm"),
+  ...timestamps,
+});
+
 /** Journal 1-tap : le snapshot fige les cibles affichées au moment de la validation. */
 export const mealLogs = sqliteTable(
   "meal_logs",
