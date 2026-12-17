@@ -290,7 +290,7 @@ export function zapAlert(
   for (const kind of ["tampon", "tampon_seance", "shaker", "pont"] as const) {
     const n0 = before.intakes.filter((i) => i.kind === kind).length;
     const n1 = after.intakes.filter((i) => i.kind === kind).length;
-    const label = { tampon: "Tampon anti-cortisol", tampon_seance: "Mini-tampon pré-séance", shaker: "Shaker post-effort", pont: "Pont liquide" }[kind];
+    const label = { tampon: "Tampon avant la séance", tampon_seance: "Mini-tampon pré-séance", shaker: "Shaker post-effort", pont: "Pont liquide" }[kind];
     if (n1 < n0) lines.push(`${label} supprimé`);
     if (n1 > n0) lines.push(`${label} ajouté`);
   }

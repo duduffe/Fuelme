@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { COMMUTE_CARB_BONUS, DAY_TARGETS, EA_RULES, INTRA_FUELING, PROTEIN, type DayKind } from "./constants";
+import { DAY_TARGETS, EA_RULES, INTRA_FUELING, PROTEIN, type DayKind } from "./constants";
 
 /**
  * « Je ne veux pas avoir de jour sous les 30 » (Athlète, 12 décembre 2026) : pour chaque couleur, une journée
@@ -10,12 +10,12 @@ import { COMMUTE_CARB_BONUS, DAY_TARGETS, EA_RULES, INTRA_FUELING, PROTEIN, type
 const FFM = 50.4;
 const PLATE_PROTEIN_G = 160; // 4 prises à 40 g
 const TAMPON = 15, SHAKER = 40;
-const VELOTAF = 50 * EA_RULES.kcalPerMinFallback;
+// Vélotaf roulé tranquillement (Athlète, 17 décembre 2026) : 4 kcal/min.
+const VELOTAF = 50 * 4;
 const mid = ([a, b]: readonly [number, number]) => (a + b) / 2;
 const ea = (d: { color: DayKind; velotaf?: boolean; effortProteinG?: number; effortCarbsG?: number; fuelingH?: number; spentKcal: number }) => {
-  const bonus = d.velotaf && d.color === "jaune_force" ? COMMUTE_CARB_BONUS.plateCarbsG : 0;
   const intake =
-    4 * PLATE_PROTEIN_G + 9 * mid(DAY_TARGETS[d.color].fat) + 4 * (mid(DAY_TARGETS[d.color].plateCarbs) + bonus) +
+    4 * PLATE_PROTEIN_G + 9 * mid(DAY_TARGETS[d.color].fat) + 4 * mid(DAY_TARGETS[d.color].plateCarbs) +
     4 * (d.effortProteinG ?? 0) + 4 * (d.effortCarbsG ?? 0) + 4 * (d.fuelingH ?? 0) * INTRA_FUELING.carbsPerHour[0];
   return (intake - d.spentKcal) / FFM;
 };

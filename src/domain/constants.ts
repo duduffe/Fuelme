@@ -38,7 +38,7 @@ export const TSS_ESTIMATE_PER_HOUR = { endurance: 50, intense: 65 } as const;
 export const COMMUTE_RULES = {
   titleRe: /\b(v[eé]lo\s?taf|commute)\b/i,
   maxDurationMin: 35,
-  /** Départ habituel du vélotaf aller (tampon anti-cortisol). */
+  /** Départ habituel du vélotaf aller (heure du tampon). */
   outbound: "07:15" as HHMM,
   /** Créneaux de détection (jour de Bureau, vélo ≤ 35 min sans intensité). */
   morningWindow: ["06:15", "08:15"] as const,
@@ -149,11 +149,6 @@ export const DAY_TARGETS: Record<DayKind, {
   rouge: { starch: { value: 300, range: [280, 320] }, plateCarbs: [295, 325], fat: [70, 80], deficitKcal: [0, 0], ea: [40, 45] },
 };
 
-/**
- * Jour Jaune musculation avec vélotaf réellement fait (jour de Bureau en vélo) : +30 g de glucides
- * (230–270 g), portés par 50 g de féculents cuits en plus à chaque repas Lego.
- */
-export const COMMUTE_CARB_BONUS = { plateCarbsG: 30, starchPerMealG: 50 } as const;
 
 /** Féculents Lego cuits, déjeuner ET dîner uniquement, par couleur (un dîner monté par le J-1 prend le Jaune endurance). */
 export const STARCH_PER_MEAL: Record<DayColor, GramTarget> = {
@@ -188,7 +183,7 @@ export const PROTEIN = {
   dayHeldFromG: 155,
   mainMeal: { value: 40, range: [35, 45] } as GramTarget,
   collation: { value: 40, range: [35, 45] } as GramTarget,
-  /** Tampon anti-cortisol (protocole périménopause) : 15 g. */
+  /** Ancien tampon protéiné (15 g) : le tampon avant la séance est désormais glucidique seul (PRE_EFFORT_BUFFER). */
   buffer: { value: 15, range: [15, 15] } as GramTarget,
   /** Shaker post-effort : réglable de 30 à 40 g, 40 g par défaut (≥ 3 g de leucine). */
   postEffort: { value: 40, range: [30, 40] } as GramTarget,
@@ -238,10 +233,14 @@ export const clearWheyPowderG = (proteinG: number) => Math.round(proteinG / CLEA
 
 export const PRE_EFFORT_BUFFER = {
   leadMin: 15,
-  /** Musculation, vélotaf, mouvement du matin : protéines seules. */
-  light: { carbsG: 0, content: "15 g de protéines : 18 g de Clear Whey (ou ½ HiPRO à boire), sans glucides" },
-  /** Cardio (vélo / HT, course, natation, Brick) ou séance intense : + 30 g de glucides. */
-  cardio: { carbsG: 30, content: "15 g de protéines (18 g de Clear Whey) + 30 g de glucides (½ banane + compote, ou boisson)" },
+  /** Séance facile jusqu'à 45 min : pas de tampon si le petit-déjeuner suit dans l'heure. */
+  easyMaxMin: 45,
+  breakfastWithinMin: 60,
+  /**
+   * Glucides seuls (17 décembre 2026 ; avant : 15 g de protéines, + 30 g de glucides avant le cardio). Les 4 prises
+   * de 40 g couvrent les protéines ; ce qui compte avant une séance à jeun, ce sont 20 à 30 g de glucides.
+   */
+  carbs: { carbsG: 30, content: "30 g de glucides : ½ banane + compote, ou boisson" },
 } as const;
 
 /**

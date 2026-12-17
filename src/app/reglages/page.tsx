@@ -293,8 +293,8 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
             <input type="number" name="shaker_protein_g" min={30} max={40} step={1} defaultValue={getSetting(db, "shaker_protein_g")} required className={`${input} w-24`} />
           </label>
           <p className="text-xs text-zinc-500">
-            Tampon avant le petit-déjeuner : 15 g de protéines seules (musculation, vélotaf, mouvement) ou + 30 g de glucides (cardio, intensité).
-            Tampon et shaker sont des protéines d'effort, en plus de la cible de 160–175 g des plats. Pas de shaker quand un repas suit dans les 2 h.
+            Tampon avant une séance à jeun : 30 g de glucides, seulement avant une séance intense, de plus de 45 min, ou si le petit-déjeuner arrive plus d'1 h après la fin (rien avant le vélotaf).
+            Le shaker est une protéine d'effort, en plus de la cible de 160–175 g des plats. Pas de shaker quand un repas suit dans les 2 h.
           </p>
         </Card>
 

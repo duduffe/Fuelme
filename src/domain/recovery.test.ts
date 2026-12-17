@@ -77,14 +77,15 @@ describe("phase lutéale", () => {
 
   const ht = wo({ discipline: "ride", durationMin: 90, startTime: "06:00", tssPlanned: 60 });
   const strength = wo({ discipline: "strength", durationMin: 45, startTime: "06:30" });
-  it("tampon +10 g de glucides (cardio 40 g, musculation 10 g) ; sodium 700–1000 ; rappel hydratation", () => {
+  it("tampon +10 g de glucides (40 g, sans protéines) ; sodium 700–1000 ; rappel hydratation", () => {
     const p = computeDayPlan(planInput({ workouts: { yesterday: [], today: [ht], tomorrow: [] }, options: { luteal: true } }));
-    expect(intake(p, "tampon")).toMatchObject({ protein: { value: 15 }, carbsG: 40 });
+    expect(intake(p, "tampon")).toMatchObject({ protein: { value: 0 }, carbsG: 40 });
     expect(p.intraFueling[0]?.sodiumMgPerL).toEqual([700, 1000]);
     expect(p.luteal).toMatchObject({ active: true, applied: true });
     expect(p.luteal.notes[0]).toContain("500 ml");
     const m = computeDayPlan(planInput({ workouts: { yesterday: [], today: [strength], tomorrow: [] }, options: { luteal: true } }));
-    expect(intake(m, "tampon")).toMatchObject({ protein: { value: 15 }, carbsG: 10 });
+    // Musculation de 45 min suivie du petit-déjeuner dans l'heure : pas de tampon.
+    expect(intake(m, "tampon")).toBeUndefined();
   });
   it("shaker : +5 g seulement sous 40 g, plafond 40 g", () => {
     const late = wo({ discipline: "run", durationMin: 50, startTime: "14:00" });
@@ -98,7 +99,7 @@ describe("phase lutéale", () => {
   it("jour sans séance (ou vélotaf seul) : rien n'est appliqué, la couleur ne change jamais", () => {
     const p = computeDayPlan(planInput({ office: { yesterday: false, today: true, tomorrow: false }, options: { luteal: true } }));
     expect(p.luteal).toMatchObject({ active: true, applied: false, notes: [] });
-    expect(intake(p, "tampon")?.carbsG).toBe(0);
+    expect(intake(p, "tampon")).toBeUndefined();
     expect(p.classification.color).toBe("vert");
   });
   it("non-cumul : garde-fou (dîner) + phase lutéale (prises d'effort) le même jour, plafonds respectés", () => {
@@ -106,7 +107,7 @@ describe("phase lutéale", () => {
     const easy = wo({ discipline: "run", durationMin: 40, startTime: "06:00", tssPlanned: 30 });
     const p = computeDayPlan(planInput({ hrvSeries: tired, workouts: { yesterday: [], today: [easy], tomorrow: [] }, options: { recoveryGuard: true, luteal: true, shakerProteinG: 40 } }));
     expect(intake(p, "diner")?.starch?.value).toBe(160);
-    expect(intake(p, "tampon")).toMatchObject({ protein: { value: 15 }, carbsG: 40 });
+    expect(intake(p, "tampon")).toMatchObject({ protein: { value: 0 }, carbsG: 40 });
     expect(p.intakes.filter((i) => i.kind === "shaker").every((i) => i.protein.value <= 40)).toBe(true);
     expect(p.classification.color).toBe("vert");
   });

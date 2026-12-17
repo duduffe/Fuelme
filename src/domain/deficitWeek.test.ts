@@ -52,8 +52,8 @@ describe("semaine type « m'affiner » : déficit par type de journée", () => {
     expect([lo, hi]).toEqual([1650, 1800]);
     expect(plans.find((p) => p.label === "vendredi")?.targets.energy.deficitKcal).toEqual([0, 0]);
   });
-  it("glucides : Jaune musculation + vélotaf 230–270 g, Jaune endurance 260–300 g, Vert 150–180 g (plus l'appoint d'une séance)", () => {
-    expect(plans[0]!.targets.plateCarbsG).toEqual([230, 270]);
+  it("glucides : Jaune musculation (avec ou sans vélotaf) 200–240 g, Jaune endurance 260–300 g, Vert 150–180 g (plus l'appoint d'une séance)", () => {
+    expect(plans[0]!.targets.plateCarbsG).toEqual([200, 240]);
     expect(plans[4]!.targets.plateCarbsG).toEqual([260, 300]);
     expect(plans[5]!.targets.plateCarbsG).toEqual([150, 180]);
     // Mercredi : 50 min de course un Jour Vert, la journée reçoit un appoint de féculents.

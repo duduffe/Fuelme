@@ -1,6 +1,5 @@
 import { classifyDay, upgradeColor, type DayClassification } from "./color";
 import {
-  COMMUTE_CARB_BONUS,
   DAY_TARGETS,
   FAT,
   INTAKE_SPACING,
@@ -282,28 +281,20 @@ export function fuelingBlocks(sessions: readonly SessionEval[], isOfficeDay: boo
 }
 
 /**
- * Féculents Lego d'un repas : type de journée (Jaune musculation ou endurance), bonus vélotaf d'un Jour Jaune
- * musculation ; un dîner monté par le J-1 prend la dose de sa couleur (Jaune endurance ou Rouge).
+ * Féculents Lego d'un repas selon le type de journée (Jaune musculation ou endurance) ; un dîner monté par le J-1
+ * prend la dose de sa couleur (Jaune endurance ou Rouge). Pas de bonus vélotaf : l'Athlète roule tranquillement
+ * (17 décembre 2026 : « je vais vraiment doucement », portions réduites à sa dépense réelle).
  */
-export function starchFor(kind: DayKind, mealColor: DayColor, commuteBonus: boolean): GramTarget {
-  const base = DAY_TARGETS[kind].starch;
+export function starchFor(kind: DayKind, mealColor: DayColor): GramTarget {
   const own = kind === "jaune_force" || kind === "jaune_endurance" ? "jaune" : kind;
-  if (own !== mealColor) return STARCH_PER_MEAL[mealColor];
-  if (!commuteBonus) return base;
-  const b = COMMUTE_CARB_BONUS.starchPerMealG;
-  return { value: base.value + b, range: [base.range[0] + b, base.range[1] + b] };
+  return own === mealColor ? DAY_TARGETS[kind].starch : STARCH_PER_MEAL[mealColor];
 }
 
-/** Le bonus vélotaf (+30 g de glucides) ne vaut que pour un Jour Jaune musculation avec vélotaf réellement fait. */
-export const commuteBonusApplies = (kind: DayKind, bike: boolean) => kind === "jaune_force" && bike;
-
 /** Glucides d'assiette du jour : la montée J-1 du dîner décale la fourchette d'autant. */
-export function plateCarbs(kind: DayKind, dinnerColor: DayColor, commuteBonus = false): readonly [number, number] {
+export function plateCarbs(kind: DayKind, dinnerColor: DayColor): readonly [number, number] {
   const [lo, hi] = DAY_TARGETS[kind].plateCarbs;
-  const bonus = commuteBonus ? COMMUTE_CARB_BONUS.plateCarbsG : 0;
-  const lunch = DAY_TARGETS[kind].starch.value + (commuteBonus ? COMMUTE_CARB_BONUS.starchPerMealG : 0);
-  const extra = Math.round((starchFor(kind, dinnerColor, commuteBonus).value - lunch) * COOKED_STARCH_CARB_RATIO);
-  return extra === 0 && bonus === 0 ? DAY_TARGETS[kind].plateCarbs : [lo + bonus + extra, hi + bonus + extra];
+  const extra = Math.round((starchFor(kind, dinnerColor).value - DAY_TARGETS[kind].starch.value) * COOKED_STARCH_CARB_RATIO);
+  return extra === 0 ? DAY_TARGETS[kind].plateCarbs : [lo + extra, hi + extra];
 }
 
 /**
@@ -317,7 +308,7 @@ export function plateCarbs(kind: DayKind, dinnerColor: DayColor, commuteBonus = 
  * d'assiette et de lipides, fueling au bas de sa fourchette ; dépense à 7 kcal/min (musculation, cardio, vélotaf,
  * mouvement). Sous le plancher, on ajoute des féculents midi et soir, par 10 g, au plus 150 g par repas.
  */
-export const ENERGY_FLOOR = { eaMin: 32, defaultLeanMassKg: 50.4, kcalPerMin: 7, commuteMin: 50, stepG: 10, maxPerMealG: 150 } as const;
+export const ENERGY_FLOOR = { eaMin: 32, defaultLeanMassKg: 50.4, kcalPerMin: 7, commuteMin: 50, commuteKcalPerMin: 4, stepG: 10, maxPerMealG: 150 } as const;
 
 export function energyTopUp(a: {
   sessions: readonly SessionEval[];
@@ -331,7 +322,8 @@ export function energyTopUp(a: {
 }): { perMealG: number; plannedEa: number } {
   const minutes = (c: SessionEval["category"]) => a.sessions.filter((e) => e.category === c).reduce((t, e) => t + e.workout.durationMin, 0);
   const commute = Math.max(minutes("commute"), a.bike ? ENERGY_FLOOR.commuteMin : 0);
-  const spent = ENERGY_FLOOR.kcalPerMin * (minutes("cardio") + minutes("strength") + minutes("movement") + commute);
+  // Vélotaf roulé tranquillement (Athlète, 17 décembre 2026) : 4 kcal/min au lieu de 7.
+  const spent = ENERGY_FLOOR.kcalPerMin * (minutes("cardio") + minutes("strength") + minutes("movement")) + ENERGY_FLOOR.commuteKcalPerMin * commute;
   const protein = a.intakes.reduce((t, i) => t + i.protein.value, 0);
   const effortCarbs = a.intakes.reduce((t, i) => t + i.carbsG, 0) + a.effortCarbsLowG;
   const mid = (r: readonly [number, number]) => (r[0] + r[1]) / 2;
@@ -390,7 +382,6 @@ export function computeDayPlan(rawInput: DayPlanInput): DayPlan {
   const classification = classifyDay(sessions);
   const color = classification.color;
   const kind = classification.kind;
-  const commuteBonus = commuteBonusApplies(kind, bike);
   const j1 = computeJ1(tomorrowForDinner);
   const lunchColor = color;
   const dinnerColor = j1.active ? upgradeColor(color) : color;
@@ -422,7 +413,7 @@ export function computeDayPlan(rawInput: DayPlanInput): DayPlan {
       label: MEAL_LABELS[slot],
       protein: slot === "collation" ? PROTEIN.collation : PROTEIN.mainMeal,
       carbsG: 0,
-      starch: isLegoMeal ? { ...starchFor(kind, mealColor, commuteBonus), color: mealColor } : null,
+      starch: isLegoMeal ? { ...starchFor(kind, mealColor), color: mealColor } : null,
       lowFat: false,
       cookedVegInsteadOfRaw: cookedVeg,
       officeFriendlyRequired: input.office.today && OFFICE_SLOTS.includes(slot),
@@ -625,42 +616,44 @@ export function computeDayPlan(rawInput: DayPlanInput): DayPlan {
   // --- Phase lutéale : seulement les jours avec une séance cardio ou de musculation ---
   const lutealApplied = !!input.options?.luteal && sessions.some((e) => e.category === "cardio" || e.category === "strength");
 
-  // --- Tampon anti-cortisol : toute séance (vélotaf, mouvement compris) avant le petit-déjeuner ---
-  // Différencié (périménopause) : protéines seules avant musculation / vélotaf / mouvement,
-  // + 30 g de glucides avant une séance cardio ou intense (la plus exigeante décide).
+  // --- Tampon avant une séance à jeun (avant le petit-déjeuner) ---
+  // Depuis le 17 décembre 2026 (avis des nutritionnistes, choix de l'Athlète) : seulement avant une séance intense
+  // (HIIT compris), une séance de plus de 45 min, ou quand le petit-déjeuner tombe plus d'1 h après la fin.
+  // Rien avant le vélotaf, le mouvement du matin ou une séance facile courte suivie du petit-déjeuner. Contenu :
+  // 30 g de glucides, sans protéines (les 4 prises de 40 g couvrent le besoin).
   const breakfast = mealTime("petit_dejeuner");
   const preBreakfast = sessions
-    .filter((e) => e.category !== "skipped" && toMinutes(e.start) < breakfast)
-    .map((e) => ({ start: toMinutes(e.start), title: e.workout.title, id: e.workout.id as string | null, cardio: e.category === "cardio" || e.intense }));
-  if (bike && toMinutes(COMMUTE_RULES.outbound) < breakfast) {
-    preBreakfast.push({ start: toMinutes(COMMUTE_RULES.outbound), title: "Vélotaf aller", id: null, cardio: false });
-  }
-  if (input.movementSlot === "matin" && proposal.mode !== "covered" && movementState === "pending") {
-    preBreakfast.push({
-      start: toMinutes(movementSlotTiming("matin", input.office.today, schedule).start),
-      title: "Mouvement du matin",
-      id: null,
-      cardio: false,
-    });
-  }
+    .filter((e) => e.category !== "skipped" && e.category !== "commute" && e.category !== "movement" && toMinutes(e.start) < breakfast)
+    .map((e) => ({
+      start: toMinutes(e.start),
+      title: e.workout.title,
+      id: e.workout.id as string | null,
+      needed: e.intense || e.workout.durationMin > PRE_EFFORT_BUFFER.easyMaxMin || breakfast - toMinutes(e.end) > PRE_EFFORT_BUFFER.breakfastWithinMin,
+    }));
+  // Vélotaf aller et mouvement du matin ne demandent pas de tampon, mais s'ils passent avant une séance qui en
+  // demande un, le tampon se prend avant eux.
+  if (bike && toMinutes(COMMUTE_RULES.outbound) < breakfast)
+    preBreakfast.push({ start: toMinutes(COMMUTE_RULES.outbound), title: "Vélotaf aller", id: null, needed: false });
+  if (input.movementSlot === "matin" && proposal.mode !== "covered" && movementState === "pending")
+    preBreakfast.push({ start: toMinutes(movementSlotTiming("matin", input.office.today, schedule).start), title: "Mouvement du matin", id: null, needed: false });
   const first = preBreakfast.sort((a, b) => a.start - b.start)[0];
-  if (first) {
-    const demanding = preBreakfast.find((p) => p.cardio);
-    const kind = demanding ? PRE_EFFORT_BUFFER.cardio : PRE_EFFORT_BUFFER.light;
+  const demanding = preBreakfast.find((p) => p.needed);
+  if (first && demanding) {
+    const kind = PRE_EFFORT_BUFFER.carbs;
     const carbs = lutealApplied ? Math.min(LUTEAL_RULES.bufferMaxCarbsG, kind.carbsG + LUTEAL_RULES.bufferExtraCarbsG) : kind.carbsG;
     const content = lutealApplied ? `${kind.content} ; phase lutéale : ${carbs} g de glucides au total` : kind.content;
     intakes.push({
       kind: "tampon",
       time: fromMinutes(first.start - PRE_EFFORT_BUFFER.leadMin),
-      label: "Tampon anti-cortisol",
-      protein: PROTEIN.buffer,
+      label: "Tampon avant la séance",
+      protein: { value: 0, range: [0, 0] },
       carbsG: carbs,
       starch: null,
       lowFat: false,
       cookedVegInsteadOfRaw: false,
       officeFriendlyRequired: false,
       postEffort: false,
-      notes: [`${content} — 10–15 min avant « ${first.title} »${demanding && demanding !== first ? ` (puis « ${demanding.title} »)` : ""}`],
+      notes: [`${content} — 10–15 min avant « ${first.title} »${demanding !== first ? ` (puis « ${demanding.title} »)` : ""}`],
       workoutId: first.id,
       locked: false,
     });
@@ -735,7 +728,7 @@ export function computeDayPlan(rawInput: DayPlanInput): DayPlan {
 
   // --- Mini-tampon pré-séance : séance ≥ 3 h après la dernière prise du jour (repas ou collation) ---
   // Musculation / mouvement → protéines seules ; cardio ou intense → + compote (+10 g en phase lutéale).
-  // Rien avant le petit-déjeuner (tampon anti-cortisol), ni pour le vélotaf. Un seul par jour.
+  // Rien avant le petit-déjeuner (tampon avant la séance), ni pour le vélotaf. Un seul par jour.
   // « Prise » : repas, collation, mais aussi shaker / pont (jamais 55 g de protéines en 5 min).
   const mealTimes = intakes.filter((i) => MEAL_SLOTS.includes(i.kind as MealSlot) || i.kind === "shaker" || i.kind === "pont").map((i) => toMinutes(i.time));
   const between = [
@@ -838,7 +831,7 @@ export function computeDayPlan(rawInput: DayPlanInput): DayPlan {
     ea: noDeficit && DAY_TARGETS[kind].deficitKcal[1] > 0 ? DAY_TARGETS.jaune_endurance.ea : DAY_TARGETS[kind].ea,
   };
   const basePlate = shiftRange(
-    plateCarbs(kind, dinnerColor, commuteBonus),
+    plateCarbs(kind, dinnerColor),
     extra.plateG + Math.round((intakes.find((i) => i.kind === "diner")?.starch?.bonusG ?? 0) * COOKED_STARCH_CARB_RATIO),
   );
   const topUp = energyTopUp({

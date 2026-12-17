@@ -86,7 +86,7 @@ describe("zap + alertes", () => {
     const res = await zapWithAlerts(db, notifier, id, at("16:00"), { notifyAthlete: true });
     expect(res).toMatchObject({ ok: true, conjointAlerted: false });
     expect(outbox.map((o) => o.chatId)).toEqual(["111"]);
-    expect(outbox[0]!.msg.text).toContain("Ce soir : anticipation J-1 annulée, dîner 280 g → <b>130 g</b>");
+    expect(outbox[0]!.msg.text).toContain("Ce soir : anticipation J-1 annulée, dîner 280 g → <b>110 g</b>");
     expect(outbox[0]!.msg.text).toContain("zappée</b> (demain)");
   });
 
