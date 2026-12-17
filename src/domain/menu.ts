@@ -9,6 +9,7 @@ import { addDays, isoWeekday, weekStart, type IsoDate } from "./time";
 import type { Starch } from "./shopping";
 import { inSeason, isDisliked, isLiked, isRetired, type Season } from "./recipeFeedback";
 import { MEAL_SLOTS, type DayColor, type MealSlot } from "./types";
+import { defaultMeatPlates, mealMeatG, recipeCut, STOCK_MIN_SHARE, type CutId } from "./purchases";
 
 export type MenuRecipe = Pick<
   Recipe,
@@ -305,6 +306,37 @@ export interface MenuDay {
   travel?: boolean;
   /** …et le déjeuner familial les jours où les enfants déjeunent à la maison. */
   familyLunch?: boolean;
+  /**
+   * Portions de viande des présents par repas, en assiettes Athlète (Réglages → Foyer) : viande prise sur
+   * les achats « J'ai acheté ». Absent : Athlète + conjoint s'il est là + enfants le soir (`defaultMeatPlates`).
+   */
+  meatPlates?: Partial<Record<MealSlot, number>>;
+}
+
+/**
+ * Achats de la semaine (« J'ai acheté ») : grammes crus par morceau. Les plats qui les utilisent passent
+ * devant tant qu'il en reste (voir `rankCandidates`).
+ */
+export interface MenuStock {
+  grams: ReadonlyMap<CutId, number>;
+  /** Jour d'achat par morceau : les repas d'avant ne le consomment pas. */
+  from?: ReadonlyMap<CutId, IsoDate>;
+  /** Portions de viande d'un repas (jours de la semaine). */
+  plates: (date: IsoDate, slot: MealSlot) => number;
+}
+
+/** Stock du générateur à partir des achats et des jours de la semaine. */
+export function menuStock(grams: ReadonlyMap<CutId, number> | undefined, days: readonly MenuDay[], from?: ReadonlyMap<CutId, IsoDate>): MenuStock | undefined {
+  if (!grams || grams.size === 0) return undefined;
+  const byDate = new Map(days.map((d) => [d.date, d]));
+  return {
+    grams,
+    ...(from ? { from } : {}),
+    plates: (date, slot) => {
+      const d = byDate.get(date);
+      return d?.meatPlates?.[slot] ?? defaultMeatPlates(slot, d?.partnerPresent?.[slot] ?? true);
+    },
+  };
 }
 
 export interface MenuHistoryEntry {
@@ -564,6 +596,8 @@ export function rankCandidates(input: {
   batch?: BatchBudget;
   /** Semaine trop chargée : le travail ajouté au batch passe avant l'alternance et la rotation. */
   frugal?: boolean;
+  /** Achats de la semaine (« J'ai acheté ») : les plats qui les utilisent passent devant. */
+  stock?: MenuStock;
 }): { recipe: MenuRecipe; relaxed: Relaxation[] }[] {
   const { day, slot } = input;
   const byId = new Map(input.recipes.map((r) => [r.id, r]));
@@ -679,12 +713,41 @@ export function rankCandidates(input: {
     const others = [...(familyDishes.get(f) ?? [])].filter((id) => id !== r.id).length;
     return Math.max(0, others + 1 - FAMILY_WEEK_SOFT_MAX);
   };
+  // Achats de la semaine : viande déjà prise par les autres repas principaux, par morceau.
+  const stockUsed = new Map<string, number>();
+  if (input.stock)
+    for (const u of input.usages) {
+      if (!isMain(u.slot) || u.date < weekFrom || u.date > weekTo || (u.date === day.date && u.slot === slot)) continue;
+      const r = byId.get(u.recipeId);
+      const cut = recipeCut(r, baseBySlug);
+      if (r && cut && u.date >= (input.stock.from?.get(cut.id) ?? "")) stockUsed.set(cut.id, (stockUsed.get(cut.id) ?? 0) + mealMeatG(r, input.stock.plates(u.date, u.slot), baseBySlug));
+    }
+  /** Le plat utilise un achat dont il reste au moins la moitié de la viande du repas. */
+  const fromStock = (r: MenuRecipe): boolean => {
+    const cut = recipeCut(r, baseBySlug);
+    if (!input.stock || !cut || !isMain(slot) || day.date < (input.stock.from?.get(cut.id) ?? "")) return false;
+    const left = (input.stock.grams.get(cut.id) ?? 0) - (stockUsed.get(cut.id) ?? 0);
+    return left > 0 && left >= STOCK_MIN_SHARE * mealMeatG(r, input.stock.plates(day.date, slot), baseBySlug);
+  };
+  // Morceaux proposés seulement quand on en a acheté (saucisses) : sauf reste d'un plat déjà au menu.
+  // Morceau acheté en cours de semaine : ses plats sont gardés pour après l'achat (sinon le plat, servi avant,
+  // aurait atteint son plafond de la semaine et l'achat resterait au congélateur).
+  const reserved = (r: MenuRecipe): boolean => {
+    const cut = recipeCut(r, baseBySlug);
+    const from = cut ? input.stock?.from?.get(cut.id) : undefined;
+    return !!from && (input.stock?.grams.get(cut!.id) ?? 0) > 0 && day.date < from;
+  };
+  const boughtOnly = (r: MenuRecipe): boolean => {
+    if (reserved(r)) return true;
+    const cut = recipeCut(r, baseBySlug);
+    return !!cut?.onlyWhenBought && !fromStock(r) && !(isMain(slot) && (leftoverPartner(r.id, day.date, slot, input.usages) || weekMainUses(r.id, day.date, slot, input.usages) > 0));
+  };
   const profileOf = richeProfiler(input.recipes);
   const cappedFor = (veg: boolean) => (slot === "dejeuner" || slot === "diner") && starchIncludedCapReached(day.date, slot, input.usages, byId, veg);
   const cappedBy = { true: cappedFor(true), false: cappedFor(false) };
   const capped = (r: MenuRecipe) => cappedBy[String(r.protein_main === "oeuf") as "true" | "false"];
   return hardCandidates(input.recipes, day, slot)
-    .filter((r) => !(r.starch_included && capped(r)) && repetitionAllowed(r, day.date, slot, input.usages, officeLunch(day, slot)) && officeBoxReady(r, day, slot, input.usages))
+    .filter((r) => !boughtOnly(r) && !(r.starch_included && capped(r)) && repetitionAllowed(r, day.date, slot, input.usages, officeLunch(day, slot)) && officeBoxReady(r, day, slot, input.usages))
     .map((recipe) => {
       const base = relaxationsFor(recipe, day.date, slot, input.usages, neighbourFamilies(input.usages, byId, day.date, slot, recipe.id), byId);
       const profile = profileOf(recipe);
@@ -716,17 +779,22 @@ export function rankCandidates(input: {
       // restes (dîner + boîtes) amènent la semaine à 2 ou 3 repas végétariens, la cible (`VEGETARIAN_WEEK_TARGET`).
       const vegCount = input.usages.filter((u) => isMain(u.slot) && u.date >= from && u.date <= addDays(from, 6) && !(u.date === day.date && u.slot === slot) && isVegetarianMain(byId.get(u.recipeId))).length;
       const vegNeed = isMain(slot) && isVegetarianMain(recipe) && vegCount === 0;
-      return { recipe, relaxed, nearestDays, leftover, reused, redNew, beefThird, vegNeed, riche: riche.length, redMeatDinner, disliked: Number(isDisliked(recipe)), liked: Number(isLiked(recipe)), familyOver: familyOver(recipe), rotation: Math.min(ROTATION_WEEKS, Math.floor(nearestDays / 7)), ...effortOf(recipe, leftover, extraBox), gap: carbGap(recipe, day, slot), small, weekUses: small ? weekUses : 0, tie: fnv1a(`${input.seed}|${current}|${recipe.slug}`) };
+      return { recipe, stock: fromStock(recipe), relaxed, nearestDays, leftover, reused, redNew, beefThird, vegNeed, riche: riche.length, redMeatDinner, disliked: Number(isDisliked(recipe)), liked: Number(isLiked(recipe)), familyOver: familyOver(recipe), rotation: Math.min(ROTATION_WEEKS, Math.floor(nearestDays / 7)), ...effortOf(recipe, leftover, extraBox), gap: carbGap(recipe, day, slot), small, weekUses: small ? weekUses : 0, tie: fnv1a(`${input.seed}|${current}|${recipe.slug}`) };
     })
     // Viande rouge / charcuterie au-delà du plafond de la semaine : le plat passe après tout plat qui tient dans le temps de cuisine (soir + batch).
     // S'il n'en existe aucun (semaine très chargée), le reste de bœuf redevient possible, signalé sur le menu.
     .map((c, _i, all) => ({ ...c, redOver: overCap(c.relaxed) && all.some((o) => !overCap(o.relaxed) && o.over === 0) }))
+    // Achat à utiliser (« J'ai acheté ») : passe devant tant qu'il tient dans le temps de cuisine (soir + batch).
+    .map((c) => ({ ...c, bought: c.stock && c.effort < 3 }))
     .sort(
       (a, b) =>
         // Cadre Riché d'abord : digestion douce avant une séance dure, approche d'une compétition.
         Number(a.relaxed.includes("digestion_avant_effort")) - Number(b.relaxed.includes("digestion_avant_effort")) ||
         Number(a.relaxed.includes("approche_course")) - Number(b.relaxed.includes("approche_course")) ||
         Number(a.relaxed.includes("surplus_lipides")) - Number(b.relaxed.includes("surplus_lipides")) ||
+        // Viande déjà achetée (promo du boucher, courses du conjoint) : avant les plafonds de viande rouge / charcuterie
+        // (signalés par leur badge) et avant toute autre préférence, tant que le plat tient dans le temps de cuisine.
+        Number(b.bought) - Number(a.bought) ||
         // Viande rouge : pas de 3e repas de bœuf tant qu'un autre plat tient dans le temps de cuisine, même face à un reste.
         Number(a.redOver) - Number(b.redOver) ||
         // Reste du dîner de la veille pour le déjeuner (une préparation = 2 repas), avant toute autre recette.
@@ -808,6 +876,9 @@ export function generateWeekMenu(input: {
   fixed?: Partial<Record<IsoDate, Partial<Record<MealSlot, number | null>>>>;
   /** Objectif de travail du batch (Réglages) : absent, pas de limite. */
   batch?: BatchBudget;
+  /** Achats de la semaine (« J'ai acheté ») : grammes crus par morceau, et jour d'achat. */
+  stock?: ReadonlyMap<CutId, number>;
+  stockFrom?: ReadonlyMap<CutId, IsoDate>;
 }): WeekMenu {
   const first = fillWeek(input, false);
   if (!input.batch) return first;
@@ -850,9 +921,12 @@ function fillWeek(
     history: readonly MenuHistoryEntry[];
     fixed?: Partial<Record<IsoDate, Partial<Record<MealSlot, number | null>>>>;
     batch?: BatchBudget;
+    stock?: ReadonlyMap<CutId, number>;
+    stockFrom?: ReadonlyMap<CutId, IsoDate>;
   },
   frugal: boolean,
 ): WeekMenu {
+  const stock = menuStock(input.stock, input.days, input.stockFrom);
   // Créneaux imposés connus d'avance (plafond des plats complets, anti-répétition avant / après).
   const fixedUsages: Usage[] = Object.entries(input.fixed ?? {}).flatMap(([date, slots]) =>
     Object.entries(slots ?? {}).flatMap(([slot, id]) => (id === null || id === undefined ? [] : [{ date, slot: slot as MealSlot, recipeId: id }])),
@@ -885,7 +959,7 @@ function fillWeek(
     if (fixedId !== undefined) {
       pick = { recipeId: fixedId, relaxed: [] };
     } else {
-      const best = rankCandidates({ recipes: input.recipes, day, slot, usages, seed: input.weekStart, batch: input.batch, frugal })[0];
+      const best = rankCandidates({ recipes: input.recipes, day, slot, usages, seed: input.weekStart, batch: input.batch, frugal, stock })[0];
       pick = best ? { recipeId: best.recipe.id, relaxed: best.relaxed } : { recipeId: null, relaxed: [] };
     }
     menu[day.date]![slot] = pick;
@@ -944,11 +1018,13 @@ export function swapPick(input: {
   batch?: BatchBudget;
   /** Plats écartés (« Pas trouvé », « Pas cuisiné » : voir `replacementExclusions`). */
   exclude?: ReadonlySet<number>;
+  stock?: ReadonlyMap<CutId, number>;
+  stockFrom?: ReadonlyMap<CutId, IsoDate>;
 }): WeekMenu {
   const day = input.days.find((d) => d.date === input.date);
   if (!day) return input.menu;
   const others = [...input.history, ...menuUsages(input.menu)].filter((u) => !(u.date === input.date && u.slot === input.slot));
-  const ranked = rankCandidates({ recipes: input.recipes, day, slot: input.slot, usages: others, seed: input.weekStart, batch: input.batch })
+  const ranked = rankCandidates({ recipes: input.recipes, day, slot: input.slot, usages: others, seed: input.weekStart, batch: input.batch, stock: menuStock(input.stock, input.days, input.stockFrom) })
     .filter((c) => !input.exclude?.has(c.recipe.id));
   if (ranked.length === 0) return input.menu;
   const current = input.menu[input.date]?.[input.slot]?.recipeId ?? null;
@@ -972,9 +1048,13 @@ export function candidatesFor(input: {
   batch?: BatchBudget;
   /** Plats écartés (« Pas trouvé », « Pas cuisiné »). */
   exclude?: ReadonlySet<number>;
+  stock?: ReadonlyMap<CutId, number>;
+  stockFrom?: ReadonlyMap<CutId, IsoDate>;
+  /** Jours de la semaine (portions de viande des autres repas, pour le stock). */
+  days?: readonly MenuDay[];
 }): { recipe: MenuRecipe; relaxed: Relaxation[] }[] {
   const others = [...input.history, ...menuUsages(input.menu)].filter((u) => !(u.date === input.day.date && u.slot === input.slot));
-  return rankCandidates({ recipes: input.recipes, day: input.day, slot: input.slot, usages: others, seed: input.weekStart, batch: input.batch })
+  return rankCandidates({ recipes: input.recipes, day: input.day, slot: input.slot, usages: others, seed: input.weekStart, batch: input.batch, stock: menuStock(input.stock, input.days ?? [input.day], input.stockFrom) })
     .filter((c) => !input.exclude?.has(c.recipe.id));
 }
 

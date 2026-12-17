@@ -17,6 +17,8 @@ import { getSetting } from "@/server/db/settings";
 import { getDb } from "@/server/runtime";
 import { allergyConflicts, defaultMenuWeek, liveWeek, menuDays, menuHistory, staleSlots, weekProgress } from "@/server/services/menu";
 import { listRecipes } from "@/server/services/recipes";
+import { listPurchases } from "@/server/services/purchases";
+import { cutById } from "@/domain/purchases";
 import { currentRole } from "@/server/session";
 import { loadPresence } from "@/server/partner";
 import { AllergyBanner, PartnerToggle } from "@/components/Partner";
@@ -58,6 +60,18 @@ export default async function MenuPage({ searchParams }: { searchParams: Promise
       <h1 className="text-2xl font-bold">Menu de la semaine</h1>
       {flash && <FlashBanner message={flash} />}
       <WeekHeader base="/menu" week={week} today={now.date} {...weekSteps(weekProgress(stored), week, now.date)} />
+      {(() => {
+        const bought = [...new Set(listPurchases(db, week).map((p) => cutById(p.cut)?.label).filter(Boolean))];
+        return (
+          <Link href={`/achats?w=${week}`} className="flex min-h-11 items-center justify-between gap-2 rounded-2xl border border-zinc-200 bg-white px-4 py-2 text-sm dark:border-zinc-800 dark:bg-zinc-900">
+            <span className="min-w-0">
+              <span className="font-semibold">🥩 J&apos;ai acheté…</span>
+              <span className="block truncate text-xs text-zinc-500">{bought.length ? bought.join(", ") : "Viande déjà achetée ? Le menu la cuisinera en priorité."}</span>
+            </span>
+            <span aria-hidden className="text-zinc-400">›</span>
+          </Link>
+        );
+      })()}
       {!stored && (
         <Card className="border-2 border-amber-400">
           <h2 className="font-semibold">Étape 1 : générer le menu</h2>

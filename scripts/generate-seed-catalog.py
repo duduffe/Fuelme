@@ -860,6 +860,33 @@ main("colin-beurre-citron-persil", "Colin d'Alaska au beurre citronné et persil
   "1. Haricots verts au Varoma 20 min.\n2. Filets de colin décongelés et bien séchés, 3 min par face à la poêle fonte.\n3. Beurre, jus de citron et persil : arroser 1 min (beurre mousseux).\n4. Napper et servir aussitôt.",
   active=15, auto=5, batch=False, storage=("frigo", 2, 12), reheat="1 min 30 au micro-ondes", extra=varoma("Haricots verts vapeur (Varoma)"), kids="Presser les citrons", starch=("pomme_de_terre", "riz_basmati"))
 
+# ======================= Décembre 2026 : « J'ai acheté » (promos du boucher) =======================
+# Achats déclarés par l'Athlète ou le conjoint (rôtis, saucisses) : au moins une recette par morceau pour que le menu
+# puisse les utiliser. Valeurs Ciqual (ANSES), relevées le 17/12/2026, viandes crues : bœuf, tende de tranche (le
+# morceau du rôti) 23,1 / 0,57 / 2,34 ; porc, rôti cru 22,3 / 0,5 / 6,86 ; saucisse de Toulouse crue 13,3 / 0,64 / 29,5.
+# Pas de fiche « rôti de volaille farci » : la farce contient souvent de l'œuf (allergie du conjoint, fiche forcément
+# « Sans conjoint ») ; l'écran « J'ai acheté » le signale et renvoie à l'étiquette.
+C.update({"roti_boeuf": (23.1, 0.6, 2.3), "roti_porc": (22.3, 0.5, 6.9), "saucisse_toulouse": (13.3, 0.6, 29.5)})
+LEU.update({"roti_boeuf": 0.077, "roti_porc": 0.084})
+main("roti-boeuf-four-haricots-verts", "Rôti de bœuf au four, haricots verts", "boeuf", "four_180",
+  [ing("rôti de bœuf", "FAM", store=FC), ing("rôti de bœuf", "ATH", store=FC, scope="athlete"), ing("haricots verts extra-fins surgelés", 900, store=PI),
+   ing("moutarde à l'ancienne", 30, store=GMS, pantry=True), ing("thym", 1, "piece", pantry=True), ing("huile d'olive", 15, "ml", GMS, pantry=True)],
+  [("roti_boeuf", 165), ("legume", 200), ("moutarde", 6), ("huile", 4)],
+  "1. Sortir le rôti 30 min avant ; huile, thym, sel.\n2. Four 220 °C, 10 min, puis 180 °C : 15 min par livre pour un rôti rosé (sonde : 55 °C à cœur).\n3. Reposer 10 min sous une feuille d'alu, trancher finement ; moutarde à table.\n4. Haricots verts au Varoma 20 min. Un dîner + deux boîtes : se mange aussi froid (sous vide, 5 jours).",
+  oven=180, active=10, auto=40, yield_=3, cold=True, storage=("sous_vide", 5, 0), extra=varoma("Haricots verts vapeur (Varoma)"), kids="Masser le rôti avec l'huile et le thym", starch=("pomme_de_terre", "riz_basmati"))
+main("roti-porc-four-carottes-moutarde", "Rôti de porc au four, carottes et moutarde à l'ancienne", "porc", "four_180",
+  [ing("rôti de porc", "FAM", store=FC), ing("rôti de porc", "ATH", store=FC, scope="athlete"), ing("carottes en rondelles surgelées", 1000, store=PI),
+   ing("oignons émincés surgelés", 200, store=PI), ing("moutarde à l'ancienne", 40, store=GMS, pantry=True), ing("bouillon de volaille", 200, "ml", GMS, pantry=True), ing("thym", 1, "piece", pantry=True)],
+  [("roti_porc", 175), ("carotte", 200), ("oignon", 40), ("moutarde", 6)],
+  "1. Badigeonner le rôti de moutarde, sel, poivre.\n2. Dans un plat : carottes et oignons encore surgelés, bouillon, thym ; le rôti par-dessus.\n3. Four 180 °C, 1 h 10 pour 1 kg (sonde : 68 °C à cœur), sans y toucher ; reposer 10 min, trancher.\n4. Un dîner + deux boîtes (sous vide, 5 jours) ; se mange aussi froid.",
+  oven=180, active=10, auto=70, yield_=3, cold=True, storage=("sous_vide", 5, 0), kids="Badigeonner le rôti de moutarde au pinceau", starch=("pomme_de_terre", "pates_semi_completes", "riz_basmati"))
+main("saucisses-lentilles-carottes-doufeu", "Saucisses aux lentilles et aux carottes (Doufeu)", "porc", "cocotte_doufeu",
+  [ing("saucisses de Toulouse", "FAM", store=FC), ing("saucisses de Toulouse", "ATH", store=FC, scope="athlete"), ing("lentilles vertes", 300, store=GMS, pantry=True),
+   ing("carottes en rondelles surgelées", 600, store=PI), ing("oignons émincés surgelés", 150, store=PI), ing("bouillon de volaille", 700, "ml", GMS, pantry=True), ing("thym", 1, "piece", pantry=True)],
+  [("saucisse_toulouse", 100), ("lentilles_cuites", 150), ("carotte", 120), ("oignon", 25)],
+  "1. Piquer les saucisses, les dorer 5 min dans la Doufeu et jeter le gras rendu.\n2. Lentilles rincées, carottes et oignons encore surgelés, bouillon, thym.\n3. Couvercle rempli de glaçons, 45 min à feu doux, sans surveillance.\n4. Un dîner + une boîte (frigo 3 jours, ou congélateur). Plat gras : proposé seulement quand des saucisses ont été achetées.",
+  active=10, auto=45, yield_=2, fixed=True, storage=FREEZE, kids="Rincer les lentilles", starch=("pomme_de_terre", "riz_basmati"))
+
 seed = json.load(open(sys.argv[1]))
 keep = [r for r in seed["recipes"]]
 slugs = {r["slug"] for r in keep}

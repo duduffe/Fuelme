@@ -2,6 +2,7 @@ import { OFFICE_EXTRA_BOX, STARCH_INFO } from "./constants";
 import type { WeekMenu } from "./menu";
 import { STORE_LABELS, STORES, type Recipe } from "./recipe.schema";
 import { canonicalIngredient, canonicalLine, canonicalName, canonicalUnit } from "./ingredientCanon";
+import { subtractStock, type CutId } from "./purchases";
 import { normalizeText } from "./text";
 import { addDays, isoWeekday, type IsoDate } from "./time";
 import { MEAL_SLOTS, type MealSlot } from "./types";
@@ -279,6 +280,8 @@ export function buildShoppingList(input: {
   bases?: readonly BaseNeedLike[];
   /** Hors fiches : crudités des entrées, huile à cru, Clear Whey, compotes (voir `weekExtras`). */
   extras?: readonly { name: string; quantity: number; unit: ShoppingItem["unit"]; store: Store; pantry: boolean; source: string }[];
+  /** Viande déjà achetée (« J'ai acheté ») : grammes crus par morceau, retirés des articles du même morceau. */
+  stock?: ReadonlyMap<CutId, number>;
 }): ShoppingGroup[] {
   const items = new Map<string, ShoppingItem>();
   const add = (rawName: string, rawQuantity: number, rawUnit: ShoppingItem["unit"], rawStore: Store, pantry: boolean, source: string) => {
@@ -312,10 +315,17 @@ export function buildShoppingList(input: {
 
   for (const e of input.extras ?? []) add(e.name, e.quantity, e.unit, e.store, e.pantry, e.source);
 
+  // Déjà acheté : l'article ne garde que le reste à acheter (rien s'il est couvert).
+  const remaining = input.stock?.size
+    ? subtractStock([...items.values()], input.stock)
+        .map(({ item, covered }) => (covered > 0 ? { ...item, sources: [...item.sources, `Déjà acheté : ${formatQuantity(roundUp(covered, "g"), "g")} (J'ai acheté)`] } : item))
+        .filter((i) => i.quantity > 0.5)
+    : [...items.values()];
+
   return STORES.map((store) => ({
     store,
     label: STORE_LABELS[store],
-    items: [...items.values()]
+    items: remaining
       .filter((i) => i.store === store)
       .map((i) => ({ ...i, quantity: roundUp(i.quantity, i.unit) }))
       .sort((a, b) => Number(a.pantry) - Number(b.pantry) || a.name.localeCompare(b.name, "fr")),
