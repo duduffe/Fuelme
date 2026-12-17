@@ -10,6 +10,7 @@ import { athleteAgendaIsFresh, athleteEventsOn } from "./athleteCalendar";
 import type { Db } from "./db/client";
 import { dayOverrides, mealLogs, wellness, workouts as workoutsTable } from "./db/schema";
 import { weightTrend } from "@/domain/bodyTrend";
+import { stepsOn } from "@/domain/checkpoint";
 import type { EaStatus } from "@/domain/ea";
 import type { GoalInput } from "@/domain/goal";
 import { loadEaTrend } from "./services/ea";
@@ -100,9 +101,12 @@ function eaStatusFor(db: Db, today: IsoDate): EaStatus {
 export function goalFor(db: Db, date: IsoDate, now: LocalNow): Omit<GoalInput, "date" | "recoveryTriggered"> {
   const asOf = date < now.date ? date : now.date;
   const raceSoon = listWorkoutsBetween(db, addDays(date, 1), addDays(date, 7)).some((w) => w.isRace && w.status !== "skipped" && w.raceCategory !== "C");
+  const checkpoint = getSetting(db, "deficit_checkpoint");
   const trend = weightTrend(recentMeasures(db, asOf), asOf);
   return {
     setting: getSetting(db, "body_goal"),
+    deficitSteps: stepsOn(checkpoint, date),
+    checkpointPauseUntil: checkpoint.pauseUntil,
     raceSoon,
     eaStatus: date >= now.date ? eaStatusFor(db, now.date) : null,
     weightTrendPctPerWeek: trend?.pctPerWeek ?? null,

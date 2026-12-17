@@ -21,6 +21,7 @@ import { setPartnerOverride, syncPartnerCalendar } from "@/server/partner";
 import { syncAthleteCalendar } from "@/server/athleteCalendar";
 import { getNotifier } from "@/server/telegram/notifier";
 import { saveMeasure } from "@/server/services/body";
+import { answerCheckpoint, autoRemoveAfterMeasure, removeCheckpointStep } from "@/server/services/checkpoint";
 
 const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 const id = z.coerce.number().int().positive();
@@ -150,7 +151,26 @@ export async function measureAction(fd: FormData) {
     const v = String(fd.get(k) ?? "").trim().replace(",", ".");
     return v === "" ? null : Number(v);
   };
-  const res = saveMeasure(getDb(), { date: date.parse(field(fd, "date")), weightKg: num("weightKg"), waistCm: num("waistCm"), hipsCm: num("hipsCm") });
-  await setFlash(res.ok ? "Mesure enregistrée" : res.error);
+  const day = date.parse(field(fd, "date"));
+  const res = saveMeasure(getDb(), { date: day, weightKg: num("weightKg"), waistCm: num("waistCm"), hipsCm: num("hipsCm") });
+  const removed = res.ok && autoRemoveAfterMeasure(getDb(), day);
+  await setFlash(!res.ok ? res.error : removed ? "Mesure enregistrée. Tu perds plus de 0,5 % par semaine : un cran de déficit est retiré à partir de demain" : "Mesure enregistrée");
+  done();
+}
+
+/** Point des 4 semaines : réponses aux trois questions (profil Athlète). */
+export async function checkpointAction(fd: FormData) {
+  await requireRole();
+  const yes = (k: string) => fd.get(k) === "oui";
+  for (const k of ["hungry", "tired", "sessionsOk"]) if (fd.get(k) !== "oui" && fd.get(k) !== "non") { await setFlash("Réponds aux trois questions"); return done(); }
+  const res = answerCheckpoint(getDb(), localNow(), { hungry: yes("hungry"), tired: yes("tired"), sessionsOk: yes("sessionsOk") });
+  await setFlash(res.ok ? res.text : res.error);
+  done();
+}
+
+/** Retire un cran de déficit (à partir de demain). */
+export async function removeStepAction() {
+  await requireRole();
+  await setFlash(removeCheckpointStep(getDb(), localNow().date) ? "Un cran de déficit retiré à partir de demain" : "Aucun cran à retirer");
   done();
 }

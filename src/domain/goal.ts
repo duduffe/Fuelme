@@ -32,11 +32,12 @@ export const GOAL_LABEL: Record<GoalMode, string> = {
   entretien: "Entretien ou grosse charge",
 };
 
-export type PauseReason = "reglage" | "semaine_entretien" | "course" | "recuperation" | "energie_basse" | "perte_rapide";
+export type PauseReason = "reglage" | "semaine_entretien" | "point_fatigue" | "course" | "recuperation" | "energie_basse" | "perte_rapide";
 
 export const PAUSE_TEXT: Record<PauseReason, string> = {
   reglage: "phase « entretien ou grosse charge » choisie dans les Réglages",
   semaine_entretien: "semaine d'entretien (une toutes les 8 semaines)",
+  point_fatigue: "semaine d'entretien décidée au point des 4 semaines",
   course: "compétition dans les 7 jours",
   recuperation: "garde-fou récupération déclenché",
   energie_basse: "énergie disponible basse sur 7 jours",
@@ -54,6 +55,9 @@ export interface GoalInput {
   eaStatus?: "basse" | "moderee" | "optimale" | "insuffisant" | null;
   /** Évolution du poids moyen sur 7 jours, en % par semaine (négatif = perte), `null` sans données. */
   weightTrendPctPerWeek?: number | null;
+  /** Point des 4 semaines : crans de déficit en plus (0 à 2) et semaine d'entretien décidée (jusqu'à cette date incluse). */
+  deficitSteps?: number;
+  checkpointPauseUntil?: IsoDate | null;
 }
 
 export interface GoalPhase {
@@ -74,6 +78,7 @@ export function goalPhase(i: GoalInput): GoalPhase {
   const reasons: PauseReason[] = [];
   const w = weekIndex(i.setting.since, i.date);
   if (w >= 0 && w % GOAL_RULES.maintenanceEveryWeeks === GOAL_RULES.maintenanceEveryWeeks - 1) reasons.push("semaine_entretien");
+  if (i.checkpointPauseUntil && i.date <= i.checkpointPauseUntil) reasons.push("point_fatigue");
   if (i.raceSoon) reasons.push("course");
   if (i.recoveryTriggered) reasons.push("recuperation");
   if (i.eaStatus === "basse") reasons.push("energie_basse");

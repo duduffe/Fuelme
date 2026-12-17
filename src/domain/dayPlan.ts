@@ -27,6 +27,7 @@ import {
   WEEKEND_BREAKFAST,
 } from "./constants";
 import { LUTEAL_RULES } from "./luteal";
+import { CHECKPOINT, stepCutG } from "./checkpoint";
 import { goalPhase, maintenanceCarbs, type GoalInput, type GoalPhase } from "./goal";
 import { RECOVERY_RULES, recoveryStatus } from "./recovery";
 import { computeJ1, workoutsForTonightsDinner, type J1Result } from "./j1";
@@ -75,9 +76,10 @@ export interface Intake {
   carbsG: number;
   /**
    * Féculents Lego cuits (déjeuner / dîner uniquement). `bonusG` : bonus « Vert entretien » (hors courses).
+   * `cutG` : féculents retirés par les crans du point des 4 semaines.
    * `topUpG` : appoint du plancher d'énergie (dans les courses, mais sans alerte Conjoint dédiée).
    */
-  starch: (GramTarget & { color: DayColor; bonusG?: number; topUpG?: number }) | null;
+  starch: (GramTarget & { color: DayColor; bonusG?: number; topUpG?: number; cutG?: number }) | null;
   /** Repas pauvre en graisses (vidange gastrique avant grosse séance en Jour Rouge). */
   lowFat: boolean;
   /** Règle J-1, ou séance dure dans les 24 h (cadre Riché) : légumes cuits digestes à la place des crudités. */
@@ -826,23 +828,41 @@ export function computeDayPlan(rawInput: DayPlanInput): DayPlan {
   // --- Plancher d'énergie disponible (déficit par type de journée) ---
   // Pas de déficit en entretien, ni la veille d'une grosse séance (J-1 : dîner monté d'un cran).
   const noDeficit = j1.active || goal.phase === "entretien";
-  const energy = {
+  const energy: { deficitKcal: readonly [number, number]; ea: readonly [number, number] } = {
     deficitKcal: noDeficit ? ([0, 0] as const) : DAY_TARGETS[kind].deficitKcal,
     ea: noDeficit && DAY_TARGETS[kind].deficitKcal[1] > 0 ? DAY_TARGETS.jaune_endurance.ea : DAY_TARGETS[kind].ea,
   };
+  // Point des 4 semaines : crans de déficit en plus, seulement les jours à déficit (Vert, musculation).
+  const steps = noDeficit || DAY_TARGETS[kind].deficitKcal[1] === 0 ? 0 : Math.max(0, Math.min(CHECKPOINT.maxSteps, input.options?.goal?.deficitSteps ?? 0));
+  let cutTotalG = 0;
+  if (steps > 0)
+    for (const i of intakes)
+      if (i.starch) {
+        const cut = stepCutG(i.starch.value, steps);
+        if (cut === 0) continue;
+        cutTotalG += cut;
+        i.starch = { ...i.starch, value: i.starch.value - cut, range: [i.starch.range[0] - cut, i.starch.range[1] - cut], cutG: cut };
+      }
+  const cutCarbsG = Math.round(cutTotalG * COOKED_STARCH_CARB_RATIO);
+  if (cutTotalG > 0) {
+    intakes.find((i) => i.starch?.cutG)?.notes.push(`Féculents réduits (${steps} cran${steps > 1 ? "s" : ""} du point des 4 semaines)`);
+    const cutKcal = Math.round((cutTotalG * COOKED_STARCH_CARB_RATIO * 4) / 10) * 10;
+    energy.deficitKcal = [energy.deficitKcal[0] + cutKcal, energy.deficitKcal[1] + cutKcal];
+  }
+  const eaFloor = ENERGY_FLOOR.eaMin - steps * CHECKPOINT.floorPerStep;
   const basePlate = shiftRange(
     plateCarbs(kind, dinnerColor),
-    extra.plateG + Math.round((intakes.find((i) => i.kind === "diner")?.starch?.bonusG ?? 0) * COOKED_STARCH_CARB_RATIO),
+    -cutCarbsG + extra.plateG + Math.round((intakes.find((i) => i.kind === "diner")?.starch?.bonusG ?? 0) * COOKED_STARCH_CARB_RATIO),
   );
   const topUp = energyTopUp({
     sessions, bike, intakes, effortCarbsLowG: effortCarbsG[0], plateCarbsG: basePlate, fatG: DAY_TARGETS[kind].fat,
-    eaFloor: ENERGY_FLOOR.eaMin, leanMassKg: input.options?.leanMassKg ?? ENERGY_FLOOR.defaultLeanMassKg,
+    eaFloor, leanMassKg: input.options?.leanMassKg ?? ENERGY_FLOOR.defaultLeanMassKg,
   });
   if (topUp.perMealG > 0) {
     for (const i of intakes)
       if (i.starch) i.starch = { ...i.starch, value: i.starch.value + topUp.perMealG, range: [i.starch.range[0] + topUp.perMealG, i.starch.range[1] + topUp.perMealG], topUpG: topUp.perMealG };
     const lunch = intakes.find((i) => i.kind === "dejeuner");
-    lunch?.notes.push(`+${topUp.perMealG} g de féculents midi et soir : séance(s) du jour, pour ne pas descendre sous ${ENERGY_FLOOR.eaMin} kcal/kg de masse maigre`);
+    lunch?.notes.push(`+${topUp.perMealG} g de féculents midi et soir : séance(s) du jour, pour ne pas descendre sous ${eaFloor} kcal/kg de masse maigre`);
   }
   const lego = intakes.filter((i) => i.starch).length;
   const plateCarbsG = shiftRange(basePlate, Math.round(topUp.perMealG * lego * COOKED_STARCH_CARB_RATIO));

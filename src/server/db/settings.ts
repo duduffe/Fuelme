@@ -9,6 +9,8 @@ import { DEFAULT_HOUSEHOLD, DEFAULT_MEAT_PORTIONS } from "@/domain/shopping";
 import type { Db } from "./client";
 import { settings } from "./schema";
 
+const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+
 const HHMM_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
 const hhmm = z.string().regex(HHMM_RE, "Heure au format HH:MM");
 
@@ -144,6 +146,17 @@ export const SETTINGS_SCHEMA = {
   body_goal: z
     .object({ mode: z.enum(["affiner", "entretien"]), since: z.string().regex(/^\d{4}-\d{2}-\d{2}$/) })
     .default({ mode: "affiner", since: "2026-12-14" }),
+  /** Point des 4 semaines : crans de déficit, prochain point, semaine d'entretien décidée (`domain/checkpoint.ts`). */
+  deficit_checkpoint: z
+    .object({
+      steps: z.number().int().min(0).max(2),
+      nextFrom: isoDate.nullable(),
+      pauseUntil: isoDate.nullable(),
+      last: z.object({ date: isoDate, outcome: z.enum(["cran", "plafond", "garde_fou", "entretien"]) }).nullable(),
+      autoRemovedOn: isoDate.nullable(),
+      log: z.array(z.object({ date: isoDate, steps: z.number().int().min(0).max(2) })),
+    })
+    .default({ steps: 0, nextFrom: null, pauseUntil: null, last: null, autoRemovedOn: null, log: [] }),
   /** Rappel quotidien de créatine (3 à 5 g), facultatif. */
   creatine_reminder: z.object({ enabled: z.boolean(), doseG: z.number().min(3).max(5) }).default({ enabled: false, doseG: 3 }),
 } as const;

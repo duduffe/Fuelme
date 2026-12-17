@@ -1,4 +1,5 @@
-import { measureAction } from "@/app/day-actions";
+import { checkpointAction, measureAction, removeStepAction } from "@/app/day-actions";
+import type { CheckpointInfo } from "@/server/services/checkpoint";
 import type { BodyMeasure } from "@/domain/bodyTrend";
 import { bodyTrendLines } from "@/domain/bodyTrend";
 import { PAUSE_TEXT, type GoalPhase } from "@/domain/goal";
@@ -8,9 +9,14 @@ import { Card } from "./ui";
 const input = "min-h-11 w-full rounded-xl border border-zinc-300 bg-white px-3 tabular-nums dark:border-zinc-700 dark:bg-zinc-950";
 
 /** Suivi « m'affiner » : saisie du jour et tendances (jamais de cible de poids). */
-export function BodyTracking({ date, measures, goal, canEdit }: { date: IsoDate; measures: readonly BodyMeasure[]; goal: GoalPhase; canEdit: boolean }) {
+export function BodyTracking({ date, measures, goal, canEdit, checkpoint }: { date: IsoDate; measures: readonly BodyMeasure[]; goal: GoalPhase; canEdit: boolean; checkpoint: CheckpointInfo }) {
   const today = measures.find((m) => m.date === date);
-  const lines = bodyTrendLines(measures, date);
+  const lines = [...bodyTrendLines(measures, date), ...checkpoint.lines];
+  const questions = [
+    ["hungry", "As-tu faim entre les repas ?"],
+    ["tired", "Te sens-tu fatiguée ou faible ?"],
+    ["sessionsOk", "Tes séances se passent-elles bien ?"],
+  ] as const;
   const fmt = (n: number | null | undefined) => (n == null ? "" : String(n).replace(".", ","));
   return (
     <Card>
@@ -23,6 +29,27 @@ export function BodyTracking({ date, measures, goal, canEdit }: { date: IsoDate;
       <ul className="mt-1 list-disc pl-5 text-sm" aria-label="Tendances">
         {lines.map((l) => <li key={l}>{l}</li>)}
       </ul>
+      {canEdit && checkpoint.view.due && (
+        <form action={checkpointAction} className="mt-2 rounded-xl border border-violet-300 p-3 text-sm dark:border-violet-800" aria-label="Point des 4 semaines">
+          <p className="font-semibold">Point des 4 semaines : tu stagnes. Comment te sens-tu ?</p>
+          {questions.map(([name, label]) => (
+            <div key={name} role="group" aria-label={label} className="mt-2 flex min-h-11 items-center justify-between gap-3">
+              <span>{label}</span>
+              <span className="flex gap-4">
+                <label className="flex min-h-11 items-center gap-1"><input type="radio" name={name} value="oui" required /> Oui</label>
+                <label className="flex min-h-11 items-center gap-1"><input type="radio" name={name} value="non" required /> Non</label>
+              </span>
+            </div>
+          ))}
+          <button className="mt-2 min-h-11 w-full rounded-xl bg-violet-600 font-semibold text-white">Valider le point</button>
+          <p className="mt-1 text-xs text-zinc-500">Si tout va bien, le déficit se creuse d&apos;un cran (environ 100 kcal par jour). Sinon, une semaine d&apos;entretien.</p>
+        </form>
+      )}
+      {canEdit && checkpoint.state.steps > 0 && (
+        <form action={removeStepAction} className="mt-2">
+          <button className="min-h-11 w-full rounded-xl border border-zinc-300 text-sm dark:border-zinc-700">Retirer un cran de déficit</button>
+        </form>
+      )}
       {canEdit && (
         <form action={measureAction} className="mt-2 grid grid-cols-3 gap-2 text-sm" aria-label="Mesures du jour">
           <input type="hidden" name="date" value={date} />

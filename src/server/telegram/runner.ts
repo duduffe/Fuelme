@@ -18,6 +18,7 @@ import {
 } from "./messages";
 import { loadWeeklySummary } from "../services/weekly";
 import { recentMeasures } from "../services/body";
+import { loadCheckpoint } from "../services/checkpoint";
 import { bodyTrendLines } from "@/domain/bodyTrend";
 import { notify, type Notifier } from "./notifier";
 
@@ -67,7 +68,7 @@ async function runOnce(db: Db, notifier: Notifier | null, now: LocalNow): Promis
             : n.type === "weekly_summary"
               ? (() => {
                   const w = loadWeeklySummary(db, now);
-                  return weeklySummaryMessage(w.summary, w.nextWeekMenuReady, motivationLines(db, ctx.plan, now, "matin"), bodyTrendLines(recentMeasures(db, now.date), now.date));
+                  return weeklySummaryMessage(w.summary, w.nextWeekMenuReady, motivationLines(db, ctx.plan, now, "matin"), [...bodyTrendLines(recentMeasures(db, now.date), now.date), ...loadCheckpoint(db, now.date).lines]);
                 })()
               : eveningBrief(ctx.plan, ctx.tomorrowPlan, ctx.card, ctx.tomorrowRecipes, motivationLines(db, ctx.plan, now, "soir"), ctx.tonight);
     if (!(await notify(notifier, n.role, msg))) continue;
