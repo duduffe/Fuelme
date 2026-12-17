@@ -2,9 +2,9 @@ import type { MealSlot } from "./types";
 
 /** Budget lipidique quotidien des plats planifiés (part athlète). */
 export const FAT_BUDGET = {
-  /** Cible journalière (cadre Riché : total stable 70–80 g, milieu de fourchette). */
+  /** Cible journalière par défaut (Jour Rouge, 70–80 g) ; sinon milieu de la plage du type de journée (`DAY_TARGETS`). */
   target: 75,
-  /** Plafond journalier, huile crue comprise (cadre Riché, décision de l'Athlète). */
+  /** Plafond journalier par défaut, huile crue comprise ; sinon haut de la plage du type de journée. */
   dailyCap: 80,
   /** Oméga-3 sans poisson gras : au moins 2 c. à s. d'huile de colza / lin / noix crue par jour. */
   omega3MinG: 20,
@@ -39,28 +39,35 @@ const fmt = (n: number) => String(n).replace(".", ",");
 /**
  * « Marge Huile Crue » (cadre Riché) : huile de colza / lin / noix, à cru uniquement (oméga-3), à
  * ajouter aux plats planifiés du jour pour viser 75 g de lipides, au moins 2 c. à s. (20 g) tant que
- * le plafond de 80 g n'est pas atteint ; arrondi à la demi-cuillère inférieure, réparti sur les
+ * le plafond de 80 g n'est pas atteint ; arrondi à la demi-cuillère la plus proche sous le plafond, réparti sur les
  * repas non allégés (rattrapage au dîner quand le déjeuner précède la séance).
  * `null` si le déjeuner ou le dîner n'est pas planifié.
  */
-export function oilMargin(fatBySlot: Partial<Record<MealSlot, number>>, lowFatSlots: Iterable<MealSlot>): OilAdvice | null {
+export function oilMargin(
+  fatBySlot: Partial<Record<MealSlot, number>>,
+  lowFatSlots: Iterable<MealSlot>,
+  /** Plage de lipides du jour (type de journée, 60 à 80 g) : milieu visé, haut = plafond. Défaut : 70–80 g. */
+  dayRange: readonly [number, number] = [70, 80],
+): OilAdvice | null {
+  const target = (dayRange[0] + dayRange[1]) / 2;
+  const cap = dayRange[1];
   const values = Object.values(fatBySlot).filter((v): v is number => typeof v === "number");
   // Sans déjeuner ET dîner planifiés, la marge serait gonflée : pas de consigne.
   if (values.length === 0 || fatBySlot.dejeuner === undefined || fatBySlot.diner === undefined) return null;
   const sum = Math.round(values.reduce((s, v) => s + v, 0) * 10) / 10;
-  const margin = Math.round((FAT_BUDGET.target - sum) * 10) / 10;
+  const margin = Math.round((target - sum) * 10) / 10;
   const low = new Set(lowFatSlots);
   const slots: MealSlot[] = (["dejeuner", "diner"] as const).filter((s) => !low.has(s));
   const base = { sumFatG: sum, marginG: margin, slots };
 
-  if (sum > FAT_BUDGET.dailyCap)
-    return { ...base, status: "surplus", tablespoons: null, slots: [], text: `Surplus lipides (+${fmt(Math.round((sum - FAT_BUDGET.dailyCap) * 10) / 10)} g)` };
+  if (sum > cap)
+    return { ...base, status: "surplus", tablespoons: null, slots: [], text: `Surplus lipides (+${fmt(Math.round((sum - cap) * 10) / 10)} g)` };
   // Déjeuner ET dîner allégés (grosse séance l'après-midi, puis une autre le lendemain matin) : sans rattrapage,
   // la journée perd 30 à 50 g de lipides et passe sous le seuil d'énergie. Les lipides manquants se prennent
   // loin de la séance, en noix ou amandes (≈ 65 g de lipides pour 100 g), au petit-déjeuner ou à la collation.
   const away = (["petit_dejeuner", "collation"] as const).filter((s) => !low.has(s) && typeof fatBySlot[s] === "number");
   if (slots.length === 0 && away.length > 0) {
-    const fat = Math.floor(Math.min(Math.max(margin, FAT_BUDGET.omega3MinG), FAT_BUDGET.dailyCap - sum) / 5) * 5;
+    const fat = Math.min(Math.round(Math.max(margin, FAT_BUDGET.omega3MinG) / 5), Math.floor((cap - sum) / 5)) * 5;
     if (fat >= 5) {
       const nuts = Math.round(fat / NUTS_FAT_RATIO / 5) * 5;
       const where = away.length === 2 ? "au petit-déjeuner et à la collation" : away[0] === "petit_dejeuner" ? "au petit-déjeuner" : "à la collation";
@@ -69,8 +76,9 @@ export function oilMargin(fatBySlot: Partial<Record<MealSlot, number>>, lowFatSl
   }
   if (slots.length === 0)
     return { ...base, status: "quota", tablespoons: null, slots: [], text: "Repas allégés aujourd'hui (grosse séance) → pas d'huile ajoutée" };
-  const grams = Math.min(Math.max(margin, FAT_BUDGET.omega3MinG), FAT_BUDGET.dailyCap - sum);
-  const tbsp = Math.floor((grams / FAT_BUDGET.tablespoonG) * 2) / 2;
+  const grams = Math.min(Math.max(margin, FAT_BUDGET.omega3MinG), cap - sum);
+  // Demi-cuillère la plus proche, sans dépasser le plafond du jour (la plage d'un Jour Vert ne fait que 5 g).
+  const tbsp = Math.min(Math.round((grams / FAT_BUDGET.tablespoonG) * 2), Math.floor(((cap - sum) / FAT_BUDGET.tablespoonG) * 2)) / 2;
   if (tbsp >= 0.5) {
     const where = slots.length === 2 ? "à répartir midi/soir" : slots[0] === "dejeuner" ? "au déjeuner" : "au dîner";
     const short = tbsp * FAT_BUDGET.tablespoonG < FAT_BUDGET.omega3MinG ? " (plats déjà riches : oméga-3 incomplets)" : "";

@@ -35,7 +35,7 @@ describe("notifications planifiées", () => {
     expect(await runNotifications(db, notifier, at("06:15"))).toEqual(["athlete_morning"]);
     const { chatId, msg } = outbox[0]!;
     expect(chatId).toBe("111");
-    expect(msg.text).toContain("🟡 <b>Jour Jaune</b> · Bureau");
+    expect(msg.text).toContain("🟡 <b>Jour Jaune musculation</b> · Bureau");
     expect(msg.text).toContain("Filet mignon basse température");
     expect(msg.text).toContain("<b>Sac bureau</b>");
     expect(msg.keyboard?.inline_keyboard.map((r) => r.map((b) => b.callback_data))).toEqual([[`office:tt:${TODAY}`, `zap:d:${TODAY}`], [`commute:voiture:${TODAY}`]]);
@@ -86,7 +86,7 @@ describe("zap + alertes", () => {
     const res = await zapWithAlerts(db, notifier, id, at("16:00"), { notifyAthlete: true });
     expect(res).toMatchObject({ ok: true, conjointAlerted: false });
     expect(outbox.map((o) => o.chatId)).toEqual(["111"]);
-    expect(outbox[0]!.msg.text).toContain("Ce soir : anticipation J-1 annulée, dîner 220 g → <b>90 g</b>");
+    expect(outbox[0]!.msg.text).toContain("Ce soir : anticipation J-1 annulée, dîner 280 g → <b>110 g</b>");
     expect(outbox[0]!.msg.text).toContain("zappée</b> (demain)");
   });
 
@@ -113,7 +113,7 @@ describe("zap + alertes", () => {
     expect(outbox.map((o) => o.chatId)).toEqual(["111", "222"]);
     expect(outbox[0]!.msg.text).toContain("rétablie");
     expect(outbox[0]!.msg.text).toContain("anticipation J-1 rétablie");
-    expect(outbox[1]!.msg.text).toContain("220 g");
+    expect(outbox[1]!.msg.text).toContain("280 g");
   });
 
   it("zap qui ne change pas le dîner : pas d'alerte Conjoint", async () => {

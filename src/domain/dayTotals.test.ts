@@ -10,10 +10,10 @@ describe("bilan du jour planifié", () => {
     const late = wo({ discipline: "run", durationMin: 50, startTime: "14:00" });
     const plan = computeDayPlan(planInput({ workouts: { yesterday: [], today: [late], tomorrow: [] } }));
     const t = dayTotals(plan, { petit_dejeuner: r(40, 50), dejeuner: r(40, 20), collation: r(30, 25), diner: r(40, 20) });
-    expect(t).toMatchObject({ complete: true, planned: 4, proteinG: 150, proteinTarget: [150, 180], effortProteinG: 40 });
-    // 115 g des recettes + (90 + 90) × 0,28 = 50,4
-    expect(t.carbsG).toBe(165);
-    expect(t.carbsTarget).toEqual([120, 145]);
+    expect(t).toMatchObject({ complete: true, planned: 4, proteinG: 150, proteinTarget: [160, 175], effortProteinG: 40 });
+    // 115 g des recettes + (110 + 110) × 0,28 = 61,6
+    expect(t.carbsG).toBe(177);
+    expect(t.carbsTarget).toEqual([150, 180]);
   });
   it("menu incomplet : signalé (pas de faux déficit)", () => {
     const plan = computeDayPlan(planInput());
@@ -25,6 +25,6 @@ describe("bilan du jour : plat complet", () => {
   it("aucun glucide Lego ajouté sur un créneau « plat complet »", () => {
     const plan = computeDayPlan(planInput());
     const t = dayTotals(plan, { petit_dejeuner: r(40, 50), dejeuner: r(40, 20), collation: r(30, 25), diner: { macros_athlete: { protein_g: 40, carbs_g: 70 }, starch_included: true } });
-    expect(t.carbsG).toBe(Math.round(50 + 20 + 25 + 70 + 90 * 0.28));
+    expect(t.carbsG).toBe(Math.round(50 + 20 + 25 + 70 + 110 * 0.28));
   });
 });
