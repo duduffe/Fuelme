@@ -57,12 +57,14 @@ describe("J'ai acheté (SQLite)", () => {
       expect(item.sources.some((s) => s.startsWith("Déjà acheté")), item.name).toBe(true);
   });
 
-  it("morceau sans recette (rôti de volaille farci) : signalé, avec la mise en garde œuf", () => {
+  it("rôti de volaille farci : une recette, avec le rappel de vérifier l'étiquette ; morceau sans recette signalé", () => {
     const db = fresh();
     addPurchase(db, { cut: "roti_volaille_farci", grams: 1200, weekStart: WEEK, boughtOn: NOW.date, addedBy: "conjoint" });
+    addPurchase(db, { cut: "boeuf_griller", grams: 600, weekStart: WEEK, boughtOn: NOW.date, addedBy: "conjoint" });
     const view = purchaseOverview(db, WEEK, null, menuDays(db, WEEK, NOW));
-    expect(view.cuts).toHaveLength(1);
-    expect(view.cuts[0]).toMatchObject({ recipes: 0, used: 0, left: 1200 });
-    expect(view.cuts[0]!.cut.warning).toMatch(/œuf/);
+    const farci = view.cuts.find((c) => c.cut.id === "roti_volaille_farci")!;
+    expect(farci).toMatchObject({ recipes: 1, used: 0, left: 1200 });
+    expect(farci.cut.warning).toMatch(/œuf/);
+    expect(view.cuts.find((c) => c.cut.id === "boeuf_griller")!.recipes).toBeGreaterThan(0);
   });
 });

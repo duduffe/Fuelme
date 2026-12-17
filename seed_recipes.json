@@ -11752,6 +11752,112 @@
    }
   },
   {
+   "slug": "roti-volaille-farci-legumes-rotis",
+   "title": "Rôti de volaille farci, légumes rôtis",
+   "slots": [
+    "diner",
+    "dejeuner"
+   ],
+   "allowed_colors": [
+    "vert",
+    "jaune",
+    "rouge"
+   ],
+   "office_friendly": true,
+   "eaten_cold": false,
+   "protein_main": "poulet",
+   "appliance": "four_180",
+   "prep_active_min": 10,
+   "temps_cuisson_autonome_min": 75,
+   "batch_cooking": true,
+   "servings_famille": 4,
+   "yield_athlete_meals": 3,
+   "ingredients": [
+    {
+     "name": "rôti de volaille farci",
+     "quantity": 900,
+     "unit": "g",
+     "store": "ferme_collonges",
+     "scope": "famille"
+    },
+    {
+     "name": "rôti de volaille farci",
+     "quantity": 75,
+     "unit": "g",
+     "store": "ferme_collonges",
+     "scope": "athlete"
+    },
+    {
+     "name": "courgettes",
+     "quantity": 600,
+     "unit": "g",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "poivrons",
+     "quantity": 400,
+     "unit": "g",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "oignons rouges",
+     "quantity": 150,
+     "unit": "g",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "herbes de Provence",
+     "quantity": 5,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    },
+    {
+     "name": "huile d'olive",
+     "quantity": 15,
+     "unit": "ml",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    },
+    {
+     "name": "skyr 0 % ou yaourt (dessert de l'Athlète)",
+     "quantity": 150,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
+    }
+   ],
+   "lego": {
+    "starch_options": [
+     "pomme_de_terre",
+     "quinoa",
+     "riz_basmati"
+    ],
+    "instructions": "Féculent pesé à part selon la couleur du jour"
+   },
+   "crudites": false,
+   "macros_athlete": {
+    "protein_g": 44,
+    "carbs_g": 14,
+    "fat_g": 17,
+    "leucine_g": 3.5
+   },
+   "steps_md": "1. Vérifier les allergènes sur l'étiquette du rôti (allergie du conjoint).\n2. Légumes en gros morceaux dans un plat, huile, herbes, sel ; le rôti au milieu, un verre d'eau au fond.\n3. Four 180 °C, 1 h 15 pour 1 kg (sonde : 75 °C à cœur), arroser une fois ; reposer 10 min, trancher.\n4. Un dîner + deux boîtes (sous vide, 5 jours). Plus gras qu'une volaille nature (chair à saucisse dans le rôti).\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
+   "oven_temp_c": 180,
+   "kids_task": "Mélanger les légumes avec l'huile, à la main",
+   "storage": {
+    "mode": "sous_vide",
+    "keeps_days": 5,
+    "thaw_lead_h": 0
+   },
+   "reheat_steps": "2 min 30 au micro-ondes, couvert"
+  },
+  {
    "slug": "saucisses-lentilles-carottes-doufeu",
    "title": "Saucisses aux lentilles et aux carottes (Doufeu)",
    "slots": [

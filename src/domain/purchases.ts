@@ -28,7 +28,7 @@ export interface MeatCut {
 export const MEAT_CUTS: readonly MeatCut[] = [
   { id: "cuisses_poulet", label: "Cuisses de poulet", defaultG: 1200, re: /\b(hauts? de )?cuisses? de poulet\b|\bpilons? de poulet\b/ },
   { id: "roti_volaille_farci", label: "Rôti de volaille farci", defaultG: 1200, re: /\brotis? de volaille\b|\bvolailles? farcie?s?\b/,
-    warning: "La farce contient souvent de l'œuf (liant) : vérifier l'étiquette avant de la servir au conjoint." },
+    warning: "La farce peut contenir de l'œuf (liant) : vérifier l'étiquette à chaque achat, la recette est servie au conjoint." },
   { id: "poulet", label: "Filets de poulet", defaultG: 1000, re: /\b(filets?|blancs?|aiguillettes?|escalopes?) de poulet\b/ },
   { id: "roti_dinde", label: "Rôti de dinde", defaultG: 1000, re: /\brotis? (de filet )?de dinde\b/ },
   { id: "dinde", label: "Dinde (escalopes, hachée, sauté)", defaultG: 1000, re: /\b(escalopes?|filets?|saute) de dinde\b|\bdinde hachee\b/ },

@@ -40,10 +40,10 @@ describe("J'ai acheté : morceaux reconnus", () => {
     expect(id("crevettes décortiquées")).toBeNull();
   });
 
-  it("chaque achat de l'exemple a au moins une recette au catalogue, sauf le rôti farci (œuf de la farce)", () => {
+  it("chaque achat de l'exemple a au moins une recette au catalogue ; rôti farci partageable (étiquette vérifiée)", () => {
     const have = new Set(catalog.filter((r) => !r.is_sos).map((r) => recipeCut(r)?.id));
-    for (const c of ["cuisses_poulet", "roti_boeuf", "roti_porc", "saucisses"]) expect(have.has(c), c).toBe(true);
-    expect(have.has("roti_volaille_farci")).toBe(false);
+    for (const c of ["cuisses_poulet", "roti_volaille_farci", "roti_boeuf", "roti_porc", "saucisses"]) expect(have.has(c), c).toBe(true);
+    expect(catalog.find((r) => r.slug === "roti-volaille-farci-legumes-rotis")?.egg_status).toBe("aucun");
   });
 
   it("plat d'assemblage : le morceau de sa base protéine", () => {

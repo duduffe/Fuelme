@@ -864,9 +864,10 @@ main("colin-beurre-citron-persil", "Colin d'Alaska au beurre citronné et persil
 # Achats déclarés par l'Athlète ou le conjoint (rôtis, saucisses) : au moins une recette par morceau pour que le menu
 # puisse les utiliser. Valeurs Ciqual (ANSES), relevées le 17/12/2026, viandes crues : bœuf, tende de tranche (le
 # morceau du rôti) 23,1 / 0,57 / 2,34 ; porc, rôti cru 22,3 / 0,5 / 6,86 ; saucisse de Toulouse crue 13,3 / 0,64 / 29,5.
-# Pas de fiche « rôti de volaille farci » : la farce contient souvent de l'œuf (allergie du conjoint, fiche forcément
-# « Sans conjoint ») ; l'écran « J'ai acheté » le signale et renvoie à l'étiquette.
-C.update({"roti_boeuf": (23.1, 0.6, 2.3), "roti_porc": (22.3, 0.5, 6.9), "saucisse_toulouse": (13.3, 0.6, 29.5)})
+# Rôti de volaille farci : absent de Ciqual, estimé à 80 % de poulet cru (20,9 / 0 / 2,89) et 20 % de farce porc et
+# bœuf crue (11,8 / 4,4 / 26,5). Partageable : l'Athlète a confirmé le 17/12/2026 que ceux achetés par le foyer sont
+# sans œuf (étiquette vérifiée) ; la page « J'ai acheté » rappelle de vérifier l'étiquette à chaque achat.
+C.update({"roti_boeuf": (23.1, 0.6, 2.3), "roti_porc": (22.3, 0.5, 6.9), "roti_volaille_farci": (19.1, 0.9, 7.6), "saucisse_toulouse": (13.3, 0.6, 29.5)})
 LEU.update({"roti_boeuf": 0.077, "roti_porc": 0.084})
 main("roti-boeuf-four-haricots-verts", "Rôti de bœuf au four, haricots verts", "boeuf", "four_180",
   [ing("rôti de bœuf", "FAM", store=FC), ing("rôti de bœuf", "ATH", store=FC, scope="athlete"), ing("haricots verts extra-fins surgelés", 900, store=PI),
@@ -880,6 +881,12 @@ main("roti-porc-four-carottes-moutarde", "Rôti de porc au four, carottes et mou
   [("roti_porc", 175), ("carotte", 200), ("oignon", 40), ("moutarde", 6)],
   "1. Badigeonner le rôti de moutarde, sel, poivre.\n2. Dans un plat : carottes et oignons encore surgelés, bouillon, thym ; le rôti par-dessus.\n3. Four 180 °C, 1 h 10 pour 1 kg (sonde : 68 °C à cœur), sans y toucher ; reposer 10 min, trancher.\n4. Un dîner + deux boîtes (sous vide, 5 jours) ; se mange aussi froid.",
   oven=180, active=10, auto=70, yield_=3, cold=True, storage=("sous_vide", 5, 0), kids="Badigeonner le rôti de moutarde au pinceau", starch=("pomme_de_terre", "pates_semi_completes", "riz_basmati"))
+main("roti-volaille-farci-legumes-rotis", "Rôti de volaille farci, légumes rôtis", "poulet", "four_180",
+  [ing("rôti de volaille farci", "FAM", store=FC), ing("rôti de volaille farci", "ATH", store=FC, scope="athlete"), ing("courgettes", 600), ing("poivrons", 400),
+   ing("oignons rouges", 150), ing("herbes de Provence", 5, store=GMS, pantry=True), ing("huile d'olive", 15, "ml", GMS, pantry=True)],
+  [("roti_volaille_farci", 200), ("legume", 200), ("oignon", 30), ("huile", 3)],
+  "1. Vérifier les allergènes sur l'étiquette du rôti (allergie du conjoint).\n2. Légumes en gros morceaux dans un plat, huile, herbes, sel ; le rôti au milieu, un verre d'eau au fond.\n3. Four 180 °C, 1 h 15 pour 1 kg (sonde : 75 °C à cœur), arroser une fois ; reposer 10 min, trancher.\n4. Un dîner + deux boîtes (sous vide, 5 jours). Plus gras qu'une volaille nature (chair à saucisse dans le rôti).",
+  oven=180, active=10, auto=75, yield_=3, storage=("sous_vide", 5, 0), kids="Mélanger les légumes avec l'huile, à la main", starch=("pomme_de_terre", "quinoa", "riz_basmati"))
 main("saucisses-lentilles-carottes-doufeu", "Saucisses aux lentilles et aux carottes (Doufeu)", "porc", "cocotte_doufeu",
   [ing("saucisses de Toulouse", "FAM", store=FC), ing("saucisses de Toulouse", "ATH", store=FC, scope="athlete"), ing("lentilles vertes", 300, store=GMS, pantry=True),
    ing("carottes en rondelles surgelées", 600, store=PI), ing("oignons émincés surgelés", 150, store=PI), ing("bouillon de volaille", 700, "ml", GMS, pantry=True), ing("thym", 1, "piece", pantry=True)],
