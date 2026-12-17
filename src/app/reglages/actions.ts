@@ -13,6 +13,7 @@ import { getDb } from "@/server/runtime";
 import { CONNECTION_KEYS, getConfig, saveConnections } from "@/server/connections";
 import { restartScheduler } from "@/server/scheduler";
 import { clearGarminCycle } from "@/server/garmin/sync";
+import { forgetWithingsAccess } from "@/server/withings/sync";
 
 /**
  * Connexions (jetons, liens iCal, chat_id) : chiffrées en base, jamais réaffichées. Ouvert aux deux
@@ -20,12 +21,19 @@ import { clearGarminCycle } from "@/server/garmin/sync";
  */
 export async function saveConnectionsAction(fd: FormData) {
   await requireRole(["athlete", "conjoint"]);
-  const input = Object.fromEntries(CONNECTION_KEYS.map((k) => [k, String(fd.get(k) ?? "").slice(0, 2100)]));
-  const clear = CONNECTION_KEYS.filter((k) => fd.get(`clear_${k}`) === "on");
+  // L'autorisation Withings ne se saisit jamais à la main : elle vient du retour de Withings.
+  const input = Object.fromEntries(CONNECTION_KEYS.filter((k) => k !== "WITHINGS_REFRESH_TOKEN").map((k) => [k, String(fd.get(k) ?? "").slice(0, 2100)]));
+  const clear = CONNECTION_KEYS.filter((k) => k !== "WITHINGS_REFRESH_TOKEN").filter((k) => fd.get(`clear_${k}`) === "on");
   const res = saveConnections(getDb(), input, clear);
   if (!res.ok) redirect(`/reglages?error=${encodeURIComponent(res.error)}#connexions`);
   // Nouvelle clé Garmin : on oublie la lecture précédente pour relire tout de suite.
   if (res.changed.includes("GARMIN_PERSONAL_API_KEY")) clearGarminCycle(getDb());
+  // Application Withings changée ou retirée : l'autorisation précédente ne vaut plus.
+  if (res.changed.includes("WITHINGS_CLIENT_ID") || res.changed.includes("WITHINGS_CLIENT_SECRET")) {
+    saveConnections(getDb(), {}, ["WITHINGS_REFRESH_TOKEN"]);
+    setSetting(getDb(), "withings_sync_status", null);
+    forgetWithingsAccess(getDb());
+  }
   if (res.changed.length > 0) await restartScheduler();
   revalidatePath("/", "layout");
   redirect(`/reglages?connexions=${res.changed.length}#connexions`);

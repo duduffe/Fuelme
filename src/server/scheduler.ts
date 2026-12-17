@@ -9,6 +9,7 @@ import { clearAthleteCalendar, syncAthleteCalendar } from "./athleteCalendar";
 import { clearPartnerCalendar, syncPartnerCalendar } from "./partner";
 import { getDb } from "./runtime";
 import { clearGarminCycle, syncGarminCycle } from "./garmin/sync";
+import { syncWithings } from "./withings/sync";
 import { BOT_COMMANDS, botTransport, createBot } from "./telegram/bot";
 import { setNotifier } from "./telegram/notifier";
 import { runNotifications } from "./telegram/runner";
@@ -99,6 +100,17 @@ export function startScheduler(): void {
     console.info("[fuelme] cycle Garmin Connect lu toutes les 6 h");
   } else {
     clearGarminCycle(getDb());
+  }
+
+  // --- Withings : poids et composition corporelle (autorisation donnée dans Réglages) ---
+  if (env.WITHINGS_CLIENT_ID && env.WITHINGS_CLIENT_SECRET && env.WITHINGS_REFRESH_TOKEN) {
+    const syncW = async () => {
+      const r = await syncWithings(getDb(), now().date);
+      if (!r.ok) console.info(`[fuelme] Withings : échec, ${r.message}`);
+    };
+    g.__fuelmeTasks.push(cron.schedule("11,41 * * * *", syncW, { timezone: env.APP_TIMEZONE, name: "withings-weight", noOverlap: true }));
+    later(() => void syncW(), 9_000);
+    console.info("[fuelme] pesées Withings lues toutes les 30 min");
   }
 
   // --- Agenda du conjoint (flux iCal privé) ---

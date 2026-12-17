@@ -166,6 +166,8 @@ export const SETTINGS_SCHEMA = {
     })
     .nullable()
     .default(null),
+  /** Dernière lecture des pesées Withings. `reauthorize` : l'autorisation est à redonner dans Réglages. */
+  withings_sync_status: z.object({ at: z.string(), ok: z.boolean(), message: z.string(), reauthorize: z.boolean().default(false) }).nullable().default(null),
   /** Rappel quotidien de créatine (3 à 5 g), facultatif. */
   creatine_reminder: z.object({ enabled: z.boolean(), doseG: z.number().min(3).max(5) }).default({ enabled: false, doseG: 3 }),
 } as const;

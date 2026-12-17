@@ -15,6 +15,13 @@ export interface BodyMeasure {
    * écartée des tendances (« je fais pas mal de rétention d'eau autour de mes règles », 17 décembre 2026).
    */
   retention?: boolean;
+  /** Composition corporelle (balance à impédance, importée) : indicative, très sensible à l'hydratation. */
+  fatMassKg?: number | null;
+  fatPct?: number | null;
+  leanMassKg?: number | null;
+  muscleKg?: number | null;
+  waterKg?: number | null;
+  boneKg?: number | null;
 }
 
 export const BODY_TREND = {
@@ -79,6 +86,35 @@ export function waistTrend(m: readonly BodyMeasure[], date: IsoDate): WaistTrend
     sinceStartCm: first.date < last.date ? round1(last.waistCm! - first.waistCm!) : null,
     due: last.date <= addDays(date, -BODY_TREND.waistReminderAfterDays),
   };
+}
+
+export type CompositionField = "fatMassKg" | "fatPct" | "leanMassKg" | "muscleKg" | "waterKg" | "boneKg";
+
+/** Moyenne sur 7 jours d'une mesure de composition (hors rétention), et écart avec la moyenne d'il y a 4 semaines. */
+export function compositionTrend(m: readonly BodyMeasure[], date: IsoDate, field: CompositionField): { average: number; delta4w: number | null } | null {
+  const window = (to: IsoDate) => m.filter((x) => x.date > addDays(to, -BODY_TREND.windowDays) && x.date <= to && !x.retention && x[field] != null).map((x) => x[field]!);
+  const now = window(date);
+  if (now.length < BODY_TREND.minWeighIns) return null;
+  const then = window(addDays(date, -28));
+  return { average: round1(avg(now)), delta4w: then.length >= BODY_TREND.minWeighIns ? round1(avg(now) - avg(then)) : null };
+}
+
+/** Lignes « composition » de la carte Suivi : masse grasse d'abord (c'est elle qu'on veut voir baisser), puis muscle, eau, os. */
+export function compositionLines(m: readonly BodyMeasure[], date: IsoDate): string[] {
+  const fr = (n: number) => String(n).replace(".", ",");
+  const line = (label: string, field: CompositionField, unit: string): string | null => {
+    const t = compositionTrend(m, date, field);
+    return t ? `${label} : ${fr(t.average)} ${unit}${t.delta4w !== null ? ` (${signed(t.delta4w, unit)} en 4 semaines)` : ""}` : null;
+  };
+  const fat = line("Masse grasse", "fatMassKg", "kg");
+  const pct = compositionTrend(m, date, "fatPct");
+  return [
+    fat && pct ? fat.replace(" kg", ` kg, ${fr(pct.average)} %`) : fat,
+    line("Masse maigre", "leanMassKg", "kg"),
+    line("Muscle", "muscleKg", "kg"),
+    line("Eau", "waterKg", "kg"),
+    line("Os", "boneKg", "kg"),
+  ].filter((l): l is string => l !== null);
 }
 
 /** Une mesure marquée « rétention d'eau » dans les 7 derniers jours. */

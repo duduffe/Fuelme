@@ -8,6 +8,8 @@ import { getDb } from "@/server/runtime";
 import { currentRole } from "@/server/session";
 import { localNow } from "@/server/guard";
 import { CYCLE_RULES, nextPeriodStart } from "@/domain/cycle";
+import { headers } from "next/headers";
+import { publicOrigin, withingsRedirectUri } from "@/server/withings/oauth";
 import { lutealFor } from "@/server/plan";
 import { addDays } from "@/domain/time";
 import { GOAL_LABEL, nextMaintenanceWeek } from "@/domain/goal";
@@ -42,10 +44,10 @@ const SECTIONS = [
   { id: "securite", label: "PIN" },
 ] as const;
 
-export default async function SettingsPage({ searchParams }: { searchParams: Promise<{ error?: string; saved?: string; connexions?: string; bienvenue?: string; pins?: string }> }) {
+export default async function SettingsPage({ searchParams }: { searchParams: Promise<{ error?: string; saved?: string; connexions?: string; bienvenue?: string; pins?: string; withings?: string }> }) {
   const role = await currentRole();
   if (!role) redirect("/login");
-  const { error, saved, connexions, bienvenue, pins } = await searchParams;
+  const { error, saved, connexions, bienvenue, pins, withings: withingsDone } = await searchParams;
   const db = getDb();
   const office = getSetting(db, "office_default_weekdays");
   const schedules = { office: getSetting(db, "meal_schedule_office"), remote: getSetting(db, "meal_schedule_remote") };
@@ -71,6 +73,17 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
       : garmin.cycle
         ? `Cycle lu : ${garmin.cycle.cycleLengthDays} jours, dernières règles le ${garmin.cycle.startDate}${garminNext ? `, prochaines prévues vers le ${garminNext}` : ""}. Rétention d'eau supposée pendant les règles et les ${CYCLE_RULES.beforePeriodDays} jours d'avant.`
         : null;
+  const wStatus = getSetting(db, "withings_sync_status");
+  const withings = {
+    callbackUrl: withingsRedirectUri(publicOrigin(await headers(), "https://ton-adresse-fuelme")),
+    ready: !!cfg.WITHINGS_CLIENT_ID && !!cfg.WITHINGS_CLIENT_SECRET,
+    authorized: !!cfg.WITHINGS_REFRESH_TOKEN,
+    note: !cfg.WITHINGS_REFRESH_TOKEN
+      ? cfg.WITHINGS_CLIENT_ID && cfg.WITHINGS_CLIENT_SECRET ? "Autorisation à donner : bouton ci-dessous." : null
+      : wStatus
+        ? wStatus.ok ? `Autorisé. Dernière lecture : ${wStatus.message}.` : `Dernière lecture en échec : ${wStatus.message}.${wStatus.reauthorize ? " Redonne l'autorisation." : ""}`
+        : "Autorisé.",
+  };
   const pendingChat =
     seen && seen.id !== cfg.TELEGRAM_ATHLETE_CHAT_ID && seen.id !== cfg.TELEGRAM_CONJOINT_CHAT_ID
       ? { id: seen.id, name: seen.name, time: toLocalNow(new Date(seen.at), cfg.APP_TIMEZONE).time }
@@ -95,6 +108,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
           {Number(connexions) > 0 ? "Connexions enregistrées : synchros et bot redémarrés." : "Aucune connexion modifiée."}
         </p>
       )}
+      {withingsDone === "ok" && <p className="rounded-xl bg-green-50 p-3 text-sm text-green-800 dark:bg-green-950 dark:text-green-300">Withings autorisé : tes pesées sont importées dans le Suivi.</p>}
       {pins && <p className="rounded-xl bg-green-50 p-3 text-sm text-green-800 dark:bg-green-950 dark:text-green-300">PIN modifiés.</p>}
       {bienvenue && (
         <Card className="border-sky-300 bg-sky-50 dark:bg-sky-950">
@@ -456,7 +470,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
         )}
       </fieldset>
     </form>
-    <Connections status={connectionStatus(db)} unknownChat={pendingChat} garminNote={garminNote} />
+    <Connections status={connectionStatus(db)} unknownChat={pendingChat} garminNote={garminNote} withings={withings} />
     {!readOnly && getEnv().AUTH_MODE === "pin" && <Security sources={pinSources(db, getEnv())} />}
     <form action={logoutAction}>
       <button type="submit" className="min-h-12 w-full rounded-2xl border border-zinc-300 font-medium text-zinc-600 dark:border-zinc-700 dark:text-zinc-300">

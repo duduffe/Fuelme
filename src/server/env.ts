@@ -71,6 +71,10 @@ export const EnvSchema = z
       .transform((u) => (u ? u : undefined)),
     /** Facultatif : clé personnelle Garmin Connect (lecture du cycle pour le suivi du poids). */
     GARMIN_PERSONAL_API_KEY: optionalStr,
+    /** Facultatif : application Withings (developer.withings.com) pour importer le poids. L'autorisation se donne dans Réglages. */
+    WITHINGS_CLIENT_ID: optionalStr,
+    WITHINGS_CLIENT_SECRET: optionalStr,
+    WITHINGS_REFRESH_TOKEN: optionalStr,
     /** Facultatif : export de la liste de courses vers Todoist (bouton visible seulement si renseigné). */
     TODOIST_API_TOKEN: optionalStr,
     TODOIST_PROJECT_ID: optionalStr,

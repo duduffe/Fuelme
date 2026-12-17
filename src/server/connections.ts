@@ -18,6 +18,9 @@ export const CONNECTION_KEYS = [
   "TELEGRAM_ATHLETE_CHAT_ID",
   "TELEGRAM_CONJOINT_CHAT_ID",
   "GARMIN_PERSONAL_API_KEY",
+  "WITHINGS_CLIENT_ID",
+  "WITHINGS_CLIENT_SECRET",
+  "WITHINGS_REFRESH_TOKEN",
   "TODOIST_API_TOKEN",
   "TODOIST_PROJECT_ID",
 ] as const;
@@ -54,6 +57,10 @@ export const CONNECTION_RULES: Record<ConnectionKey, { label: string; check: Che
   TELEGRAM_ATHLETE_CHAT_ID: { label: "chat_id Telegram — Athlète", check: re(/^\d{1,20}$/, "chat_id d'une conversation privée (nombre positif) attendu"), hint: last4 },
   TELEGRAM_CONJOINT_CHAT_ID: { label: "chat_id Telegram — Conjoint", check: re(/^\d{1,20}$/, "chat_id d'une conversation privée (nombre positif) attendu"), hint: last4 },
   GARMIN_PERSONAL_API_KEY: { label: "Clé personnelle Garmin Connect", check: re(/^[\x21-\x7E]{16,2000}$/, "clé Garmin invalide (à copier telle quelle, sans espace)"), hint: last4 },
+  WITHINGS_CLIENT_ID: { label: "Withings — Client ID", check: re(/^[A-Za-z0-9]{20,128}$/, "Client ID Withings invalide"), hint: last4 },
+  WITHINGS_CLIENT_SECRET: { label: "Withings — Secret", check: re(/^[A-Za-z0-9]{20,128}$/, "secret Withings invalide"), hint: last4 },
+  // Écrit par l'autorisation Withings (jamais saisi à la main) et renouvelé à chaque lecture.
+  WITHINGS_REFRESH_TOKEN: { label: "Withings — autorisation", check: re(/^[A-Za-z0-9._-]{20,400}$/, "jeton Withings invalide"), hint: () => "····" },
   TODOIST_API_TOKEN: { label: "Jeton d'API Todoist", check: re(/^[A-Za-z0-9]{20,100}$/, "jeton Todoist invalide"), hint: last4 },
   TODOIST_PROJECT_ID: { label: "Identifiant du projet Todoist", check: re(/^[A-Za-z0-9]{1,40}$/, "identifiant de projet Todoist invalide"), hint: last4 },
 };

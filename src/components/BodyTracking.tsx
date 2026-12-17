@@ -1,7 +1,7 @@
 import { checkpointAction, measureAction, removeStepAction } from "@/app/day-actions";
 import type { CheckpointInfo } from "@/server/services/checkpoint";
 import type { BodyMeasure } from "@/domain/bodyTrend";
-import { bodyTrendLines } from "@/domain/bodyTrend";
+import { bodyTrendLines, compositionLines } from "@/domain/bodyTrend";
 import { PAUSE_TEXT, type GoalPhase } from "@/domain/goal";
 import type { IsoDate } from "@/domain/time";
 import { Card } from "./ui";
@@ -12,6 +12,7 @@ const input = "min-h-11 w-full rounded-xl border border-zinc-300 bg-white px-3 t
 export function BodyTracking({ date, measures, goal, canEdit, checkpoint, luteal }: { luteal: boolean; date: IsoDate; measures: readonly BodyMeasure[]; goal: GoalPhase; canEdit: boolean; checkpoint: CheckpointInfo }) {
   const today = measures.find((m) => m.date === date);
   const lines = [...bodyTrendLines(measures, date), ...checkpoint.lines];
+  const composition = compositionLines(measures, date);
   const questions = [
     ["hungry", "As-tu faim entre les repas ?"],
     ["tired", "Te sens-tu fatiguée ou faible ?"],
@@ -29,6 +30,14 @@ export function BodyTracking({ date, measures, goal, canEdit, checkpoint, luteal
       <ul className="mt-1 list-disc pl-5 text-sm" aria-label="Tendances">
         {lines.map((l) => <li key={l}>{l}</li>)}
       </ul>
+      {composition.length > 0 && (
+        <>
+          <ul className="mt-2 list-disc pl-5 text-sm" aria-label="Composition corporelle">
+            {composition.map((l) => <li key={l}>{l}</li>)}
+          </ul>
+          <p className="text-xs text-zinc-500">Composition mesurée par la balance (moyenne sur 7 jours) : indicative, elle varie avec l&apos;hydratation.</p>
+        </>
+      )}
       {canEdit && checkpoint.view.due && (
         <form action={checkpointAction} className="mt-2 rounded-xl border border-violet-300 p-3 text-sm dark:border-violet-800" aria-label="Point des 4 semaines">
           <p className="font-semibold">Point des 4 semaines : tu stagnes. Comment te sens-tu ?</p>
