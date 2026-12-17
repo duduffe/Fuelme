@@ -150,6 +150,8 @@ describe("catalogue de départ (seed_recipes.json)", () => {
     const alone = mains.filter((r) => r.egg_status === "athlete_seule");
     // « Sans conjoint » : uniquement des plats dont la protéine est l'œuf (jamais une viande ou une base cachant des œufs).
     expect(alone.map((r) => r.protein_main)).toEqual(alone.map(() => "oeuf"));
+    // Gnocchi et quenelles du commerce : mangés par le conjoint (Athlète, 17 décembre 2026) → partageables.
+    for (const slug of ["gnocchi-poeles-poulet-courgettes-tomates", "gratin-quenelles-jambon-brocoli"]) expect(bySlug.get(slug)?.egg_status, slug).toBe("aucun");
     expect(alone.length).toBeGreaterThanOrEqual(3);
     // Végétariens partageables : œufs durs seulement (contexte toléré par le conjoint), au moins 3 plats.
     const shared = mains.filter((r) => r.protein_main === "oeuf" && r.egg_status === "aucun");

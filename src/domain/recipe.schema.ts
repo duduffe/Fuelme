@@ -215,10 +215,11 @@ export const EGG_RE = new RegExp(
     "mayonnaises?", "mayo", "aioli", "bearnaise", "hollandaise", "carbonara", "remoulade", "gribiche", "(sauce )?tartare",
     "(sauce )?cesar", "caesar", "sabayon", "lemon curd",
     // Pâtes et pâtes alimentaires aux œufs
-    "pates? fraiches?", "tagliatelles? fraiches?", "nouilles", "raviolis?", "ravioles?", "gnocchis?", "spaetzle", "lasagnes?",
+    "pates? fraiches?", "tagliatelles? fraiches?", "nouilles", "raviolis?", "ravioles?", "spaetzle", "lasagnes?",
+    // Gnocchi et quenelles : retirés de la liste le 17 décembre 2026 (l'Athlète confirme que le conjoint mange ceux qu'il achète).
     // Panures, fritures, plats préparés
     "panes?", "panees?", "panure", "panure a l'anglaise", "milanaise", "cordons? bleus?", "nuggets?", "tempura", "beignets?",
-    "croque madame", "quenelles?", "nems?", "wontons?", "pad thai", "gougeres?", "souffles? (au|aux|a la|glaces?)",
+    "croque madame", "nems?", "wontons?", "pad thai", "gougeres?", "souffles? (au|aux|a la|glaces?)",
     // Desserts, pâtisseries, viennoiseries
     "creme anglaise", "creme patissiere", "creme brulee", "creme caramel", "ile flottante", "oeufs? a la neige", "mousse au chocolat",
     "tiramisu", "quiches?", "clafoutis", "flans?", "far breton", "blinis?", "gaufres?", "pain perdu",

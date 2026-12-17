@@ -46,8 +46,8 @@ export default async function PurchasesPage({ searchParams }: { searchParams: Pr
       <h1 className="text-2xl font-bold">J&apos;ai acheté</h1>
       {flash && <FlashBanner key={Date.now()} message={flash} />}
       <p className="text-sm text-zinc-600 dark:text-zinc-400">
-        Note la viande achetée (promo du boucher, courses du conjoint) : le menu de la semaine la cuisine en priorité,
-        avec les portions du foyer, et la liste de courses ne la rachète pas.
+        Note ce qui a été acheté (promo du boucher, courses du conjoint) : le menu de la semaine le cuisine en priorité,
+        avec les portions du foyer, la liste de courses ne le rachète pas, et ce qui reste apparaît dans les repas SOS.
       </p>
 
       <nav aria-label="Semaine des achats" className="grid grid-flow-col gap-2">
@@ -65,14 +65,19 @@ export default async function PurchasesPage({ searchParams }: { searchParams: Pr
           <input type="hidden" name="week" value={week} />
           <fieldset>
             <legend className="mb-2 font-semibold">Qu&apos;est-ce qui a été acheté ?</legend>
-            <div className="grid grid-cols-2 gap-2">
-              {MEAT_CUTS.map((c) => (
-                <label key={c.id} className="flex min-h-11 cursor-pointer items-center gap-2 rounded-xl bg-zinc-100 px-3 text-sm has-[:checked]:bg-zinc-900 has-[:checked]:text-white dark:bg-zinc-800 dark:has-[:checked]:bg-zinc-100 dark:has-[:checked]:text-zinc-900">
-                  <input type="radio" name="cut" value={c.id} required className="sr-only" />
-                  {c.label}
-                </label>
-              ))}
-            </div>
+            {([["Chez le boucher", undefined], ["Autres produits", "autres"]] as const).map(([title, group]) => (
+              <div key={title} className="mb-3">
+                <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-zinc-500">{title}</p>
+                <div className="grid grid-cols-2 gap-2">
+                  {MEAT_CUTS.filter((c) => c.group === group).map((c) => (
+                    <label key={c.id} className="flex min-h-11 cursor-pointer items-center gap-2 rounded-xl bg-zinc-100 px-3 text-sm has-[:checked]:bg-zinc-900 has-[:checked]:text-white dark:bg-zinc-800 dark:has-[:checked]:bg-zinc-100 dark:has-[:checked]:text-zinc-900">
+                      <input type="radio" name="cut" value={c.id} required className="sr-only" />
+                      {c.label}
+                    </label>
+                  ))}
+                </div>
+              </div>
+            ))}
           </fieldset>
           <label className="flex flex-col gap-1 text-sm">
             <span className="font-semibold">Poids (sur l&apos;étiquette)</span>

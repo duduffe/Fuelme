@@ -9,7 +9,7 @@ import { addDays, isoWeekday, weekStart, type IsoDate } from "./time";
 import type { Starch } from "./shopping";
 import { inSeason, isDisliked, isLiked, isRetired, type Season } from "./recipeFeedback";
 import { MEAL_SLOTS, type DayColor, type MealSlot } from "./types";
-import { defaultMeatPlates, mealMeatG, recipeCut, STOCK_MIN_SHARE, type CutId } from "./purchases";
+import { defaultMeatPlates, mealMeatG, recipeCuts, STOCK_MIN_SHARE, type CutId } from "./purchases";
 
 export type MenuRecipe = Pick<
   Recipe,
@@ -427,7 +427,7 @@ export const isRiceMeal = (r: Pick<MenuRecipe, "starch_included" | "lego"> | und
  * par le CIRC / OMS ; repère français : 150 g par semaine au plus). Grammes dans la part de l'Athlète.
  */
 export const PROCESSED_MEAT_WEEK_MAX_G = 150;
-const PROCESSED_MEAT_RE = /jambon|en tranches|bacon|lardon|saucisse|chorizo|knack/i;
+const PROCESSED_MEAT_RE = /jambon|en tranches|bacon|lardon|saucisse|andouillette|chorizo|knack/i;
 export function processedMeatG(r: Pick<MenuRecipe, "ingredients" | "yield_athlete_meals"> & { servings_famille?: number } | undefined): number {
   if (!r?.ingredients) return 0;
   let g = 0;
@@ -719,28 +719,31 @@ export function rankCandidates(input: {
     for (const u of input.usages) {
       if (!isMain(u.slot) || u.date < weekFrom || u.date > weekTo || (u.date === day.date && u.slot === slot)) continue;
       const r = byId.get(u.recipeId);
-      const cut = recipeCut(r, baseBySlug);
-      if (r && cut && u.date >= (input.stock.from?.get(cut.id) ?? "")) stockUsed.set(cut.id, (stockUsed.get(cut.id) ?? 0) + mealMeatG(r, input.stock.plates(u.date, u.slot), baseBySlug));
+      for (const cut of recipeCuts(r, baseBySlug))
+        if (r && u.date >= (input.stock.from?.get(cut.id) ?? "")) stockUsed.set(cut.id, (stockUsed.get(cut.id) ?? 0) + mealMeatG(r, input.stock.plates(u.date, u.slot), baseBySlug, cut.id));
     }
-  /** Le plat utilise un achat dont il reste au moins la moitié de la viande du repas. */
+  /** Le plat utilise un achat dont il reste au moins la moitié de ce que le repas en demande. */
   const fromStock = (r: MenuRecipe): boolean => {
-    const cut = recipeCut(r, baseBySlug);
-    if (!input.stock || !cut || !isMain(slot) || day.date < (input.stock.from?.get(cut.id) ?? "")) return false;
-    const left = (input.stock.grams.get(cut.id) ?? 0) - (stockUsed.get(cut.id) ?? 0);
-    return left > 0 && left >= STOCK_MIN_SHARE * mealMeatG(r, input.stock.plates(day.date, slot), baseBySlug);
+    if (!input.stock || !isMain(slot)) return false;
+    const stock = input.stock;
+    return recipeCuts(r, baseBySlug).some((cut) => {
+      if (day.date < (stock.from?.get(cut.id) ?? "")) return false;
+      const left = (stock.grams.get(cut.id) ?? 0) - (stockUsed.get(cut.id) ?? 0);
+      return left > 0 && left >= STOCK_MIN_SHARE * mealMeatG(r, stock.plates(day.date, slot), baseBySlug, cut.id);
+    });
   };
-  // Morceaux proposés seulement quand on en a acheté (saucisses) : sauf reste d'un plat déjà au menu.
-  // Morceau acheté en cours de semaine : ses plats sont gardés pour après l'achat (sinon le plat, servi avant,
+  // Produit acheté en cours de semaine : ses plats sont gardés pour après l'achat (sinon le plat, servi avant,
   // aurait atteint son plafond de la semaine et l'achat resterait au congélateur).
-  const reserved = (r: MenuRecipe): boolean => {
-    const cut = recipeCut(r, baseBySlug);
-    const from = cut ? input.stock?.from?.get(cut.id) : undefined;
-    return !!from && (input.stock?.grams.get(cut!.id) ?? 0) > 0 && day.date < from;
-  };
+  const reserved = (r: MenuRecipe): boolean =>
+    recipeCuts(r, baseBySlug).some((cut) => {
+      const from = input.stock?.from?.get(cut.id);
+      return !!from && (input.stock?.grams.get(cut.id) ?? 0) > 0 && day.date < from;
+    });
+  // Produits proposés seulement quand on en a acheté (saucisses, andouillettes) : sauf reste d'un plat déjà au menu.
   const boughtOnly = (r: MenuRecipe): boolean => {
     if (reserved(r)) return true;
-    const cut = recipeCut(r, baseBySlug);
-    return !!cut?.onlyWhenBought && !fromStock(r) && !(isMain(slot) && (leftoverPartner(r.id, day.date, slot, input.usages) || weekMainUses(r.id, day.date, slot, input.usages) > 0));
+    return recipeCuts(r, baseBySlug).some((c) => c.onlyWhenBought) && !fromStock(r) &&
+      !(isMain(slot) && (leftoverPartner(r.id, day.date, slot, input.usages) || weekMainUses(r.id, day.date, slot, input.usages) > 0));
   };
   const profileOf = richeProfiler(input.recipes);
   const cappedFor = (veg: boolean) => (slot === "dejeuner" || slot === "diner") && starchIncludedCapReached(day.date, slot, input.usages, byId, veg);

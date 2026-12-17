@@ -11961,6 +11961,322 @@
     "thaw_lead_h": 12
    },
    "reheat_steps": "2 min 30 au micro-ondes, couvert"
+  },
+  {
+   "slug": "gnocchi-poeles-poulet-courgettes-tomates",
+   "title": "Gnocchi poêlés, escalopes de poulet, courgettes et tomates",
+   "slots": [
+    "diner",
+    "dejeuner"
+   ],
+   "allowed_colors": [
+    "jaune"
+   ],
+   "office_friendly": false,
+   "eaten_cold": false,
+   "protein_main": "poulet",
+   "appliance": "poele_fonte",
+   "prep_active_min": 20,
+   "temps_cuisson_autonome_min": 0,
+   "batch_cooking": false,
+   "servings_famille": 4,
+   "yield_athlete_meals": 1,
+   "ingredients": [
+    {
+     "name": "escalopes de poulet",
+     "quantity": 380,
+     "unit": "g",
+     "store": "ferme_collonges",
+     "scope": "famille"
+    },
+    {
+     "name": "escalopes de poulet",
+     "quantity": 20,
+     "unit": "g",
+     "store": "ferme_collonges",
+     "scope": "athlete"
+    },
+    {
+     "name": "gnocchi à poêler",
+     "quantity": 600,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille"
+    },
+    {
+     "name": "courgettes",
+     "quantity": 700,
+     "unit": "g",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "tomates cerises",
+     "quantity": 400,
+     "unit": "g",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "basilic",
+     "quantity": 1,
+     "unit": "piece",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "huile d'olive",
+     "quantity": 20,
+     "unit": "ml",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    },
+    {
+     "name": "skyr 0 % ou yaourt (dessert de l'Athlète)",
+     "quantity": 50,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
+    }
+   ],
+   "lego": {
+    "starch_options": [],
+    "instructions": "Féculent pesé à part selon la couleur du jour"
+   },
+   "crudites": false,
+   "macros_athlete": {
+    "protein_g": 44,
+    "carbs_g": 64,
+    "fat_g": 10,
+    "leucine_g": 3.3
+   },
+   "steps_md": "1. Escalopes en lanières, 5 min à la poêle fonte avec la moitié de l'huile ; réserver.\n2. Courgettes en demi-rondelles 6 min, puis tomates cerises 2 min.\n3. Gnocchi dans la même poêle, 5 min, jusqu'à ce qu'ils dorent.\n4. Tout mélanger, basilic. Assiette Athlète : 150 g de gnocchi (ils remplacent le féculent), les légumes à volonté.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
+   "starch_included": true,
+   "kids_task": "Effeuiller le basilic",
+   "storage": {
+    "mode": "frigo",
+    "keeps_days": 2,
+    "thaw_lead_h": 0
+   },
+   "reheat_steps": "2 min 30 au micro-ondes, couvert"
+  },
+  {
+   "slug": "gratin-quenelles-jambon-brocoli",
+   "title": "Gratin de quenelles au jambon et au brocoli, sauce tomate",
+   "slots": [
+    "diner",
+    "dejeuner"
+   ],
+   "allowed_colors": [
+    "vert"
+   ],
+   "office_friendly": true,
+   "eaten_cold": false,
+   "protein_main": "jambon",
+   "appliance": "four_180",
+   "prep_active_min": 15,
+   "temps_cuisson_autonome_min": 25,
+   "batch_cooking": true,
+   "servings_famille": 4,
+   "yield_athlete_meals": 2,
+   "ingredients": [
+    {
+     "name": "jambon blanc supérieur dégraissé",
+     "quantity": 200,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille"
+    },
+    {
+     "name": "jambon blanc supérieur dégraissé",
+     "quantity": 40,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
+    },
+    {
+     "name": "quenelles de volaille",
+     "quantity": 600,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille"
+    },
+    {
+     "name": "brocoli",
+     "quantity": 1000,
+     "unit": "g",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "coulis de tomate",
+     "quantity": 500,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille"
+    },
+    {
+     "name": "skyr 0 %",
+     "quantity": 400,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille"
+    },
+    {
+     "name": "emmental râpé",
+     "quantity": 50,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille"
+    },
+    {
+     "name": "herbes de Provence",
+     "quantity": 5,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    }
+   ],
+   "lego": {
+    "starch_options": [],
+    "instructions": "Féculent pesé à part selon la couleur du jour"
+   },
+   "crudites": false,
+   "macros_athlete": {
+    "protein_g": 41,
+    "carbs_g": 37,
+    "fat_g": 18,
+    "leucine_g": 3.2
+   },
+   "steps_md": "1. Brocoli vapeur 10 min au Varoma.\n2. Plat à gratin : coulis de tomate, herbes, quenelles coupées en deux, brocoli, jambon en lanières.\n3. Skyr par-dessus, emmental.\n4. Four 180 °C, 25 min : les quenelles gonflent. Assiette Athlète : 120 g de quenelles (2 petites), beaucoup de brocoli. Un dîner + une boîte.",
+   "oven_temp_c": 180,
+   "starch_included": true,
+   "kids_task": "Parsemer l'emmental",
+   "extra_tasks": [
+    {
+     "label": "Brocoli vapeur (Varoma)",
+     "appliance": "monsieur_cuisine",
+     "prep_active_min": 5,
+     "temps_cuisson_autonome_min": 30
+    }
+   ],
+   "storage": {
+    "mode": "frigo",
+    "keeps_days": 3,
+    "thaw_lead_h": 0
+   },
+   "reheat_steps": "2 min 30 au micro-ondes, couvert"
+  },
+  {
+   "slug": "andouillettes-four-lentilles-carottes",
+   "title": "Andouillettes au four à la moutarde, lentilles et carottes",
+   "slots": [
+    "diner",
+    "dejeuner"
+   ],
+   "allowed_colors": [
+    "vert"
+   ],
+   "office_friendly": true,
+   "eaten_cold": false,
+   "protein_main": "porc",
+   "appliance": "four_180",
+   "prep_active_min": 10,
+   "temps_cuisson_autonome_min": 30,
+   "batch_cooking": true,
+   "servings_famille": 4,
+   "yield_athlete_meals": 2,
+   "ingredients": [
+    {
+     "name": "andouillettes",
+     "quantity": 480,
+     "unit": "g",
+     "store": "ferme_collonges",
+     "scope": "famille"
+    },
+    {
+     "name": "andouillettes",
+     "quantity": 40,
+     "unit": "g",
+     "store": "ferme_collonges",
+     "scope": "athlete"
+    },
+    {
+     "name": "lentilles vertes",
+     "quantity": 300,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    },
+    {
+     "name": "carottes en rondelles surgelées",
+     "quantity": 800,
+     "unit": "g",
+     "store": "picard",
+     "scope": "famille"
+    },
+    {
+     "name": "oignons émincés surgelés",
+     "quantity": 150,
+     "unit": "g",
+     "store": "picard",
+     "scope": "famille"
+    },
+    {
+     "name": "moutarde à l'ancienne",
+     "quantity": 30,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    },
+    {
+     "name": "persil",
+     "quantity": 1,
+     "unit": "piece",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "skyr 0 % ou yaourt (dessert de l'Athlète)",
+     "quantity": 100,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
+    }
+   ],
+   "lego": {
+    "starch_options": [],
+    "instructions": "Féculent pesé à part selon la couleur du jour"
+   },
+   "crudites": false,
+   "macros_athlete": {
+    "protein_g": 42,
+    "carbs_g": 37,
+    "fat_g": 21,
+    "leucine_g": 3.3
+   },
+   "steps_md": "1. Lentilles, carottes et oignons encore surgelés : 30 min au Monsieur Cuisine (1 L d'eau chaude, 100 °C, sens inverse), égoutter.\n2. Andouillettes piquées sur une grille au-dessus d'un plat, four 200 °C, 20 min en les retournant : le gras tombe dans le plat, on le jette.\n3. Moutarde à table, persil.\n4. Un dîner + une boîte (frigo 3 jours). Charcuterie grasse : proposée seulement quand des andouillettes ont été achetées.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
+   "oven_temp_c": 200,
+   "starch_included": true,
+   "kids_task": "Rincer les lentilles",
+   "extra_tasks": [
+    {
+     "label": "Lentilles et carottes (Monsieur Cuisine)",
+     "appliance": "monsieur_cuisine",
+     "prep_active_min": 5,
+     "temps_cuisson_autonome_min": 30
+    }
+   ],
+   "storage": {
+    "mode": "frigo",
+    "keeps_days": 3,
+    "thaw_lead_h": 0
+   },
+   "reheat_steps": "2 min 30 au micro-ondes, couvert"
   }
  ]
 }

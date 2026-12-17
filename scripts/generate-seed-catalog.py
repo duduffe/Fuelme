@@ -894,6 +894,35 @@ main("saucisses-lentilles-carottes-doufeu", "Saucisses aux lentilles et aux caro
   "1. Piquer les saucisses, les dorer 5 min dans la Doufeu et jeter le gras rendu.\n2. Lentilles rincées, carottes et oignons encore surgelés, bouillon, thym.\n3. Couvercle rempli de glaçons, 45 min à feu doux, sans surveillance.\n4. Un dîner + une boîte (frigo 3 jours, ou congélateur). Plat gras : proposé seulement quand des saucisses ont été achetées.",
   active=10, auto=45, yield_=2, fixed=True, storage=FREEZE, kids="Rincer les lentilles", starch=("pomme_de_terre", "riz_basmati"))
 
+# ======================= Décembre 2026 : achats du conjoint (gnocchi, jambon, quenelles, andouillettes) =======================
+# Athlète, 17/12/2026 : « mon mari a tendance aussi à acheter des gnocchi, des escalopes de poulet, du jambon, des quenelles,
+# des andouillettes » ; « faut que les recettes collent avec mes macros cibles, et attention aussi à mes micronutriments ».
+# Valeurs Ciqual (ANSES) relevées le 17/12/2026 : gnocchi à la pomme de terre, à cuire 4,66 / 35 / 1,42 ; quenelle de
+# volaille, à cuire 9,37 / 14,7 / 10,1 ; andouillette, à cuire 18,8 / 0,5 / 16,3. Ces produits sont pauvres en protéines
+# (gnocchi, quenelles) ou gras (quenelles, andouillettes) : petite portion, complétée par une protéine maigre ou des
+# lentilles (fer, fibres), et au moins 200 g de légumes colorés (cadre Riché). Gnocchi et quenelles : partageables, le
+# conjoint mange ceux qu'il achète (carte « Oui, les deux », Athlète, 17/12/2026).
+C.update({"gnocchi": (4.7, 35, 1.4), "quenelle_volaille": (9.4, 14.7, 10.1), "andouillette": (18.8, 0.5, 16.3)})
+main("gnocchi-poeles-poulet-courgettes-tomates", "Gnocchi poêlés, escalopes de poulet, courgettes et tomates", "poulet", "poele_fonte",
+  [ing("escalopes de poulet", "FAM", store=FC), ing("escalopes de poulet", "ATH", store=FC, scope="athlete"), ing("gnocchi à poêler", 600, store=GMS),
+   ing("courgettes", 700), ing("tomates cerises", 400), ing("basilic", 1, "piece"), ing("huile d'olive", 20, "ml", GMS, pantry=True)],
+  [("poulet", 120), ("gnocchi", 150), ("legume", 175), ("tomate", 100), ("huile", 5)],
+  "1. Escalopes en lanières, 5 min à la poêle fonte avec la moitié de l'huile ; réserver.\n2. Courgettes en demi-rondelles 6 min, puis tomates cerises 2 min.\n3. Gnocchi dans la même poêle, 5 min, jusqu'à ce qu'ils dorent.\n4. Tout mélanger, basilic. Assiette Athlète : 150 g de gnocchi (ils remplacent le féculent), les légumes à volonté.",
+  active=20, auto=0, yield_=1, batch=False, office=False, storage=("frigo", 2, 0), kids="Effeuiller le basilic", colors=("jaune",), complete=True)
+main("gratin-quenelles-jambon-brocoli", "Gratin de quenelles au jambon et au brocoli, sauce tomate", "jambon", "four_180",
+  [ing("jambon blanc supérieur dégraissé", "FAM", store=GMS), ing("jambon blanc supérieur dégraissé", "ATH", store=GMS, scope="athlete"), ing("quenelles de volaille", 600, store=GMS),
+   ing("brocoli", 1000), ing("coulis de tomate", 500, store=GMS), ing("skyr 0 %", 400, store=GMS), ing("emmental râpé", 50, store=GMS), ing("herbes de Provence", 5, store=GMS, pantry=True)],
+  [("jambon", 60), ("quenelle_volaille", 120), ("legume", 200), ("coulis", 100), ("skyr", 80), ("emmental", 10)],
+  "1. Brocoli vapeur 10 min au Varoma.\n2. Plat à gratin : coulis de tomate, herbes, quenelles coupées en deux, brocoli, jambon en lanières.\n3. Skyr par-dessus, emmental.\n4. Four 180 °C, 25 min : les quenelles gonflent. Assiette Athlète : 120 g de quenelles (2 petites), beaucoup de brocoli. Un dîner + une boîte.",
+  oven=180, active=15, auto=25, yield_=2, fixed=True, extra=varoma("Brocoli vapeur (Varoma)"), kids="Parsemer l'emmental", colors=("vert",), complete=True)
+main("andouillettes-four-lentilles-carottes", "Andouillettes au four à la moutarde, lentilles et carottes", "porc", "four_180",
+  [ing("andouillettes", "FAM", store=FC), ing("andouillettes", "ATH", store=FC, scope="athlete"), ing("lentilles vertes", 300, store=GMS, pantry=True),
+   ing("carottes en rondelles surgelées", 800, store=PI), ing("oignons émincés surgelés", 150, store=PI), ing("moutarde à l'ancienne", 30, store=GMS, pantry=True), ing("persil", 1, "piece")],
+  [("andouillette", 115), ("lentilles_cuites", 150), ("carotte", 160), ("oignon", 25), ("moutarde", 6)],
+  "1. Lentilles, carottes et oignons encore surgelés : 30 min au Monsieur Cuisine (1 L d'eau chaude, 100 °C, sens inverse), égoutter.\n2. Andouillettes piquées sur une grille au-dessus d'un plat, four 200 °C, 20 min en les retournant : le gras tombe dans le plat, on le jette.\n3. Moutarde à table, persil.\n4. Un dîner + une boîte (frigo 3 jours). Charcuterie grasse : proposée seulement quand des andouillettes ont été achetées.",
+  oven=200, active=10, auto=30, yield_=2, fixed=True, extra=[{"label": "Lentilles et carottes (Monsieur Cuisine)", "appliance": "monsieur_cuisine", "prep_active_min": 5, "temps_cuisson_autonome_min": 30}],
+  kids="Rincer les lentilles", colors=("vert",), complete=True)
+
 seed = json.load(open(sys.argv[1]))
 keep = [r for r in seed["recipes"]]
 slugs = {r["slug"] for r in keep}

@@ -22,6 +22,8 @@ export interface MeatCut {
   onlyWhenBought?: boolean;
   /** Mise en garde affichée sur l'achat (ex. allergie du conjoint). */
   warning?: string;
+  /** Rayon du formulaire : boucher (défaut) ou autres produits (charcuterie, traiteur, frais). */
+  group?: "autres";
 }
 
 /** Morceaux reconnus, dans l'ordre de test (le premier qui correspond l'emporte). */
@@ -29,7 +31,7 @@ export const MEAT_CUTS: readonly MeatCut[] = [
   { id: "cuisses_poulet", label: "Cuisses de poulet", defaultG: 1200, re: /\b(hauts? de )?cuisses? de poulet\b|\bpilons? de poulet\b/ },
   { id: "roti_volaille_farci", label: "Rôti de volaille farci", defaultG: 1200, re: /\brotis? de volaille\b|\bvolailles? farcie?s?\b/,
     warning: "La farce peut contenir de l'œuf (liant) : vérifier l'étiquette à chaque achat, la recette est servie au conjoint." },
-  { id: "poulet", label: "Filets de poulet", defaultG: 1000, re: /\b(filets?|blancs?|aiguillettes?|escalopes?) de poulet\b/ },
+  { id: "poulet", label: "Filets, escalopes de poulet", defaultG: 1000, re: /\b(filets?|blancs?|aiguillettes?|escalopes?) de poulet\b/ },
   { id: "roti_dinde", label: "Rôti de dinde", defaultG: 1000, re: /\brotis? (de filet )?de dinde\b/ },
   { id: "dinde", label: "Dinde (escalopes, hachée, sauté)", defaultG: 1000, re: /\b(escalopes?|filets?|saute) de dinde\b|\bdinde hachee\b/ },
   { id: "roti_boeuf", label: "Rôti de bœuf", defaultG: 1000, re: /\brotis? de boeuf\b/ },
@@ -40,6 +42,10 @@ export const MEAT_CUTS: readonly MeatCut[] = [
   { id: "filet_mignon", label: "Filet mignon de porc", defaultG: 1000, re: /\bfilets? mignons?\b/ },
   { id: "saute_porc", label: "Sauté de porc, échine", defaultG: 1000, re: /\bsaute de porc\b|\bechine\b/ },
   { id: "saucisses", label: "Saucisses", defaultG: 800, re: /\bsaucisses?\b/, onlyWhenBought: true },
+  { id: "andouillettes", label: "Andouillettes", defaultG: 600, re: /\bandouillettes?\b/, onlyWhenBought: true },
+  { id: "jambon", label: "Jambon blanc", defaultG: 300, re: /\bjambon\b/, group: "autres" },
+  { id: "gnocchi", label: "Gnocchi", defaultG: 500, re: /\bgnocchis?\b/, group: "autres" },
+  { id: "quenelles", label: "Quenelles", defaultG: 400, re: /\bquenelles?\b/, group: "autres" },
 ];
 
 export type CutId = string;
@@ -93,6 +99,16 @@ export function recipeCut(r: Pick<CutRecipe, "ingredients"> | undefined, bases?:
   return null;
 }
 
+/** Tous les produits « J'ai acheté » d'une recette (fiche, puis bases protéine), sans doublon. */
+export function recipeCuts(r: Pick<CutRecipe, "ingredients"> | undefined, bases?: BaseLookup): MeatCut[] {
+  const out = new Map<string, MeatCut>();
+  for (const i of r?.ingredients ?? []) {
+    const c = i.base ? (bases ? directCut(bases.get(i.base)) : null) : i.name ? cutOfName(i.name) : null;
+    if (c && !out.has(c.id)) out.set(c.id, c);
+  }
+  return [...out.values()];
+}
+
 /** Assiette Athlète de viande crue quand la fiche ne permet pas de la calculer (≈ 40 g de protéines). */
 export const ATHLETE_PLATE_RAW_G = 170;
 
@@ -100,8 +116,8 @@ export const ATHLETE_PLATE_RAW_G = 170;
  * Viande crue d'un repas principal, en grammes : assiette de la fiche (part famille ÷ assiettes) × portions
  * de viande des présents (Réglages → Foyer), plus le supplément Athlète du repas.
  */
-export function mealMeatG(r: CutRecipe, plates: number, bases?: BaseLookup): number {
-  const cut = recipeCut(r, bases);
+export function mealMeatG(r: CutRecipe, plates: number, bases?: BaseLookup, only?: CutId): number {
+  const cut = only ? (recipeCuts(r, bases).find((c) => c.id === only) ?? null) : recipeCut(r, bases);
   if (!cut) return 0;
   const lines = (r.ingredients ?? []).filter((i) => !i.base && i.unit === "g" && !!i.name && cutOfName(i.name)?.id === cut.id);
   const fam = lines.filter((i) => i.scope !== "athlete").reduce((s, i) => s + (i.quantity ?? 0), 0);
@@ -186,15 +202,17 @@ export function allocateStock(input: {
       if (slot !== "dejeuner" && slot !== "diner") continue;
       const id = input.menu[date]?.[slot]?.recipeId;
       const r = id != null ? byId.get(id) : undefined;
-      const cut = recipeCut(r, bases);
-      const a = cut ? out.get(cut.id) : undefined;
-      if (!r || !a || date < (input.from?.get(a.cut.id) ?? "")) continue;
-      const left = a.bought - a.used;
-      if (left <= 0) continue;
-      const g = Math.min(left, mealMeatG(r, input.plates(date, slot), bases));
-      if (g <= 0) continue;
-      a.used += g;
-      a.meals.push({ date, slot, recipeId: r.id, title: r.title, grams: Math.round(g) });
+      if (!r) continue;
+      for (const cut of recipeCuts(r, bases)) {
+        const a = out.get(cut.id);
+        if (!a || date < (input.from?.get(cut.id) ?? "")) continue;
+        const left = a.bought - a.used;
+        if (left <= 0) continue;
+        const g = Math.min(left, mealMeatG(r, input.plates(date, slot), bases, cut.id));
+        if (g <= 0) continue;
+        a.used += g;
+        a.meals.push({ date, slot, recipeId: r.id, title: r.title, grams: Math.round(g) });
+      }
     }
   return [...out.values()].map((a) => ({ ...a, used: Math.round(a.used) }));
 }
@@ -217,4 +235,41 @@ export function subtractStock<T extends { name: string; quantity: number; unit: 
     left.set(cut.id, have - covered);
     return { item: { ...item, quantity: item.quantity - covered }, covered };
   });
+}
+
+/** Repas SOS : temps total (préparation + cuisson) au-delà duquel une recette n'est plus une idée « rapide ». */
+export const SOS_IDEA_MAX_MIN = 35;
+/** Reste d'un achat en dessous duquel on ne propose plus d'idée (g). */
+export const PANTRY_MIN_LEFT_G = 100;
+
+export interface PantryIdea<T> {
+  cut: MeatCut;
+  /** Grammes achetés pas encore prévus au menu. */
+  left: number;
+  recipes: T[];
+}
+
+/**
+ * Garde-manger des repas SOS : pour chaque achat dont il reste au moins 100 g non prévus au menu, les
+ * recettes les plus rapides du catalogue qui l'utilisent (≤ 35 min, hors bases et fiches retirées), 3 au plus.
+ */
+export function pantryIdeas<T extends CutRecipe & { title: string; slug: string; prep_active_min: number; temps_cuisson_autonome_min: number; retired?: string | null; is_sos?: boolean }>(
+  left: readonly { cut: MeatCut; left: number }[],
+  recipes: readonly T[],
+  max = 3,
+): PantryIdea<T>[] {
+  const bases = basesBySlug(recipes);
+  const minutes = (r: T) => r.prep_active_min + r.temps_cuisson_autonome_min;
+  const quick = recipes.filter((r) => r.kind !== "base" && !r.retired && minutes(r) <= SOS_IDEA_MAX_MIN);
+  return left
+    .filter((l) => l.left >= PANTRY_MIN_LEFT_G)
+    .map((l) => ({
+      cut: l.cut,
+      left: l.left,
+      // Fiche qui achète elle-même le produit (un plat d'assemblage demande une base déjà cuite : pas un dépannage).
+      recipes: quick
+        .filter((r) => (r.ingredients ?? []).some((i) => !i.base && !!i.name && cutOfName(i.name)?.id === l.cut.id))
+        .sort((a, b) => minutes(a) - minutes(b) || a.slug.localeCompare(b.slug))
+        .slice(0, max),
+    }));
 }
