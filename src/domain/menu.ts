@@ -825,6 +825,9 @@ export function rankCandidates(input: {
         Number(a.redOver) - Number(b.redOver) ||
         // Reste du dîner de la veille pour le déjeuner (une préparation = 2 repas), avant toute autre recette.
         Number(b.leftover) - Number(a.leftover) ||
+        // Variété des légumes avant le temps de batch (Athlète, 17 décembre 2026 : « je préfère de la variété ») :
+        // pas plus de 2 plats avec le même légume principal dans la semaine, quitte à dépasser l'objectif de travail.
+        a.vegOver - b.vegOver ||
         // Batch tenu dans l'objectif de travail : plats du batch en semaine, cuisson du jour le week-end.
         a.effort - b.effort ||
         // Dernier recours : le plus petit dépassement (soir + batch), par paliers de 5 min.
@@ -849,9 +852,7 @@ export function rankCandidates(input: {
         Math.round(a.addedMin / BATCH_ADDED_STEP_MIN) - Math.round(b.addedMin / BATCH_ADDED_STEP_MIN) ||
         // Rotation du catalogue : à travail égal, le plat servi il y a le plus longtemps (en semaines, jusqu'à 8).
         b.rotation - a.rotation ||
-        // Variété des légumes, à travail et rotation égaux (jamais au prix du temps de batch) : pas plus de 2 plats
-        // avec le même légume principal dans la semaine, puis un légume qui n'était pas au menu la semaine d'avant.
-        a.vegOver - b.vegOver ||
+        // À travail et rotation égaux : un légume qui n'était pas au menu la semaine d'avant.
         a.vegRepeat - b.vegRepeat ||
         // À rotation égale, une recette notée 4 ou 5 passe devant.
         b.liked - a.liked ||
