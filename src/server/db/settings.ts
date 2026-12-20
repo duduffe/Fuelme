@@ -31,6 +31,14 @@ export const SyncStatusSchema = z
   .nullable();
 export type SyncStatus = z.output<typeof SyncStatusSchema>;
 
+const GuestParty = {
+  adults: z.number().int().min(0).max(20),
+  bigEaters: z.number().int().min(0).max(20),
+  children: z.number().int().min(0).max(20),
+  childPortion: z.number().min(0.3).max(1.2).optional(),
+};
+const guestSlot = z.enum(["dejeuner", "diner"]);
+
 /** Réglages applicatifs (aucun secret). Valeurs par défaut si absents en base. */
 export const SETTINGS_SCHEMA = {
   /** Fuseau horaire des règles et des notifications (`null` = variable APP_TIMEZONE, défaut Europe/Paris). */
@@ -168,6 +176,16 @@ export const SETTINGS_SCHEMA = {
     .default(null),
   /** Dernière lecture des pesées Withings. `reauthorize` : l'autorisation est à redonner dans Réglages. */
   withings_sync_status: z.object({ at: z.string(), ok: z.boolean(), message: z.string(), reauthorize: z.boolean().default(false) }).nullable().default(null),
+  /** Invités sur une période (`domain/guests.ts`) : routine gardée, quantités multipliées. */
+  guest_stays: z
+    .array(z.object({ id: z.string().max(40), label: z.string().trim().max(60), from: isoDate, to: isoDate, slots: z.array(guestSlot).min(1).max(2), ...GuestParty }))
+    .max(100)
+    .default([]),
+  /** Repas invités ponctuels (`domain/guests.ts`) : part des invités en plus, autres repas allégés en option. */
+  guest_meals: z
+    .array(z.object({ id: z.string().max(40), label: z.string().trim().max(60), date: isoDate, slot: guestSlot, lighten: z.boolean(), ...GuestParty }))
+    .max(200)
+    .default([]),
   /** Rappel quotidien de créatine (3 à 5 g), facultatif. */
   creatine_reminder: z.object({ enabled: z.boolean(), doseG: z.number().min(3).max(5) }).default({ enabled: false, doseG: 3 }),
 } as const;

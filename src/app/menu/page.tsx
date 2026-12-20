@@ -26,6 +26,8 @@ import { AllergyBanner, PartnerToggle } from "@/components/Partner";
 import { generateMenuAction, swapMealAction } from "./actions";
 import { FlashBanner } from "@/components/FlashBanner";
 import { readFlash } from "@/server/flash";
+import { loadGuests } from "@/server/guests";
+import { guestCount, partySummary } from "@/domain/guests";
 
 export const dynamic = "force-dynamic";
 
@@ -55,6 +57,10 @@ export default async function MenuPage({ searchParams }: { searchParams: Promise
   const presences = Object.fromEntries(days.map((d) => [d.date, loadPresence(db, d.date)]));
   const canEdit = role === "athlete";
   const flash = await readFlash();
+  const guests = loadGuests(db);
+  const weekEnd = addDays(week, 6);
+  const weekStays = guests.stays.filter((s) => s.from <= weekEnd && s.to >= week);
+  const guestMeal = (date: string, slot: string) => guests.meals.find((m) => m.date === date && m.slot === slot);
 
   return (
     <div className="flex flex-col gap-4 pb-24">
@@ -131,6 +137,17 @@ export default async function MenuPage({ searchParams }: { searchParams: Promise
           </details>
         );
       })()}
+      <Link href="/invites" className="flex min-h-11 items-center justify-between gap-2 rounded-2xl border border-zinc-200 bg-white px-4 py-2 text-sm dark:border-zinc-800 dark:bg-zinc-900">
+        <span className="min-w-0">
+          <span className="font-semibold">👥 Invités</span>
+          <span className="block truncate text-xs text-zinc-500">
+            {weekStays.length
+              ? weekStays.map((s) => `${s.label || "Invités"} (${s.from.slice(8)}/${s.from.slice(5, 7)} → ${s.to.slice(8)}/${s.to.slice(5, 7)}, ${guestCount(s)} pers.)`).join(" · ") + " : quantités multipliées"
+              : "Des invités sur une période ? Ta routine est gardée, les quantités suivent."}
+          </span>
+        </span>
+        <span aria-hidden className="text-zinc-400">›</span>
+      </Link>
       <AllergyBanner
         conflicts={days.flatMap((d) => allergyConflicts(db, d.date).map((c) => ({ slot: c.slot, date: d.date, title: `${c.recipe.title} (${d.date.slice(8)}/${d.date.slice(5, 7)})`, reason: c.reason })))}
         week={week}
@@ -233,6 +250,14 @@ export default async function MenuPage({ searchParams }: { searchParams: Promise
                     {(slot === "dejeuner" || slot === "diner") && (
                       <div className="mt-1"><PartnerToggle date={day.date} slot={slot} presence={presences[day.date]![slot]} canEdit={canEdit} compact /></div>
                     )}
+                    {(slot === "dejeuner" || slot === "diner") && (() => {
+                      // Repas invités ponctuel (« J'ai des invités ») : convives en plus, plat à partager, allègement.
+                      const g = guestMeal(day.date, slot);
+                      const text = g ? `👥 ${partySummary(g)}${g.lighten ? " · autres repas allégés" : ""}` : "👥 J'ai des invités";
+                      const cls = `mt-1 inline-flex min-h-9 items-center rounded-full px-2.5 text-xs font-medium ${g ? "bg-sky-100 text-sky-900 dark:bg-sky-950 dark:text-sky-200" : "bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300"}`;
+                      if (canEdit && stored && day.date >= now.date) return <Link href={`/menu/invites?w=${week}&d=${day.date}&slot=${slot}`} className={cls}>{text}</Link>;
+                      return g ? <span className={cls}>{text}</span> : null;
+                    })()}
                     <div className="flex flex-wrap gap-1">
                       {repeated.has(`${day.date}#${slot}`) && !stale.has(`${day.date}#${slot}`) && <Badge tone="warn">⚠ Trop répété</Badge>}
                       {stale.has(`${day.date}#${slot}`) && (

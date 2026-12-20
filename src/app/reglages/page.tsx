@@ -364,6 +364,9 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
             Part famille des recettes ajustée selon les présents (conjoint d'après sa présence, enfants au dîner et les midis cochés, indépendamment de Bureau / Télétravail).
             Supplément athlète et féculents Lego inchangés.
           </p>
+          <Link href="/invites" className="mt-2 flex min-h-11 items-center justify-between rounded-xl bg-zinc-100 px-3 text-sm font-medium dark:bg-zinc-800">
+            👥 Invités (sur une période ou pour un repas)<span aria-hidden className="text-zinc-400">›</span>
+          </Link>
           <h3 className="mt-4 font-semibold">Soirs en cuisine</h3>
           <p className="text-xs text-zinc-500">
             Tous les événements minutés de ton agenda comptent. Hors de la commune : un adulte part avant le début et rentre après la fin
