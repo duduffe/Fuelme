@@ -24,6 +24,8 @@ import { loadDayPlan, officeDayInfo, retentionLikely } from "@/server/plan";
 import { getDb } from "@/server/runtime";
 import { mealLogsFor, mealLogTimesFor } from "@/server/services/day";
 import { loadEaTrend } from "@/server/services/ea";
+import { treatFor } from "@/domain/treats";
+import { treatPlannedOn } from "@/server/services/treats";
 import { earnedRewards, loadMotivation, mantraFor } from "@/server/services/motivation";
 import { allergyConflicts, athleteRecipesForDate, defaultMenuWeek, getWeek, oilAdviceFor, recipesForDate, weekProgress } from "@/server/services/menu";
 import { dayName, weekName, weekSteps } from "@/domain/weekNav";
@@ -274,7 +276,10 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
   const journee = motivation?.streaks.find((s) => s.id === "journee") ?? null;
   // Objectif affiché : le plaisir en jeu aujourd'hui, sinon le prochain.
   const goal = motivation ? (!motivation.stake.todayDone && motivation.stake.today) || motivation.stake.next : null;
-  const earned = motivation ? earnedRewards(db, now.date) : [];
+  const earned = (motivation ? earnedRewards(db, now.date) : []).map((e) => {
+    const treat = treatFor(e.reward);
+    return { ...e, treat, plannedOn: treat ? treatPlannedOn(db, treat.slug, e.date, now.date) : null };
+  });
   const sessionToday = plan.sessions.some((e) => e.category === "cardio" || e.category === "strength");
   const logKeys = intakeLogKeys(plan.intakes);
   const nextIndex = date === now.date ? plan.intakes.findIndex((i, k) => !i.locked && !logs.get(logKeys[k]!)) : -1;
@@ -461,9 +466,15 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
                 : <>Aujourd&apos;hui, il reste : {motivation.remaining.join(", ")}.{motivation.stake.today && <strong> Fais-le et tu gagnes ton plaisir ce soir.</strong>}</>}
             </p>
             {earned.map((e) => (
-              <p key={`${e.date}-${e.at}`} className="mt-1 text-sm font-medium text-green-800 dark:text-green-300">
-                🏅 Gagné le {formatDay(e.date, isoWeekday(e.date))} ({e.at} jours) : {e.reward}
-              </p>
+              <div key={`${e.date}-${e.at}`} className="mt-1 text-sm font-medium text-green-800 dark:text-green-300">
+                <p>🏅 Gagné le {formatDay(e.date, isoWeekday(e.date))} ({e.at} jours) : {e.reward}</p>
+                {e.plannedOn && <p className="font-normal">Au dîner du {formatDay(e.plannedOn, isoWeekday(e.plannedOn))} ✓</p>}
+                {canEdit && e.treat && !e.plannedOn && (
+                  <Link href={`/menu/recompense?plat=${e.treat.slug}`} className="mt-1 flex min-h-11 items-center justify-center rounded-xl bg-green-700 px-4 font-semibold text-white">
+                    🎁 Mettre au menu
+                  </Link>
+                )}
+              </div>
             ))}
           </div>
           <div className="grid grid-cols-3 gap-2">

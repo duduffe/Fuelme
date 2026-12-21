@@ -9,6 +9,7 @@ import { addDays, isoWeekday, weekStart, type IsoDate } from "./time";
 import type { Starch } from "./shopping";
 import { inSeason, isDisliked, isLiked, isRetired, type Season } from "./recipeFeedback";
 import { MEAL_SLOTS, type DayColor, type MealSlot } from "./types";
+import { isTreat } from "./treats";
 import { mainVegetable, VEGETABLE_WEEK_SOFT_MAX } from "./vegetables";
 import { defaultMeatPlates, mealMeatG, recipeCuts, STOCK_MIN_SHARE, type CutId } from "./purchases";
 
@@ -773,6 +774,8 @@ export function rankCandidates(input: {
   const cappedBy = { true: cappedFor(true), false: cappedFor(false) };
   const capped = (r: MenuRecipe) => cappedBy[String(r.protein_main === "oeuf") as "true" | "false"];
   return hardCandidates(input.recipes, day, slot)
+    // Plat récompense : seulement par le bouton de la récompense gagnée, jamais proposé tout seul.
+    .filter((r) => !isTreat(r))
     .filter((r) => !boughtOnly(r) && !(r.starch_included && capped(r)) && repetitionAllowed(r, day.date, slot, input.usages, officeLunch(day, slot)) && officeBoxReady(r, day, slot, input.usages))
     .map((recipe) => {
       const base = relaxationsFor(recipe, day.date, slot, input.usages, neighbourFamilies(input.usages, byId, day.date, slot, recipe.id), byId);
@@ -975,7 +978,7 @@ function fillWeek(
   // reste du dîner (boîte bureau) au lieu de lancer une nouvelle préparation.
   const GROUP: Record<MealSlot, number> = { diner: 0, dejeuner: 1, petit_dejeuner: 2, collation: 3 };
   const order = days
-    .flatMap((day, d) => MEAL_SLOTS.map((slot) => ({ day, slot, d, n: hardCandidates(input.recipes, day, slot).length })))
+    .flatMap((day, d) => MEAL_SLOTS.map((slot) => ({ day, slot, d, n: hardCandidates(input.recipes, day, slot).filter((r) => !isTreat(r)).length })))
     // Avec un objectif de batch : les plats d'abord, les petites prises ensuite avec le temps qui reste.
     // Les dîners (qui décident des plats à cuire) puis les déjeuners (qui reprennent leurs restes).
     // Déjeuners dans l'ordre de la semaine : les boîtes du début de semaine prennent les restes en premier.
@@ -1156,7 +1159,7 @@ export function emptySlots(menu: WeekMenu, days: readonly MenuDay[]): Record<Mea
 /** Recettes non SOS du catalogue utilisables sur chaque type de prise (indicateur de taille du catalogue). */
 export function catalogSize(recipes: readonly MenuRecipe[]): Record<MealSlot, number> {
   const out: Record<MealSlot, number> = { petit_dejeuner: 0, dejeuner: 0, collation: 0, diner: 0 };
-  for (const r of recipes) if (!r.is_sos) for (const s of r.slots) out[s] += 1;
+  for (const r of recipes) if (!r.is_sos && !isTreat(r)) for (const s of r.slots) out[s] += 1;
   return out;
 }
 

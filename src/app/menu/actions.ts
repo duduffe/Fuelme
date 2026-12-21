@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { MEAL_SLOTS } from "@/domain/types";
-import { weekStart as mondayOf } from "@/domain/time";
+import { isoWeekday, weekStart as mondayOf } from "@/domain/time";
 import { setFlash } from "@/server/flash";
 import { localNow, requireRole } from "@/server/guard";
 import { getDb } from "@/server/runtime";
@@ -13,6 +13,8 @@ import { sendShoppingTelegram, sendShoppingTodoist, shoppingLines } from "@/serv
 import { getNotifier } from "@/server/telegram/notifier";
 import { getEnv } from "@/server/env";
 import { getConfig } from "@/server/connections";
+import { placeTreat } from "@/server/services/treats";
+import { formatDay } from "@/components/ui";
 
 const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 const monday = date.refine((d) => mondayOf(d) === d, "La semaine doit commencer un lundi");
@@ -80,6 +82,22 @@ export async function setMealAction(fd: FormData) {
   else if (res === "incompatible") await setFlash("Ce plat n'est pas compatible avec ce repas (couleur, bureau, allègement, allergie du conjoint, déjà prévu ce jour-là ou déjà une préparation cette semaine, ou 2 plats complets atteints)");
   revalidatePath("/", "layout");
   redirect(`/menu?w=${week}`);
+}
+
+/** Récompense gagnée : le plat remplace le dîner choisi. */
+export async function placeTreatAction(fd: FormData) {
+  await requireRole();
+  const day = date.parse(fd.get("date"));
+  const slug = z.string().max(120).parse(fd.get("plat"));
+  const res = placeTreat(getDb(), slug, day, localNow());
+  const name = (d: string) => formatDay(d, isoWeekday(d));
+  await setFlash(
+    res.ok
+      ? `🎁 ${res.title} : au dîner du ${name(day)}, courses mises à jour${res.broken.length ? `. Le déjeuner du ${res.broken.map(name).join(" et du ")} reprenait les restes du dîner remplacé : pense à le changer` : ""}`
+      : res.message,
+  );
+  revalidatePath("/", "layout");
+  redirect(res.ok ? `/menu?w=${mondayOf(day)}` : `/menu/recompense?plat=${encodeURIComponent(slug)}`);
 }
 
 /** Batch : « Pas cuisiné » sur un plat ou une base de la semaine (bascule). */
