@@ -117,9 +117,9 @@ describe("journées complètes et plaisirs à gagner", () => {
     expect(remainingToday(day(0))).toEqual([]);
   });
 
-  it("plaisirs par défaut : non alimentaires, paliers 3 / 5 / 7 / 10 / 14 / 21 / 30, puis tous les 30 jours", () => {
+  it("plaisirs par défaut : goûts et exclusions de l'Athlète, paliers 3 / 5 / 7 / 10 / 14 / 21 / 30, puis tous les 30 jours", () => {
     expect(DEFAULT_REWARDS.map((r) => r.at)).toEqual([3, 5, 7, 10, 14, 21, 30]);
-    for (const r of DEFAULT_REWARDS) expect(r.reward).not.toMatch(/restaurant|gâteau|dessert|chocolat|pizza|burger|glace|repas|apéro|vin\b/i);
+    for (const r of DEFAULT_REWARDS) expect(r.reward).not.toMatch(/poisson|saumon|veau|agneau|mouton|gâteau|dessert|chocolat|pizza|burger|glace|apéro|vin\b|massage|spa\b|manucure|tenue|shopping/i);
     expect(rewardAt(DEFAULT_REWARDS, 7)?.reward).toBe(DEFAULT_REWARDS[2]!.reward);
     expect(rewardAt(DEFAULT_REWARDS, 8)).toBeNull();
     expect(rewardAt(DEFAULT_REWARDS, 60)).toEqual({ at: 60, reward: DEFAULT_REWARDS[6]!.reward });

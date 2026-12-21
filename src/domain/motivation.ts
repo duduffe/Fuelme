@@ -188,18 +188,18 @@ export interface Reward {
 }
 
 /**
- * Plaisirs proposés par défaut (modifiables dans Réglages). Volontairement **non alimentaires** :
- * on ne récompense pas une bonne alimentation par de la nourriture. Les premiers paliers, les plus
- * souvent regagnés, sont gratuits ; aucun ne dépend du poids.
+ * Plaisirs proposés par défaut (modifiables dans Réglages), choisis par l'Athlète : du temps pour elle
+ * et de beaux produits sains (gambas, bœuf), jamais de sucreries ni d'aliment exclu (poisson, veau,
+ * agneau). Ni soins, ni tenue de sport, ni shopping. Aucun ne dépend du poids.
  */
 export const DEFAULT_REWARDS: readonly Reward[] = [
   { at: 3, reward: "Un bain chaud ou 30 min de lecture, porte fermée et téléphone éteint" },
   { at: 5, reward: "Une sieste ou une grasse matinée, pendant que quelqu'un d'autre gère la maison" },
-  { at: 7, reward: "Une soirée rien qu'à moi : mon film ou ma série, sans rien d'autre à faire" },
-  { at: 10, reward: "Un soin des pieds ou une manucure" },
-  { at: 14, reward: "Un massage sportif ou une heure de spa" },
-  { at: 21, reward: "Une belle tenue de sport, à ma taille d'aujourd'hui" },
-  { at: 30, reward: "Une demi-journée pour moi : thermes, shopping ou sortie avec une amie" },
+  { at: 7, reward: "De belles gambas à la poêle, ail et herbes" },
+  { at: 10, reward: "Une soirée rien qu'à moi : mon film ou ma série, sans rien d'autre à faire" },
+  { at: 14, reward: "Une très belle pièce de bœuf de chez le boucher" },
+  { at: 21, reward: "Un plateau de fruits de mer : gambas, bulots, crevettes" },
+  { at: 30, reward: "Une journée sans corvée, avec le programme que je choisis" },
 ];
 
 /** Saisie des plaisirs : une ligne « 7 : massage » par palier (1 à 365 jours, 12 paliers au plus). */
