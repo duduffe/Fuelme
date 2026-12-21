@@ -2,8 +2,9 @@ import { describe, expect, it } from "vitest";
 import { TREATS } from "@/domain/treats";
 import { openDb, runMigrations } from "../db/client";
 import { loadSeedIfEmpty } from "../db/seed";
+import { saveGuestMeal } from "../guests";
 import { logMeal } from "./day";
-import { generateWeek, getWeek, mealCandidates, swapMeal } from "./menu";
+import { generateWeek, getWeek, liveWeek, mealCandidates, swapMeal } from "./menu";
 import { listRecipes, saveRecipe } from "./recipes";
 import { placeTreat, treatDinners, treatPlannedOn } from "./treats";
 
@@ -61,6 +62,19 @@ describe("récompense gagnée → au menu", () => {
     }
     expect(mealCandidates(db, WEEK, "2026-12-11", "diner", NOW)!.candidates.some((c) => ids.has(c.recipe.id))).toBe(false);
   }, 30_000); // trois semaines générées avec tout le catalogue
+
+  it("dîner avec des invités : leur part de la récompense s'ajoute aux courses", () => {
+    const db = setup();
+    const date = "2026-12-11";
+    placeTreat(db, GAMBAS, date, NOW);
+    const gambas = () => liveWeek(db, WEEK, NOW)!.shopping.groups.flatMap((g) => g.items).filter((i) => /gambas/i.test(i.name));
+    const grams = () => gambas().reduce((s, i) => s + i.quantity, 0);
+    const before = grams();
+    saveGuestMeal(db, { adults: 2, bigEaters: 0, children: 0, label: "", date, slot: "diner", lighten: false }, TODAY);
+    expect(before).toBeGreaterThan(0);
+    expect(grams()).toBeGreaterThan(before);
+    expect(gambas().some((i) => i.guests?.some((g) => g.label.includes("dîner de vendredi 11/12")))).toBe(true);
+  });
 
   it("refuse un jour passé ou un plat inconnu, sans rien changer", () => {
     const db = setup();
