@@ -9,6 +9,7 @@ import { addDays, isoWeekday, weekStart, type IsoDate } from "./time";
 import type { Starch } from "./shopping";
 import { inSeason, isDisliked, isLiked, isRetired, type Season } from "./recipeFeedback";
 import { MEAL_SLOTS, type DayColor, type MealSlot } from "./types";
+import { DISCOVERY_WEEK_TARGET, FLAVOR_WEEK_SOFT_MAX, flavorOf } from "./flavors";
 import { mainVegetable, VEGETABLE_WEEK_SOFT_MAX } from "./vegetables";
 import { defaultMeatPlates, mealMeatG, recipeCuts, STOCK_MIN_SHARE, type CutId } from "./purchases";
 
@@ -384,6 +385,11 @@ export interface MenuPick {
 export type WeekMenu = Record<IsoDate, Record<MealSlot, MenuPick>>;
 
 export const ANTI_REPEAT_DAYS = 14;
+/**
+ * Variété d'une semaine à l'autre (Athlète, 21 décembre 2026) : à temps de cuisine tenu, un déjeuner / dîner servi il y a
+ * moins de 4 semaines passe après les autres (préférence ; l'anti-répétition de 14 jours reste signalée par son badge).
+ */
+export const FRESH_AFTER_DAYS = 28;
 /** Rotation du catalogue : l'historique regardé pour préférer le plat servi il y a le plus longtemps (semaines). */
 export const ROTATION_WEEKS = 8;
 /** Équilibre des familles de protéines : au-delà de 3 plats différents de la même famille dans la semaine, les autres familles passent devant. */
@@ -768,6 +774,30 @@ export function rankCandidates(input: {
     const v = isMain(slot) ? mainVegetable(r, baseBySlug) : null;
     return v && vegLastWeek.has(v) && !vegDishes.get(v)?.has(r.id) ? 1 : 0;
   };
+  // Variété des saveurs : plats différents de la semaine par saveur, saveurs de la semaine d'avant, plats à découvrir.
+  const flavorDishes = new Map<string, Set<number>>();
+  const flavorLastWeek = new Set<string>();
+  const discoveries = new Set<number>();
+  for (const u of input.usages) {
+    if (!isMain(u.slot) || (u.date === day.date && u.slot === slot)) continue;
+    const f = flavorOf(byId.get(u.recipeId));
+    if (!f) continue;
+    if (u.date >= weekFrom && u.date <= weekTo) {
+      flavorDishes.set(f.id, (flavorDishes.get(f.id) ?? new Set<number>()).add(u.recipeId));
+      if (f.discovery) discoveries.add(u.recipeId);
+    } else if (u.date >= addDays(weekFrom, -7) && u.date < weekFrom) flavorLastWeek.add(f.id);
+  }
+  /** Préférences de saveur : plats en trop de la même saveur, plat à découvrir encore attendu, saveur de la semaine d'avant. */
+  const flavorPrefs = (r: MenuRecipe): { flavorOver: number; discoveryNeed: number; flavorRepeat: number } => {
+    const f = isMain(slot) ? flavorOf(r) : null;
+    if (!f) return { flavorOver: 0, discoveryNeed: 0, flavorRepeat: 0 };
+    const others = [...(flavorDishes.get(f.id) ?? [])].filter((id) => id !== r.id).length;
+    return {
+      flavorOver: Math.max(0, others + 1 - FLAVOR_WEEK_SOFT_MAX),
+      discoveryNeed: Number(f.discovery && !discoveries.has(r.id) && discoveries.size < DISCOVERY_WEEK_TARGET),
+      flavorRepeat: Number(flavorLastWeek.has(f.id) && !flavorDishes.get(f.id)?.has(r.id)),
+    };
+  };
   const profileOf = richeProfiler(input.recipes);
   const cappedFor = (veg: boolean) => (slot === "dejeuner" || slot === "diner") && starchIncludedCapReached(day.date, slot, input.usages, byId, veg);
   const cappedBy = { true: cappedFor(true), false: cappedFor(false) };
@@ -805,7 +835,7 @@ export function rankCandidates(input: {
       // restes (dîner + boîtes) amènent la semaine à 2 ou 3 repas végétariens, la cible (`VEGETARIAN_WEEK_TARGET`).
       const vegCount = input.usages.filter((u) => isMain(u.slot) && u.date >= from && u.date <= addDays(from, 6) && !(u.date === day.date && u.slot === slot) && isVegetarianMain(byId.get(u.recipeId))).length;
       const vegNeed = isMain(slot) && isVegetarianMain(recipe) && vegCount === 0;
-      return { recipe, stock: fromStock(recipe), relaxed, nearestDays, leftover, reused, redNew, beefThird, vegNeed, riche: riche.length, redMeatDinner, disliked: Number(isDisliked(recipe)), liked: Number(isLiked(recipe)), familyOver: familyOver(recipe), vegOver: vegOver(recipe), vegRepeat: vegRepeat(recipe), rotation: Math.min(ROTATION_WEEKS, Math.floor(nearestDays / 7)), ...effortOf(recipe, leftover, extraBox), gap: carbGap(recipe, day, slot), small, weekUses: small ? weekUses : 0, tie: fnv1a(`${input.seed}|${current}|${recipe.slug}`) };
+      return { recipe, stock: fromStock(recipe), relaxed, nearestDays, leftover, reused, redNew, beefThird, vegNeed, riche: riche.length, redMeatDinner, disliked: Number(isDisliked(recipe)), liked: Number(isLiked(recipe)), familyOver: familyOver(recipe), vegOver: vegOver(recipe), vegRepeat: vegRepeat(recipe), ...flavorPrefs(recipe), recent: Number(isMain(slot) && nearestDays < FRESH_AFTER_DAYS), rotation: Math.min(ROTATION_WEEKS, Math.floor(nearestDays / 7)), ...effortOf(recipe, leftover, extraBox), gap: carbGap(recipe, day, slot), small, weekUses: small ? weekUses : 0, tie: fnv1a(`${input.seed}|${current}|${recipe.slug}`) };
     })
     // Viande rouge / charcuterie au-delà du plafond de la semaine : le plat passe après tout plat qui tient dans le temps de cuisine (soir + batch).
     // S'il n'en existe aucun (semaine très chargée), le reste de bœuf redevient possible, signalé sur le menu.
@@ -836,6 +866,9 @@ export function rankCandidates(input: {
         Number(a.beefThird) - Number(b.beefThird) ||
         Number(b.vegNeed) - Number(a.vegNeed) ||
         Number(a.reused) - Number(b.reused) ||
+        // Variété des saveurs (Athlète, 21 décembre 2026), à temps de cuisine tenu : pas plus de 2 plats de la même
+        // saveur dans la semaine, et des plats à découvrir tant que la semaine n'en compte pas 3.
+        a.flavorOver - b.flavorOver ||
         // Avis de l'Athlète : une recette notée 1 ou 2 ne passe qu'après les autres (sans jamais vider un créneau).
         a.disliked - b.disliked ||
         // Petit-déjeuner / collation : varier dans la semaine d'abord. À écart de glucides voisin (paliers de 15 g),
@@ -845,6 +878,9 @@ export function rankCandidates(input: {
         // Semaine trop chargée (2e passe) : le moins de travail ajouté au batch avant l'alternance et la rotation.
         (input.frugal ? a.addedMin - b.addedMin : 0) ||
         Number(a.relaxed.includes("alternance_proteines")) - Number(b.relaxed.includes("alternance_proteines")) ||
+        // Variété entre les semaines, puis des plats à découvrir (jamais au prix d'un plat servi dans les 4 semaines).
+        a.recent - b.recent ||
+        b.discoveryNeed - a.discoveryNeed ||
         // Équilibre des familles : au-delà de 3 plats différents de la même famille dans la semaine, les autres passent devant.
         a.familyOver - b.familyOver ||
         Number(a.redMeatDinner) - Number(b.redMeatDinner) ||
@@ -854,6 +890,7 @@ export function rankCandidates(input: {
         b.rotation - a.rotation ||
         // À travail et rotation égaux : un légume qui n'était pas au menu la semaine d'avant.
         a.vegRepeat - b.vegRepeat ||
+        a.flavorRepeat - b.flavorRepeat ||
         // À rotation égale, une recette notée 4 ou 5 passe devant.
         b.liked - a.liked ||
         // À priorités égales : la recette qui rapproche la journée de sa cible de glucides.

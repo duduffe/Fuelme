@@ -1002,6 +1002,227 @@ main("dinde-betteraves-carottes-roties", "Dinde, betteraves et carottes rôties 
   "1. Betteraves et carottes pelées, en bâtonnets fins, oignons en quartiers : sur la plaque, huile, thym, sel.\n2. Four 200 °C, 20 min.\n3. Ajouter les escalopes en lanières, 12 min de plus.\n4. Répartir : un dîner + deux boîtes (frigo 3 jours).",
   oven=200, active=15, auto=32, yield_=3, kids="Mélanger les légumes avec l'huile, à la main", starch=("quinoa", "semoule", "riz_basmati"))
 
+# ======================= Décembre 2026 : saveurs à découvrir =======================
+# Athlète, 21/12/2026 : « je veux avoir de la diversité au sein de ma semaine et entre mes semaines […] simples mais
+# savoureuses et respectueuses de mes critères dont le batch cooking. Je veux aussi goûter des choses dont je n'ai pas
+# l'habitude ». Plats d'ailleurs adaptés au foyer : ni curry, ni coco en plat salé, ni pois chiches, ni sauce de poisson
+# (remplacée par la sauce soja), ni œuf non toléré ; piment toujours à part. Neuf plats recoupés avec une
+# recette publiée (sources dans docs/DECISIONS.md), les autres d'après l'usage ; portions recalculées ; aucun goûté.
+# Ciqual (ANSES) relevé le 21/12/2026 : feta 15,1 / 0,5 / 24,3 ; tahin 17,7 / 13,8 / 53,4 ; beurre de cacahuète
+# 22,2 / 17,3 / 51,4 ; cacahuète grillée 23,5 / 14,4 / 51,9 ; pruneau 1,6 / 55,4 / 0,4 ; miso 11,7 / 18,1 / 6 ; pousses de
+# haricot mungo 2,6 / 3,4 / 0,3 ; vermicelles de soja secs 0,3 / 84,7 / 0,1 ; mangue 0,6 / 14,3 / 0,3 ; coco râpée
+# 6,8 / 7,8 / 66,8 ; fond d'artichaut surgelé 1,9 / 7 / 0,4 ; panais 1,2 / 12,6 / 0,3 ; lentilles corail cuites
+# 10,6 / 15 / 0,5 ; pistache 18,4 / 14,9 / 51,6 ; noisette 14,4 / 7,2 / 56,9 ; datte 1,8 / 64,7 / 0,3 ; semoule crue
+# 11,8 / 69,8 / 1,3 ; orange 0,8 / 8 / 0,3.
+C.update({"feta": (15.1, 0.5, 24.3), "tahin": (17.7, 13.8, 53.4), "beurre_cacahuete": (22.2, 17.3, 51.4), "cacahuete": (23.5, 14.4, 51.9),
+          "pruneau": (1.6, 55.4, 0.4), "miso": (11.7, 18.1, 6), "pousses": (2.6, 3.4, 0.3), "vermicelle_soja": (0.3, 84.7, 0.1),
+          "mangue": (0.6, 14.3, 0.3), "coco": (6.8, 7.8, 66.8), "artichaut": (1.9, 7, 0.4), "panais": (1.2, 12.6, 0.3),
+          "lentilles_corail": (10.6, 15, 0.5), "pistache": (18.4, 14.9, 51.6), "noisette": (14.4, 7.2, 56.9), "datte": (1.8, 64.7, 0.3),
+          "semoule_crue": (11.8, 69.8, 1.3), "orange": (0.8, 8, 0.3), "sesame": (17.7, 12.8, 49.7), "airelles": (0.3, 50, 0.2)})
+LEU["lentilles_corail"] = 0.073
+def meat(name): return [ing(name, "FAM", store=FC), ing(name, "ATH", store=FC, scope="athlete")]
+def shrimp(): return [ing("crevettes crues décortiquées", "FAM", store=PI), ing("crevettes crues décortiquées", "ATH", store=PI, scope="athlete")]
+OIL = lambda q=15: ing("huile d'olive", q, "ml", GMS, pantry=True)
+SOJA = lambda q=50: ing("sauce soja", q, "ml", GMS, pantry=True)
+ONION = lambda q=150: ing("oignons émincés surgelés", q, store=PI)
+CAROT = lambda q: ing("carottes en rondelles surgelées", q, store=PI)
+BOX3 = "Un dîner + deux boîtes ; se congèle très bien."
+
+# --- Au batch : on lance, ça cuit seul ---
+main("poulet-yassa-oignons-citron", "Poulet yassa, oignons fondants au citron (Sénégal)", "poulet", "cocotte_doufeu",
+  meat("hauts de cuisse de poulet sans peau") + [ONION(800), CAROT(600), ing("citrons", 3, "piece"), ing("moutarde", 30, store=GMS, pantry=True),
+   ing("olives vertes dénoyautées", 60, store=GMS), OIL()],
+  [("cuisse_poulet", 185), ("oignon", 120), ("carotte", 100), ("citron", 20), ("olives", 9), ("moutarde", 5), ("huile", 2)],
+  "1. Mélanger poulet, jus des citrons, moutarde, sel ; dorer 5 min dans la Doufeu.\n2. Oignons et carottes encore surgelés par-dessus, avec le reste du jus.\n3. Couvercle rempli de glaçons, 45 min à feu doux : les oignons fondent et font la sauce.\n4. Olives en fin de cuisson. " + BOX3,
+  active=10, auto=45, yield_=3, storage=FREEZE, kids="Presser les citrons", starch=("semoule", "quinoa", "riz_basmati"))
+main("poulet-georgien-tomates-coriandre", "Tchakhokhbili : poulet géorgien aux tomates et aux herbes", "poulet", "cocotte_doufeu",
+  meat("hauts de cuisse de poulet sans peau") + [ing("tomates", 1200), ONION(300), ing("ail", 3, "piece"), ing("coriandre", 1, "piece"), ing("basilic", 1, "piece"), ing("persil", 1, "piece")],
+  [("cuisse_poulet", 190), ("tomate", 220), ("oignon", 50), ("ail", 3)],
+  "1. Dorer le poulet 5 min dans la Doufeu, sans matière grasse ajoutée.\n2. Oignons encore surgelés, tomates en quartiers, ail, sel : aucune eau, le poulet cuit dans le jus des tomates.\n3. Couvercle rempli de glaçons, 45 min à feu doux.\n4. Beaucoup d'herbes hors du feu : c'est elles qui font le plat. " + BOX3,
+  active=10, auto=45, yield_=3, storage=FREEZE, kids="Couper les tomates (couteau à bout rond)", starch=("pomme_de_terre", "quinoa", "riz_basmati"))
+main("tajine-poulet-butternut-pruneaux", "Tajine de poulet, butternut et pruneaux à la cannelle", "poulet", "cocotte_doufeu",
+  meat("hauts de cuisse de poulet sans peau") + [ing("butternut en cubes surgelée", 900, store=PI), ONION(200), ing("pruneaux dénoyautés", 100, store=GMS),
+   ing("amandes", 40, store=GMS), ing("ras el hanout doux", 6, store=GMS), ing("cannelle", 3, store=GMS, pantry=True), ing("bouillon de volaille", 200, "ml", GMS, pantry=True)],
+  [("cuisse_poulet", 180), ("butternut", 160), ("oignon", 35), ("pruneau", 17), ("amandes", 6)],
+  "1. Poulet, ras el hanout et cannelle 5 min dans la Doufeu.\n2. Oignons et butternut encore surgelés, pruneaux, bouillon.\n3. Couvercle rempli de glaçons, 45 min à feu doux.\n4. Amandes concassées au moment de servir. " + BOX3,
+  active=10, auto=45, yield_=3, storage=FREEZE, kids="Concasser les amandes", starch=("semoule", "quinoa", "riz_basmati"))
+main("mafe-poulet-leger-carottes", "Mafé de poulet léger, sauce cacahuète-tomate (Mali)", "poulet", "monsieur_cuisine",
+  meat("filets de poulet") + [CAROT(700), ONION(), ing("coulis de tomate", 400, store=GMS), ing("beurre de cacahuète sans sucre ajouté", 90, store=GMS),
+   ing("bouillon de volaille", 300, "ml", GMS, pantry=True), ing("ail", 2, "piece")],
+  [("poulet", 160), ("carotte", 120), ("coulis", 65), ("oignon", 25), ("beurre_cacahuete", 15)],
+  "1. Oignons et ail 3 min dans le bol.\n2. Poulet en gros cubes, carottes encore surgelées, coulis, bouillon : 25 min à 100 °C, sens inverse, vitesse 1.\n3. Beurre de cacahuète, 5 min de plus : la sauce devient veloutée.\n4. Piment à part, pour ceux qui aiment. " + BOX3,
+  active=10, auto=35, yield_=3, storage=FREEZE, kids="Peser le beurre de cacahuète", starch=("patate_douce", "semoule", "riz_basmati"))
+main("goulash-boeuf-poivrons-doufeu", "Goulash hongrois au bœuf, paprika et poivrons (Doufeu)", "boeuf", "cocotte_doufeu",
+  meat("bœuf à braiser maigre en cubes") + [ing("poivrons en lanières surgelés", 700, store=PI), CAROT(300), ONION(300), ing("concentré de tomate", 40, store=GMS, pantry=True),
+   ing("paprika doux", 20, store=GMS), ing("cumin", 3, store=GMS, pantry=True)],
+  [("boeuf_braiser", 180), ("legume", 120), ("carotte", 50), ("oignon", 50), ("concentre", 7)],
+  "1. Oignons encore surgelés et bœuf, 5 min dans la Doufeu.\n2. Hors du feu, tout le paprika (il brûle vite), cumin, concentré, poivrons, carottes, deux verres d'eau.\n3. Couvercle rempli de glaçons, 3 h à feu doux, sans surveillance.\n4. Encore meilleur le lendemain. " + BOX3,
+  active=10, auto=180, yield_=3, storage=FREEZE, kids="Mesurer le paprika", starch=("pomme_de_terre", "pates_semi_completes", "riz_basmati"))
+main("porc-braise-cinq-epices-champignons", "Porc braisé chinois au soja, cinq-épices et champignons", "porc", "cocotte_doufeu",
+  meat("échine de porc dégraissée") + [ing("champignons émincés surgelés", 700, store=PI), CAROT(300), SOJA(60), ing("miel", 25, store=GMS, pantry=True),
+   ing("gingembre frais", 20), ing("mélange cinq-épices", 4, store=GMS), ing("ail", 2, "piece")],
+  [("echine", 170), ("champignon", 120), ("carotte", 50), ("soja", 10), ("miel", 4)],
+  "1. Porc en gros cubes, 5 min dans la Doufeu ; jeter le gras rendu.\n2. Soja, miel, gingembre, ail, cinq-épices, un verre d'eau ; champignons et carottes encore surgelés.\n3. Couvercle rempli de glaçons, 1 h 30 à feu doux : la viande se défait à la cuillère.\n4. " + BOX3,
+  active=10, auto=90, yield_=3, storage=FREEZE, kids="Râper le gingembre", starch=("quinoa", "pates_semi_completes", "riz_basmati"))
+main("poulet-shawarma-chou-fleur", "Poulet shawarma et chou-fleur rôtis, sauce skyr-tahin", "poulet", "four_180",
+  meat("filets de poulet") + [ing("chou-fleur en fleurettes surgelé", 1000, store=PI), ing("oignons rouges", 150), ing("skyr 0 %", 250, store=GMS), ing("tahin (purée de sésame)", 40, store=GMS),
+   ing("citron", 1, "piece"), ing("cumin", 5, store=GMS, pantry=True), ing("paprika doux", 5, store=GMS, pantry=True), ing("cannelle", 2, store=GMS, pantry=True), OIL()],
+  [("poulet", 155), ("legume", 200), ("oignon", 25), ("skyr", 40), ("tahin", 7), ("huile", 3)],
+  "1. Poulet en lanières, chou-fleur encore surgelé et oignons : huile, cumin, paprika, cannelle, sel, le tout sur une plaque.\n2. Four 200 °C, 30 min, sans y toucher.\n3. Sauce froide : skyr, tahin, jus de citron, un trait d'eau.\n4. Un dîner + deux boîtes (frigo 3 jours), sauce à part.",
+  oven=200, active=10, auto=30, yield_=3, kids="Mélanger les épices", starch=("semoule", "quinoa", "riz_basmati"))
+main("souvlaki-porc-tzatziki", "Souvlaki de porc au citron et à l'origan, tzatziki", "porc", "air_fry",
+  meat("filet mignon de porc") + [ing("concombre", 1, "piece"), ing("tomates cerises", 500), ing("skyr 0 %", 350, store=GMS), ing("citron", 1, "piece"), ing("menthe", 1, "piece"),
+   ing("ail", 2, "piece"), ing("origan", 4, store=GMS, pantry=True), OIL(20)],
+  [("porc_filet", 160), ("tomate", 100), ("salade", 60), ("skyr", 65), ("huile", 4)],
+  "1. Porc en cubes de 3 cm : huile, jus de citron, origan, sel.\n2. Air Fry 200 °C, 14 min, en secouant à mi-cuisson.\n3. Tzatziki : concombre râpé et pressé, skyr, ail, menthe.\n4. Un dîner + une boîte (frigo 3 jours) : tzatziki et tomates cerises à part.",
+  oven=200, active=15, auto=14, yield_=2, cold=True, crud=True, swap="Courgettes rôties à la place du concombre et des tomates crues", kids="Râper et presser le concombre", starch=("pomme_de_terre", "semoule", "riz_basmati"))
+main("boulettes-suedoises-petits-pois", "Boulettes suédoises au four, petits pois et airelles", "boeuf", "four_180",
+  meat("bœuf haché 5 % MG") + [ing("petits pois doux extra-fins surgelés", 800, store=PI), ONION(100), ing("flocons d'avoine", 30, store=GMS, pantry=True), ing("crème légère 15 %", 150, "ml", GMS),
+   ing("bouillon de bœuf", 200, "ml", GMS, pantry=True), ing("airelles en bocal", 80, store=GMS), ing("aneth", 1, "piece")],
+  [("boeuf5", 145), ("petits_pois", 130), ("oignon", 15), ("avoine", 5), ("creme15", 25), ("airelles", 12)],
+  "1. Bœuf haché, oignons, flocons d'avoine, sel : rouler une trentaine de petites boulettes (aucun liant à ajouter).\n2. Four 200 °C, 18 min.\n3. Sauce : bouillon et crème, 5 min à la casserole, aneth. Petits pois 5 min à l'eau.\n4. Une cuillère d'airelles à côté : le sucré-salé fait tout. " + BOX3,
+  oven=200, active=15, auto=18, yield_=3, storage=FREEZE, kids="Rouler les boulettes", starch=("pomme_de_terre", "riz_basmati"))
+main("kefta-boeuf-aubergines-tomate", "Kefta de bœuf aux aubergines et à la tomate, cumin et cannelle", "boeuf", "four_180",
+  meat("bœuf haché 5 % MG") + [ing("aubergines grillées surgelées", 900, store=PI), ing("tomates concassées", 600, store=GMS), ONION(100), ing("cumin", 5, store=GMS, pantry=True),
+   ing("cannelle", 2, store=GMS, pantry=True), ing("coriandre", 1, "piece")],
+  [("boeuf5", 170), ("legume", 180), ("tomate", 120), ("oignon", 15)],
+  "1. Bœuf haché, cumin, cannelle, la moitié de la coriandre, sel : former des petits rouleaux.\n2. Dans un plat : aubergines encore surgelées, oignons, tomates concassées ; kefta par-dessus.\n3. Four 200 °C, 30 min.\n4. Reste de coriandre au moment de servir. " + BOX3,
+  oven=200, active=15, auto=30, yield_=3, storage=FREEZE, kids="Former les kefta", starch=("semoule", "quinoa", "riz_basmati"))
+main("poulet-piri-piri-poivrons-mais", "Poulet piri-piri doux, poivrons et maïs rôtis (Portugal)", "poulet", "four_180",
+  meat("filets de poulet") + [ing("poivrons en lanières surgelés", 900, store=PI), ing("maïs doux", 200, store=GMS), ing("citron", 1, "piece"), ing("ail", 3, "piece"),
+   ing("paprika fumé", 8, store=GMS, pantry=True), ing("origan", 3, store=GMS, pantry=True), OIL(20)],
+  [("poulet", 160), ("legume", 160), ("mais", 35), ("citron", 8), ("huile", 5)],
+  "1. Marinade : jus de citron, ail, paprika fumé, origan, huile, sel ; en enrober le poulet.\n2. Poivrons encore surgelés et maïs sur la plaque, poulet par-dessus.\n3. Four 200 °C, 30 min, sans y toucher.\n4. Piment à table. Un dîner + deux boîtes (frigo 3 jours).",
+  oven=200, active=10, auto=30, yield_=3, kids="Badigeonner la marinade au pinceau", starch=("patate_douce", "pomme_de_terre", "riz_basmati"))
+main("poulet-artichauts-petits-pois-menthe", "Poulet à la romaine, artichauts, petits pois et menthe", "poulet", "cocotte_doufeu",
+  meat("filets de poulet") + [ing("fonds d'artichaut surgelés", 700, store=PI), ing("petits pois doux extra-fins surgelés", 300, store=PI), ing("échalotes", 3, "piece"), ing("citron", 1, "piece"),
+   ing("bouillon de volaille", 250, "ml", GMS, pantry=True), ing("menthe", 1, "piece"), OIL(20)],
+  [("poulet", 160), ("artichaut", 120), ("petits_pois", 50), ("oignon", 12), ("huile", 4)],
+  "1. Poulet en gros morceaux et échalotes, 5 min dans la Doufeu avec l'huile.\n2. Artichauts en quartiers et petits pois encore surgelés, bouillon, jus de citron.\n3. Couvercle rempli de glaçons, 35 min à feu doux.\n4. Menthe hors du feu. Un dîner + deux boîtes (frigo 3 jours, ou congélateur).",
+  active=10, auto=35, yield_=3, storage=FREEZE, kids="Remplir le couvercle de glaçons", starch=("pates_semi_completes", "pomme_de_terre", "riz_basmati"))
+main("porc-panais-carottes-miel-cumin", "Filet mignon de porc, panais et carottes rôtis au miel et au cumin", "porc", "four_180",
+  meat("filet mignon de porc en médaillons") + [ing("panais", 700), CAROT(400), ing("miel", 20, store=GMS, pantry=True), ing("cumin", 5, store=GMS, pantry=True), OIL(20)],
+  [("porc_filet", 175), ("panais", 110), ("carotte", 70), ("miel", 3), ("huile", 5)],
+  "1. Panais pelés en bâtonnets et carottes encore surgelées sur la plaque : huile, miel, cumin, sel.\n2. Four 200 °C, 15 min.\n3. Médaillons de porc par-dessus, 18 min de plus.\n4. Le panais a un petit goût de noisette sucrée. Un dîner + deux boîtes (frigo 3 jours).",
+  oven=200, active=15, auto=33, yield_=3, kids="Enrober les légumes de miel, à la main", starch=("quinoa", "semoule", "riz_basmati"))
+main("soupe-turque-lentilles-corail-poulet", "Soupe turque de lentilles corail et émincé de poulet au cumin", "poulet", "monsieur_cuisine",
+  meat("filets de poulet") + [ing("lentilles corail", 400, store=GMS, pantry=True), CAROT(500), ONION(), ing("concentré de tomate", 40, store=GMS, pantry=True), ing("bouillon de volaille", 1200, "ml", GMS, pantry=True),
+   ing("citron", 1, "piece"), ing("cumin", 5, store=GMS, pantry=True), ing("menthe", 1, "piece"), OIL()],
+  [("poulet", 100), ("lentilles_corail", 150), ("carotte", 85), ("oignon", 25), ("concentre", 6), ("huile", 3)],
+  "1. Oignons, carottes encore surgelées, concentré : 3 min dans le bol.\n2. Lentilles rincées, bouillon, cumin : 25 min à 100 °C, puis mixer 30 s.\n3. Pendant ce temps, poulet en lanières et cumin, 6 min à la poêle.\n4. Soupe, poulet, menthe et un trait de citron. Les lentilles remplacent le féculent. " + BOX3,
+  active=15, auto=30, yield_=3, storage=FREEZE, colors=("vert",), complete=True, kids="Rincer les lentilles")
+
+# --- Cuissons du jour : week-end, ou soir avec un peu de temps ---
+main("bulgogi-boeuf-carottes-pousses-soja", "Bulgogi : bœuf coréen à la poire, carottes et pousses de soja", "boeuf", "wok_inox",
+  meat("rumsteck en lanières") + [ing("poire", 1, "piece"), CAROT(500), ing("pousses de soja fraîches (haricot mungo)", 350), SOJA(60), ing("miel", 15, store=GMS, pantry=True), ing("ail", 2, "piece"),
+   ing("huile de sésame", 15, "ml", GMS), ing("graines de sésame", 15, store=GMS)],
+  [("rumsteck", 170), ("carotte", 100), ("pousses", 70), ("poire", 25), ("soja", 12), ("miel", 3), ("huile", 3), ("sesame", 3)],
+  "1. Marinade : poire râpée, soja, miel, ail, huile de sésame ; y laisser le bœuf le temps de cuire les légumes (ou depuis le matin).\n2. Carottes 5 min au wok avec un fond d'eau, puis pousses de soja 2 min ; réserver.\n3. Wok très chaud, bœuf 3 min en deux fois.\n4. Tout réunir, graines de sésame.",
+  active=20, auto=0, batch=False, kids="Râper la poire", starch=("quinoa", "pates_semi_completes", "riz_basmati"))
+main("larb-poulet-menthe-citron-vert", "Larb du Laos : poulet haché, menthe et citron vert en feuilles de salade", "poulet", "wok_inox",
+  meat("filets de poulet") + [ing("salade verte", 1, "piece"), ing("concombre", 1, "piece"), ing("citrons verts", 3, "piece"), ing("menthe", 2, "piece"), ing("coriandre", 1, "piece"),
+   ing("échalotes", 2, "piece"), SOJA(40), ing("cacahuètes grillées sans sel", 40, store=GMS)],
+  [("poulet", 160), ("salade", 130), ("oignon", 10), ("soja", 8), ("cacahuete", 8)],
+  "1. Hacher le poulet cru : 5 s vitesse 5 au Monsieur Cuisine.\n2. Wok, un fond d'eau, 5 min en l'émiettant, sans huile.\n3. Hors du feu : échalotes, soja, jus des citrons verts, menthe et coriandre à pleines mains.\n4. On mange avec les doigts, dans une feuille de salade, avec concombre et cacahuètes.",
+  active=15, auto=0, batch=False, storage=("frigo", 2, 0), cold=True, crud=True, swap="Carottes en rondelles vapeur à la place de la salade et du concombre", kids="Effeuiller la menthe", starch=("quinoa", "semoule", "riz_basmati"))
+main("poulet-kung-pao-poivrons-cacahuetes", "Poulet kung pao doux, poivrons et cacahuètes (Chine)", "poulet", "wok_inox",
+  meat("filets de poulet") + [ing("poivrons en lanières surgelés", 800, store=PI), ing("cacahuètes grillées sans sel", 60, store=GMS), SOJA(50), ing("vinaigre de cidre", 20, "ml", GMS, pantry=True),
+   ing("miel", 15, store=GMS, pantry=True), ing("fécule de maïs", 10, store=GMS, pantry=True), ing("gingembre frais", 15), ing("ail", 2, "piece")],
+  [("poulet", 150), ("legume", 160), ("cacahuete", 12), ("soja", 10), ("miel", 3), ("maizena", 2)],
+  "1. Sauce : soja, vinaigre, miel, fécule, trois cuillères d'eau.\n2. Poulet en dés 5 min au wok très chaud ; réserver.\n3. Poivrons encore surgelés, ail et gingembre, 5 min.\n4. Remettre le poulet, la sauce 1 min, les cacahuètes. Piment à table.",
+  active=20, auto=0, batch=False, kids="Mélanger la sauce", starch=("quinoa", "pates_semi_completes", "riz_basmati"))
+main("bo-bun-boeuf-citronnelle", "Bo bun : bœuf à la citronnelle, vermicelles de soja et crudités", "boeuf", "wok_inox",
+  meat("rumsteck en lanières") + [ing("vermicelles de soja", 280, store=GMS), ing("salade verte", 1, "piece"), ing("carottes râpées", 300), ing("concombre", 1, "piece"), ing("menthe", 1, "piece"),
+   ing("citronnelle", 1, "piece"), ing("citrons verts", 2, "piece"), SOJA(60), ing("miel", 20, store=GMS, pantry=True), ing("cacahuètes grillées sans sel", 40, store=GMS)],
+  [("rumsteck", 150), ("vermicelle_soja", 65), ("salade", 90), ("carotte", 60), ("soja", 12), ("miel", 4), ("cacahuete", 8)],
+  "1. Vermicelles 5 min dans l'eau bouillante, rincer à l'eau froide.\n2. Sauce : jus des citrons verts, soja, miel, trois cuillères d'eau.\n3. Bœuf et citronnelle hachée, 3 min au wok très chaud.\n4. Dans un grand bol : salade, vermicelles, carottes, concombre, bœuf, menthe, cacahuètes, sauce. Assiette Athlète : 65 g de vermicelles secs, ils remplacent le féculent.",
+  active=20, auto=0, yield_=1, batch=False, office=False, storage=("frigo", 2, 0), colors=("jaune",), complete=True, crud=True, swap="Courgettes en rubans, poêlées, à la place des crudités", kids="Composer son bol")
+main("crevettes-saganaki-feta", "Crevettes saganaki, tomates fondantes et feta (Grèce)", "crevettes", "poele_fonte",
+  shrimp() + [ing("tomates cerises", 1000), ing("feta", 100, store=GMS), ing("échalotes", 2, "piece"), ing("ail", 2, "piece"), ing("origan", 4, store=GMS, pantry=True), OIL(10)],
+  [("crevettes", 165), ("tomate", 230), ("feta", 22), ("oignon", 10), ("huile", 2)],
+  "1. Échalotes et ail 2 min dans l'huile.\n2. Tomates cerises et origan, 8 min : elles éclatent et font la sauce.\n3. Crevettes décongelées, 3 min.\n4. Feta émiettée par-dessus, couvrir 1 min, servir dans la poêle.",
+  active=15, auto=0, yield_=1, batch=False, office=False, storage=("frigo", 2, 0), kids="Émietter la feta", starch=("pates_semi_completes", "pomme_de_terre", "riz_basmati"))
+main("moules-citronnelle-gingembre", "Moules à la citronnelle et au gingembre (Vietnam)", "moules", "wok_inox",
+  [ing("moules de bouchot", 3200), ing("carottes en rondelles surgelées", 500, store=PI), ing("citronnelle", 2, "piece"), ing("gingembre frais", 20), ing("échalotes", 3, "piece"),
+   ing("citron vert", 1, "piece"), ing("coriandre", 1, "piece"), OIL(10)],
+  [("moules", 225), ("carotte", 120), ("oignon", 15), ("huile", 2)],
+  "1. Échalotes, gingembre et citronnelle écrasée, 2 min dans l'huile ; carottes encore surgelées et un verre d'eau, 5 min.\\n2. Moules triées et rincées, à couvert, feu vif, 5 min : elles sont prêtes quand elles s'ouvrent (jeter celles restées fermées).\\n3. Jus de citron vert et coriandre.\\n4. Le jus se boit à la cuillère. Portion Athlète : environ 850 g avec coquilles.",
+  active=20, auto=0, yield_=1, batch=False, office=False, fixed=True, storage=("frigo", 1, 0), kids="Trier les moules", starch=("pomme_de_terre", "riz_basmati"))
+main("crevettes-al-ajillo-poivrons", "Crevettes al ajillo : ail, paprika fumé et poivrons (Espagne)", "crevettes", "poele_fonte",
+  shrimp() + [ing("poivrons en lanières surgelés", 900, store=PI), ing("ail", 5, "piece"), ing("paprika fumé", 5, store=GMS, pantry=True), ing("citron", 1, "piece"), ing("persil", 1, "piece"), OIL(30)],
+  [("crevettes", 175), ("legume", 180), ("ail", 5), ("huile", 7)],
+  "1. Poivrons encore surgelés, 8 min à la poêle fonte très chaude ; réserver.\\n2. Huile et ail 1 min à feu doux : il doit blondir, pas brunir.\\n3. Crevettes décongelées et paprika fumé, 3 min.\\n4. Poivrons, jus de citron, persil : servir dans la poêle.",
+  active=15, auto=0, yield_=1, batch=False, office=False, storage=("frigo", 2, 0), kids="Hacher le persil aux ciseaux", starch=("pomme_de_terre", "semoule", "riz_basmati"))
+main("poulet-caramel-gingembre-vietnamien", "Poulet au caramel léger et au gingembre, brocoli (Vietnam)", "poulet", "wok_inox",
+  meat("filets de poulet") + [ing("brocoli", 900), ing("sucre", 20, store=GMS, pantry=True), SOJA(50), ing("gingembre frais", 25), ing("échalotes", 3, "piece"), ing("citron vert", 1, "piece"), OIL(10)],
+  [("poulet", 160), ("brocoli", 180), ("miel", 4), ("oignon", 15), ("soja", 10), ("huile", 2)],
+  "1. Brocoli 5 min au wok avec un fond d'eau, à couvert ; réserver.\\n2. Sucre et une cuillère d'eau à sec dans le wok : dès qu'il est ambré, échalotes, gingembre, puis soja et trois cuillères d'eau.\\n3. Poulet en morceaux, 7 min : la sauce devient brillante.\\n4. Brocoli, jus de citron vert.",
+  active=20, auto=0, batch=False, kids="Râper le gingembre", starch=("quinoa", "semoule", "riz_basmati"))
+main("salade-crevettes-mangue-concombre", "Salade thaïe de crevettes, mangue et concombre", "crevettes", "poele_fonte",
+  shrimp() + [ing("mangue en cubes surgelée", 400, store=PI), ing("concombre", 2, "piece"), ing("salade verte", 1, "piece"), ing("citrons verts", 2, "piece"), ing("menthe", 1, "piece"),
+   ing("coriandre", 1, "piece"), SOJA(30), ing("cacahuètes grillées sans sel", 40, store=GMS), OIL(10)],
+  [("crevettes", 175), ("mangue", 80), ("salade", 150), ("soja", 6), ("cacahuete", 8), ("huile", 2)],
+  "1. Crevettes décongelées, 3 min à la poêle ; laisser tiédir.\n2. Sauce : jus des citrons verts, soja, huile.\n3. Mangue, concombre en demi-rondelles, salade, herbes.\n4. Mélanger, cacahuètes concassées. Se mange tiède ou froid.",
+  active=15, auto=0, yield_=1, batch=False, office=False, storage=("frigo", 2, 0), cold=True, crud=True, swap="Haricots verts vapeur à la place du concombre et de la salade", kids="Concasser les cacahuètes", starch=("quinoa", "semoule", "riz_basmati"))
+main("colin-miso-gingembre-brocoli", "Colin laqué au miso et au gingembre, brocoli (Japon)", "poisson", "four_180",
+  [ing("filets de colin d'Alaska", "FAM", store=PI), ing("filets de colin d'Alaska", "ATH", store=PI, scope="athlete"), ing("brocoli", 900), ing("miso blanc", 60, store=GMS),
+   ing("miel", 20, store=GMS, pantry=True), SOJA(15), ing("gingembre frais", 20), ing("graines de sésame", 15, store=GMS)],
+  [("colin", 205), ("brocoli", 180), ("miso", 12), ("miel", 4), ("soja", 3), ("sesame", 3)],
+  "1. Laque : miso, miel, soja, gingembre râpé.\n2. Colin décongelé et bien séché dans un plat, badigeonné de laque.\n3. Four 200 °C, 12 min : la laque caramélise. Brocoli au Varoma 20 min.\n4. Graines de sésame. Le miso (pâte de soja fermentée) est salé : pas de sel ajouté.",
+  oven=200, active=10, auto=12, yield_=1, batch=False, office=False, storage=("frigo", 2, 12), reheat="1 min 30 au micro-ondes", extra=varoma("Brocoli vapeur (Varoma)"), kids="Badigeonner la laque au pinceau", starch=("quinoa", "riz_basmati"))
+main("gado-gado-oeufs-durs-cacahuete", "Gado-gado : œufs durs, haricots verts et lentilles, sauce cacahuète (Indonésie)", "oeuf", "monsieur_cuisine",
+  [ing("œufs", 13, "piece", GMS), ing("haricots verts extra-fins surgelés", 600, store=PI), ing("pousses de soja fraîches (haricot mungo)", 250), ing("lentilles vertes", 240, store=GMS, pantry=True),
+   ing("skyr 0 %", 400, store=GMS), ing("beurre de cacahuète sans sucre ajouté", 50, store=GMS), SOJA(30), ing("citron vert", 1, "piece")],
+  [("oeuf", 140), ("lentilles_cuites", 120), ("legume", 120), ("pousses", 50), ("skyr", 80), ("beurre_cacahuete", 8), ("soja", 6)],
+  "1. Lentilles dans 1 L d'eau chaude, haricots verts encore surgelés au Varoma : 30 min. Œufs durs : 10 min à l'eau bouillante (casserole).\n2. Sauce : beurre de cacahuète, skyr, soja, jus de citron vert, un trait d'eau.\n3. Pousses de soja crues ou 1 min à l'eau bouillante.\n4. Dresser : lentilles, haricots, pousses, œufs durs coupés en deux, sauce à part. Un dîner + une boîte, 3 jours au frais.",
+  active=20, auto=30, yield_=2, fixed=True, cold=True, kids="Écaler les œufs durs", colors=("vert",), complete=True)
+
+# --- Une sauce de plus pour les bases du batch : chimichurri (Argentine), sans cuisson ---
+base("sauce-chimichurri", "Chimichurri : sauce argentine persil, origan et vinaigre (base)", "sauce", "blender",
+  [ing("persil", 4, "piece"), ing("ail", 3, "piece"), ing("origan", 5, store=GMS, pantry=True), ing("vinaigre de cidre", 60, "ml", GMS, pantry=True), ing("échalotes", 2, "piece"),
+   ing("huile d'olive", 100, "ml", GMS, pantry=True)],
+  [("legume", 80), ("ail", 15), ("oignon", 50), ("vinaigre", 60), ("huile", 92)], 300,
+  "1. Persil, ail, échalotes, origan : mixer par à-coups, garder du grain.\n2. Vinaigre, huile, sel, un trait d'eau.\n3. Repos 1 h : meilleur le lendemain.\n4. Petit pot, 5 jours au frais ; toujours ajouté hors du feu.", active=5, auto=0, storage=("frigo", 5, 0))
+TITLES["sauce-chimichurri"] = "chimichurri"
+assembly("poulet-chimichurri-legumes-rotis", "Poulet au chimichurri et légumes rôtis (Argentine)", "poulet", "poele_fonte", P, "base-legumes-rotis-four", "sauce-chimichurri", 25,
+  "1. Légumes rôtis 3 min à la poêle.\n2. Poulet tranché, 3 min à couvert avec une cuillère d'eau.\n3. Chimichurri sur l'assiette, hors du feu.\n4. Boîte bureau : la sauce dans un petit pot à part.", starch=("pomme_de_terre", "quinoa", "riz_basmati"))
+
+# --- Petits-déjeuners et collations ---
+solo("menemen-oeufs-tomate-poivron", "Menemen : œufs brouillés turcs, tomate et poivron, pain complet et skyr", "petit_dejeuner", "oeuf",
+  [ing("skyr 0 %", 200, store=GMS, scope="athlete"), ing("œufs", 2, "piece", GMS, "athlete"), ing("tomates", 150, scope="athlete"), ing("poivrons en lanières surgelés", 60, store=PI, scope="athlete"),
+   ing("pain complet", 50, store=GMS, scope="athlete"), ing("paprika doux", 1, store=GMS, scope="athlete", pantry=True)],
+  [("skyr", 200), ("oeuf", 110), ("tomate", 150), ("legume", 60), ("pain_complet", 50)],
+  "1. Poivrons encore surgelés et tomates en dés, 5 min à la poêle avec le paprika.\n2. Œufs battus, 2 min à feu doux : ils restent moelleux.\n3. À saucer avec le pain complet ; skyr à côté.", colors=("vert", "jaune"), office=False, appliance="poele_fonte", active=10, egg=EGG, cold=False)
+solo("tartines-levantines-oeufs-durs-concombre", "Tartines du Levant : œufs durs, skyr au citron, tomate et zaatar", "petit_dejeuner", "oeuf",
+  [ing("skyr 0 %", 200, store=GMS, scope="athlete"), ing("œufs", 2, "piece", GMS, "athlete"), ing("pain complet", 70, store=GMS, scope="athlete"), ing("tomates", 100, scope="athlete"),
+   ing("zaatar", 3, store=GMS, scope="athlete"), ing("citron", 1, "piece", scope="athlete")],
+  [("skyr", 200), ("oeuf", 110), ("pain_complet", 70), ("tomate", 100)],
+  "1. Œufs durs : 10 min dans l'eau bouillante (se cuisent par 6, 4 jours au frais).\n2. Skyr, un filet de citron, sel : à étaler sur le pain.\n3. Œufs durs et tomate en rondelles, zaatar (thym, sésame, sumac).\n4. Au bureau : tout à part, on monte les tartines sur place.", colors=("vert", "jaune"), active=5, auto=10, egg=EGG)
+solo("bircher-pomme-noisettes-cannelle", "Bircher suisse : avoine, pomme râpée, noisettes et cannelle", "petit_dejeuner", "skyr",
+  [ing("skyr 0 %", 330, store=GMS, scope="athlete"), ing("flocons d'avoine", 40, store=GMS, scope="athlete"), ing("pomme", 1, "piece", scope="athlete"), ing("noisettes", 10, store=GMS, scope="athlete"),
+   ing("cannelle", 1, store=GMS, scope="athlete", pantry=True)],
+  [("skyr", 330), ("avoine", 40), ("pomme", 100), ("noisette", 10)],
+  "1. La veille : skyr, avoine, pomme râpée avec la peau, cannelle, un trait d'eau.\n2. Une nuit au réfrigérateur : l'avoine gonfle, la pomme sucre.\n3. Noisettes concassées le matin.", colors=("vert", "jaune"))
+solo("skyr-mangue-coco-citron-vert", "Skyr tropical : mangue, coco et citron vert", "petit_dejeuner", "skyr",
+  [ing("skyr 0 %", 330, store=GMS, scope="athlete"), ing("mangue en cubes surgelée", 130, store=PI, scope="athlete"), ing("flocons d'avoine", 35, store=GMS, scope="athlete"),
+   ing("noix de coco râpée", 8, store=GMS, scope="athlete"), ing("citron vert", 1, "piece", scope="athlete")],
+  [("skyr", 330), ("mangue", 130), ("avoine", 35), ("coco", 8)],
+  "1. Mangue surgelée sur le skyr la veille : elle décongèle et parfume.\n2. Le matin : avoine, coco, zeste et jus de citron vert.\n3. Se transporte au bureau.", colors=("vert", "jaune"))
+solo("semoule-lait-fleur-oranger-pistaches", "Semoule au lait à la fleur d'oranger, orange et pistaches", "petit_dejeuner", "whey",
+  [ing("whey nature", 25, store=WEB, scope="athlete"), ing("semoule fine", 50, store=GMS, scope="athlete"), ing("lait demi-écrémé", 250, "ml", GMS, "athlete"), ing("orange", 1, "piece", scope="athlete"),
+   ing("pistaches sans sel", 10, store=GMS, scope="athlete"), ing("miel", 10, store=GMS, scope="athlete", pantry=True), ing("eau de fleur d'oranger", 5, "ml", GMS, "athlete")],
+  [("whey", 25), ("semoule_crue", 50), ("lait", 250), ("orange", 130), ("pistache", 10), ("miel", 10)],
+  "1. Lait et semoule 4 min à feu doux en remuant (ou 2 min 30 au micro-ondes, remuer à mi-temps).\n2. Hors du feu : whey nature, miel, fleur d'oranger.\n3. Orange en morceaux et pistaches. Se mange chaud ou froid, au bureau aussi.", colors=("jaune", "rouge"), appliance="poele_fonte", active=8, cold=True)
+solo("cottage-ananas-menthe", "Cottage cheese, ananas et menthe", "collation", "skyr",
+  [ing("cottage cheese", 310, store=GMS, scope="athlete"), ing("ananas au naturel en morceaux", 130, store=GMS, scope="athlete"), ing("menthe", 1, "piece", scope="athlete")],
+  [("cottage", 310), ("ananas", 130)], "1. Cottage cheese dans une boîte.\n2. Ananas égoutté, menthe, un tour de poivre si tu aimes.\n3. Se transporte au bureau.", colors=("vert", "jaune"))
+solo("skyr-dattes-beurre-cacahuete", "Skyr, dattes et beurre de cacahuète", "collation", "skyr",
+  [ing("skyr 0 %", 350, store=GMS, scope="athlete"), ing("dattes dénoyautées", 25, store=GMS, scope="athlete"), ing("beurre de cacahuète sans sucre ajouté", 15, store=GMS, scope="athlete")],
+  [("skyr", 350), ("datte", 25), ("beurre_cacahuete", 15)], "1. Skyr dans une boîte.\n2. Dattes en morceaux, beurre de cacahuète en filet.\n3. Une pincée de sel : goût caramel.", colors=("vert", "jaune"))
+solo("skyr-orange-cannelle-pistaches", "Skyr à l'orange, cannelle et pistaches", "collation", "skyr",
+  [ing("skyr 0 %", 370, store=GMS, scope="athlete"), ing("orange", 1, "piece", scope="athlete"), ing("pistaches sans sel", 12, store=GMS, scope="athlete"), ing("cannelle", 1, store=GMS, scope="athlete", pantry=True)],
+  [("skyr", 370), ("orange", 130), ("pistache", 12)], "1. Orange pelée en rondelles, cannelle (le dessert marocain).\n2. Sur le skyr, avec les pistaches.\n3. Se transporte au bureau.")
+
 seed = json.load(open(sys.argv[1]))
 keep = [r for r in seed["recipes"]]
 slugs = {r["slug"] for r in keep}
