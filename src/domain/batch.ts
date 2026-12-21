@@ -18,6 +18,8 @@ export type Phase = (typeof PHASES)[number]["phase"];
 
 /** Objectif par défaut : pas plus de 2 h de travail pour l'Athlète (les cuissons peuvent finir seules après). */
 export const BATCH_WORK_MAX_MIN = 135;
+/** Fin des cuissons du batch, cuissons sans surveillance comprises (minutes) : au-delà, le menu est rééquilibré. */
+export const BATCH_END_MAX_MIN = 300;
 
 /** Parc électroménager : nombre d'unités utilisables en parallèle. */
 export const RESOURCES = {

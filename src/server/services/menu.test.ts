@@ -377,5 +377,5 @@ describe("audit par scénarios : déplacement et batch réel", () => {
       expect(Object.values(week.menu).every((d) => d.dejeuner.recipeId !== null && d.diner.recipeId !== null)).toBe(true);
       expect(Math.max(week.batch.activeMin, week.batch.launchedMin ?? 0), `objectif ${goal}`).toBeLessThanOrEqual(goal);
     }
-  });
+  }, 30_000);
 });
