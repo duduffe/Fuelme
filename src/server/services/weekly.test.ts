@@ -35,11 +35,11 @@ describe("bilan du dimanche (domaine)", () => {
     const lines = weeklySummaryLines(s, false);
     expect(lines[0]).toContain("2/3");
     expect(lines.join("\n")).toContain("+3.2 vs semaine précédente");
-    expect(lines.at(-1)).toContain("pas encore généré");
+    expect(lines.at(-1)).toContain("à générer avant le batch");
   });
   it("semaine sans données : rien de faux", () => {
     const s = weeklySummary([], { status: "insuffisant", average: null, previousAverage: null });
-    expect(weeklySummaryLines(s, true).join("\n")).toContain("Aucune fenêtre post-effort");
+    expect(weeklySummaryLines(s, true).join("\n")).toContain("Aucune prise après séance prévue");
   });
   it("prévu seulement le jour réglé (défaut dimanche 14h30)", () => {
     const db = fresh();

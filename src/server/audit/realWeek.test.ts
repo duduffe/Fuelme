@@ -7,7 +7,7 @@ import { mealLeucineG } from "@/domain/recipe.lint";
 import { officeBag } from "@/domain/daySummary";
 import { setSetting } from "../db/settings";
 import { loadContext } from "../telegram/context";
-import { eveningBrief, morningBrief } from "../telegram/messages";
+import { eveningBrief, morningBrief, dayDetails } from "../telegram/messages";
 import { getWeek, athleteRecipesForDate } from "../services/menu";
 import { addWorkouts, auditWeek, dayName, freshDb } from "./harness.test-utils";
 
@@ -54,7 +54,7 @@ it("semaine réelle simulée : courses, batch, sac, repas et messages tiennent",
     }
     out.push(`  plats: P${P} G${C} L${F}`);
     const mc = loadContext(db, d.date, { date: d.date, time: "06:30" });
-    out.push(`  --- BRIEF MATIN\n${morningBrief(mc.plan, mc.recipes, false, { oil: mc.oil, allergy: mc.card.allergyAlerts, thawMorning: mc.card.thisMorning }).text.replace(/^/gm, "    ")}`);
+    out.push(`  --- BRIEF MATIN\n${morningBrief(mc.plan, mc.recipes, false, { allergy: mc.card.allergyAlerts, thawMorning: mc.card.thisMorning }).text.replace(/^/gm, "    ")}`);
     out.push(`  --- SAC (appli)\n${officeBag(mc.plan, mc.recipes).map((x) => "    " + x).join("\n")}`);
     const ec = loadContext(db, d.date, { date: d.date, time: "18:00" });
     out.push(`  --- BRIEF SOIR\n${eveningBrief(ec.plan, ec.tomorrowPlan, ec.card, ec.tomorrowRecipes, [], ec.tonight).text.replace(/^/gm, "    ")}`);
@@ -81,9 +81,9 @@ it("semaine réelle simulée : courses, batch, sac, repas et messages tiennent",
   expect(charcuterie).toBeLessThanOrEqual(PROCESSED_MEAT_WEEK_MAX_G);
   const names = st.shopping.groups.flatMap((g) => g.items.map((i) => i.name)).join(" | ");
   for (const needed of ["crudités pour les entrées", "huile de colza", "Clear Whey", "skyr 0 % ou yaourt"]) expect(names).toContain(needed);
-  // Sac du jeudi (Bureau, HIIT le matin, natation le soir) : le message du matin porte tout ce qui se mange hors de la maison.
+  // Sac du jeudi (Bureau, HIIT le matin, natation le soir) : le détail du matin porte tout ce qui se mange hors de la maison.
   const thu = loadContext(db, addDays(w, 3), { date: addDays(w, 3), time: "06:30" });
-  const brief = morningBrief(thu.plan, thu.recipes, false).text;
+  const brief = dayDetails(thu.plan, thu.recipes).text;
   const bag = brief.slice(brief.indexOf("Sac bureau"));
   for (const line of officeBag(thu.plan, thu.recipes)) expect(bag, line).toContain(line.replace(/&/g, "&amp;"));
   for (const needed of ["Petit-déjeuner", "Boîte du déjeuner", "Collation", "Shaker vide", "Électrolytes"]) expect(bag).toContain(needed);

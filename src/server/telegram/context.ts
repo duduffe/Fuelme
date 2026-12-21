@@ -1,10 +1,12 @@
 import { buildConjointCard } from "@/domain/conjoint";
+import { checkItems } from "@/domain/checklist";
 import { addDays, type IsoDate, type LocalNow } from "@/domain/time";
 import type { Db } from "../db/client";
 import { eveningKitchenFor } from "../evening";
 import { baseThawFor, eveningTasksFor } from "../eveningTasks";
 import { loadPresence } from "../partner";
 import { loadDayPlan } from "../plan";
+import { mealLogsFor } from "../services/day";
 import { getSetting } from "../db/settings";
 import { allergyConflicts, athleteRecipesForDate, oilAdviceFor, recipesForDate } from "../services/menu";
 
@@ -34,5 +36,7 @@ export function loadContext(db: Db, date: IsoDate, now: LocalNow) {
   // Rappel de créatine (Réglages, facultatif).
   const creatine = getSetting(db, "creatine_reminder");
   const creatineG = creatine.enabled ? creatine.doseG : null;
-  return { plan, tomorrowPlan, recipes, tomorrowRecipes, card, presence, oil, allergy, tonight, creatineG };
+  // Ce qui se coche depuis Telegram : prises et mouvement, avec leur état.
+  const checks = checkItems(plan, mealLogsFor(db, date));
+  return { checks, plan, tomorrowPlan, recipes, tomorrowRecipes, card, presence, oil, allergy, tonight, creatineG };
 }
