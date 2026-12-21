@@ -209,6 +209,8 @@ export interface ShoppingItem {
   store: Store;
   pantry: boolean;
   sources: string[];
+  /** Noté dans « Mon frigo » sans quantité comparable : à vérifier avant d'acheter. */
+  fridge?: boolean;
 }
 
 export interface ShoppingGroup {

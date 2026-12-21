@@ -162,6 +162,13 @@
       "when": 1797550831027,
       "tag": "0022_composition",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "6",
+      "when": 1797891310912,
+      "tag": "0023_fridge_items",
+      "breakpoints": true
     }
   ]
 }

@@ -273,3 +273,20 @@ export const purchases = sqliteTable(
   },
   (t) => [index("purchases_week_idx").on(t.weekStartDate)],
 );
+
+/**
+ * « Mon frigo » : aliments tapés librement (légumes, laitages, restes…), sans semaine attachée. La viande
+ * pesée va dans `purchases` : une seule source pour le menu et la liste de courses.
+ */
+export const fridgeItems = sqliteTable("fridge_items", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  name: text("name").notNull(),
+  /** `null` : quantité non précisée. */
+  quantity: real("quantity"),
+  unit: text("unit", { enum: ["g", "ml", "piece"] }),
+  /** Contenant sans poids connu (« 2 boîtes »). */
+  note: text("note"),
+  addedOn: text("added_on").notNull(),
+  addedBy: text("added_by", { enum: ["athlete", "conjoint"] }).notNull(),
+  ...timestamps,
+});
