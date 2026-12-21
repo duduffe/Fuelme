@@ -9,6 +9,7 @@ import { setFlash } from "@/server/flash";
 import { localNow, requireRole } from "@/server/guard";
 import { getDb } from "@/server/runtime";
 import { chooseMeal, generateWeek, getWeek, swapMeal, toggleNotCooked, toggleShoppingItem } from "@/server/services/menu";
+import { toggleCart } from "@/server/services/fridgeSync";
 import { sendShoppingTelegram, sendShoppingTodoist, shoppingLines } from "@/server/services/shoppingExport";
 import { getNotifier } from "@/server/telegram/notifier";
 import { getEnv } from "@/server/env";
@@ -44,7 +45,10 @@ export async function swapMealAction(fd: FormData) {
 export async function toggleItemAction(fd: FormData) {
   await requireRole();
   const list = z.enum(["cart", "home", "missing"]).catch("cart").parse(fd.get("list"));
-  toggleShoppingItem(getDb(), monday.parse(fd.get("week")), z.string().max(200).parse(fd.get("key")), list);
+  const week = monday.parse(fd.get("week"));
+  const key = z.string().max(200).parse(fd.get("key"));
+  if (list === "cart") toggleCart(getDb(), week, key, localNow());
+  else toggleShoppingItem(getDb(), week, key, list);
   revalidatePath("/", "layout");
 }
 

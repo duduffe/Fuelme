@@ -288,5 +288,24 @@ export const fridgeItems = sqliteTable("fridge_items", {
   note: text("note"),
   addedOn: text("added_on").notNull(),
   addedBy: text("added_by", { enum: ["athlete", "conjoint"] }).notNull(),
+  /** Article coché « Dans le chariot » : semaine et clé de la liste de courses (`null` : noté à la main). */
+  cartWeek: text("cart_week"),
+  cartKey: text("cart_key"),
   ...timestamps,
 });
+
+/**
+ * Ce que les repas mangés ont pris sur « Mon frigo ». Le reste d'un aliment se calcule (quantité − prises) :
+ * annuler un repas rend ses ingrédients, et la liste de courses de la semaine ne regonfle pas après un repas.
+ */
+export const fridgeUses = sqliteTable(
+  "fridge_uses",
+  {
+    itemId: integer("item_id").notNull().references(() => fridgeItems.id, { onDelete: "cascade" }),
+    date: text("date").notNull(),
+    slot: text("slot").notNull(),
+    /** Dans l'unité de l'aliment ; `null` : quantité inconnue. */
+    quantity: real("quantity"),
+  },
+  (t) => [primaryKey({ columns: [t.itemId, t.date, t.slot] })],
+);

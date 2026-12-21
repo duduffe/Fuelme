@@ -8,7 +8,7 @@ import { TapButton } from "@/components/TapButton";
 import { Badge, Card, chip, formatDay } from "@/components/ui";
 import { parseWeek } from "@/components/WeekNav";
 import type { FridgeMatch } from "@/domain/fridge";
-import { cutById, MEAT_CUTS } from "@/domain/purchases";
+import { basesBySlug, cutById, MEAT_CUTS, recipeCuts } from "@/domain/purchases";
 import { formatQuantity } from "@/domain/shopping";
 import { addDays, isoWeekday, weekStart } from "@/domain/time";
 import { weekName } from "@/domain/weekNav";
@@ -40,7 +40,7 @@ const QUICK: readonly (readonly [string, readonly string[]])[] = [
 
 const kg = (g: number) => formatQuantity(Math.round(g / 10) * 10, "g");
 const amount = (i: { quantity: number | null; unit: "g" | "ml" | "piece" | null; note: string | null }) =>
-  i.quantity !== null && i.unit ? (i.unit === "piece" ? `× ${i.quantity.toLocaleString("fr-FR")}` : formatQuantity(i.quantity, i.unit)) : (i.note ?? "");
+  i.quantity !== null && i.unit ? (i.unit === "piece" ? `× ${(Math.round(i.quantity * 2) / 2 || 0.5).toLocaleString("fr-FR")}` : formatQuantity(Math.max(5, Math.round(i.quantity / 5) * 5), i.unit)) : (i.note ?? "");
 
 export default async function FridgePage({ searchParams }: { searchParams: Promise<{ w?: string; repas?: string }> }) {
   const role = await currentRole();
@@ -58,8 +58,8 @@ export default async function FridgePage({ searchParams }: { searchParams: Promi
   const flash = await readFlash();
   const weeks = [...new Set([weekStart(now.date), addDays(weekStart(now.date), 7), week])].sort();
   const unplanned = meat.cuts.filter((c) => c.recipes > 0 && c.meals.length === 0);
-  const toWeigh = view.items.filter((i) => i.cuts.length > 0);
-  const foods = view.items.filter((i) => i.cuts.length === 0);
+  const toWeigh = view.items.filter((i) => i.cuts.length > 0 && !i.cart);
+  const foods = view.items.filter((i) => i.cuts.length === 0 || i.cart);
   const empty = view.items.length === 0 && meat.cuts.length === 0;
 
   const matches = (small ? view.small : view.main).slice(0, MAX_SHOWN);
@@ -67,8 +67,22 @@ export default async function FridgePage({ searchParams }: { searchParams: Promi
   const almost = matches.filter((m) => m.missing.length > 0 && m.missing.length <= 2);
   const placeable = canEdit ? placementOptions(db, week, [...ready, ...almost].map((m) => m.recipe.id), now) : null;
 
+  // Viande des courses déjà destinée à un repas à venir : on prévient avant de l'utiliser pour un autre plat.
+  const byId = new Map(recipes.map((r) => [r.id, r]));
+  const bases = basesBySlug(recipes);
+  const upcoming = Object.entries(stored?.menu ?? {}).filter(([d]) => d >= now.date).sort(([a], [b]) => a.localeCompare(b))
+    .flatMap(([d, day]) => (["dejeuner", "diner"] as const).flatMap((slot) => {
+      const r = byId.get(day[slot]?.recipeId ?? -1);
+      return r ? [{ id: r.id, when: `${formatDay(d, isoWeekday(d))}, ${SLOT_LABEL[slot].toLowerCase()}`, cuts: recipeCuts(r, bases).map((c) => c.id) }] : [];
+    }));
+  const reservedFor = (m: FridgeMatch<RecipeWithId>) => {
+    const cuts = view.items.filter((i) => i.cart && m.uses.includes(i.name)).flatMap((i) => i.cuts);
+    return cuts.length ? upcoming.find((u) => u.id !== m.recipe.id && u.cuts.some((c) => cuts.includes(c)))?.when : undefined;
+  };
+
   const recipeCard = (m: FridgeMatch<RecipeWithId>) => {
     const options = placeable?.get(m.recipe.id) ?? [];
+    const reserved = reservedFor(m);
     const planned = options.find((o) => o.current?.recipeId === m.recipe.id);
     return (
       <li key={m.recipe.id} className="border-t border-zinc-100 py-3 first:border-t-0 first:pt-0 last:pb-0 dark:border-zinc-800">
@@ -79,6 +93,7 @@ export default async function FridgePage({ searchParams }: { searchParams: Promi
         <p className="mt-1 text-xs text-emerald-700 dark:text-emerald-300">Avec : {m.uses.join(", ").toLowerCase()}</p>
         {m.missing.length > 0 && <p className="mt-0.5 text-sm font-medium text-amber-800 dark:text-amber-200">Il manque : {m.missing.join(", ")}</p>}
         {m.minor.length > 0 && <p className="mt-0.5 text-xs text-zinc-500">À vérifier : {m.minor.join(", ")}</p>}
+        {reserved && <p className="mt-0.5 text-xs text-amber-800 dark:text-amber-200">⚠ Cette viande est prévue au menu : {reserved}</p>}
         {m.recipe.egg_status === "athlete_seule" && <p className="mt-1"><Badge tone="warn">🥚 Sans conjoint</Badge></p>}
         {canEdit && (planned ? (
           <p className="mt-2 text-sm font-medium text-sky-700 dark:text-sky-300">✓ Au menu : {formatDay(planned.date, isoWeekday(planned.date))}, {SLOT_LABEL[planned.slot].toLowerCase()}</p>
@@ -217,13 +232,14 @@ export default async function FridgePage({ searchParams }: { searchParams: Promi
                   <form action={deleteFoodAction}>
                     <input type="hidden" name="id" value={i.id} />
                     <TapButton ariaLabel={`Retirer ${i.name}`} className="bg-zinc-100 dark:bg-zinc-800">
-                      {i.name}{amount(i) && <span className="ml-1 font-normal tabular-nums text-zinc-500">{amount(i)}</span>} <span className="ml-1 text-zinc-400" aria-hidden>✕</span>
+                      {i.name}{amount(i) && <span className="ml-1 font-normal tabular-nums text-zinc-500">{amount(i)}</span>}{i.maybeGone && <span className="ml-1 font-normal text-amber-700 dark:text-amber-300">encore là ?</span>} <span className="ml-1 text-zinc-400" aria-hidden>✕</span>
                     </TapButton>
                   </form>
                 </li>
               ))}
             </ul>
           )}
+          <p className="mt-2 text-xs text-zinc-500">Un article coché dans Courses arrive ici ; un repas marqué comme mangé retire ses ingrédients. Touche un aliment pour l&apos;enlever.</p>
           {foods.some((i) => i.unused) && <p className="mt-2 text-xs text-zinc-500">Sans recette au catalogue : {foods.filter((i) => i.unused).map((i) => i.name).join(", ")}.</p>}
           {view.items.length > 1 && (
             <form action={clearFridgeAction} className="mt-2">

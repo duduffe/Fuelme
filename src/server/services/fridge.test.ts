@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { MEAL_SLOTS } from "@/domain/types";
+import { clearMealLog, logMeal } from "./day";
+import { toggleCart } from "./fridgeSync";
 import { openDb, runMigrations } from "../db/client";
 import { loadSeedIfEmpty } from "../db/seed";
 import { addFoods, clearFridge, deleteFood, fridgeView, listFridge, weighMeat } from "./fridge";
@@ -102,5 +104,87 @@ describe("Mon frigo (SQLite)", () => {
     const overview = purchaseOverview(db, WEEK, getWeek(db, WEEK)!.menu, menuDays(db, WEEK, NOW));
     expect(overview.cuts[0]!.meals).toHaveLength(1);
     expect(view(db).main.length > 0).toBe(overview.cuts[0]!.left >= 100);
+  });
+});
+
+describe("Mon frigo : tenu à jour par les courses et les repas", () => {
+  /** Une papillote de poulet aux courgettes au premier dîner possible, seule au menu. */
+  const planned = () => {
+    const db = fresh();
+    const r = listRecipes(db).find((x) => x.slug === "plaque-poulet-legumes-rotis")!;
+    const o = placementOptions(db, WEEK, [r.id], NOW).get(r.id)!.find((x) => x.ok && x.slot === "diner")!;
+    placeMeal(db, WEEK, o.date, "diner", r.id, NOW);
+    return { db, date: o.date, r };
+  };
+  const items = (db: Db) => liveWeek(db, WEEK, NOW)!.shopping.groups.flatMap((g) => g.items);
+  const line = (db: Db, re: RegExp) => items(db).find((i) => re.test(i.name))!;
+  const inFridge = (db: Db, re: RegExp) => listFridge(db).find((i) => re.test(i.name));
+
+  it("article coché → frigo, toujours coché dans la liste ; décoché → retiré", () => {
+    const { db } = planned();
+    const before = line(db, /^courgettes/);
+    expect(toggleCart(db, WEEK, before.key, NOW)).toBe(true);
+    expect(inFridge(db, /courgettes/)).toMatchObject({ quantity: before.quantity, unit: "g", cart: { week: WEEK, key: before.key } });
+    expect(line(db, /^courgettes/).quantity).toBe(before.quantity);
+    expect(liveWeek(db, WEEK, NOW)!.shopping.checked).toEqual([before.key]);
+    toggleCart(db, WEEK, before.key, NOW);
+    expect(listFridge(db)).toEqual([]);
+    expect(liveWeek(db, WEEK, NOW)!.shopping.checked).toEqual([]);
+  });
+
+  it("placard et lignes vagues : cochés sans entrer dans le frigo", () => {
+    const { db } = planned();
+    for (const i of items(db).filter((x) => x.pantry || /^crudités pour/.test(x.name))) toggleCart(db, WEEK, i.key, NOW);
+    expect(liveWeek(db, WEEK, NOW)!.shopping.checked.length).toBeGreaterThan(0);
+    expect(listFridge(db)).toEqual([]);
+  });
+
+  it("repas mangé : ses ingrédients sortent ; la liste ne regonfle pas ; annulé ou « autre chose » : ils reviennent", () => {
+    const { db, date } = planned();
+    const need = line(db, /^courgettes/).quantity;
+    addFoods(db, `${need + 1000} g de courgettes, poivrons`, CTX);
+    expect(line(db, /^courgettes/)).toBeUndefined();
+    expect(logMeal(db, date, "diner", "valide", NOW)).toEqual({ ok: true });
+    const left = inFridge(db, /courgettes/)!.quantity!;
+    expect(left).toBeLessThan(need + 1000);
+    expect(left).toBeGreaterThanOrEqual(1000);
+    expect(inFridge(db, /poivrons/)).toMatchObject({ quantity: null, maybeGone: true });
+    expect(line(db, /^courgettes/)).toBeUndefined();
+    // Même repas revalidé : pas de double retrait.
+    logMeal(db, date, "diner", "portion_plus", NOW);
+    expect(inFridge(db, /courgettes/)!.quantity).toBe(left);
+    logMeal(db, date, "diner", "hors_plan", NOW);
+    expect(inFridge(db, /courgettes/)!.quantity).toBe(need + 1000);
+    logMeal(db, date, "diner", "valide", NOW);
+    clearMealLog(db, date, "diner");
+    expect(inFridge(db, /courgettes/)!.quantity).toBe(need + 1000);
+    expect(inFridge(db, /poivrons/)!.maybeGone).toBe(false);
+  });
+
+  it("courses cochées puis plat mangé autant de fois que prévu : il ne reste presque rien", () => {
+    const { db, date } = planned();
+    for (const i of items(db)) toggleCart(db, WEEK, i.key, NOW);
+    const before = inFridge(db, /poulet/)!.quantity!;
+    logMeal(db, date, "diner", "valide", NOW);
+    // Un seul dîner prévu : la viande achetée pour lui est mangée, au supplément des autres repas de la fiche près.
+    expect(inFridge(db, /poulet/)?.quantity ?? 0).toBeLessThan(before * 0.2);
+  });
+
+  it("aliment retiré ou quantité corrigée après un repas : le compte reste juste", () => {
+    const { db, date } = planned();
+    addFoods(db, "2000 g de courgettes", CTX);
+    logMeal(db, date, "diner", "valide", NOW);
+    addFoods(db, "300 g de courgettes", CTX);
+    expect(listFridge(db).map((i) => i.quantity)).toEqual([300]);
+    deleteFood(db, listFridge(db)[0]!.id);
+    expect(listFridge(db)).toEqual([]);
+  });
+
+  it("viande notée à la main avec son poids : décomptée des achats, pas deux fois du chariot", () => {
+    const { db, date } = planned();
+    addPurchase(db, { cut: "poulet", grams: 3000, weekStart: WEEK, boughtOn: NOW.date, addedBy: "conjoint" });
+    addFoods(db, "poulet", CTX);
+    logMeal(db, date, "diner", "valide", NOW);
+    expect(inFridge(db, /poulet/)).toMatchObject({ maybeGone: false });
   });
 });

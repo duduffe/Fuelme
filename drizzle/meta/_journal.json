@@ -169,6 +169,13 @@
       "when": 1797891310912,
       "tag": "0023_fridge_items",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "6",
+      "when": 1797892476382,
+      "tag": "0024_fridge_auto",
+      "breakpoints": true
     }
   ]
 }

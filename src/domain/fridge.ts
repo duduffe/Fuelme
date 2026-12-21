@@ -337,30 +337,57 @@ export function unusedFoods<T extends FridgeRecipe>(items: readonly FridgeItem[]
 // Liste de courses
 // ---------------------------------------------------------------------------------------------
 
+/** Les deux noms désignent-ils le même produit, pour une ligne de courses ou de recette ? */
+function covers(have: { name: string; food: Food }, needName: string, need: Food): boolean {
+  // Laitage du dessert : skyr, yaourt et fromage blanc se remplacent (un pot ≈ 125 g).
+  if (DESSERT_RE.test(normalizeText(needName)) && DESSERT_OK_RE.test(normalizeText(have.name))) return true;
+  return sameFood(have.food, need);
+}
+
+export interface FridgeUse {
+  itemId: number;
+  /** Dans l'unité de l'aliment ; `null` : utilisé, mais sa quantité n'est pas connue. */
+  quantity: number | null;
+}
+
+/**
+ * Prend `quantity` sur les aliments du frigo, dans l'ordre (le plus ancien d'abord). `left` est mis à jour.
+ * Renvoie ce qui manque encore et les aliments utilisés.
+ */
+function draw(name: string, quantity: number, unit: FridgeUnit, stock: { id: number; name: string; unit: FridgeUnit | null; left: number | null; food: Food }[]): { rest: number; uses: FridgeUse[] } {
+  const need = identify(name);
+  let rest = quantity;
+  const uses: FridgeUse[] = [];
+  const unknown: FridgeUse[] = [];
+  for (const s of stock) {
+    if (!covers(s, name, need)) continue;
+    const have = convert(s.left, s.unit, unit, need);
+    if (have === null) { unknown.push({ itemId: s.id, quantity: null }); continue; }
+    const used = Math.min(have, rest);
+    if (used <= 0) continue;
+    const own = s.left! * (used / have);
+    rest -= used;
+    s.left = s.left! - own;
+    uses.push({ itemId: s.id, quantity: own });
+  }
+  return { rest, uses: [...uses, ...(rest > 0 ? unknown : [])] };
+}
+
 /**
  * Retire de la liste ce qui est au frigo : quantité connue → déduite (article retiré s'il est couvert) ;
- * quantité inconnue → l'article reste, avec un rappel de vérifier. La viande crue passe par les achats
- * (`subtractStock`) et n'est pas touchée ici.
+ * quantité inconnue → l'article reste, avec un rappel de vérifier. La viande crue notée à la main passe par
+ * les achats (`subtractStock`) ; seule celle venue de la liste de courses (`fromCart`) est comptée ici.
  */
-export function subtractFridge(groups: readonly ShoppingGroup[], items: readonly FridgeItem[]): { groups: ShoppingGroup[]; covered: string[] } {
-  const stock = items.map((i) => ({ ...i, food: identify(i.name), left: i.quantity })).filter((s) => !s.food.cuts.length && !s.food.cooked && !COOKED_RE.test(normalizeText(s.name)));
+export function subtractFridge(groups: readonly ShoppingGroup[], items: readonly (FridgeItem & { fromCart?: boolean })[]): { groups: ShoppingGroup[]; covered: string[] } {
+  const stock = items
+    .map((i) => ({ id: i.id, name: i.name, unit: i.unit, left: i.quantity, food: identify(i.name), fromCart: i.fromCart }))
+    .filter((s) => (s.fromCart || !s.food.cuts.length) && !s.food.cooked && !COOKED_RE.test(normalizeText(s.name)));
   const covered: string[] = [];
   const out = groups.map((g) => ({
     ...g,
     items: g.items.flatMap((item) => {
-      const need = identify(item.name);
-      let quantity = item.quantity;
-      let unknown = false;
-      for (const s of stock) {
-        // Laitage du dessert : skyr, yaourt et fromage blanc se remplacent (un pot ≈ 125 g).
-        const dessert = DESSERT_RE.test(normalizeText(item.name)) && DESSERT_OK_RE.test(normalizeText(s.name));
-        if (!dessert && !sameFood(s.food, need)) continue;
-        const have = convert(s.left, s.unit, item.unit, need);
-        if (have === null) { unknown = true; continue; }
-        const used = Math.min(have, quantity);
-        quantity -= used;
-        s.left = have > 0 ? s.left! * (1 - used / have) : 0;
-      }
+      const { rest: quantity, uses } = draw(item.name, item.quantity, item.unit, stock);
+      const unknown = uses.some((u) => u.quantity === null);
       if (quantity <= 0.5 && quantity < item.quantity) { covered.push(item.name); return []; }
       const sources = [
         ...item.sources,
@@ -371,4 +398,26 @@ export function subtractFridge(groups: readonly ShoppingGroup[], items: readonly
     }),
   })).filter((g) => g.items.length > 0);
   return { groups: out, covered };
+}
+
+/** Repas mangé : ce que ses ingrédients prennent sur les aliments du frigo. */
+export function mealUses(needs: readonly { name: string; quantity: number; unit: FridgeUnit }[], items: readonly FridgeItem[]): FridgeUse[] {
+  const stock = items.map((i) => ({ id: i.id, name: i.name, unit: i.unit, left: i.quantity, food: identify(i.name) }));
+  const out = new Map<number, FridgeUse>();
+  for (const n of needs)
+    for (const u of draw(n.name, n.quantity, n.unit, stock).uses) {
+      const prev = out.get(u.itemId);
+      out.set(u.itemId, prev && prev.quantity !== null && u.quantity !== null ? { itemId: u.itemId, quantity: prev.quantity + u.quantity } : u);
+    }
+  return [...out.values()];
+}
+
+/** Article de la liste à ne pas ranger au frigo : fond de placard et lignes sans produit précis. */
+const VAGUE_RE = /^(crudites pour|fruits murs ou)/;
+export const goesToFridge = (item: Pick<ShoppingGroup["items"][number], "name" | "pantry">) => !item.pantry && !VAGUE_RE.test(normalizeText(item.name));
+
+/** « Riz basmati (Lego athlète) » → « riz basmati » : nom d'un article une fois rangé. */
+export function fridgeName(name: string): string {
+  const n = name.replace(/\s*\([^)]*\)/g, "").replace(/ ou yaourt$/, "").trim();
+  return (n.charAt(0).toLowerCase() + n.slice(1)).slice(0, FOOD_NAME_MAX);
 }

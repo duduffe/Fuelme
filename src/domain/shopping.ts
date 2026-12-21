@@ -304,7 +304,10 @@ export function buildShoppingList(input: {
   extras?: readonly { name: string; quantity: number; unit: ShoppingItem["unit"]; store: Store; pantry: boolean; source: string }[];
   /** Viande déjà achetée (« J'ai acheté ») : grammes crus par morceau, retirés des articles du même morceau. */
   stock?: ReadonlyMap<CutId, number>;
+  /** Quantités non arrondies à l'achat (ce qu'un repas consomme vraiment). */
+  exact?: boolean;
 }): ShoppingGroup[] {
+  const round = input.exact ? (q: number) => q : roundUp;
   const items = new Map<string, ShoppingItem>();
   const add = (rawName: string, rawQuantity: number, rawUnit: ShoppingItem["unit"], rawStore: Store, pantry: boolean, source: string, guestLabel?: string) => {
     // Forme d'achat unique : jamais le même produit sous deux noms ni dans deux magasins.
@@ -361,7 +364,7 @@ export function buildShoppingList(input: {
     label: STORE_LABELS[store],
     items: remaining
       .filter((i) => i.store === store)
-      .map((i) => ({ ...i, quantity: roundUp(i.quantity, i.unit), ...(i.guests ? { guests: i.guests.map((g) => ({ ...g, quantity: roundUp(g.quantity, i.unit) })) } : {}) }))
+      .map((i) => ({ ...i, quantity: round(i.quantity, i.unit), ...(i.guests ? { guests: i.guests.map((g) => ({ ...g, quantity: roundUp(g.quantity, i.unit) })) } : {}) }))
       .sort((a, b) => Number(a.pantry) - Number(b.pantry) || a.name.localeCompare(b.name, "fr")),
   })).filter((g) => g.items.length > 0);
 }
