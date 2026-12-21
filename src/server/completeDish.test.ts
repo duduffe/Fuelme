@@ -6,7 +6,7 @@ import { logMeal } from "./services/day";
 import { generateWeek, getWeek, liveWeek } from "./services/menu";
 import { listRecipes, saveRecipe } from "./services/recipes";
 import { loadContext } from "./telegram/context";
-import { conjointMessage, morningBrief } from "./telegram/messages";
+import { conjointMessage, dayDetails } from "./telegram/messages";
 
 const WEEK = "2026-12-07";
 const NOW = { date: "2026-12-04", time: "18:00" };
@@ -46,10 +46,10 @@ describe("plat complet hors-Lego (SQLite + Telegram)", () => {
     expect((db.select().from(mealLogs).get()!.snapshot as { starch: unknown }).starch).toBeNull();
 
     const ctx = loadContext(db, "2026-12-08", { date: "2026-12-08", time: "06:15" });
-    expect(morningBrief(ctx.plan, ctx.recipes, false).text).toContain("plat complet (féculent inclus)");
+    expect(dayDetails(ctx.plan, ctx.recipes).text).toContain("plat complet (féculent inclus)");
     const card = conjointMessage(ctx.card, "2026-12-08").text;
     expect(card).toContain("Plat complet (féculent inclus) — 2 parts + salade");
-    expect(card).not.toContain("cuits, pesés à part");
+    expect(card).not.toContain("poids cuit");
     const { zapAlert } = await import("./telegram/messages");
     const { loadDayPlan } = await import("./plan");
     const p = loadDayPlan(db, "2026-12-08", { date: "2026-12-08", time: "06:15" });

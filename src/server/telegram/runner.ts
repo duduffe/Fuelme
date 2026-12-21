@@ -4,7 +4,7 @@ import { allergyConflicts } from "../services/menu";
 import { esc } from "./format";
 import { conjointSignature, type DayPlan } from "@/domain/dayPlan";
 import { congratulation, congratulationsDue, intakeReminders, intakeRemindersToSend, remindersToSend, sessionReminders } from "@/domain/motivation";
-import { loadMotivation, motivationLines, STREAK_SENT_PREFIX, streakAlreadySent } from "../services/motivation";
+import { loadMotivation, shortMotivationLines, STREAK_SENT_PREFIX, streakAlreadySent } from "../services/motivation";
 import { mealLogsFor } from "../services/day";
 import { dueNotifications, toSend, type NotificationType } from "@/domain/notifications";
 import { toMinutes, type LocalNow } from "@/domain/time";
@@ -13,8 +13,8 @@ import { notificationsSent } from "../db/schema";
 import { getSetting } from "../db/settings";
 import { loadContext } from "./context";
 import {
-  congratulationMessage, conjointMessage, eveningBrief, intakeReminderMessage, morningBrief, movementReminder, sessionReminderMessage,
-  weeklySummaryMessage, zappable,
+  congratulationMessage, conjointMessage, eveningBrief, intakeReminderMessage, briefFrom, movementReminder, sessionReminderMessage,
+  weeklySummaryMessage,
 } from "./messages";
 import { loadWeeklySummary } from "../services/weekly";
 import { recentMeasures } from "../services/body";
@@ -58,9 +58,7 @@ async function runOnce(db: Db, notifier: Notifier | null, now: LocalNow): Promis
   for (const n of toSend(due, now.date, now, sentToday(db, now.date))) {
     const msg =
       n.type === "athlete_morning"
-        ? morningBrief(ctx.plan, ctx.recipes, zappable(ctx.plan, ctx.tomorrowPlan).length > 0, {
-            oil: ctx.oil, allergy: ctx.card.allergyAlerts, thawMorning: ctx.card.thisMorning, motivation: motivationLines(db, ctx.plan, now, "matin"), creatineG: ctx.creatineG,
-          })
+        ? briefFrom(ctx, shortMotivationLines(db, ctx.plan, now, "matin"))
         : n.type === "athlete_movement"
           ? movementReminder(ctx.plan, n.expires ? toMinutes(n.expires) - toMinutes(n.due) : 30)
           : n.type === "conjoint_evening"
@@ -68,9 +66,9 @@ async function runOnce(db: Db, notifier: Notifier | null, now: LocalNow): Promis
             : n.type === "weekly_summary"
               ? (() => {
                   const w = loadWeeklySummary(db, now);
-                  return weeklySummaryMessage(w.summary, w.nextWeekMenuReady, motivationLines(db, ctx.plan, now, "matin"), [...bodyTrendLines(recentMeasures(db, now.date), now.date), ...loadCheckpoint(db, now.date).lines]);
+                  return weeklySummaryMessage(w.summary, w.nextWeekMenuReady, shortMotivationLines(db, ctx.plan, now, "matin"), [...bodyTrendLines(recentMeasures(db, now.date), now.date), ...loadCheckpoint(db, now.date).lines]);
                 })()
-              : eveningBrief(ctx.plan, ctx.tomorrowPlan, ctx.card, ctx.tomorrowRecipes, motivationLines(db, ctx.plan, now, "soir"), ctx.tonight);
+              : eveningBrief(ctx.plan, ctx.tomorrowPlan, ctx.card, ctx.tomorrowRecipes, shortMotivationLines(db, ctx.plan, now, "soir"), ctx.tonight, ctx.checks);
     if (!(await notify(notifier, n.role, msg))) continue;
     const payloadHash = n.type === "conjoint_evening" ? conjointSignature(ctx.plan) : (n.key ?? null);
     const sentAt = new Date().toISOString();
@@ -107,7 +105,7 @@ export async function remindSessions(db: Db, notifier: Notifier | null, now: Loc
   const reminders = sessionReminders(plan, { prepMin: getSetting(db, "session_reminder_min"), goMin: getSetting(db, "session_go_min") });
   const sent: string[] = [];
   for (const r of remindersToSend(reminders, plan.date, now, sentWith(db, now.date, SESSION_PREFIX))) {
-    if (!(await notify(notifier, "athlete", sessionReminderMessage(r, plan, now, motivationLines(db, plan, now, "seance"))))) continue;
+    if (!(await notify(notifier, "athlete", sessionReminderMessage(r, plan, now, shortMotivationLines(db, plan, now, "seance"))))) continue;
     remember(db, now.date, `${SESSION_PREFIX}${r.id}`, r.start);
     sent.push(r.id);
   }
@@ -122,7 +120,7 @@ export async function remindIntakes(db: Db, notifier: Notifier | null, now: Loca
   const logged = new Set(mealLogsFor(db, now.date).keys());
   const sent: string[] = [];
   for (const r of intakeRemindersToSend(reminders, plan.date, now, sentWith(db, now.date, INTAKE_PREFIX), logged)) {
-    if (!(await notify(notifier, "athlete", intakeReminderMessage(r, recipes, now)))) continue;
+    if (!(await notify(notifier, "athlete", intakeReminderMessage(r, recipes, now.date)))) continue;
     remember(db, now.date, `${INTAKE_PREFIX}${r.key}`, r.intake.time);
     sent.push(r.key);
   }

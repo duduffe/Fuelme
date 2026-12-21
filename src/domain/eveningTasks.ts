@@ -11,6 +11,8 @@ export type EveningTaskKind = "decongeler" | "diner" | "boite" | "minibatch" | "
 export interface EveningTask {
   kind: EveningTaskKind;
   text: string;
+  /** Version courte, quand le message nomme déjà le plat (Telegram). */
+  short?: string;
   /** Minutes de cuisine (0 : réchauffage, portion en plus, sortie du congélateur). */
   min: number;
   /** Recette à ouvrir en vue « Cuisiner » (dîner, boîte). */
@@ -52,9 +54,9 @@ export function eveningTasks(input: {
   const d = input.dinner;
   if (d) {
     const min = eveningWorkMin(d as MenuRecipe);
-    if (isAssembly(d as MenuRecipe)) tasks.push({ kind: "diner", text: `Dîner : finir « ${d.title} »${basesLine(d, input.baseTitles)} (≈ ${min} min)`, min, recipeId: d.id });
-    else if (d.batch_cooking === false) tasks.push({ kind: "diner", text: `Dîner : cuisiner « ${d.title} » (≈ ${min} min)`, min, recipeId: d.id });
-    else tasks.push({ kind: "diner", text: `Dîner : réchauffer « ${d.title} » (plat du batch)`, min: 0, recipeId: d.id });
+    if (isAssembly(d as MenuRecipe)) tasks.push({ kind: "diner", text: `Dîner : finir « ${d.title} »${basesLine(d, input.baseTitles)} (≈ ${min} min)`, short: `À finir avec les bases du batch (≈ ${min} min)`, min, recipeId: d.id });
+    else if (d.batch_cooking === false) tasks.push({ kind: "diner", text: `Dîner : cuisiner « ${d.title} » (≈ ${min} min)`, short: `À cuisiner ce soir (≈ ${min} min)`, min, recipeId: d.id });
+    else tasks.push({ kind: "diner", text: `Dîner : réchauffer « ${d.title} » (plat du batch)`, short: "À réchauffer (plat du batch)", min: 0, recipeId: d.id });
   }
 
   for (const m of input.midweekTonight ?? [])

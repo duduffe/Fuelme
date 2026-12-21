@@ -47,8 +47,8 @@ describe("transport Vélotaf / Voiture (SQLite + Telegram)", () => {
     const morning = loadContext(db, THU, { date: THU, time: "06:15" });
     const brief = morningBrief(morning.plan, morning.recipes, false);
     expect(brief.text).toContain("Bureau 🏢 · 🚲 Vélotaf");
-    expect(brief.text).toMatch(/16:00 <b>Collation<\/b>/);
-    expect(athleteKeyboard(morning.plan, false)?.inline_keyboard[1]?.map((b) => b.callback_data)).toEqual([`commute:voiture:${THU}`]);
+    expect(brief.text).toContain("16:00 ");
+    expect(athleteKeyboard(morning.plan, false).inline_keyboard.at(-1)?.map((b) => b.callback_data)).toEqual([`office:tt:${THU}`, `commute:voiture:${THU}`]);
     setCommuteMode(db, THU, "voiture");
     const eve = loadContext(db, "2026-12-09", { date: "2026-12-09", time: "18:00" });
     const msg = eveningBrief(eve.plan, eve.tomorrowPlan, eve.card, eve.tomorrowRecipes).text;

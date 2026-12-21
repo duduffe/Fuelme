@@ -74,7 +74,7 @@ export function mantraFor(db: Db, plan: DayPlan, moment: MantraMoment): Mantra |
 }
 
 /**
- * Lignes de motivation d'un message Telegram (texte brut, à échapper) : séries en cours, enjeu du
+ * Motivation complète, pour « Détail » dans Telegram (texte brut, à échapper) : séries en cours, enjeu du
  * jour (« si je fais bien ma journée, je complète la série et je gagne X ») le matin et avant les
  * séances, puis le mantra. Les félicitations partent à part, une fois la série complétée.
  */
@@ -84,6 +84,23 @@ export function motivationLines(db: Db, plan: DayPlan, now: LocalNow, moment: Ma
   const line = streakLine(m.streaks);
   if (line) out.push(`🔥 ${line}`);
   if (moment !== "soir" || !m.stake.todayDone) out.push(...stakeLines(m.stake, m.remaining));
+  const mantra = mantraFor(db, plan, moment);
+  if (mantra) out.push(`💬 « ${mantra.text} »`);
+  return out;
+}
+
+/**
+ * Version courte pour les notifications : la série en cours ou le plaisir à gagner aujourd'hui (une ligne au
+ * plus, ni l'un ni l'autre avant les séances), puis le mantra. Le reste est dans « Détail » et dans l'appli.
+ */
+export function shortMotivationLines(db: Db, plan: DayPlan, now: LocalNow, moment: MantraMoment): string[] {
+  const out: string[] = [];
+  if (moment !== "seance") {
+    const { stake, streaks } = loadMotivation(db, now, plan.date === now.date ? plan : undefined);
+    const days = streaks.find((s) => s.id === "journee")!.current;
+    if (stake.today && !stake.todayDone) out.push(`🎁 Journée complète aujourd'hui = ${stake.today.reward}`);
+    else if (days >= 2) out.push(`🔥 ${days} journées complètes d'affilée`);
+  }
   const mantra = mantraFor(db, plan, moment);
   if (mantra) out.push(`💬 « ${mantra.text} »`);
   return out;

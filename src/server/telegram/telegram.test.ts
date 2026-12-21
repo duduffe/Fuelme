@@ -35,10 +35,13 @@ describe("notifications planifiées", () => {
     expect(await runNotifications(db, notifier, at("06:15"))).toEqual(["athlete_morning"]);
     const { chatId, msg } = outbox[0]!;
     expect(chatId).toBe("111");
-    expect(msg.text).toContain("🟡 <b>Jour Jaune musculation</b> · Bureau");
+    expect(msg.text).toContain("🟡 <b>Jour Jaune musculation</b> · ");
     expect(msg.text).toContain("Filet mignon basse température");
-    expect(msg.text).toContain("<b>Sac bureau</b>");
-    expect(msg.keyboard?.inline_keyboard.map((r) => r.map((b) => b.callback_data))).toEqual([[`office:tt:${TODAY}`, `zap:d:${TODAY}`], [`commute:voiture:${TODAY}`]]);
+    expect(msg.text).toContain("🎒 Sac : ");
+    expect(msg.keyboard?.inline_keyboard.slice(-2).map((r) => r.map((b) => b.callback_data))).toEqual([[`more:${TODAY}`, `zap:d:${TODAY}`], [`office:tt:${TODAY}`, `commute:voiture:${TODAY}`]]);
+    expect(msg.keyboard?.inline_keyboard[0]?.[0]?.text).toBe("☐ Petit-déj");
+    // Court : lisible sans faire défiler longtemps sur iPhone.
+    expect(msg.text.length).toBeLessThan(1000);
   });
 
   it("une seule fois par jour, même si le serveur tourne en boucle", async () => {
@@ -52,15 +55,15 @@ describe("notifications planifiées", () => {
     const { db, outbox, notifier } = setup();
     expect(await runNotifications(db, notifier, at("18:20"))).toEqual(["conjoint_evening", "athlete_evening"]);
     expect(outbox.map((o) => o.chatId)).toEqual(["222", "111"]);
-    expect(outbox[0]!.msg.text).toContain("<b>1. Socle commun famille</b>");
-    expect(outbox[1]!.msg.text).toContain("🌙 <b>Demain</b>");
+    expect(outbox[0]!.msg.text).toContain("<b>Assiette de l'Athlète</b>");
+    expect(outbox[1]!.msg.text).toContain("<b>Demain</b>");
   });
 
   it("rappel mouvement 30 min avant le créneau, avec boutons Fait / Zappé", async () => {
     const { db, outbox, notifier } = setup();
     setMovementSlot(db, TODAY, "apres_dejeuner");
     expect(await runNotifications(db, notifier, at("12:30"))).toEqual(["athlete_movement"]);
-    expect(outbox[0]!.msg.keyboard?.inline_keyboard[0]?.map((b) => b.callback_data)).toEqual([`move:done:${TODAY}`, `move:skip:${TODAY}`]);
+    expect(outbox[0]!.msg.keyboard?.inline_keyboard[0]?.map((b) => b.callback_data)).toEqual([`chk:on:${TODAY}:mouvement`, `move:skip:${TODAY}`]);
   });
 
   it("envoi en échec → non marqué, réessayé à la minute suivante", async () => {
@@ -150,9 +153,9 @@ describe("messages", () => {
     db.insert(workouts).values({ eventId: "x", date: TODAY, startTime: "18:00", title: "Seuil <3x10> & co", discipline: "run", durationMin: 50, tssPlanned: 55 }).run();
     const ctx = loadContext(db, TODAY, at("06:15"));
     const msg = morningBrief(ctx.plan, ctx.recipes, true);
-    expect(msg.text).not.toContain("Sac bureau");
+    expect(msg.text).not.toContain("🎒");
     expect(msg.text).toContain("Seuil &lt;3x10&gt; &amp; co");
-    expect(msg.keyboard?.inline_keyboard[0]?.map((b) => b.callback_data)).toEqual([`zap:d:${TODAY}`]);
+    expect(msg.keyboard?.inline_keyboard[0]?.map((b) => b.callback_data)).toEqual([`more:${TODAY}`, `zap:d:${TODAY}`]);
   });
 
   it("/sos : les 3 fiches dans l'ordre placard, batch express, bureau", () => {
@@ -188,14 +191,14 @@ describe("étape 5 : tâches du soir dans le brief de 18h et la carte Conjoint",
     const lunch = { title: "Bœuf carottes", lego: { starch_options: ["riz_basmati" as const], instructions: "" } } as never;
     const msg = eveningBrief(plan, tomorrow, card, { dejeuner: lunch }, [], tonight).text;
     expect(msg).toContain("🍳 Dîner : finir « Poulet sauce tomate » avec « Poulet rôti nature » (≈ 10 min)");
-    expect(msg).toContain("⚠️ 25 min de cuisine prévues pour 15 min ce soir");
+    expect(msg).toContain("⚠️ 25 min de cuisine pour 15 min disponibles");
     expect(msg).toContain("🥘 Mini-batch : cuire 900 g de « Poulet rôti nature » pour jeudi → dimanche");
-    expect(msg).toMatch(/🍱 Boîte bureau : Bœuf carottes.* — à assembler ce soir \(≈ 15 min\)/);
+    expect(msg).toMatch(/🍱 Boîte : Bœuf carottes.*\(à assembler ce soir, ≈ 15 min\)/);
     const conj = conjointMessage(card, plan.date).text;
-    expect(conj).toContain("<b>🍳 À finir ce soir (≈ 10 min) avec « Poulet rôti nature » préparé au batch.</b>");
+    expect(conj).toContain("🍳 À finir ce soir (≈ 10 min) avec « Poulet rôti nature » préparé au batch.");
     // Le Conjoint ne voit ni la boîte bureau ni le temps du soir de l'Athlète.
     expect(conj).not.toContain("Boîte");
-    expect(conj).not.toContain("min de cuisine prévues");
+    expect(conj).not.toContain("min de cuisine pour");
     expect(conj).not.toContain("Mini-batch");
   });
 });

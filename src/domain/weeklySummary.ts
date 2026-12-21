@@ -51,11 +51,11 @@ export function weeklySummaryLines(s: WeeklySummary, nextWeekMenuReady: boolean)
       ? ` (${s.ea.average - s.ea.previousAverage >= 0 ? "+" : ""}${(s.ea.average - s.ea.previousAverage).toFixed(1)} vs semaine précédente)`
       : "";
   return [
-    `Protéines ≥ ${PROTEIN.dayHeldFromG} g (plats validés) : ${s.proteinDays}/${s.days} jours`,
-    s.postEffortDays > 0 ? `Fenêtre post-effort tenue : ${s.postEffortHeldDays}/${s.postEffortDays} jours d'entraînement` : "Aucune fenêtre post-effort cette semaine",
-    `Mouvement quotidien : ${s.movementDays}/${s.days}`,
-    `EA 7 j : ${EA_TEXT[s.ea.status]}${s.ea.average !== null ? `, ${s.ea.average} kcal/kg MM` : ""}${trend}`,
+    `Protéines au rendez-vous (${PROTEIN.dayHeldFromG} g ou plus) : ${s.proteinDays}/${s.days} jours`,
+    s.postEffortDays > 0 ? `Prise après la séance : ${s.postEffortHeldDays}/${s.postEffortDays} jours` : "Aucune prise après séance prévue",
+    `Mouvement : ${s.movementDays}/${s.days} jours`,
+    `Énergie disponible sur 7 jours : ${EA_TEXT[s.ea.status]}${s.ea.average !== null ? `, ${s.ea.average} kcal par kg de masse maigre` : ""}${trend}`,
     `Séances zappées : ${s.zapped}`,
-    nextWeekMenuReady ? "Menu de la semaine prochaine : prêt ✅" : "Menu de la semaine prochaine : pas encore généré → à faire avant le batch",
+    nextWeekMenuReady ? "Menu de la semaine prochaine : prêt ✅" : "Menu de la semaine prochaine : à générer avant le batch",
   ];
 }

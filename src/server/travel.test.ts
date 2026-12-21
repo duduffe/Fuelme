@@ -78,16 +78,16 @@ describe("mode Déplacement (SQLite)", () => {
     setWorkMode(db, "2026-12-09", "travel");
     const travelDay = loadContext(db, "2026-12-09", { date: "2026-12-09", time: "06:15" });
     expect(travelDay.card.athleteAway).toBe(true);
-    expect(conjointMessage(travelDay.card, "2026-12-09").text).toContain("Athlète en déplacement ce soir");
+    expect(conjointMessage(travelDay.card, "2026-12-09").text).toContain("En déplacement ce soir : rien à préparer");
     expect(morningBrief(travelDay.plan, travelDay.recipes, false).text).toContain("3 Ancreurs");
     const eve = loadContext(db, "2026-12-08", { date: "2026-12-08", time: "18:00" });
     const msg = eveningBrief(eve.plan, eve.tomorrowPlan, eve.card, eve.tomorrowRecipes).text;
-    expect(msg).toContain("kit nomade");
-    expect(msg).not.toContain("Boîte bureau");
+    expect(msg).toContain("Kit nomade");
+    expect(msg).not.toContain("🍱");
     // Veille d'un jour de Bureau : boîte pesée avec le grammage de féculents de demain.
     const eve2 = loadContext(db, "2026-12-09", { date: "2026-12-09", time: "18:00" });
     const msg2 = eveningBrief(eve2.plan, eve2.tomorrowPlan, eve2.card, eve2.tomorrowRecipes).text;
-    expect(msg2).toMatch(/Boîte bureau.*(peser \d+ g|pas de plat planifié)/);
+    expect(msg2).toMatch(/🍱 Boîte.*(\+ \d+ g de |pas de plat au menu)/);
     expect(loadDayPlan(db, "2026-12-10", NOW).isTravelDay).toBe(false);
   });
 

@@ -5,7 +5,7 @@ import { workouts } from "./db/schema";
 import { setSetting } from "./db/settings";
 import { goalFor, loadDayPlan } from "./plan";
 import { listMeasures, saveMeasure } from "./services/body";
-import { morningBrief, weeklySummaryMessage } from "./telegram/messages";
+import { dayDetails, morningBrief, weeklySummaryMessage } from "./telegram/messages";
 import { loadContext } from "./telegram/context";
 
 const fresh = () => {
@@ -42,7 +42,7 @@ describe("suivi « m'affiner » depuis SQLite", () => {
     const after = loadDayPlan(db, NOW.date, NOW);
     expect(after.targets.energy).toMatchObject({ deficitKcal: [0, 0], goal: { phase: "entretien", reasons: ["perte_rapide"] } });
     expect(after.intakes.find((i) => i.kind === "dejeuner")?.starch?.value).toBeGreaterThan(before.intakes.find((i) => i.kind === "dejeuner")!.starch!.value);
-    expect(morningBrief(after, {}, false).text).toContain("Pas de déficit : perte de poids plus rapide que 0,5 % par semaine");
+    expect(dayDetails(after, {}).text).toContain("Pas de déficit : perte de poids plus rapide que 0,5 % par semaine");
   });
 
   it("compétition A dans les 7 jours, ou réglage « entretien » : pas de déficit", () => {

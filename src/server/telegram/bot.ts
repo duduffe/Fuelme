@@ -1,4 +1,4 @@
-import { motivationLines } from "../services/motivation";
+import { motivationLines, shortMotivationLines } from "../services/motivation";
 import { Bot, type Context } from "grammy";
 import { isOfficeDay } from "../plan";
 import type { BotConfig } from "grammy";
@@ -6,13 +6,15 @@ type UserFromGetMe = NonNullable<BotConfig<FuelmeContext>["botInfo"]>;
 import type { LocalNow } from "@/domain/time";
 import type { Db } from "../db/client";
 import { listSosRecipes } from "../db/recipes";
-import { setCommuteMode, setMovementStatus, setOfficeDay } from "../services/day";
+import { clearMealLog, logMeal, mealLogsFor, setCommuteMode, setMovementStatus, setOfficeDay } from "../services/day";
 import { allergyConflicts, recipesForDate, swapMeal } from "../services/menu";
-import { weekStart } from "@/domain/time";
-import { zapWithAlerts } from "./alerts";
+import { addDays, weekStart } from "@/domain/time";
+import { MOVEMENT_KEY } from "@/domain/checklist";
+import { unzapWithAlerts, zapWithAlerts } from "./alerts";
 import { loadContext } from "./context";
 import { splitMessage, truncate, type InlineKeyboard, type OutgoingMessage } from "./format";
-import { conjointMessage, HELP_TEXT, morningBrief, sosMessage, zappable } from "./messages";
+import { CHECK_RE, refreshChecks, skippedKeyboard } from "./checkKeyboard";
+import { briefFrom, checklistMessage, conjointMessage, dayDetails, HELP_TEXT, sosMessage, zappable } from "./messages";
 import type { Notifier, Transport } from "./notifier";
 
 type Role = "athlete" | "conjoint";
@@ -98,8 +100,13 @@ export function createBot(token: string, deps: BotDeps, botInfo?: UserFromGetMe,
   bot.command("today", async (ctx) => {
     if (ctx.role !== "athlete") return reply(ctx, { text: "Le brief du jour est réservé au profil Athlète. Essaie /conjoint." });
     const c = context();
-    const motivation = motivationLines(deps.getDb(), c.plan, deps.now(), "matin");
-    return reply(ctx, morningBrief(c.plan, c.recipes, zappable(c.plan, c.tomorrowPlan).length > 0, { oil: c.oil, allergy: c.card.allergyAlerts, thawMorning: c.card.thisMorning, motivation, creatineG: c.creatineG }));
+    return reply(ctx, briefFrom(c, shortMotivationLines(deps.getDb(), c.plan, c.now, "matin")));
+  });
+
+  bot.command("cocher", (ctx) => {
+    if (ctx.role !== "athlete") return reply(ctx, { text: "Cocher est réservé au profil Athlète. Essaie /conjoint." });
+    const c = context();
+    return reply(ctx, checklistMessage(c.now.date, c.checks));
   });
 
   bot.command("conjoint", (ctx) => {
@@ -132,6 +139,7 @@ export function createBot(token: string, deps: BotDeps, botInfo?: UserFromGetMe,
     }
     await ctx.answerCallbackQuery({ text: "Séance zappée" });
     await reply(ctx, {
+      ...res.message,
       text: res.message.text + (res.conjointAlerted ? "\n\n📨 Conjoint prévenu (dîner modifié)" : ""),
     });
   };
@@ -164,14 +172,70 @@ export function createBot(token: string, deps: BotDeps, botInfo?: UserFromGetMe,
 
   bot.callbackQuery(/^zap:(\d+)$/, (ctx) => zap(ctx, Number(ctx.match[1])));
 
+  // Rattrapage d'un zap : la séance doit être encore zappée, et prévue aujourd'hui ou demain.
+  bot.callbackQuery(/^unzap:(\d+)$/, async (ctx) => {
+    const c = context();
+    const id = Number(ctx.match[1]);
+    const zapped = [...c.plan.sessions, ...c.tomorrowPlan.sessions].some((e) => Number(e.workout.id) === id && e.workout.status === "skipped");
+    if (!zapped) return ctx.answerCallbackQuery({ text: "Cette séance n'est plus zappée", show_alert: true });
+    const res = await unzapWithAlerts(deps.getDb(), deps.notifier(), id, c.now, { notifyAthlete: false });
+    if (!res.ok) return ctx.answerCallbackQuery({ text: res.error, show_alert: true });
+    await ctx.answerCallbackQuery({ text: "Séance rétablie" });
+    await ctx.editMessageReplyMarkup().catch(() => undefined);
+    return reply(ctx, { ...res.message, text: res.message.text + (res.conjointAlerted ? "\n\n📨 Conjoint prévenu (dîner modifié)" : "") });
+  });
+
+  /** Met à jour les cases du message d'où vient l'appui (sans effet si rien ne change). */
+  const refresh = async (ctx: FuelmeContext, date: string) => {
+    const rows = ctx.callbackQuery?.message?.reply_markup?.inline_keyboard;
+    if (!rows) return;
+    const checks = loadContext(deps.getDb(), date, deps.now()).checks;
+    await ctx.editMessageReplyMarkup({ reply_markup: refreshChecks(rows, date, checks) }).catch(() => undefined);
+  };
+
+  // Cocher / décocher une prise ou le mouvement. Hier reste possible : le dîner se coche parfois après minuit.
+  bot.callbackQuery(CHECK_RE, async (ctx) => {
+    const [, action, date, key] = ctx.match as unknown as [string, "on" | "off" | "alt" | "skip", string, string];
+    const now = deps.now();
+    if (date !== now.date && date !== addDays(now.date, -1)) return stale(ctx);
+    const db = deps.getDb();
+    if (action === "skip") {
+      // Une prise zappée n'est pas une prise mangée : elle reste non cochée (ni apport, ni série).
+      clearMealLog(db, date, key);
+      await ctx.answerCallbackQuery({ text: "Zappé" });
+      return void (await ctx.editMessageReplyMarkup({ reply_markup: skippedKeyboard(date, key) }).catch(() => undefined));
+    }
+    if (key === MOVEMENT_KEY) setMovementStatus(db, date, action === "off" ? "pending" : "done");
+    else if (action === "off") clearMealLog(db, date, key);
+    // « on » ne remplace jamais un choix déjà fait dans l'appli (portion, autre plat).
+    else if (action === "alt" || !mealLogsFor(db, date).has(key)) {
+      const res = logMeal(db, date, key, action === "alt" ? "hors_plan" : "valide", now);
+      if (!res.ok) return ctx.answerCallbackQuery({ text: "Cette prise n'est plus au plan : tape /cocher pour la liste à jour", show_alert: true });
+    }
+    await ctx.answerCallbackQuery({ text: action === "off" ? "Décoché" : action === "alt" ? "Noté : autre chose que prévu" : "Coché ✅" });
+    return refresh(ctx, date);
+  });
+
+  bot.callbackQuery(/^more:(\d{4}-\d{2}-\d{2})$/, async (ctx) => {
+    if (ctx.match[1] !== deps.now().date) return stale(ctx);
+    await ctx.answerCallbackQuery();
+    const c = context();
+    return reply(ctx, dayDetails(c.plan, c.recipes, { oil: c.oil, creatineG: c.creatineG, motivation: motivationLines(deps.getDb(), c.plan, c.now, "matin") }));
+  });
+
+  /** Mode de la journée changé : le brief est remplacé sur place (renvoyé si Telegram refuse la modification). */
+  const updateBrief = async (ctx: FuelmeContext) => {
+    const c = context();
+    const brief = briefFrom(c, shortMotivationLines(deps.getDb(), c.plan, c.now, "matin"));
+    await ctx.editMessageText(brief.text, opts(brief.keyboard)).catch(() => reply(ctx, brief));
+  };
+
   bot.callbackQuery(/^office:tt:(\d{4}-\d{2}-\d{2})$/, async (ctx) => {
     const date = ctx.match[1]!;
     if (!DATE_RE.test(date) || date !== deps.now().date) return stale(ctx);
     setOfficeDay(deps.getDb(), date, false);
     await ctx.answerCallbackQuery({ text: "Passé en Télétravail" });
-    const c = context();
-    const brief = morningBrief(c.plan, c.recipes, zappable(c.plan, c.tomorrowPlan).length > 0, { oil: c.oil, allergy: c.card.allergyAlerts, thawMorning: c.card.thisMorning, creatineG: c.creatineG });
-    return reply(ctx, { text: `🏠 <b>Télétravail</b> — plan mis à jour\n\n${brief.text}`, keyboard: brief.keyboard });
+    return updateBrief(ctx);
   });
 
   bot.callbackQuery(/^commute:(velotaf|voiture):(\d{4}-\d{2}-\d{2})$/, async (ctx) => {
@@ -181,9 +245,7 @@ export function createBot(token: string, deps: BotDeps, botInfo?: UserFromGetMe,
     const mode = ctx.match[1] as "velotaf" | "voiture";
     setCommuteMode(deps.getDb(), date, mode);
     await ctx.answerCallbackQuery({ text: mode === "voiture" ? "Passé en Voiture" : "Passé en Vélotaf" });
-    const c = context();
-    const brief = morningBrief(c.plan, c.recipes, zappable(c.plan, c.tomorrowPlan).length > 0, { oil: c.oil, allergy: c.card.allergyAlerts, thawMorning: c.card.thisMorning, creatineG: c.creatineG });
-    return reply(ctx, { text: `${mode === "voiture" ? "🚗 <b>Voiture</b>" : "🚲 <b>Vélotaf</b>"} — plan mis à jour\n\n${brief.text}`, keyboard: brief.keyboard });
+    return updateBrief(ctx);
   });
 
   // « Changer le plat » depuis une alerte allergie (repas du jour uniquement).
@@ -209,8 +271,7 @@ export function createBot(token: string, deps: BotDeps, botInfo?: UserFromGetMe,
     const status = ctx.match[1] === "done" ? "done" : "skipped";
     setMovementStatus(deps.getDb(), ctx.match[2]!, status);
     await ctx.answerCallbackQuery({ text: status === "done" ? "Bravo ✅" : "Noté" });
-    await ctx.editMessageReplyMarkup().catch(() => undefined);
-    return reply(ctx, { text: status === "done" ? "✅ Mouvement du jour validé" : "❌ Mouvement du jour zappé" });
+    return void (await ctx.editMessageReplyMarkup().catch(() => undefined));
   });
 
   bot.on("callback_query:data", (ctx) => ctx.answerCallbackQuery());
@@ -221,6 +282,7 @@ export function createBot(token: string, deps: BotDeps, botInfo?: UserFromGetMe,
 
 export const BOT_COMMANDS = [
   { command: "today", description: "Brief du jour (Athlète)" },
+  { command: "cocher", description: "Cocher mes prises et mon mouvement" },
   { command: "conjoint", description: "Carte du dîner de ce soir" },
   { command: "sos", description: "Fiches secours" },
   { command: "aide", description: "Aide" },
