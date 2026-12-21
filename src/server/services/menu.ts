@@ -446,6 +446,9 @@ export function startManualWeek(db: Db, weekStart: IsoDate, now: LocalNow): Stor
 /** Heure après laquelle un repas d'aujourd'hui est considéré comme passé. */
 const SLOT_OVER_AT: Record<MealSlot, string> = { petit_dejeuner: "11:00", dejeuner: "15:00", collation: "19:00", diner: "22:00" };
 
+/** Repas passé : un autre jour, ou plus tôt aujourd'hui. */
+export const slotOver = (date: IsoDate, slot: MealSlot, now: LocalNow): boolean => date < now.date || (date === now.date && now.time >= SLOT_OVER_AT[slot]);
+
 export interface PlacementOption {
   date: IsoDate;
   slot: MealSlot;
@@ -463,7 +466,7 @@ export function placementOptions(db: Db, weekStart: IsoDate, recipeIds: readonly
   const history = menuHistory(db, weekStart);
   const days = menuDays(db, weekStart, now).filter((d) => d.date >= now.date);
   return new Map(recipeIds.map((id) => [id, days.flatMap((day) =>
-    MEAL_SLOTS.filter((slot) => byId.get(id)?.slots.includes(slot) && !(day.date === now.date && now.time >= SLOT_OVER_AT[slot])).map((slot) => {
+    MEAL_SLOTS.filter((slot) => byId.get(id)?.slots.includes(slot) && !slotOver(day.date, slot, now)).map((slot) => {
       const pick = menu[day.date]?.[slot];
       return {
         date: day.date, slot,

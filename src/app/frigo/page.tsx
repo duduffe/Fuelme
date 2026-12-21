@@ -16,7 +16,7 @@ import { readFlash } from "@/server/flash";
 import { localNow } from "@/server/guard";
 import { getDb } from "@/server/runtime";
 import { fridgeView } from "@/server/services/fridge";
-import { defaultMenuWeek, liveWeek, menuDays, placementOptions } from "@/server/services/menu";
+import { defaultMenuWeek, liveWeek, menuDays, placementOptions, slotOver } from "@/server/services/menu";
 import { purchaseOverview } from "@/server/services/purchases";
 import { listRecipes, type RecipeWithId } from "@/server/services/recipes";
 import { currentRole } from "@/server/session";
@@ -70,10 +70,10 @@ export default async function FridgePage({ searchParams }: { searchParams: Promi
   // Viande des courses déjà destinée à un repas à venir : on prévient avant de l'utiliser pour un autre plat.
   const byId = new Map(recipes.map((r) => [r.id, r]));
   const bases = basesBySlug(recipes);
-  const upcoming = Object.entries(stored?.menu ?? {}).filter(([d]) => d >= now.date).sort(([a], [b]) => a.localeCompare(b))
+  const upcoming = Object.entries(stored?.menu ?? {}).sort(([a], [b]) => a.localeCompare(b))
     .flatMap(([d, day]) => (["dejeuner", "diner"] as const).flatMap((slot) => {
       const r = byId.get(day[slot]?.recipeId ?? -1);
-      return r ? [{ id: r.id, when: `${formatDay(d, isoWeekday(d))}, ${SLOT_LABEL[slot].toLowerCase()}`, cuts: recipeCuts(r, bases).map((c) => c.id) }] : [];
+      return r && !slotOver(d, slot, now) ? [{ id: r.id, when: `${formatDay(d, isoWeekday(d))}, ${SLOT_LABEL[slot].toLowerCase()}`, cuts: recipeCuts(r, bases).map((c) => c.id) }] : [];
     }));
   const reservedFor = (m: FridgeMatch<RecipeWithId>) => {
     const cuts = view.items.filter((i) => i.cart && m.uses.includes(i.name)).flatMap((i) => i.cuts);
@@ -93,7 +93,7 @@ export default async function FridgePage({ searchParams }: { searchParams: Promi
         <p className="mt-1 text-xs text-emerald-700 dark:text-emerald-300">Avec : {m.uses.join(", ").toLowerCase()}</p>
         {m.missing.length > 0 && <p className="mt-0.5 text-sm font-medium text-amber-800 dark:text-amber-200">Il manque : {m.missing.join(", ")}</p>}
         {m.minor.length > 0 && <p className="mt-0.5 text-xs text-zinc-500">À vérifier : {m.minor.join(", ")}</p>}
-        {reserved && <p className="mt-0.5 text-xs text-amber-800 dark:text-amber-200">⚠ Cette viande est prévue au menu : {reserved}</p>}
+        {reserved && !planned && <p className="mt-0.5 text-xs text-amber-800 dark:text-amber-200">⚠ Cette viande est prévue au menu : {reserved}</p>}
         {m.recipe.egg_status === "athlete_seule" && <p className="mt-1"><Badge tone="warn">🥚 Sans conjoint</Badge></p>}
         {canEdit && (planned ? (
           <p className="mt-2 text-sm font-medium text-sky-700 dark:text-sky-300">✓ Au menu : {formatDay(planned.date, isoWeekday(planned.date))}, {SLOT_LABEL[planned.slot].toLowerCase()}</p>
