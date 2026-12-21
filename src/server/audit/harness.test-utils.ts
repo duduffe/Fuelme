@@ -1,5 +1,5 @@
 import { canonicalLine, canonicalName, canonicalUnit } from "@/domain/ingredientCanon";
-import { RESOURCES, type BatchPlan } from "@/domain/batch";
+import { BATCH_END_MAX_MIN, RESOURCES, type BatchPlan } from "@/domain/batch";
 import { EVENING_RULES } from "@/domain/evening";
 import { eveningWorkMin, isAssembly, type Relaxation } from "@/domain/menu";
 import { PROTEIN_FAMILY } from "@/domain/recipe.schema";
@@ -214,7 +214,7 @@ export function auditWeek(db: Db, week: IsoDate, now: LocalNow = fridayBefore(we
   const launched = b.launchedMin ?? b.activeMin;
   if (b.activeMin > goal) issue("BATCH_TRAVAIL", `${b.activeMin} min de travail pour un objectif de ${goal} min`);
   if (launched > goal) issue("BATCH_LANCEMENT", `tout est lancé à ${launched} min (objectif ${goal} min)`);
-  if (b.totalMin > 300) issue("BATCH_DUREE", `fin des cuissons à ${b.totalMin} min`);
+  if (b.totalMin > BATCH_END_MAX_MIN) issue("BATCH_DUREE", `fin des cuissons à ${b.totalMin} min`);
   const tasks = b.phases.flatMap((p) => p.tasks);
   const actives = tasks.filter((t) => t.activeMin > 0).map((t) => ({ from: t.start, to: t.start + t.activeMin, label: t.label })).sort((x, y) => x.from - y.from);
   for (let i = 1; i < actives.length; i++)

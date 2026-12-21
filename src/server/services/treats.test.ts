@@ -60,7 +60,7 @@ describe("récompense gagnée → au menu", () => {
       expect(Object.values(menu).some((d) => ids.has(d.diner.recipeId ?? -1))).toBe(false);
     }
     expect(mealCandidates(db, WEEK, "2026-12-11", "diner", NOW)!.candidates.some((c) => ids.has(c.recipe.id))).toBe(false);
-  });
+  }, 30_000); // trois semaines générées avec tout le catalogue
 
   it("refuse un jour passé ou un plat inconnu, sans rien changer", () => {
     const db = setup();

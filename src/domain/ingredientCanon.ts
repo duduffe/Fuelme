@@ -50,6 +50,7 @@ const RULES: readonly CanonRule[] = [
   { re: /^ciboulette( fraiche| coupee)?( surgelee)?$/, name: "ciboulette coupée surgelée", store: "picard", perPieceG: 15 },
   { re: /^thym( frais| coupe)?( surgele)?$/, name: "thym coupé surgelé", store: "picard", perPieceG: 5 },
   { re: /^menthe( douce)?( fraiche| coupee)?( surgelee)?$/, name: "menthe coupée surgelée", store: "picard", perPieceG: 15 },
+  { re: /^coriandre( fraiche| coupee)?( surgelee)?$/, name: "coriandre coupée surgelée", store: "picard", perPieceG: 15 },
   { re: /^estragon( frais| coupe)?( surgele)?$/, name: "estragon coupé surgelé", store: "picard", perPieceG: 10 },
   { re: /^aneth( fraiche?| coupee?)?( surgelee?)?$/, name: "aneth coupé surgelé", store: "picard", perPieceG: 10 },
   // Introuvables en grande surface.
@@ -59,6 +60,7 @@ const RULES: readonly CanonRule[] = [
   { re: /^blancs? d oeufs?( liquides?| pasteurises?)?( \(brique\)| en brique)?$/, name: "œufs", store: "gms", gPerPiece: 33 },
   // Même produit écrit de deux façons.
   { re: /^citrons?$/, name: "citron" },
+  { re: /^citrons? verts?$/, name: "citron vert" },
   { re: /^salade( verte)?$/, name: "salade verte" },
   { re: /^(steaks? haches?|boeuf hache) 5 %( mg)?$/, name: "bœuf haché 5 % MG" },
   { re: /^wraps? (semi complets?|au ble complet|complets?)$/, name: "wraps au blé complet" },

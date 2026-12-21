@@ -19,6 +19,7 @@ import { allergyConflicts, defaultMenuWeek, liveWeek, menuDays, menuHistory, sta
 import { listRecipes } from "@/server/services/recipes";
 import { listPurchases } from "@/server/services/purchases";
 import { basesBySlug, cutById } from "@/domain/purchases";
+import { weekDiscoveries } from "@/domain/flavors";
 import { weekVegetables } from "@/domain/vegetables";
 import { currentRole } from "@/server/session";
 import { loadPresence } from "@/server/partner";
@@ -128,6 +129,26 @@ export default async function MenuPage({ searchParams }: { searchParams: Promise
             </summary>
             <p className="pb-2">{veg.map((v) => `${v.label} (${v.dishes} plat${v.dishes > 1 ? "s" : ""})`).join(" · ")}</p>
             <p className="pb-2 text-xs">Hors entrées de crudités. Pour varier, « Changer » un plat dont le légume revient souvent.</p>
+          </details>
+        );
+      })()}
+      {stored && (() => {
+        // Plats à découvrir de la semaine (cuisines d'ailleurs), au déjeuner ou au dîner.
+        const found = weekDiscoveries(days.flatMap((d) => (["dejeuner", "diner"] as const).map((s) => byId.get(stored.menu[d.date]?.[s]?.recipeId ?? -1))));
+        if (found.length === 0) return null;
+        return (
+          <details className="rounded-2xl bg-sky-50 px-4 py-2 text-sm text-sky-900 dark:bg-sky-950 dark:text-sky-200">
+            <summary className="flex min-h-11 cursor-pointer items-center font-medium">
+              🌍 {found.length} plat{found.length > 1 ? "s" : ""} à découvrir cette semaine
+            </summary>
+            <ul className="pb-2">
+              {found.map((f) => (
+                <li key={f.recipe.id}>
+                  <Link href={`/recettes/${f.recipe.id}`} className="flex min-h-11 items-center underline">{f.recipe.title}</Link>
+                </li>
+              ))}
+            </ul>
+            <p className="pb-2 text-xs">Après l&apos;avoir goûté, note le plat dans « Mon avis » : le menu en tient compte.</p>
           </details>
         );
       })()}

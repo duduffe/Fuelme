@@ -1,6 +1,6 @@
 import { and, eq, gte, lte } from "drizzle-orm";
 import { starchPortionG } from "@/domain/starchPortion";
-import { BOWL_ROUND_LABEL, scheduleBatch, type BatchPlan } from "@/domain/batch";
+import { BATCH_END_MAX_MIN, BOWL_ROUND_LABEL, scheduleBatch, type BatchPlan } from "@/domain/batch";
 import { baseNeeds, type MidweekInput } from "@/domain/bases";
 import { eveningTasks } from "@/domain/eveningTasks";
 import { COOKED_STARCH_CARB_RATIO } from "@/domain/constants";
@@ -294,7 +294,9 @@ export function generateWeek(db: Db, weekStart: IsoDate, now: LocalNow): StoredW
   // Batch réel (quantités, fournées, mini-batch) au-delà de l'objectif : un second essai avec un budget
   // réduit du dépassement, gardé s'il allège vraiment le batch sans laisser de repas vide.
   const realPlan = (menu: WeekMenu) => derive(db, menu, recipes, now, NO_MARKS).batch;
-  const work = (plan: BatchPlan) => Math.max(plan.activeMin, plan.launchedMin ?? 0);
+  // Fin des cuissons au-delà de 5 h (longs mijotés en file sur la même cocotte) : compté comme un dépassement de l'objectif.
+  const work = (plan: BatchPlan) =>
+    Math.max(plan.activeMin, plan.launchedMin ?? 0, plan.totalMin > BATCH_END_MAX_MIN ? budget.maxWorkMin + plan.totalMin - BATCH_END_MAX_MIN : 0);
   const filled = (menu: WeekMenu) => Object.values(menu).reduce((n, slots) => n + MEAL_SLOTS.filter((s) => slots[s]).length, 0);
   // L'estimation du générateur ignore les quantités : on retire le dépassement réel de la charge estimée.
   let plan = realPlan(generated);
