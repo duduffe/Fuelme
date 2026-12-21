@@ -2,7 +2,8 @@ import { cookLine, type ConjointCard } from "@/domain/conjoint";
 import { mealCourses } from "@/domain/courses";
 import { dairyDessertG, officeBag } from "@/domain/daySummary";
 import { starchPortionG } from "@/domain/starchPortion";
-import { fuelingText } from "@/domain/fuelingText";
+import { BOTTLE_ML, formatDuration, fuelingText } from "@/domain/fuelingText";
+import { MOVEMENT_KEY, SHORT_LABEL, type CheckItem } from "@/domain/checklist";
 import type { EveningTask } from "@/domain/eveningTasks";
 import { STARCH_INFO, TRAVEL, clearWheyPowderG } from "@/domain/constants";
 import { RECOVERY_RULES } from "@/domain/recovery";
@@ -14,7 +15,10 @@ import type { SessionEval } from "@/domain/sessions";
 import type { IntakeReminder, SessionReminder } from "@/domain/motivation";
 import { isoWeekday, toMinutes, type LocalNow } from "@/domain/time";
 import type { MealSlot } from "@/domain/types";
-import { COLOR_EMOJI, COLOR_NAME, esc, type InlineKeyboard, type OutgoingMessage } from "./format";
+import { checkButton, checkRows } from "./checkKeyboard";
+import type { PackedItem } from "../services/bag";
+import type { loadContext } from "./context";
+import { COLOR_EMOJI, COLOR_NAME, esc, type InlineButton, type InlineKeyboard, type OutgoingMessage } from "./format";
 
 type R = Pick<Recipe, "title"> & { lego?: Pick<Recipe["lego"], "starch_options" | "instructions">; starch_included?: boolean; ingredients?: readonly { name: string; quantity: number }[]; yield_athlete_meals?: number };
 export type DayRecipes = Partial<Record<MealSlot, R>>;
@@ -71,33 +75,125 @@ export function modeLabel(plan: DayPlan): string {
   return `Bureau 🏢 · ${plan.commute === "voiture" ? "🚗 Voiture" : "🚲 Vélotaf"}`;
 }
 
-export function athleteKeyboard(plan: DayPlan, canZap: boolean): InlineKeyboard | undefined {
-  const row = [];
-  if (plan.isOfficeDay) row.push({ text: "🏠 Passer en Télétravail", callback_data: `office:tt:${plan.date}` });
-  const rows = [row];
+/** Boutons du brief : cases à cocher, puis détail / zap, puis mode de la journée. */
+export function athleteKeyboard(plan: DayPlan, canZap: boolean, checks: readonly CheckItem[] = []): InlineKeyboard {
+  const actions: InlineButton[] = [{ text: "📋 Détail", callback_data: `more:${plan.date}` }];
+  if (plan.isOfficeDay) actions.push({ text: "🎒 Mon sac", callback_data: `bag:show:${plan.date}` });
+  const zap: InlineButton[] = canZap ? [{ text: "❌ Zapper une séance", callback_data: `zap:d:${plan.date}` }] : [];
+  const mode: InlineButton[] = [];
+  if (plan.isOfficeDay) mode.push({ text: "🏠 Télétravail", callback_data: `office:tt:${plan.date}` });
   if (plan.commute)
-    rows.push([
+    mode.push(
       plan.commute === "voiture"
-        ? { text: "🚲 Passer en Vélotaf", callback_data: `commute:velotaf:${plan.date}` }
-        : { text: "🚗 Passer en Voiture", callback_data: `commute:voiture:${plan.date}` },
-    ]);
-  if (canZap) row.push({ text: "❌ Zapper une séance", callback_data: `zap:d:${plan.date}` });
-  // Bouton transport sur sa propre ligne (lisible sur iPhone).
-  const kept = rows.filter((r) => r.length > 0);
-  return kept.length ? { inline_keyboard: kept } : undefined;
+        ? { text: "🚲 Vélotaf", callback_data: `commute:velotaf:${plan.date}` }
+        : { text: "🚗 Voiture", callback_data: `commute:voiture:${plan.date}` },
+    );
+  return { inline_keyboard: [...checkRows(plan.date, checks), actions, zap, mode].filter((r) => r.length > 0) };
 }
 
-/** Brief Athlète de 06h15 (et /today). */
+const range = ([a, b]: readonly [number, number]) => (a === b ? `${a}` : `${a}–${b}`);
+const colorTitle = (plan: DayPlan) => {
+  const c = plan.classification;
+  return `${COLOR_EMOJI[c.color]} <b>${COLOR_NAME[c.color]}${c.kind === "jaune_force" ? " musculation" : c.kind === "jaune_endurance" ? " endurance" : ""}</b>`;
+};
+
+/** « 18:30 HT Sweet spot (1 h 15) » : une séance en une ligne. */
+function shortSession(e: SessionEval): string {
+  const w = e.workout;
+  const mark = w.status === "completed" ? " ✅" : w.status === "skipped" ? " ❌ zappée" : "";
+  return `${w.startTime ?? `vers ${e.start}`} ${esc(w.title)} (${formatDuration(w.durationMin)})${mark}`;
+}
+
+/** « + 280 g de pâtes semi-complètes » (poids cuit), vide si le plat contient déjà son féculent. */
+function starchText(i: Intake | undefined, r: R | undefined): string {
+  if (!i?.starch || r?.starch_included) return "";
+  const kind = r?.lego?.starch_options[0];
+  return `${starchPortionG(i.starch.value, kind)} g de ${esc((kind ? STARCH_INFO[kind].label : "féculents").toLowerCase())}`;
+}
+
+/** Ce qu'il y a dans la prise : le plat et son féculent, ou la consigne du tampon / shaker sans son explication. */
+function intakeContent(i: Intake, recipes: DayRecipes): string {
+  const r = recipes[i.kind as MealSlot];
+  const starch = starchText(i, r);
+  if (r) return `${esc(r.title)}${starch ? ` + ${starch}` : ""}`;
+  if (i.kind === "shaker") return `${clearWheyPowderG(i.protein.value)} g de Clear Whey`;
+  if (i.kind === "tampon" || i.kind === "tampon_seance" || i.kind === "pont") return esc(i.notes[0]?.split(" — ")[0] ?? "");
+  return starch || `${i.protein.value} g de protéines`;
+}
+
+/** Une prise en une ligne : le créneau n'est écrit que si le contenu ne suffit pas à le reconnaître. */
+const shortIntake = (i: Intake, recipes: DayRecipes) =>
+  `${i.time} ${recipes[i.kind as MealSlot] ? "" : `${SHORT_LABEL[i.kind]} : `}${intakeContent(i, recipes)}`;
+
+/** « 50–75 g de glucides (40–60 g par heure) · 250–375 mg de sodium par bidon de 500 ml ». */
+function shortFuel(f: DayPlan["intraFueling"][number]): string {
+  const mg = f.sodiumMgPerL.map((x) => Math.round((x * BOTTLE_ML) / 1000)) as [number, number];
+  return `${range(f.totalCarbsG)} g de glucides (${range(f.carbsPerHour)} g par heure) · ${range(mg)} mg de sodium par bidon de ${BOTTLE_ML} ml`;
+}
+
+/**
+ * Check-list du sac de bureau : la liste complète de l'appli (`officeBagItems`), un élément par ligne, et un
+ * bouton par élément. Le message se met à jour à chaque appui.
+ */
+export function bagMessage(date: string, items: readonly PackedItem[], day: "aujourd'hui" | "demain"): OutgoingMessage {
+  const left = items.filter((i) => !i.packed).length;
+  const text = (i: PackedItem) => esc(i.text.replace(" (ou 1 yaourt, ou 20 g de fromage), pour la leucine", ", ou 1 yaourt").replace(" (poids cuit)", ""));
+  const buttons = items.map((i): InlineButton => ({ text: `${i.packed ? "✅" : "☐"} ${i.label}`, callback_data: `bag:${i.packed ? "off" : "on"}:${date}:${i.key}` }));
+  const rows: InlineButton[][] = [];
+  for (let k = 0; k < buttons.length; k += 2) rows.push(buttons.slice(k, k + 2));
+  return {
+    text: [
+      `🎒 <b>Mon sac${day === "demain" ? " de demain" : ""}</b> · ${dayLabel(date)}`,
+      ...items.map((i) => `${i.packed ? "✅" : "☐"} ${text(i)}`),
+      "",
+      left === 0 ? "👌 Tout est dans le sac" : `Encore ${left} à prendre`,
+    ].join("\n"),
+    keyboard: { inline_keyboard: rows },
+  };
+}
+
+/**
+ * Brief Athlète de 06h15 (et /today) : la couleur, les séances, les prises, une ligne par élément. Tout ce
+ * qui explique (charge, déficit, lipides, fueling détaillé) est derrière « Détail » (`dayDetails`).
+ */
 export function morningBrief(
   plan: DayPlan,
   recipes: DayRecipes,
   canZap: boolean,
-  extras: { oil?: { text: string; status: string } | null; allergy?: readonly string[]; motivation?: readonly string[]; thawMorning?: readonly string[]; creatineG?: number | null } = {},
+  extras: { allergy?: readonly string[]; motivation?: readonly string[]; thawMorning?: readonly string[]; creatineG?: number | null; checks?: readonly CheckItem[] } = {},
+): OutgoingMessage {
+  const lines = [
+    ...(extras.allergy ?? []).map((a) => `<b>${esc(a)}</b>\n`),
+    `${colorTitle(plan)} · ${dayLabel(plan.date)}`,
+    modeLabel(plan),
+  ];
+  for (const t of extras.thawMorning ?? []) lines.push(`🧊 <b>${esc(t)}</b>`);
+  if (plan.isTravelDay) lines.push("", esc(TRAVEL.kit), esc(TRAVEL.anchors));
+  lines.push("", "<b>Séances</b>", ...(plan.sessions.length ? plan.sessions.map(shortSession) : ["Aucune"]));
+  const m = plan.movement;
+  if (m.mode !== "covered") lines.push(`🏃 Mouvement : ${MOVEMENT[m.mode].toLowerCase()}, 15 à 20 min`);
+  lines.push("", "<b>À manger</b>", ...plan.intakes.map((i) => shortIntake(i, recipes)));
+  if (plan.j1.active) lines.push("⬆️ Dîner renforcé pour la séance de demain");
+  if (extras.creatineG) lines.push(`💊 Créatine : ${String(extras.creatineG).replace(".", ",")} g`);
+  if (extras.motivation?.length) lines.push("", ...extras.motivation.map(esc));
+  return { text: lines.join("\n"), keyboard: athleteKeyboard(plan, canZap, extras.checks) };
+}
+
+/** Brief du jour à partir du contexte chargé (envoi de 06h15, /today, changement de mode). */
+export const briefFrom = (c: ReturnType<typeof loadContext>, motivation: readonly string[] = []): OutgoingMessage =>
+  morningBrief(c.plan, c.recipes, zappable(c.plan, c.tomorrowPlan).length > 0, {
+    allergy: c.card.allergyAlerts, thawMorning: c.card.thisMorning, creatineG: c.creatineG, checks: c.checks, motivation,
+  });
+
+/** Bouton « Détail » du brief : toutes les cibles et explications du jour. */
+export function dayDetails(
+  plan: DayPlan,
+  recipes: DayRecipes,
+  extras: { oil?: { text: string; status: string } | null; motivation?: readonly string[]; creatineG?: number | null } = {},
 ): OutgoingMessage {
   const c = plan.classification;
   const lines = [
-    ...(extras.allergy ?? []).map((a) => `<b>${esc(a)}</b>\n`),
-    `${COLOR_EMOJI[c.color]} <b>${COLOR_NAME[c.color]}${c.kind === "jaune_force" ? " musculation" : c.kind === "jaune_endurance" ? " endurance" : ""}</b> · ${modeLabel(plan)} · ${dayLabel(plan.date)}`,
+    `${colorTitle(plan)} · ${modeLabel(plan)} · ${dayLabel(plan.date)}`,
     `TSS cardio ${Math.round(c.cardioTss)}${c.anyTssEstimated ? " (estimé)" : ""}`,
   ];
   const deficit = plan.targets.energy.deficitKcal;
@@ -105,7 +201,6 @@ export function morningBrief(
   const pause = plan.targets.energy.goal.reasons.filter((r) => r !== "reglage");
   if (pause.length) lines.push(`Pas de déficit : ${esc(pause.map((r) => PAUSE_TEXT[r]).join(", "))}`);
   if (extras.creatineG) lines.push(`💊 Créatine : ${String(extras.creatineG).replace(".", ",")} g (avec un repas)`);
-  for (const t of extras.thawMorning ?? []) lines.push(`🧊 <b>${esc(t)}</b>`);
   if (plan.j1.active) lines.push(`Dîner anticipé J-1 : ${COLOR_NAME[plan.dinnerColor]}`);
   if (plan.recovery.maintenance) {
     const bonus = plan.intakes.find((i) => i.kind === "diner")?.starch?.bonusG && !recipes.diner?.starch_included;
@@ -130,24 +225,21 @@ export function morningBrief(
   const m = plan.movement;
   lines.push("", `<b>Mouvement</b> : ${MOVEMENT[m.mode]}${m.mode !== "covered" ? " — 15 à 20 min" : ""}${m.status === "done" ? " ✅" : ""}`);
   if (extras.motivation?.length) lines.push("", ...extras.motivation.map(esc));
-  return { text: lines.join("\n"), keyboard: athleteKeyboard(plan, canZap) };
+  return { text: lines.join("\n") };
 }
 
 export function movementReminder(plan: DayPlan, inMinutes = 30): OutgoingMessage {
-  const m = plan.movement;
-  const fait = m.mode === "fast_walk" ? "✅ Fait Marche" : "✅ Fait Run/Walk";
   return {
-    text: `🏃 <b>Mouvement dans ${inMinutes} min</b> : ${MOVEMENT[m.mode]} — 15 à 20 min\n<i>${esc(m.reasons.join(" · "))}</i>`,
+    text: `🏃 <b>Mouvement dans ${inMinutes} min</b>\n${MOVEMENT[plan.movement.mode]}, 15 à 20 min`,
     keyboard: {
       inline_keyboard: [[
-        { text: fait, callback_data: `move:done:${plan.date}` },
-        { text: "❌ Zappé", callback_data: `move:skip:${plan.date}` },
+        checkButton(plan.date, { key: MOVEMENT_KEY, label: "Fait", state: "todo" }),
+        { text: "❌ Zapper", callback_data: `move:skip:${plan.date}` },
       ]],
     },
   };
 }
 
-/** Rappel Athlète de 18h00 : anticipation J+1, dîner de ce soir, préparation de demain. */
 /** Tâches de cuisine du soir (étape 5) et minutes disponibles ce soir. */
 export interface Tonight {
   tasks: readonly EveningTask[];
@@ -155,6 +247,7 @@ export interface Tonight {
   minutes: number;
 }
 
+/** Rappel Athlète de 18h00 : le dîner, demain, ce qu'il faut préparer, et les cases qui restent à cocher. */
 export function eveningBrief(
   today: DayPlan,
   tomorrow: DayPlan,
@@ -162,106 +255,100 @@ export function eveningBrief(
   tomorrowRecipes: DayRecipes,
   motivation: readonly string[] = [],
   tonight: Tonight | null = null,
+  checks: readonly CheckItem[] = [],
 ): OutgoingMessage {
-  const t = tomorrow.classification;
-  const lines = [`🌙 <b>Demain</b> : ${COLOR_EMOJI[t.color]} ${COLOR_NAME[t.color]} · ${modeLabel(tomorrow)}`];
-  const snack = tomorrow.intakes.find((i) => i.kind === "collation");
-  const advanced = snack?.notes.find((n) => n.startsWith("Avancée à"));
-  if (snack && advanced) lines.push(`🍎 Collation avancée à <b>${snack.time}</b> : ${esc(advanced.replace(/^Avancée à \S+ \(prévue à [^)]+\) : /, ""))}`);
-  lines.push(...(tomorrow.sessions.length ? tomorrow.sessions.map(sessionLine) : ["Aucune séance prévue"]));
+  const tasks = (kind: EveningTask["kind"]) => tonight?.tasks.filter((t) => t.kind === kind) ?? [];
   const d = today.intakes.find((i) => i.kind === "diner");
-  for (const a of card.allergyAlerts) lines.push("", `<b>${esc(a)}</b>`);
-  lines.push("", "<b>Dîner de ce soir</b>");
-  if (today.j1.active) lines.push(`⬆️ Anticipation J-1 : ${esc(today.j1.reason ?? "")}`);
-  if (card.athletePlate.completeDish) lines.push(esc(card.athletePlate.completeDish));
-  else if (d?.starch) lines.push(`${card.athletePlate.starchG ?? d.starch.value} g de ${esc(card.athletePlate.starchLabel?.toLowerCase() ?? "féculents")} cuits`);
-  if (card.athletePlate.vegetables) lines.push(esc(card.athletePlate.vegetables));
-  if (d?.lowFat) lines.push("Pauvre en graisses (grosse séance demain matin)");
-  const dinnerTask = tonight?.tasks.find((t) => t.kind === "diner");
-  if (dinnerTask) lines.push(`🍳 ${esc(dinnerTask.text)}`);
-  for (const m of tonight?.tasks.filter((t) => t.kind === "minibatch") ?? []) lines.push(`🥘 ${esc(m.text)}`);
+  const plate = card.athletePlate;
+  const starch = plate.starchG !== null ? `${plate.starchG} g de ${esc(plate.starchLabel?.toLowerCase() ?? "féculents")}` : null;
+  const lines = [
+    ...card.allergyAlerts.map((a) => `<b>${esc(a)}</b>\n`),
+    `🌙 <b>Ce soir</b>${d ? ` · dîner à ${d.time}` : ""}`,
+  ];
+  const dish = [card.familyBase.dish ? esc(card.familyBase.dish) : null, starch].filter(Boolean);
+  if (dish.length && !today.isTravelDay) lines.push(dish.join(" + "));
+  if (today.j1.active) lines.push("⬆️ Dîner renforcé pour la séance de demain");
+  const care = [d?.cookedVegInsteadOfRaw ? "légumes cuits, pas de crudités" : null, d?.lowFat ? "peu de matières grasses" : null].filter(Boolean).join(", ");
+  if (care) lines.push(`${care[0]!.toUpperCase()}${care.slice(1)}`);
+  for (const t of tasks("diner")) lines.push(`🍳 ${esc(t.short ?? t.text)}`);
+  for (const t of tasks("minibatch")) lines.push(`🥘 ${esc(t.text)}`);
   if (tonight && tonight.totalMin > tonight.minutes)
-    lines.push(`⚠️ ${tonight.totalMin} min de cuisine prévues pour ${tonight.minutes} min ce soir : avancer la boîte de demain ou échanger le dîner (« Changer » dans Menu)`);
-  lines.push("", ...preparationLines(tomorrow, card, tomorrowRecipes, tonight?.tasks.find((t) => t.kind === "boite") ?? null));
-  for (const e of tonight?.tasks.filter((t) => t.kind === "oeufs") ?? []) lines.push(`🥚 ${esc(e.text)}`);
-  if (motivation.length) lines.push("", ...motivation.map(esc));
+    lines.push(`⚠️ ${tonight.totalMin} min de cuisine pour ${tonight.minutes} min disponibles : change le dîner dans Menu si c'est trop`);
 
-  return { text: lines.join("\n") };
+  lines.push("", `<b>Demain</b> · ${COLOR_EMOJI[tomorrow.classification.color]} ${COLOR_NAME[tomorrow.classification.color]} · ${modeLabel(tomorrow)}`);
+  lines.push(...(tomorrow.sessions.length ? tomorrow.sessions.map(shortSession) : ["Aucune séance"]));
+  const snack = tomorrow.intakes.find((i) => i.kind === "collation" && i.notes.some((n) => n.startsWith("Avancée à")));
+  if (snack) lines.push(`🍎 Collation avancée à <b>${snack.time}</b>, avant la séance`);
+
+  const prep = preparationLines(tomorrow, card, tomorrowRecipes, tasks("boite")[0] ?? null);
+  for (const t of tasks("oeufs")) prep.push(`🥚 ${esc(t.text)}`);
+  if (prep.length) lines.push("", "<b>À préparer</b>", ...prep);
+
+  const left = checks.filter((c) => c.state === "todo");
+  if (left.length) lines.push("", "☑️ Reste à cocher aujourd'hui :");
+  // Le mantra se lit avant l'invitation à cocher, collée aux boutons.
+  if (motivation.length) lines.splice(left.length ? -2 : lines.length, 0, "", ...motivation.map(esc));
+  const rows = checkRows(today.date, left);
+  if (tomorrow.isOfficeDay) rows.push([{ text: "🎒 Préparer le sac de demain", callback_data: `bag:show:${tomorrow.date}` }]);
+  return { text: lines.join("\n"), ...(rows.length ? { keyboard: { inline_keyboard: rows } } : {}) };
 }
 
-/**
- * « À préparer pour demain » (18h00) : assemblage concret — boîte bureau pesée selon la couleur de
- * demain, plats à sortir du congélateur, tampons, sac (shaker, fueling) ou kit nomade.
- */
+/** « À préparer » (18h00) : décongélation, boîte bureau pesée, prises à emporter, kit nomade. `[]` s'il n'y a rien. */
 export function preparationLines(tomorrow: DayPlan, card: ConjointCard, recipes: DayRecipes, boxTask: EveningTask | null = null): string[] {
   const out: string[] = card.tomorrowMorning.map((s) => `🧊 ${esc(s)}`);
   const intake = (k: string) => tomorrow.intakes.find((i) => i.kind === k);
+  const office = tomorrow.isOfficeDay && !tomorrow.isTravelDay;
   if (tomorrow.isTravelDay) {
-    out.push(`🧳 Déplacement demain : préparer le kit nomade (${esc(TRAVEL.kit.replace(/^Kit nomade : /, ""))})`);
-  } else if (tomorrow.isOfficeDay) {
-    const lunch = intake("dejeuner");
+    out.push(`🧳 Kit nomade : ${esc(TRAVEL.kit.replace(/^Kit nomade : /, ""))}`);
+  } else if (office) {
     const r = recipes.dejeuner;
-    const starch = r?.lego?.starch_options[0];
-    out.push(
-      `🍱 Boîte bureau${r ? ` : ${esc(r.title)}` : " (pas de plat planifié)"}${r?.starch_included ? " (plat complet, féculent inclus)" : lunch?.starch ? ` + peser ${starchPortionG(lunch.starch.value, starch)} g de ${esc((starch ? STARCH_INFO[starch].label : "féculents").toLowerCase())} cuits (${COLOR_NAME[lunch.starch.color]})` : ""}${boxTask ? (boxTask.min > 0 ? ` — à assembler ce soir (≈ ${boxTask.min} min)` : " — mettre de côté une portion du dîner") : ""}`,
-    );
+    const starch = starchText(intake("dejeuner"), r);
+    const how = !boxTask ? "" : boxTask.min > 0 ? ` (à assembler ce soir, ≈ ${boxTask.min} min)` : " (garde une portion du dîner)";
+    out.push(`🍱 Boîte : ${r ? esc(r.title) : "pas de plat au menu"}${starch ? ` + ${starch}` : ""}${how}`);
     const dessert = dairyDessertG(r);
-    if (dessert > 0) out.push(`🥛 Dessert du déjeuner : ${dessert} g de skyr ou de fromage blanc (ou 1 yaourt, ou 20 g de fromage), pour la leucine`);
-    for (const slot of ["petit_dejeuner", "collation"] as const) {
-      const x = recipes[slot];
-      if (x) out.push(`🥡 ${slot === "petit_dejeuner" ? "Petit-déjeuner" : "Collation"} à emporter : ${esc(x.title)}`);
-    }
+    if (dessert > 0) out.push(`🥛 Dessert : ${dessert} g de skyr ou 1 yaourt`);
+    const carry = (["petit_dejeuner", "collation"] as const).flatMap((slot) => (recipes[slot] ? [esc(recipes[slot].title)] : []));
+    if (carry.length) out.push(`🥡 À emporter : ${carry.join(" ; ")}`);
   }
   // Séance de demain sans horaire dans intervals.icu : l'heure des repas repose sur une supposition.
   for (const u of tomorrow.untimed?.today ?? [])
-    out.push(`⏰ Sans horaire dans intervals.icu : « ${esc(u.title)} ». Je suppose ${u.start.replace(":", " h ")} : renseigne l'heure pour des repas à la bonne heure`);
-  const tampon = intake("tampon");
-  if (tampon) out.push(`🍌 Tampon de ${tampon.time} : ${esc(tampon.notes[0]?.split(" — ")[0] ?? "")}`);
-  const mini = intake("tampon_seance");
-  if (mini) out.push(`🥄 Mini-tampon de ${mini.time} : ${esc(mini.notes[0]?.split(" — ")[0] ?? "")}`);
-  const shaker = intake("shaker");
-  if (shaker && (tomorrow.isOfficeDay || tomorrow.isTravelDay)) out.push(`🥤 Shaker + ${clearWheyPowderG(shaker.protein.value)} g de Clear Whey (${shaker.protein.value} g de protéines) dans le sac`);
-  for (const f of tomorrow.intraFueling) {
-    const t = fuelingText({ ...f, title: esc(f.title) });
-    out.push(`⚡ ${t.title} : ${f.totalCarbsG.join("–")} g de glucides (gels / boisson) ; ${t.sodium.replace("Sodium : ", "sodium ")}`);
+    out.push(`⏰ « ${esc(u.title)} » n'a pas d'heure dans intervals.icu : je suppose ${u.start.replace(":", " h ")}, corrige si besoin`);
+  for (const k of ["tampon", "tampon_seance"] as const) {
+    const i = intake(k);
+    if (i) out.push(`${k === "tampon" ? "🍌" : "🥄"} ${SHORT_LABEL[k]} de ${i.time} : ${esc(i.notes[0]?.split(" — ")[0] ?? "")}`);
   }
-  if (tomorrow.isOfficeDay && !tomorrow.isTravelDay) out.push("💧 Électrolytes dans le sac");
-  return out.length ? ["<b>À préparer pour demain</b>", ...out] : ["Rien de particulier à préparer pour demain"];
+  const shaker = intake("shaker");
+  if (shaker && (office || tomorrow.isTravelDay)) out.push(`🥤 Shaker + ${clearWheyPowderG(shaker.protein.value)} g de Clear Whey`);
+  for (const f of tomorrow.intraFueling) out.push(`⚡ « ${esc(f.title)} » : ${shortFuel(f)}`);
+  if (office) out.push("💧 Électrolytes");
+  return out;
 }
 
-/** Carte Conjoint (17h30, /conjoint, alerte si le dîner change). */
+/** Carte Conjoint (17h30, /conjoint, alerte si le dîner change) : le plat, l'assiette de l'Athlète, le congélateur. */
 export function conjointMessage(card: ConjointCard, date: string, title = "🍽 Dîner de ce soir"): OutgoingMessage {
   const a = card.athletePlate;
+  const { cook, reheat, dish } = card.familyBase;
   const lines = [
     `<b>${title}</b> · ${dayLabel(date)}`,
-    ...card.allergyAlerts.map((a) => `\n<b>${esc(a)}</b>`),
-    ...(card.partnerAtDinner ? [] : ["", "ℹ️ Agenda : tu n'es pas au dîner ce soir"]),
+    ...card.allergyAlerts.map((x) => `\n<b>${esc(x)}</b>`),
+    ...(card.partnerAtDinner ? [] : ["ℹ️ D'après l'agenda, tu n'es pas au dîner ce soir"]),
     ...(card.dinnerHasEggs && card.allergyAlerts.length === 0 ? ["🥚 <b>Plat contenant des œufs (prévu car tu es noté absent) : ne pas en manger.</b>"] : []),
-    ...(card.lateReturn
-      ? ["", `⏰ <b>Retour tardif de l'Athlète</b> : « ${esc(card.lateReturn.session)} » jusqu'à ${card.lateReturn.sessionEnd} → son dîner à <b>${card.lateReturn.dinnerTime}</b> (au lieu de ${card.lateReturn.plannedTime}). Garder son assiette au chaud.`]
-      : []),
     "",
-    "<b>1. Socle commun famille</b>",
-    esc(card.familyBase.dish ?? "Pas de plat planifié"),
-    ...(card.familyBase.reheat ? [`Réchauffage : ${esc(card.familyBase.reheat)}`] : []),
-    ...(card.familyBase.cook
-      ? [`<b>${esc(cookLine(card.familyBase.cook))}</b>`, ...card.familyBase.cook.steps.map((l) => esc(l))]
-      : []),
+    `<b>${esc(dish ?? "Pas de plat planifié")}</b>`,
+    ...(reheat ? [`♨️ ${esc(reheat)}`] : []),
+    ...(cook ? [esc(cookLine(cook)), ...cook.steps.map((l) => esc(l))] : []),
     "",
-    "<b>2. Assiette Athlète (Lego)</b>",
+    "<b>Assiette de l'Athlète</b>",
     ...(card.athleteAway
-      ? ["🧳 Athlète en déplacement ce soir : pas d'assiette à préparer"]
+      ? ["🧳 En déplacement ce soir : rien à préparer"]
       : [
-          `${a.proteinG} g de protéines${a.starchG !== null ? ` · ${a.starchG} g de ${esc(a.starchLabel?.toLowerCase() ?? "féculents")} cuits, pesés à part` : ""}`,
+          `${a.starchG !== null ? `${a.starchG} g de ${esc(a.starchLabel?.toLowerCase() ?? "féculents")}, poids cuit · ` : ""}${a.proteinG} g de protéines`,
           ...(a.completeDish ? [esc(a.completeDish)] : []),
-          ...(a.bread ? [`<i>Pour saucer : ${esc(a.bread)}</i>`] : []),
           ...(a.vegetables ? [esc(a.vegetables)] : []),
-          ...(a.lowFat ? ["Pauvre en graisses"] : []),
-          ...(card.oil ? [`🫒 ${esc(card.oil)}`] : []),
+          ...(a.lowFat ? ["Peu de matières grasses"] : []),
+          ...(card.lateReturn ? [`⏰ Rentre tard (« ${esc(card.lateReturn.session)} » jusqu'à ${card.lateReturn.sessionEnd}) : dîner à <b>${card.lateReturn.dinnerTime}</b>, à garder au chaud`] : []),
         ]),
-    "",
-    "<b>3. Demain matin</b>",
-    ...(card.tomorrowMorning.length ? card.tomorrowMorning.map((s) => `🧊 ${esc(s)}`) : ["Rien à sortir du congélateur"]),
+    ...(card.tomorrowMorning.length ? ["", "<b>Avant de dormir</b>", ...card.tomorrowMorning.map((s) => `🧊 ${esc(s)}`)] : []),
   ];
   return { text: lines.join("\n") };
 }
@@ -327,44 +414,49 @@ const inLabel = (inMin: number) =>
   inMin >= 60 && inMin % 60 === 0 ? `${inMin / 60} h` : inMin > 60 ? `${Math.floor(inMin / 60)} h ${String(inMin % 60).padStart(2, "0")}` : `${inMin} min`;
 
 /**
- * Rappels d'une séance prévue. « Préparation » (1 h avant) : heure, fueling, prise qui précède, enjeu
- * du jour et mantra. « Départ » (5 min avant) : c'est l'heure de se mettre en route, avec un mantra.
+ * Rappels d'une séance prévue. « Préparation » (1 h avant) : fueling et prise qui précède.
+ * « Départ » (5 min avant) : c'est l'heure, avec un mantra. Les deux ont un bouton pour zapper ; une séance
+ * faite se valide seule avec intervals.icu.
  */
 export function sessionReminderMessage(r: SessionReminder, plan: DayPlan, now: LocalNow, motivation: readonly string[] = []): OutgoingMessage {
   const inMin = Math.max(1, toMinutes(r.start) - toMinutes(now.time));
-  const when = `${r.timed ? r.start : `vers ${r.start} (créneau estimé)`} · ${r.durationMin} min`;
-  if (r.stage === "go") {
-    const lines = [`🚀 <b>C'est l'heure : ${esc(r.title)}</b>`, `Départ dans ${inLabel(inMin)} (${when}). On se met en route !`];
-    const mantra = motivation.filter((l) => l.startsWith("💬"));
-    if (mantra.length) lines.push("", ...mantra.map(esc));
-    return { text: lines.join("\n") };
-  }
+  const when = `${r.timed ? r.start : `vers ${r.start} (créneau estimé)`} · ${formatDuration(r.durationMin)}`;
+  const mantra = motivation.length ? ["", ...motivation.map(esc)] : [];
+  const keyboard = { inline_keyboard: [[{ text: "❌ Zapper cette séance", callback_data: `zap:${r.workoutId}` }]] };
+  if (r.stage === "go") return { text: [`🚀 <b>C'est l'heure : ${esc(r.title)}</b>`, `Départ dans ${inLabel(inMin)} (${when})`, ...mantra].join("\n"), keyboard };
   const lines = [`⏰ <b>Dans ${inLabel(inMin)} : ${esc(r.title)}</b>`, when];
   const fuel = plan.intraFueling.find((f) => String(f.workoutId) === r.workoutId);
-  if (fuel) {
-    const t = fuelingText({ ...fuel, title: esc(fuel.title) });
-    lines.push(`⚡ ${t.carbs}`, `🧂 ${t.sodium}`);
-  }
+  if (fuel) lines.push(`⚡ ${shortFuel(fuel)}`);
   const before = plan.intakes.filter((i) => toMinutes(i.time) <= toMinutes(r.start) && toMinutes(i.time) >= toMinutes(now.time)).at(-1);
   if (before) lines.push(`🍽 Avant : ${esc(before.label)} à ${before.time}`);
-  if (motivation.length) lines.push("", ...motivation.map(esc));
-  return { text: lines.join("\n") };
+  return { text: [...lines, ...mantra].join("\n"), keyboard };
 }
 
-/** Rappel « quoi manger » avant une prise liée à une séance : la prise, sa dose, le plat et la consigne. */
-export function intakeReminderMessage(r: IntakeReminder, recipes: DayRecipes, now: LocalNow): OutgoingMessage {
+/** Rappel « quoi manger » avant une prise liée à une séance : quoi, combien, et la case à cocher. */
+export function intakeReminderMessage(r: IntakeReminder, recipes: DayRecipes, date: string): OutgoingMessage {
   const i = r.intake;
-  const inMin = Math.max(0, toMinutes(i.time) - toMinutes(now.time));
-  const recipe = recipes[i.kind as MealSlot];
-  const lines = [`🍽 <b>${inMin > 0 ? `Dans ${inLabel(inMin)}` : "Maintenant"} (${i.time}) : ${esc(i.label)}</b>`];
-  const dose = [i.protein.value > 0 ? `${i.protein.value} g de protéines` : null, i.carbsG > 0 ? `${i.carbsG} g de glucides` : null].filter(Boolean);
-  if (recipe) lines.push(`${esc(recipe.title)}${dose.length ? ` — ${dose.join(" + ")}` : ""}`);
-  else if (dose.length) lines.push(dose.join(" + "));
-  if (i.starch) lines.push(recipe?.starch_included ? "Plat complet (féculent inclus)" : `Féculents cuits : ${starchPortionG(i.starch.value, recipe?.lego?.starch_options[0])} g`);
-  const flags = [i.lowFat ? "pauvre en graisses" : null, i.cookedVegInsteadOfRaw ? "légumes cuits, pas de crudités" : null, i.postEffort ? "fenêtre post-effort" : null].filter(Boolean);
-  if (flags.length) lines.push(flags.join(" · "));
-  for (const n of i.notes.slice(0, 2)) lines.push(`<i>${esc(n)}</i>`);
-  return { text: lines.join("\n") };
+  const isMeal = !!recipes[i.kind as MealSlot] || i.kind in MEAL_KIND;
+  const lines = [`🍽 <b>${i.time} · ${esc(i.label)}</b>`, intakeContent(i, recipes)];
+  const flags = [
+    i.postEffort ? "juste après ta séance" : null,
+    i.lowFat ? "peu de matières grasses" : null,
+    i.cookedVegInsteadOfRaw ? "légumes cuits, pas de crudités" : null,
+  ].filter(Boolean).join(", ");
+  if (flags) lines.push(`${flags[0]!.toUpperCase()}${flags.slice(1)}`);
+  const row = [checkButton(date, { key: r.key, label: isMeal ? "Mangé" : "Pris", state: "todo" })];
+  if (isMeal) row.push({ text: "🔀 Autre", callback_data: `chk:alt:${date}:${r.key}` });
+  row.push({ text: "❌ Zapper", callback_data: `chk:skip:${date}:${r.key}` });
+  return { text: lines.join("\n"), keyboard: { inline_keyboard: [row] } };
+}
+const MEAL_KIND: Record<MealSlot, true> = { petit_dejeuner: true, dejeuner: true, collation: true, diner: true };
+
+/** Liste à cocher du jour (/cocher). */
+export function checklistMessage(date: string, items: readonly CheckItem[]): OutgoingMessage {
+  const done = items.filter((c) => c.state === "done" || c.state === "other").length;
+  return {
+    text: `☑️ <b>À cocher</b> · ${dayLabel(date)}\n${done} sur ${items.length} déjà fait${done > 1 ? "s" : ""}. Appuie pour cocher, encore une fois pour annuler.`,
+    keyboard: { inline_keyboard: checkRows(date, items) },
+  };
 }
 
 /** Série complétée (envoyé une fois, le jour où le palier est atteint) : félicitations, plaisir gagné, prochain plaisir. */
@@ -380,7 +472,9 @@ export function congratulationMessage(items: readonly { title: string; reward: s
 
 export const HELP_TEXT = [
   "<b>Fuelme</b> — commandes",
-  "/today — brief du jour (Athlète)",
+  "/today — ta journée en bref (Athlète)",
+  "/cocher — cocher tes prises et ton mouvement (Athlète)",
+  "/sac — check-list du sac de bureau (Athlète)",
   "/conjoint — carte du dîner de ce soir",
   "/sos — fiches secours (placard, batch express, bureau)",
 ].join("\n");

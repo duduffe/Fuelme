@@ -101,7 +101,7 @@ describe("rappel de séance sur Telegram", () => {
     expect(reminders()).toHaveLength(1);
     expect(reminders()[0]!.chatId).toBe("111");
     expect(reminders()[0]!.msg.text).toContain("<b>Dans 1 h : Natation seuils</b>");
-    expect(reminders()[0]!.msg.text).toContain("20:30 · 60 min");
+    expect(reminders()[0]!.msg.text).toContain("20:30 · 1 h");
     expect(reminders()[0]!.msg.text).toContain("💬 « ");
     await runNotifications(db, notifier, at("19:45"));
     expect(reminders()).toHaveLength(1);
@@ -143,9 +143,10 @@ describe("plaisirs à gagner : annonce le matin, félicitations une fois la sér
     const { db, outbox, notifier } = setup();
     twoCompleteDays(db);
     await runNotifications(db, notifier, at("06:15"));
-    const brief = outbox.find((o) => o.msg.text.includes("<b>Prises</b>"))!.msg.text;
-    expect(brief).toContain("🎯 Journée complète aujourd'hui (4 prises à valider, le mouvement du jour) = série de 3 jours complétée → 🎁 ");
-    expect(brief).toContain(DEFAULT_REWARDS[0]!.reward);
+    const brief = outbox.find((o) => o.msg.text.includes("<b>À manger</b>"))!.msg.text;
+    expect(brief).toContain(`🎁 Journée complète aujourd'hui = ${DEFAULT_REWARDS[0]!.reward}`);
+    // Le calcul complet de l'enjeu est derrière « Détail ».
+    expect(motivationLines(db, loadDayPlan(db, TODAY, at("06:15")), at("06:15"), "matin").join("\n")).toContain("(4 prises à valider, le mouvement du jour) = série de 3 jours complétée → 🎁 ");
     expect(brief).not.toContain("🏅");
     expect(loadMotivation(db, at("06:15")).stake).toMatchObject({ reach: 3, todayDone: false, today: DEFAULT_REWARDS[0] });
   });
@@ -212,7 +213,7 @@ describe("rappels autour d'une séance", () => {
     await runNotifications(db, notifier, at(before(15)));
     await runNotifications(db, notifier, at(before(14)));
     expect(food()).toHaveLength(1);
-    expect(food()[0]!.msg.text).toContain(`<b>Dans 15 min (${tampon.time}) : Tampon avant la séance</b>`);
+    expect(food()[0]!.msg.text).toContain(`<b>${tampon.time} · Tampon avant la séance</b>`);
     expect(food()[0]!.msg.text).toContain("30 g de glucides");
 
     const other = setup();
@@ -253,7 +254,7 @@ describe("Conjoint : seulement le plat à préparer et le retour tardif de l'Ath
     // Conjoint : une seule carte, celle du dîner, avec le retour tardif.
     expect(toConjoint).toHaveLength(1);
     expect(toConjoint[0]).toContain("Dîner de ce soir");
-    expect(toConjoint[0]).toContain("Retour tardif de l'Athlète");
+    expect(toConjoint[0]).toContain("Rentre tard (");
     expect(toConjoint[0]).toContain("« Natation seuils »");
     for (const banned of ["C'est l'heure", "Dans 1 h", "🏅", "🎁", "🎯", "série", "Série", "mantra", "Ironman", "🚀", "⏰ Dans"]) expect(toConjoint[0], banned).not.toContain(banned);
   });

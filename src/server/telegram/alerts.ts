@@ -62,6 +62,7 @@ async function changeWithAlerts(
   const message = zapAlert(row.title, beforeDay, afterDay, when, kind, complete(row.date));
   const tonight = row.date !== now.date ? tonightLine(beforeToday, afterToday, complete(now.date).has("diner")) : null;
   if (tonight) message.text += `\n${tonight}`;
+  if (kind === "zap") message.keyboard = { inline_keyboard: [[{ text: "↩️ Annuler, je la fais", callback_data: `unzap:${workoutId}` }]] };
   if (opts.notifyAthlete) await notify(notifier, "athlete", message);
   const conjointAlerted = await alertConjointIfDinnerChanged(db, notifier, now);
   return { ok: true, message, conjointAlerted };
