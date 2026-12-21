@@ -26,7 +26,7 @@ export default async function SosPage() {
   const recipes = listSosRecipes(getDb()).sort(
     (a, b) => ORDER.indexOf(a.sos_kind ?? "placard_5min") - ORDER.indexOf(b.sos_kind ?? "placard_5min"),
   );
-  // Garde-manger : achats de la semaine (« J'ai acheté ») pas encore prévus au menu.
+  // Garde-manger : achats de la semaine (« Mon frigo ») pas encore prévus au menu.
   const now = localNow();
   const week = weekStart(now.date);
   const pantry = sosPantry(getDb(), week, liveWeek(getDb(), week, now)?.menu ?? null, menuDays(getDb(), week, now));
@@ -38,9 +38,13 @@ export default async function SosPage() {
         <Link href="/" className="flex min-h-11 min-w-11 items-center justify-center text-2xl" aria-label="Retour">‹</Link>
         <h1 className="text-2xl font-bold">SOS Imprévu</h1>
       </header>
+      <Link href={`/frigo?w=${week}`} className="flex min-h-11 items-center justify-between gap-2 rounded-2xl border border-zinc-200 bg-white px-4 py-2 text-sm dark:border-zinc-800 dark:bg-zinc-900">
+        <span><span className="font-semibold">🧊 Mon frigo</span> <span className="text-zinc-500">toutes les recettes possibles avec ce que tu as</span></span>
+        <span aria-hidden className="text-zinc-400">›</span>
+      </Link>
       {pantry.length > 0 && (
         <Card className="border-2 border-emerald-400">
-          <p className="text-xs font-semibold uppercase tracking-wide text-emerald-700 dark:text-emerald-300">Dans le garde-manger (J&apos;ai acheté)</p>
+          <p className="text-xs font-semibold uppercase tracking-wide text-emerald-700 dark:text-emerald-300">Dans le garde-manger (Mon frigo)</p>
           <ul className="mt-2 flex flex-col gap-3">
             {pantry.map((p) => (
               <li key={p.cut.id}>

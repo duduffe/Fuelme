@@ -18,6 +18,8 @@ import { getDb } from "@/server/runtime";
 import { allergyConflicts, defaultMenuWeek, liveWeek, menuDays, menuHistory, staleSlots, weekProgress } from "@/server/services/menu";
 import { listRecipes } from "@/server/services/recipes";
 import { listPurchases } from "@/server/services/purchases";
+import { listFridge } from "@/server/services/fridge";
+import { startManualWeekAction } from "../frigo/actions";
 import { basesBySlug, cutById } from "@/domain/purchases";
 import { weekDiscoveries } from "@/domain/flavors";
 import { weekVegetables } from "@/domain/vegetables";
@@ -63,12 +65,12 @@ export default async function MenuPage({ searchParams }: { searchParams: Promise
       {flash && <FlashBanner message={flash} />}
       <WeekHeader base="/menu" week={week} today={now.date} {...weekSteps(weekProgress(stored), week, now.date)} />
       {(() => {
-        const bought = [...new Set(listPurchases(db, week).map((p) => cutById(p.cut)?.label).filter(Boolean))];
+        const bought = [...new Set([...listPurchases(db, week).map((p) => cutById(p.cut)?.label), ...listFridge(db).map((i) => i.name)].filter(Boolean))];
         return (
-          <Link href={`/achats?w=${week}`} className="flex min-h-11 items-center justify-between gap-2 rounded-2xl border border-zinc-200 bg-white px-4 py-2 text-sm dark:border-zinc-800 dark:bg-zinc-900">
+          <Link href={`/frigo?w=${week}`} className="flex min-h-11 items-center justify-between gap-2 rounded-2xl border border-zinc-200 bg-white px-4 py-2 text-sm dark:border-zinc-800 dark:bg-zinc-900">
             <span className="min-w-0">
-              <span className="font-semibold">🥩 J&apos;ai acheté…</span>
-              <span className="block truncate text-xs text-zinc-500">{bought.length ? bought.join(", ") : "Viande déjà achetée ? Le menu la cuisinera en priorité."}</span>
+              <span className="font-semibold">🧊 Mon frigo</span>
+              <span className="block truncate text-xs text-zinc-500">{bought.length ? bought.join(", ") : "Note ce que tu as : recettes possibles et viande cuisinée en priorité."}</span>
             </span>
             <span aria-hidden className="text-zinc-400">›</span>
           </Link>
@@ -86,6 +88,12 @@ export default async function MenuPage({ searchParams }: { searchParams: Promise
             <form action={generateMenuAction} className="mt-3">
               <input type="hidden" name="week" value={week} />
               <TapButton className="w-full bg-zinc-900 text-base text-white dark:bg-zinc-100 dark:text-zinc-900">✨ Générer le menu de la semaine</TapButton>
+            </form>
+          )}
+          {canEdit && (
+            <form action={startManualWeekAction} className="mt-2">
+              <input type="hidden" name="week" value={week} />
+              <TapButton className="w-full bg-zinc-100 dark:bg-zinc-800">Choisir mes repas moi-même</TapButton>
             </form>
           )}
         </Card>
@@ -158,9 +166,25 @@ export default async function MenuPage({ searchParams }: { searchParams: Promise
         canEdit={canEdit}
       />
       {stored && (() => {
-        const empty = emptySlots(stored.menu, days);
+        // Les repas passés restés vides ne sont plus à remplir.
+        const empty = emptySlots(stored.menu, days.filter((d) => d.date >= now.date));
         const total = MEAL_SLOTS.reduce((n, s) => n + empty[s], 0);
         if (total === 0) return null;
+        // Menu composé à la main : les vides sont voulus, l'appli propose seulement de compléter.
+        const byHand = !days.some((d) => MEAL_SLOTS.some((s) => { const p = stored.menu[d.date]?.[s]; return p?.recipeId != null && !p.manual; }));
+        if (byHand)
+          return (
+            <Card>
+              <h2 className="font-semibold">{total} repas encore libre{total > 1 ? "s" : ""}</h2>
+              <p className="mt-1 text-sm">Touche « choisir… » sur un repas, ou pars de <Link href={`/frigo?w=${week}`} className="font-medium underline">Mon frigo</Link>. Les courses suivent les plats choisis.</p>
+              {canEdit && (
+                <form action={generateMenuAction} className="mt-3">
+                  <input type="hidden" name="week" value={week} />
+                  <TapButton className="w-full bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900">✨ Compléter les repas libres (mes choix sont gardés)</TapButton>
+                </form>
+              )}
+            </Card>
+          );
         const size = catalogSize(recipes);
         return (
           <Card className="border-2 border-amber-400">

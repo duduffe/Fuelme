@@ -21,6 +21,8 @@ import { oilMargin } from "@/domain/fatBudget";
 import { getSetting } from "../db/settings";
 import { listRecipes, type RecipeWithId } from "./recipes";
 import { weekStock, weekStockFrom } from "./purchases";
+import { subtractFridge } from "@/domain/fridge";
+import { listFridge } from "./fridge";
 
 export interface ShoppingState {
   groups: ShoppingGroup[];
@@ -32,6 +34,8 @@ export interface ShoppingState {
   missing?: string[];
   /** Batch : plats ou bases « Pas cuisiné » (ids de recettes) ; repas touchés signalés. */
   notCooked?: number[];
+  /** Articles retirés de la liste parce que « Mon frigo » les couvre. */
+  fridge?: string[];
 }
 
 type ShoppingMarks = Pick<ShoppingState, "checked" | "home" | "missing" | "notCooked">;
@@ -183,7 +187,9 @@ function weekStarch(db: Db, menu: WeekMenu, recipes: readonly RecipeWithId[], no
       // Bonus « Vert entretien » (décidé le matin même) exclu des courses.
       const grams = st ? st.value - (st.bonusG ?? 0) : 0;
       const id = menu[date]![slot].recipeId;
-      const r = id !== null ? byId.get(id) : undefined;
+      // Repas laissé vide (menu composé à la main) : aucun féculent à acheter ni à cuire.
+      if (id === null) continue;
+      const r = byId.get(id);
       // Plat complet (féculent inclus) : aucun féculent Lego à acheter / cuire.
       if (r?.starch_included) continue;
       const kind = r?.lego.starch_options[0] ?? "riz_basmati";
@@ -249,13 +255,15 @@ function derive(db: Db, menu: WeekMenu, recipes: readonly RecipeWithId[], now: L
     recipes: Object.fromEntries((["dejeuner", "diner"] as const).map((slot) => [slot, byRecipeId.get(menu[date]![slot].recipeId ?? -1) ?? null])),
   })));
   // Viande déjà achetée (« J'ai acheté ») : retirée de la liste.
-  const groups = buildShoppingList({ preparations, starchCookedG, bases, extras, ...(monday ? { stock: weekStock(db, monday) } : {}) });
+  const list = buildShoppingList({ preparations, starchCookedG, bases, extras, ...(monday ? { stock: weekStock(db, monday) } : {}) });
+  // « Mon frigo » : déduit d'une seule semaine, celle dont on fait les courses (jamais deux fois le même aliment).
+  const { groups, covered } = monday === defaultMenuWeek(now.date) ? subtractFridge(list, listFridge(db)) : { groups: list, covered: [] };
   const keys = new Set(groups.flatMap((g) => g.items.map((i) => i.key)));
   return {
     shopping: {
       groups, checked: marks.checked.filter((k) => keys.has(k)), home: (marks.home ?? []).filter((k) => keys.has(k)),
       // Gardés tels quels : un plat remplacé fait sortir l'article de la liste, il reste introuvable cette semaine.
-      missing: marks.missing ?? [], notCooked: marks.notCooked ?? [],
+      missing: marks.missing ?? [], notCooked: marks.notCooked ?? [], fridge: covered,
     },
     batch: scheduleBatch({ preparations, starchCookedG, bases, ...(monday ? { midweekDate: addDays(monday, 2) } : {}) }),
   };
@@ -344,7 +352,8 @@ export function liveWeek(db: Db, weekStart: IsoDate, now: LocalNow): StoredWeek 
 
 /** Avancement de la semaine pour l'en-tête des pages Menu, Courses et Batch (`weekSteps`). */
 export function weekProgress(week: StoredWeek | null): WeekProgress {
-  if (!week) return { hasMenu: false, toBuy: 0 };
+  // Semaine ouverte pour choisir ses repas à la main, encore vide : le menu reste à faire.
+  if (!week || !Object.values(week.menu).some((day) => MEAL_SLOTS.some((s) => day[s]?.recipeId != null))) return { hasMenu: false, toBuy: 0 };
   return {
     hasMenu: true,
     toBuy: shoppingExport(week.shopping.groups, week.shopping).length,
@@ -398,6 +407,52 @@ export function chooseMeal(db: Db, weekStart: IsoDate, date: IsoDate, slot: Meal
   const menu = choosePick({ menu: week.menu, day, recipes: listRecipes(db), history: menuHistory(db, weekStart), slot, recipeId });
   if (!menu) return "incompatible";
   return writeWeek(db, weekStart, menu, now, week.shopping);
+}
+
+/** Ouvre une semaine sans aucun plat, pour choisir ses repas à la main ; un menu existant n'est jamais touché. */
+export function startManualWeek(db: Db, weekStart: IsoDate, now: LocalNow): StoredWeek {
+  const existing = readWeek(db, weekStart);
+  if (existing) return existing;
+  const empty = () => Object.fromEntries(MEAL_SLOTS.map((s) => [s, { recipeId: null, relaxed: [] }])) as unknown as WeekMenu[IsoDate];
+  return writeWeek(db, weekStart, Object.fromEntries(weekDates(weekStart).map((d) => [d, empty()])), now);
+}
+
+/** Heure après laquelle un repas d'aujourd'hui est considéré comme passé. */
+const SLOT_OVER_AT: Record<MealSlot, string> = { petit_dejeuner: "11:00", dejeuner: "15:00", collation: "19:00", diner: "22:00" };
+
+export interface PlacementOption {
+  date: IsoDate;
+  slot: MealSlot;
+  /** Plat prévu aujourd'hui sur ce créneau. */
+  current: { recipeId: number; manual: boolean } | null;
+  /** Le plat respecte les contraintes du créneau (les mêmes que « Choisir un plat »). */
+  ok: boolean;
+}
+
+/** « Mon frigo » : où chaque recette peut encore être placée cette semaine (repas passés exclus). */
+export function placementOptions(db: Db, weekStart: IsoDate, recipeIds: readonly number[], now: LocalNow): Map<number, PlacementOption[]> {
+  const menu = readWeek(db, weekStart)?.menu ?? {};
+  const recipes = listRecipes(db);
+  const byId = new Map(recipes.map((r) => [r.id, r]));
+  const history = menuHistory(db, weekStart);
+  const days = menuDays(db, weekStart, now).filter((d) => d.date >= now.date);
+  return new Map(recipeIds.map((id) => [id, days.flatMap((day) =>
+    MEAL_SLOTS.filter((slot) => byId.get(id)?.slots.includes(slot) && !(day.date === now.date && now.time >= SLOT_OVER_AT[slot])).map((slot) => {
+      const pick = menu[day.date]?.[slot];
+      return {
+        date: day.date, slot,
+        current: pick?.recipeId != null && byId.has(pick.recipeId) ? { recipeId: pick.recipeId, manual: !!pick.manual } : null,
+        ok: choosePick({ menu, day, recipes, history, slot, recipeId: id }) !== null,
+      };
+    }))]));
+}
+
+/** Place une recette du frigo ; sans menu cette semaine-là, les autres repas restent à choisir. */
+export function placeMeal(db: Db, weekStart: IsoDate, date: IsoDate, slot: MealSlot, recipeId: number, now: LocalNow): StoredWeek | "incompatible" {
+  const option = placementOptions(db, weekStart, [recipeId], now).get(recipeId)?.find((o) => o.date === date && o.slot === slot);
+  if (!option?.ok) return "incompatible";
+  startManualWeek(db, weekStart, now);
+  return chooseMeal(db, weekStart, date, slot, recipeId, now) ?? "incompatible";
 }
 
 /** Recalcule courses + batch (ex. après une synchro qui change les couleurs, ou une recette modifiée). */

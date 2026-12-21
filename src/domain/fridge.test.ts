@@ -100,6 +100,11 @@ describe("Mon frigo : liste de courses", () => {
     expect(r.groups[0]!.items.map((i) => [i.name, i.quantity, !!i.fridge])).toEqual([["courgettes", 400, false], ["feta", 100, true], ["filets de poulet", 800, false]]);
   });
 
+  it("laitage du dessert : des yaourts couvrent le skyr de la fiche", () => {
+    const g: ShoppingGroup[] = [{ store: "gms", label: "GMS", items: [line("skyr 0 % ou yaourt (dessert de l'Athlète)", 400, "g")] }];
+    expect(subtractFridge(g, [item(1, "4 yaourts")]).covered).toHaveLength(1);
+  });
+
   it("un même aliment ne couvre pas deux fois ; frigo vide : liste inchangée", () => {
     const two: ShoppingGroup[] = [{ store: "gms", label: "GMS", items: [line("tomates", 300, "g"), { ...line("tomates", 300, "g"), key: "b" }] }];
     expect(subtractFridge(two, [item(1, "400 g de tomates")]).groups[0]!.items.map((i) => i.quantity)).toEqual([200]);

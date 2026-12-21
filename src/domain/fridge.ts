@@ -200,7 +200,7 @@ const PIECE_G: Record<string, number> = {
   courgette: 200, carotte: 100, tomate: 120, poivron: 150, aubergine: 250, brocoli: 400, chou_fleur: 800, concombre: 400,
   fenouil: 250, betterave: 150, courge: 1000, champignon: 20, panais: 150, pomme_de_terre: 120, patate_douce: 250,
 };
-const pieceG = (f: Food): number | null => (/^tomates? cerises?/.test(f.key) ? 12 : (PIECE_G[f.veg ?? f.starch ?? ""] ?? (f.words[0] === "oignon" ? 100 : null)));
+const pieceG = (f: Food): number | null => (/^tomates? cerises?/.test(f.key) ? 12 : (PIECE_G[f.veg ?? f.starch ?? ""] ?? (f.words[0] === "oignon" ? 100 : f.words[0] === "skyr" ? 125 : null)));
 
 /** Quantité convertie dans l'unité voulue, `null` si inconnue ou non comparable. */
 function convert(quantity: number | null, unit: FridgeUnit | null, to: FridgeUnit, f: Food): number | null {
@@ -352,7 +352,9 @@ export function subtractFridge(groups: readonly ShoppingGroup[], items: readonly
       let quantity = item.quantity;
       let unknown = false;
       for (const s of stock) {
-        if (!sameFood(s.food, need)) continue;
+        // Laitage du dessert : skyr, yaourt et fromage blanc se remplacent (un pot ≈ 125 g).
+        const dessert = DESSERT_RE.test(normalizeText(item.name)) && DESSERT_OK_RE.test(normalizeText(s.name));
+        if (!dessert && !sameFood(s.food, need)) continue;
         const have = convert(s.left, s.unit, item.unit, need);
         if (have === null) { unknown = true; continue; }
         const used = Math.min(have, quantity);

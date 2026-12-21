@@ -320,7 +320,7 @@ export function buildShoppingList(input: {
   // Déjà acheté : l'article ne garde que le reste à acheter (rien s'il est couvert).
   const remaining = input.stock?.size
     ? subtractStock([...items.values()], input.stock)
-        .map(({ item, covered }) => (covered > 0 ? { ...item, sources: [...item.sources, `Déjà acheté : ${formatQuantity(roundUp(covered, "g"), "g")} (J'ai acheté)`] } : item))
+        .map(({ item, covered }) => (covered > 0 ? { ...item, sources: [...item.sources, `Déjà acheté : ${formatQuantity(roundUp(covered, "g"), "g")} (Mon frigo)`] } : item))
         .filter((i) => i.quantity > 0.5)
     : [...items.values()];
 
