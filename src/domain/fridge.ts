@@ -367,7 +367,7 @@ export function subtractFridge(groups: readonly ShoppingGroup[], items: readonly
         ...(quantity < item.quantity ? ["En partie dans Mon frigo"] : []),
         ...(unknown ? ["Dans Mon frigo : vérifie la quantité"] : []),
       ];
-      return [sources.length === item.sources.length ? item : { ...item, quantity: roundUp(quantity, item.unit), sources, fridge: unknown }];
+      return [sources.length === item.sources.length ? item : { ...item, quantity: roundUp(quantity, item.unit), sources, fridge: unknown, ...(item.guests ? { guests: item.guests.filter((g) => g.quantity <= quantity) } : {}) }];
     }),
   })).filter((g) => g.items.length > 0);
   return { groups: out, covered };

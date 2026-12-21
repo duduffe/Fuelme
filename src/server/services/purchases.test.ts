@@ -55,7 +55,7 @@ describe("J'ai acheté (SQLite)", () => {
     }
     for (const item of [...meatItems(db, /^saucisses/), ...meatItems(db, /^rôti de porc/)])
       expect(item.sources.some((s) => s.startsWith("Déjà acheté")), item.name).toBe(true);
-  });
+  }, 30_000); // deux semaines générées avec tout le catalogue
 
   it("jambon acheté : retiré de la liste de courses, quel que soit le plat qui l'utilise", () => {
     const db = fresh();

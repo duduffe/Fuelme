@@ -18,6 +18,7 @@ import { loadEaTrend } from "./services/ea";
 import { recentMeasures } from "./services/body";
 import { getSetting } from "./db/settings";
 import { listWorkoutsBetween } from "./db/workouts";
+import { lightenForGuests } from "@/domain/guests";
 
 export interface OfficeDayInfo {
   mode: WorkMode;
@@ -133,7 +134,7 @@ export function loadDayPlan(db: Db, date: IsoDate, now: LocalNow): DayPlan {
     .where(and(gte(wellness.date, addDays(date, -7)), lte(wellness.date, date)))
     .all();
 
-  return computeDayPlan({
+  const plan = computeDayPlan({
     date,
     now,
     workouts: {
@@ -163,4 +164,8 @@ export function loadDayPlan(db: Db, date: IsoDate, now: LocalNow): DayPlan {
       goal: goalFor(db, date, now),
     },
   });
+  // Repas invités avec l'option « alléger les autres repas du jour ».
+  return getSetting(db, "guest_meals")
+    .filter((m) => m.date === date && m.lighten)
+    .reduce((p, m) => lightenForGuests(p, m), plan);
 }

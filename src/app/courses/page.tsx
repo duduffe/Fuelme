@@ -125,6 +125,9 @@ export default async function ShoppingPage({ searchParams }: { searchParams: Pro
                               {atHome && <span className="block text-xs text-zinc-500">à la maison</span>}
                               {i.fridge && !atHome && <span className="block text-xs text-sky-700 dark:text-sky-300">au frigo : vérifie la quantité</span>}
                               {notFound && <span className="block text-xs font-medium text-rose-600">pas trouvé</span>}
+                              {i.guests?.map((g) => (
+                                <span key={g.label} className="block text-xs text-sky-700 dark:text-sky-400">👥 dont {formatQuantity(Math.min(g.quantity, i.quantity), i.unit)} pour les {g.label}</span>
+                              ))}
                             </span>
                             <span className={`shrink-0 tabular-nums ${dim ? "text-zinc-400" : "font-semibold"}`}>{formatQuantity(i.quantity, i.unit)}</span>
                           </TapButton>

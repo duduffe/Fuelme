@@ -35,6 +35,11 @@ export interface Preparation {
    * d'assemblage : assemblée la veille au soir) — les bases doivent être prêtes ce jour-là.
    */
   meals?: { date: IsoDate; slot: MealSlot; weight: number; useDate?: IsoDate }[];
+  /**
+   * Part des invités (séjour ou repas invités) déjà comprise dans `familyFactor` / `proteinFactor` :
+   * sert à la mention « pour le dîner de samedi » de la liste de courses.
+   */
+  guestShares?: { label: string; family: number; protein: number }[];
 }
 
 /** Foyer (Réglages) : quantités selon les présents à chaque repas. */
@@ -145,10 +150,13 @@ export function weekPreparations(
     athleteAway?: (date: IsoDate, slot: MealSlot) => boolean;
     /** Jour de Bureau : le déjeuner est une boîte, assemblée la veille au soir pour un plat d'assemblage. */
     officeDay?: (date: IsoDate) => boolean;
+    /** Invités à ce repas (séjour, repas invités) : leur part s'ajoute à la part famille, jamais à l'Athlète. */
+    guests?: (date: IsoDate, slot: MealSlot) => readonly { label: string; weight: number; meat: number }[];
   },
 ): Preparation[] {
   const byId = new Map(recipes.map((r) => [r.id, r]));
-  const occ = new Map<number, { date: IsoDate; slot: MealSlot; weight: number; meat: number; athlete: boolean }[]>();
+  type Guest = { label: string; weight: number; meat: number };
+  const occ = new Map<number, { date: IsoDate; slot: MealSlot; weight: number; meat: number; athlete: boolean; guests: readonly Guest[] }[]>();
   for (const [date, day] of Object.entries(menu))
     for (const slot of MEAL_SLOTS) {
       const id = day[slot]?.recipeId;
@@ -156,9 +164,10 @@ export function weekPreparations(
       const away = household?.athleteAway?.(date, slot) ?? false;
       // Déplacement : seuls le dîner familial et le déjeuner des enfants (jours réglés) sont servis à la maison.
       if (away && slot !== "diner" && !(slot === "dejeuner" && familyLunchDay(household!.household, date))) continue;
-      const weight = household ? occurrenceWeight(household.household, date, slot, household.partnerPresent(date, slot), !away) : 1;
-      const meat = household ? occurrenceMeatWeight(household.household, date, slot, household.partnerPresent(date, slot), !away) : 1;
-      occ.set(id, [...(occ.get(id) ?? []), { date, slot, weight, meat, athlete: !away }]);
+      const guests = household?.guests?.(date, slot) ?? [];
+      const weight = (household ? occurrenceWeight(household.household, date, slot, household.partnerPresent(date, slot), !away) : 1) + guests.reduce((s, g) => s + g.weight, 0);
+      const meat = (household ? occurrenceMeatWeight(household.household, date, slot, household.partnerPresent(date, slot), !away) : 1) + guests.reduce((s, g) => s + g.meat, 0);
+      occ.set(id, [...(occ.get(id) ?? []), { date, slot, weight, meat, athlete: !away, guests }]);
     }
   return [...occ.entries()]
     .map(([id, list]) => {
@@ -183,6 +192,15 @@ export function weekPreparations(
         p.familyFactor = familyFactor(list, household.household, recipe.yield_athlete_meals);
         p.proteinFactor = proteinFactor(list, recipe.servings_famille, recipe.yield_athlete_meals);
         p.athletePreparations = athletePreparations;
+        // Invités : même calcul que la part famille, gardé à part pour la mention dans la liste de courses.
+        const byLabel = new Map<string, { slot: MealSlot; weight: number; meat: number }[]>();
+        for (const o of list) for (const g of o.guests) byLabel.set(g.label, [...(byLabel.get(g.label) ?? []), { slot: o.slot, weight: g.weight, meat: g.meat }]);
+        if (byLabel.size)
+          p.guestShares = [...byLabel.entries()].map(([label, gs]) => ({
+            label,
+            family: familyFactor(gs, household.household, recipe.yield_athlete_meals),
+            protein: proteinFactor(gs, recipe.servings_famille, recipe.yield_athlete_meals),
+          }));
         // Batch : préparations à cuire = au moins la part famille (arrondie) ou les repas Athlète.
         p.preparations = Math.max(1, enlarged ? 1 : athletePreparations, Math.ceil(p.familyFactor - 1e-9));
       }
@@ -211,6 +229,8 @@ export interface ShoppingItem {
   sources: string[];
   /** Noté dans « Mon frigo » sans quantité comparable : à vérifier avant d'acheter. */
   fridge?: boolean;
+  /** Part des invités comprise dans `quantity`, par repas ou séjour (« invités du dîner de samedi 26/12 »). */
+  guests?: { label: string; quantity: number }[];
 }
 
 export interface ShoppingGroup {
@@ -286,17 +306,22 @@ export function buildShoppingList(input: {
   stock?: ReadonlyMap<CutId, number>;
 }): ShoppingGroup[] {
   const items = new Map<string, ShoppingItem>();
-  const add = (rawName: string, rawQuantity: number, rawUnit: ShoppingItem["unit"], rawStore: Store, pantry: boolean, source: string) => {
+  const add = (rawName: string, rawQuantity: number, rawUnit: ShoppingItem["unit"], rawStore: Store, pantry: boolean, source: string, guestLabel?: string) => {
     // Forme d'achat unique : jamais le même produit sous deux noms ni dans deux magasins.
     const { store } = canonicalIngredient(rawName, rawStore);
     const { name, quantity, unit } = canonicalLine(rawName, rawQuantity, rawUnit);
     const key = shoppingKey(name, unit);
-    const it = items.get(key);
-    if (it) {
-      it.quantity += quantity;
-      it.pantry &&= pantry;
-      if (!it.sources.includes(source)) it.sources.push(source);
-    } else items.set(key, { key, name, quantity, unit, store, pantry, sources: [source] });
+    const it = items.get(key) ?? { key, name, quantity: 0, unit, store, pantry, sources: [] };
+    items.set(key, it);
+    it.quantity += quantity;
+    it.pantry &&= pantry;
+    if (!it.sources.includes(source)) it.sources.push(source);
+    if (guestLabel) {
+      it.guests ??= [];
+      const g = it.guests.find((x) => x.label === guestLabel);
+      if (g) g.quantity += quantity;
+      else it.guests.push({ label: guestLabel, quantity });
+    }
   };
 
   for (const p of input.preparations)
@@ -304,7 +329,14 @@ export function buildShoppingList(input: {
       // Ligne tirée d'une base : rien à acheter (les ingrédients de la base sont ajoutés plus bas).
       if (ing.base) continue;
       // Part famille selon les présents ; supplément athlète inchangé (× préparations).
-      add(ing.name, ing.quantity * lineFactor(p, ing), ing.unit, ing.store, ing.pantry, ing.store === "ferme_collonges" && freezeDay(p) ? `${p.recipe.title} (${freezeDay(p)} : à congeler à l'achat)` : p.recipe.title);
+      const source = ing.store === "ferme_collonges" && freezeDay(p) ? `${p.recipe.title} (${freezeDay(p)} : à congeler à l'achat)` : p.recipe.title;
+      const total = ing.quantity * lineFactor(p, ing);
+      // Invités : leur part est ajoutée avec la mention du repas (« pour le dîner de samedi »).
+      const protein = isProteinLine(p.recipe, ing);
+      const shares = ing.scope === "famille" ? (p.guestShares ?? []).map((g) => ({ label: g.label, q: ing.quantity * (protein ? g.protein : g.family) })) : [];
+      const guestQ = shares.reduce((s, g) => s + g.q, 0);
+      if (total - guestQ > 1e-9 || shares.length === 0) add(ing.name, total - guestQ, ing.unit, ing.store, ing.pantry, source);
+      for (const g of shares) if (g.q > 0) add(ing.name, g.q, ing.unit, ing.store, ing.pantry, `${p.recipe.title} — pour les ${g.label}`, g.label);
     }
   for (const b of input.bases ?? [])
     for (const ing of b.base.ingredients)
@@ -329,7 +361,7 @@ export function buildShoppingList(input: {
     label: STORE_LABELS[store],
     items: remaining
       .filter((i) => i.store === store)
-      .map((i) => ({ ...i, quantity: roundUp(i.quantity, i.unit) }))
+      .map((i) => ({ ...i, quantity: roundUp(i.quantity, i.unit), ...(i.guests ? { guests: i.guests.map((g) => ({ ...g, quantity: roundUp(g.quantity, i.unit) })) } : {}) }))
       .sort((a, b) => Number(a.pantry) - Number(b.pantry) || a.name.localeCompare(b.name, "fr")),
   })).filter((g) => g.items.length > 0);
 }

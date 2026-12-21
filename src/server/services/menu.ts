@@ -17,6 +17,7 @@ import { eveningKitchenFor, eveningRules } from "../evening";
 import { richeDay } from "../riche";
 import { loadDayPlan, officeDayInfo } from "../plan";
 import { loadPresence } from "../partner";
+import { guestsLookup } from "../guests";
 import { oilMargin } from "@/domain/fatBudget";
 import { getSetting } from "../db/settings";
 import { listRecipes, type RecipeWithId } from "./recipes";
@@ -74,6 +75,7 @@ export function menuDays(db: Db, weekStart: IsoDate, now: LocalNow): MenuDay[] {
   // Dimanche : la boîte du lundi se prépare pendant le batch.
   const nextOffice = (i: number) => i + 1 < dates.length && plans[i + 1]!.isOfficeDay;
   const household = getSetting(db, "household");
+  const guests = guestsLookup(db);
   return dates.map((date, i) => {
     const p = plans[i]!;
     const presence = loadPresence(db, date);
@@ -109,7 +111,7 @@ export function menuDays(db: Db, weekStart: IsoDate, now: LocalNow): MenuDay[] {
       lowFat,
       partnerPresent: Object.fromEntries(MEAL_SLOTS.map((s) => [s, presence[s].present])),
       // Viande des présents (Réglages → Foyer) : ce que chaque repas prend sur les achats « J'ai acheté ».
-      meatPlates: Object.fromEntries(MEAL_SLOTS.map((s) => [s, occurrenceMeatWeight(household, date, s, presence[s].present, !p.isTravelDay)])),
+      meatPlates: Object.fromEntries(MEAL_SLOTS.map((s) => [s, occurrenceMeatWeight(household, date, s, presence[s].present, !p.isTravelDay) + guests(date, s).reduce((n, g) => n + g.meat, 0)])),
     };
   });
 }
@@ -242,6 +244,8 @@ function derive(db: Db, menu: WeekMenu, recipes: readonly RecipeWithId[], now: L
     household: getSetting(db, "household"), partnerPresent, athleteAway,
     // Boîte bureau d'un plat d'assemblage : bases utilisées la veille au soir (fraîcheur, décongélation, mini-batch).
     officeDay: (date) => officeDayInfo(db, date).office,
+    // Invités (séjour, repas invités) : leur part s'ajoute, avec la mention du repas dans la liste.
+    guests: guestsLookup(db),
   });
   const starchCookedG = weekStarch(db, menu, recipes, now);
   // Bases du batch : une cuisson par base pour toute la semaine (batch la veille du lundi).
