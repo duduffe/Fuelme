@@ -17,12 +17,18 @@ export interface Mantra {
 /**
  * Mantras fournis. Ceux du thème « poids » parlent de régularité et d'entraînement bien nourri,
  * jamais de restriction : sous-manger dégrade la disponibilité énergétique (priorité n° 1).
+ * Trois tons se mélangent : coach de triathlon (régularité, récupération), coach de vie (pensées,
+ * décisions) et slogan de salle de sport. Phrases originales : ne jamais les attribuer à quelqu'un.
  */
 export const MANTRAS: readonly Mantra[] = [
   { theme: "travail", text: "Mon travail me permet de m'entraîner pour un Ironman." },
+  { theme: "travail", text: "Je n'ai pas toute la journée pour m'entraîner : j'ai une heure, et je la rends utile." },
   { theme: "travail", text: "Ce boulot finance mon vélo, ma piscine et mon dossard." },
+  { theme: "travail", text: "Le bureau est un fait. Ce que j'en pense, c'est moi qui le choisis." },
   { theme: "travail", text: "Le travail paie les factures, l'entraînement paie mes rêves." },
+  { theme: "travail", text: "Ordi fermé. Baskets lacées. Go." },
   { theme: "travail", text: "Je profite de l'avantage : un salaire, des horaires, et un Ironman au bout." },
+  { theme: "travail", text: "Mon plan s'adapte à ma vie, et c'est pour ça qu'il tient." },
   { theme: "travail", text: "Chaque réunion pénible me rapproche de ma séance du jour." },
   { theme: "travail", text: "Je laisse le boulot au bureau et je garde mon énergie pour moi." },
   { theme: "travail", text: "Le bureau me soûle ? Tant mieux : la séance de ce soir sera ma soupape." },
@@ -31,44 +37,71 @@ export const MANTRAS: readonly Mantra[] = [
   { theme: "travail", text: "Huit heures pour eux, une heure pour moi : c'est celle-là qui compte." },
 
   { theme: "seance", text: "Je n'ai jamais regretté une séance faite." },
+  { theme: "seance", text: "Je connais le but de ma séance avant de la commencer." },
   { theme: "seance", text: "Dix minutes : je commence, et je décide après." },
+  { theme: "seance", text: "L'envie est une émotion, y aller est une décision." },
   { theme: "seance", text: "La motivation vient en mouvement, pas avant." },
+  { theme: "seance", text: "Tu viens ? T'as déjà gagné." },
   { theme: "seance", text: "Je n'ai pas besoin d'avoir envie, j'ai besoin d'y aller." },
+  { theme: "seance", text: "Facile quand c'est facile, forte quand c'est dur." },
   { theme: "seance", text: "Une séance moyenne faite vaut mieux qu'une séance parfaite zappée." },
+  { theme: "seance", text: "C'est inconfortable et je peux le faire : les deux sont vrais." },
   { theme: "seance", text: "Fatiguée du bureau n'est pas fatiguée du corps : mes jambes, elles, sont fraîches." },
+  { theme: "seance", text: "Charge la barre, pas ta tête." },
   { theme: "seance", text: "Je suis une athlète qui s'entraîne, même les jours sans." },
+  { theme: "seance", text: "Une séance adaptée n'est pas une séance ratée." },
   { theme: "seance", text: "La séance d'aujourd'hui me portera au 30e kilomètre du marathon." },
+  { theme: "seance", text: "Je tiens la promesse que je me suis faite." },
   { theme: "seance", text: "Le plus dur, c'est d'enfiler les chaussures. Après, ça roule." },
+  { theme: "seance", text: "Plus forte que mon excuse du jour." },
   { theme: "seance", text: "Ma journée de boulot se termine, ma journée à moi commence." },
 
   { theme: "poids", text: "Chaque séance tenue me rapproche de mon poids de forme." },
+  { theme: "poids", text: "Des mois réguliers valent mieux qu'une semaine parfaite." },
   { theme: "poids", text: "Mon corps change avec les séances que je fais, pas avec les repas que je saute." },
+  { theme: "poids", text: "La balance donne un chiffre, c'est moi qui choisis quoi en penser." },
   { theme: "poids", text: "La régularité affine, la privation freine." },
+  { theme: "poids", text: "Forte d'abord. Le reste suit." },
   { theme: "poids", text: "Je ne perds pas du poids, je construis une athlète." },
+  { theme: "poids", text: "Je prends soin de mon corps parce que je l'aime déjà, pas pour mériter de l'aimer." },
   { theme: "poids", text: "Bien nourrie, je brûle mieux : je prends mes 40 g, puis je fonce." },
   { theme: "poids", text: "Je m'entraîne pour le corps que je veux emmener sur la ligne de départ." },
   { theme: "poids", text: "Le muscle que je garde aujourd'hui est mon meilleur allié pour m'affiner." },
   { theme: "poids", text: "Une séance de plus cette semaine pèse plus lourd que la balance de ce matin." },
 
   { theme: "nutrition", text: "Je mange pour m'entraîner, pas l'inverse." },
+  { theme: "nutrition", text: "Le ravitaillement fait partie de la séance." },
   { theme: "nutrition", text: "40 g de protéines, 4 fois par jour : je construis du muscle, pas des excuses." },
+  { theme: "nutrition", text: "Je mange comme l'athlète que je suis en train de devenir." },
   { theme: "nutrition", text: "Bien nourrie, je progresse ; sous-alimentée, je stagne." },
+  { theme: "nutrition", text: "Fais le plein. Fais le job." },
   { theme: "nutrition", text: "Mon assiette est ma première séance de récupération." },
+  { theme: "nutrition", text: "Un repas hors plan est un repas, pas un verdict : je reprends au suivant." },
   { theme: "nutrition", text: "Les glucides autour de la séance sont du carburant, pas une faute." },
   { theme: "nutrition", text: "Je valide mes prises comme je valide mes séances." },
   { theme: "nutrition", text: "Manger assez aujourd'hui, c'est m'entraîner mieux demain." },
   { theme: "nutrition", text: "Chaque prise à 40 g est un message à mes muscles : on garde tout." },
 
   { theme: "recuperation", text: "Le repos fait partie du plan : c'est là que je deviens plus forte." },
+  { theme: "recuperation", text: "Lever le pied demande du courage, et j'en ai." },
   { theme: "recuperation", text: "Dormir, c'est s'entraîner sans transpirer." },
+  { theme: "recuperation", text: "Je n'ai rien à prouver : ma valeur ne dépend pas de ma journée." },
   { theme: "recuperation", text: "Un jour vert bien tenu prépare un jour rouge réussi." },
+  { theme: "recuperation", text: "Repos activé. Progrès en cours." },
   { theme: "recuperation", text: "Je récupère aussi sérieusement que je m'entraîne." },
+  { theme: "recuperation", text: "C'est le jour facile qui rend le jour dur possible." },
+  { theme: "recuperation", text: "Je me parle comme à une amie qui a bien bossé." },
 
   { theme: "ironman", text: "Un Ironman se construit un jour ordinaire après l'autre." },
+  { theme: "ironman", text: "La régularité est mon super-pouvoir, pas l'héroïsme." },
   { theme: "ironman", text: "3,8 km, 180 km, 42 km : chaque petite séance en fait partie." },
+  { theme: "ironman", text: "La femme qui passera la ligne d'arrivée prend ses décisions aujourd'hui." },
   { theme: "ironman", text: "La ligne d'arrivée se gagne les soirs de semaine, pas le jour de la course." },
+  { theme: "ironman", text: "Un jour. Une séance. Une finisheuse." },
   { theme: "ironman", text: "Je suis en train de devenir une Ironman." },
+  { theme: "ironman", text: "Je ne fais pas trois sports, j'en fais un : le triathlon." },
   { theme: "ironman", text: "Personne ne fera ces kilomètres à ma place, et c'est très bien comme ça." },
+  { theme: "ironman", text: "Ce but me transforme bien avant la ligne d'arrivée." },
 ];
 
 export interface MantraContext {
@@ -155,15 +188,18 @@ export interface Reward {
 }
 
 /**
- * Plaisirs proposés par défaut (modifiables dans Réglages). Volontairement **non alimentaires** :
- * on ne récompense pas une bonne alimentation par de la nourriture.
+ * Plaisirs proposés par défaut (modifiables dans Réglages), choisis par l'Athlète : du temps pour elle
+ * et de beaux produits sains (gambas, bœuf), jamais de sucreries ni d'aliment exclu (poisson, veau,
+ * agneau). Ni soins, ni tenue de sport, ni shopping. Aucun ne dépend du poids.
  */
 export const DEFAULT_REWARDS: readonly Reward[] = [
-  { at: 3, reward: "Un bain chaud ou 30 min de lecture, téléphone éteint" },
-  { at: 7, reward: "Une soirée film ou série, sans rien d'autre à faire" },
-  { at: 14, reward: "Un massage, ou une heure de soin rien que pour moi" },
-  { at: 21, reward: "Un accessoire de sport qui me fait envie" },
-  { at: 30, reward: "Une nouvelle tenue d'entraînement, ou une journée plaisir" },
+  { at: 3, reward: "Un bain chaud ou 30 min de lecture, porte fermée et téléphone éteint" },
+  { at: 5, reward: "Une sieste ou une grasse matinée, pendant que quelqu'un d'autre gère la maison" },
+  { at: 7, reward: "De belles gambas à la poêle, ail et herbes" },
+  { at: 10, reward: "Une soirée rien qu'à moi : mon film ou ma série, sans rien d'autre à faire" },
+  { at: 14, reward: "Une très belle pièce de bœuf de chez le boucher" },
+  { at: 21, reward: "Un plateau de fruits de mer : gambas, bulots, crevettes" },
+  { at: 30, reward: "Une journée sans corvée, avec le programme que je choisis" },
 ];
 
 /** Saisie des plaisirs : une ligne « 7 : massage » par palier (1 à 365 jours, 12 paliers au plus). */

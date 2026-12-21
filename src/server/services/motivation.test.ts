@@ -170,7 +170,7 @@ describe("plaisirs à gagner : annonce le matin, félicitations une fois la sér
     expect(congrats()[0]!.chatId).toBe("111");
     expect(text).toContain("🏅 <b>Série complétée — Journées complètes : 3 jours d'affilée !</b>");
     expect(text).toContain(`🎁 Tu as gagné : <b>${DEFAULT_REWARDS[0]!.reward}</b>`);
-    expect(text).toContain("Prochain plaisir à 7 jours");
+    expect(text).toContain("Prochain plaisir à 5 jours");
     expect(earnedRewards(db, TODAY)).toEqual([{ date: TODAY, at: 3, reward: DEFAULT_REWARDS[0]!.reward }]);
     await runNotifications(db, notifier, at("20:02"));
     expect(congrats()).toHaveLength(1);

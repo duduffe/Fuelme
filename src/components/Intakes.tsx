@@ -91,7 +91,11 @@ export function IntakeRow({ i, logKey, date, log, loggedAt, canEdit, changeHref,
             </>
           ) : (
             <>
-              <TapButton name="status" value="valide" ariaLabel={isMeal ? "Cocher : mangé" : "Cocher : pris"} className="flex-1 border border-green-600 bg-white text-sm font-medium text-green-700 dark:bg-zinc-900 dark:text-green-400">{isMeal ? "✓ Mangé" : "✓ Pris"}</TapButton>
+              {/* Pas encore coché : case vide et libellé d'action, sans vert ni coche (réservés à l'état « fait »). */}
+              <TapButton name="status" value="valide" className="flex flex-1 items-center justify-center gap-2 border border-zinc-300 bg-white text-sm font-medium dark:border-zinc-600 dark:bg-zinc-900">
+                <span aria-hidden className="size-4 shrink-0 rounded border-2 border-zinc-400 dark:border-zinc-500" />
+                {isMeal ? "Marquer comme mangé" : "Marquer comme pris"}
+              </TapButton>
               {isMeal && (
                 <details className="group relative">
                   <summary className="flex min-h-11 cursor-pointer list-none items-center rounded-xl bg-zinc-100 px-3 text-sm font-medium dark:bg-zinc-800 [&::-webkit-details-marker]:hidden">Autre <span aria-hidden className="ml-1 transition-transform group-open:rotate-180">▾</span></summary>

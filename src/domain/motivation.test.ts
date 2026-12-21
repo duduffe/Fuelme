@@ -117,13 +117,13 @@ describe("journées complètes et plaisirs à gagner", () => {
     expect(remainingToday(day(0))).toEqual([]);
   });
 
-  it("plaisirs par défaut : non alimentaires, paliers 3 / 7 / 14 / 21 / 30, puis tous les 30 jours", () => {
-    expect(DEFAULT_REWARDS.map((r) => r.at)).toEqual([3, 7, 14, 21, 30]);
-    for (const r of DEFAULT_REWARDS) expect(r.reward).not.toMatch(/restaurant|gâteau|dessert|chocolat|pizza|burger|glace|repas|apéro|vin\b/i);
-    expect(rewardAt(DEFAULT_REWARDS, 7)?.reward).toBe(DEFAULT_REWARDS[1]!.reward);
+  it("plaisirs par défaut : goûts et exclusions de l'Athlète, paliers 3 / 5 / 7 / 10 / 14 / 21 / 30, puis tous les 30 jours", () => {
+    expect(DEFAULT_REWARDS.map((r) => r.at)).toEqual([3, 5, 7, 10, 14, 21, 30]);
+    for (const r of DEFAULT_REWARDS) expect(r.reward).not.toMatch(/poisson|saumon|veau|agneau|mouton|gâteau|dessert|chocolat|pizza|burger|glace|apéro|vin\b|massage|spa\b|manucure|tenue|shopping/i);
+    expect(rewardAt(DEFAULT_REWARDS, 7)?.reward).toBe(DEFAULT_REWARDS[2]!.reward);
     expect(rewardAt(DEFAULT_REWARDS, 8)).toBeNull();
-    expect(rewardAt(DEFAULT_REWARDS, 60)).toEqual({ at: 60, reward: DEFAULT_REWARDS[4]!.reward });
-    expect(nextReward(DEFAULT_REWARDS, 7)?.at).toBe(14);
+    expect(rewardAt(DEFAULT_REWARDS, 60)).toEqual({ at: 60, reward: DEFAULT_REWARDS[6]!.reward });
+    expect(nextReward(DEFAULT_REWARDS, 7)?.at).toBe(10);
     expect(nextReward(DEFAULT_REWARDS, 30)?.at).toBe(60);
   });
 
@@ -140,7 +140,7 @@ describe("journées complètes et plaisirs à gagner", () => {
     const done = get([...week, day(0)], "journee");
     expect(done).toMatchObject({ current: 7, milestone: 7 });
     expect(congratulation(done, DEFAULT_REWARDS)).toEqual({
-      title: "Journées complètes : 7 jours d'affilée !", reward: DEFAULT_REWARDS[1]!.reward, next: DEFAULT_REWARDS[2],
+      title: "Journées complètes : 7 jours d'affilée !", reward: DEFAULT_REWARDS[2]!.reward, next: DEFAULT_REWARDS[3],
     });
     // Paliers personnalisés.
     expect(computeStreaks([day(-1), day(0)], TODAY, [{ at: 2, reward: "Sieste" }]).find((s) => s.id === "journee")!.milestone).toBe(2);
@@ -161,9 +161,9 @@ describe("journées complètes et plaisirs à gagner", () => {
     const week = [-6, -5, -4, -3, -2, -1].map((o) => day(o));
     const today = day(0, { mealsOnPlan: 1, sessionsDone: 0, movementDone: false });
     const stake = stakeFor(get([...week, today], "journee"), DEFAULT_REWARDS);
-    expect(stake).toMatchObject({ reach: 7, todayDone: false, today: DEFAULT_REWARDS[1], next: { at: 14, inDays: 8 } });
+    expect(stake).toMatchObject({ reach: 7, todayDone: false, today: DEFAULT_REWARDS[2], next: { at: 10, inDays: 4 } });
     expect(stakeLines(stake, remainingToday(today))).toEqual([
-      `🎯 Journée complète aujourd'hui (3 prises à valider, 1 séance, le mouvement du jour) = série de 7 jours complétée → 🎁 ${DEFAULT_REWARDS[1]!.reward}`,
+      `🎯 Journée complète aujourd'hui (3 prises à valider, 1 séance, le mouvement du jour) = série de 7 jours complétée → 🎁 ${DEFAULT_REWARDS[2]!.reward}`,
     ]);
     // Pas de palier aujourd'hui : on annonce le prochain plaisir et la distance.
     const early = stakeFor(get([day(-1), today], "journee"), DEFAULT_REWARDS);
