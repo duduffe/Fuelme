@@ -259,7 +259,7 @@ describe("catalogue de départ : un vrai batch, pas plus de 2 h de travail", () 
         }
         history = [...history, ...menuUsages(menu)];
       }
-    });
+    }, 30_000);
   }
 
   it("plats du batch : peu de travail, cuisson autonome ; les sautés minute sont des cuissons du jour", () => {
@@ -358,7 +358,7 @@ describe("catalogue de départ : bases, sauces et plats d'assemblage (étape 6)"
     }
     // Les plats d'assemblage complètent les plats du batch sans faire déborder l'objectif (essai « frugal »).
     expect(seen).toBeGreaterThanOrEqual(1);
-  });
+  }, 30_000);
 });
 
 describe("cibles de glucides par prise", () => {

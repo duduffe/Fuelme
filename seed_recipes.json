@@ -13488,6 +13488,3609 @@
     "thaw_lead_h": 0
    },
    "reheat_steps": "2 min 30 au micro-ondes, couvert"
+  },
+  {
+   "slug": "poulet-yassa-oignons-citron",
+   "title": "Poulet yassa, oignons fondants au citron (Sénégal)",
+   "slots": [
+    "diner",
+    "dejeuner"
+   ],
+   "allowed_colors": [
+    "vert",
+    "jaune",
+    "rouge"
+   ],
+   "office_friendly": true,
+   "eaten_cold": false,
+   "protein_main": "poulet",
+   "appliance": "cocotte_doufeu",
+   "prep_active_min": 10,
+   "temps_cuisson_autonome_min": 45,
+   "batch_cooking": true,
+   "servings_famille": 4,
+   "yield_athlete_meals": 3,
+   "ingredients": [
+    {
+     "name": "hauts de cuisse de poulet sans peau",
+     "quantity": 930,
+     "unit": "g",
+     "store": "ferme_collonges",
+     "scope": "famille"
+    },
+    {
+     "name": "hauts de cuisse de poulet sans peau",
+     "quantity": 75,
+     "unit": "g",
+     "store": "ferme_collonges",
+     "scope": "athlete"
+    },
+    {
+     "name": "oignons émincés surgelés",
+     "quantity": 800,
+     "unit": "g",
+     "store": "picard",
+     "scope": "famille"
+    },
+    {
+     "name": "carottes en rondelles surgelées",
+     "quantity": 600,
+     "unit": "g",
+     "store": "picard",
+     "scope": "famille"
+    },
+    {
+     "name": "citrons",
+     "quantity": 3,
+     "unit": "piece",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "moutarde",
+     "quantity": 30,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    },
+    {
+     "name": "olives vertes dénoyautées",
+     "quantity": 60,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille"
+    },
+    {
+     "name": "huile d'olive",
+     "quantity": 15,
+     "unit": "ml",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    }
+   ],
+   "lego": {
+    "starch_options": [
+     "semoule",
+     "quinoa",
+     "riz_basmati"
+    ],
+    "instructions": "Féculent pesé à part selon la couleur du jour"
+   },
+   "crudites": false,
+   "macros_athlete": {
+    "protein_g": 39,
+    "carbs_g": 15,
+    "fat_g": 14,
+    "leucine_g": 3.1
+   },
+   "steps_md": "1. Mélanger poulet, jus des citrons, moutarde, sel ; dorer 5 min dans la Doufeu.\n2. Oignons et carottes encore surgelés par-dessus, avec le reste du jus.\n3. Couvercle rempli de glaçons, 45 min à feu doux : les oignons fondent et font la sauce.\n4. Olives en fin de cuisson. Un dîner + deux boîtes ; se congèle très bien.",
+   "kids_task": "Presser les citrons",
+   "storage": {
+    "mode": "congelateur",
+    "keeps_days": 60,
+    "thaw_lead_h": 12
+   },
+   "reheat_steps": "2 min 30 au micro-ondes, couvert"
+  },
+  {
+   "slug": "poulet-georgien-tomates-coriandre",
+   "title": "Tchakhokhbili : poulet géorgien aux tomates et aux herbes",
+   "slots": [
+    "diner",
+    "dejeuner"
+   ],
+   "allowed_colors": [
+    "vert",
+    "jaune",
+    "rouge"
+   ],
+   "office_friendly": true,
+   "eaten_cold": false,
+   "protein_main": "poulet",
+   "appliance": "cocotte_doufeu",
+   "prep_active_min": 10,
+   "temps_cuisson_autonome_min": 45,
+   "batch_cooking": true,
+   "servings_famille": 4,
+   "yield_athlete_meals": 3,
+   "ingredients": [
+    {
+     "name": "hauts de cuisse de poulet sans peau",
+     "quantity": 930,
+     "unit": "g",
+     "store": "ferme_collonges",
+     "scope": "famille"
+    },
+    {
+     "name": "hauts de cuisse de poulet sans peau",
+     "quantity": 75,
+     "unit": "g",
+     "store": "ferme_collonges",
+     "scope": "athlete"
+    },
+    {
+     "name": "tomates",
+     "quantity": 1200,
+     "unit": "g",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "oignons émincés surgelés",
+     "quantity": 300,
+     "unit": "g",
+     "store": "picard",
+     "scope": "famille"
+    },
+    {
+     "name": "ail",
+     "quantity": 3,
+     "unit": "piece",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "coriandre",
+     "quantity": 1,
+     "unit": "piece",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "basilic",
+     "quantity": 1,
+     "unit": "piece",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "persil",
+     "quantity": 1,
+     "unit": "piece",
+     "store": "grand_frais",
+     "scope": "famille"
+    }
+   ],
+   "lego": {
+    "starch_options": [
+     "pomme_de_terre",
+     "quinoa",
+     "riz_basmati"
+    ],
+    "instructions": "Féculent pesé à part selon la couleur du jour"
+   },
+   "crudites": false,
+   "macros_athlete": {
+    "protein_g": 39,
+    "carbs_g": 11,
+    "fat_g": 10,
+    "leucine_g": 3.1
+   },
+   "steps_md": "1. Dorer le poulet 5 min dans la Doufeu, sans matière grasse ajoutée.\n2. Oignons encore surgelés, tomates en quartiers, ail, sel : aucune eau, le poulet cuit dans le jus des tomates.\n3. Couvercle rempli de glaçons, 45 min à feu doux.\n4. Beaucoup d'herbes hors du feu : c'est elles qui font le plat. Un dîner + deux boîtes ; se congèle très bien.",
+   "kids_task": "Couper les tomates (couteau à bout rond)",
+   "storage": {
+    "mode": "congelateur",
+    "keeps_days": 60,
+    "thaw_lead_h": 12
+   },
+   "reheat_steps": "2 min 30 au micro-ondes, couvert"
+  },
+  {
+   "slug": "tajine-poulet-butternut-pruneaux",
+   "title": "Tajine de poulet, butternut et pruneaux à la cannelle",
+   "slots": [
+    "diner",
+    "dejeuner"
+   ],
+   "allowed_colors": [
+    "vert",
+    "jaune",
+    "rouge"
+   ],
+   "office_friendly": true,
+   "eaten_cold": false,
+   "protein_main": "poulet",
+   "appliance": "cocotte_doufeu",
+   "prep_active_min": 10,
+   "temps_cuisson_autonome_min": 45,
+   "batch_cooking": true,
+   "servings_famille": 4,
+   "yield_athlete_meals": 3,
+   "ingredients": [
+    {
+     "name": "hauts de cuisse de poulet sans peau",
+     "quantity": 900,
+     "unit": "g",
+     "store": "ferme_collonges",
+     "scope": "famille"
+    },
+    {
+     "name": "hauts de cuisse de poulet sans peau",
+     "quantity": 75,
+     "unit": "g",
+     "store": "ferme_collonges",
+     "scope": "athlete"
+    },
+    {
+     "name": "butternut en cubes surgelée",
+     "quantity": 900,
+     "unit": "g",
+     "store": "picard",
+     "scope": "famille"
+    },
+    {
+     "name": "oignons émincés surgelés",
+     "quantity": 200,
+     "unit": "g",
+     "store": "picard",
+     "scope": "famille"
+    },
+    {
+     "name": "pruneaux dénoyautés",
+     "quantity": 100,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille"
+    },
+    {
+     "name": "amandes",
+     "quantity": 40,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille"
+    },
+    {
+     "name": "ras el hanout doux",
+     "quantity": 6,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille"
+    },
+    {
+     "name": "cannelle",
+     "quantity": 3,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    },
+    {
+     "name": "bouillon de volaille",
+     "quantity": 200,
+     "unit": "ml",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    }
+   ],
+   "lego": {
+    "starch_options": [
+     "semoule",
+     "quinoa",
+     "riz_basmati"
+    ],
+    "instructions": "Féculent pesé à part selon la couleur du jour"
+   },
+   "crudites": false,
+   "macros_athlete": {
+    "protein_g": 39,
+    "carbs_g": 21,
+    "fat_g": 12,
+    "leucine_g": 3.1
+   },
+   "steps_md": "1. Poulet, ras el hanout et cannelle 5 min dans la Doufeu.\n2. Oignons et butternut encore surgelés, pruneaux, bouillon.\n3. Couvercle rempli de glaçons, 45 min à feu doux.\n4. Amandes concassées au moment de servir. Un dîner + deux boîtes ; se congèle très bien.",
+   "kids_task": "Concasser les amandes",
+   "storage": {
+    "mode": "congelateur",
+    "keeps_days": 60,
+    "thaw_lead_h": 12
+   },
+   "reheat_steps": "2 min 30 au micro-ondes, couvert"
+  },
+  {
+   "slug": "mafe-poulet-leger-carottes",
+   "title": "Mafé de poulet léger, sauce cacahuète-tomate (Mali)",
+   "slots": [
+    "diner",
+    "dejeuner"
+   ],
+   "allowed_colors": [
+    "vert",
+    "jaune",
+    "rouge"
+   ],
+   "office_friendly": true,
+   "eaten_cold": false,
+   "protein_main": "poulet",
+   "appliance": "monsieur_cuisine",
+   "prep_active_min": 10,
+   "temps_cuisson_autonome_min": 35,
+   "batch_cooking": true,
+   "servings_famille": 4,
+   "yield_athlete_meals": 3,
+   "ingredients": [
+    {
+     "name": "filets de poulet",
+     "quantity": 720,
+     "unit": "g",
+     "store": "ferme_collonges",
+     "scope": "famille"
+    },
+    {
+     "name": "filets de poulet",
+     "quantity": 75,
+     "unit": "g",
+     "store": "ferme_collonges",
+     "scope": "athlete"
+    },
+    {
+     "name": "carottes en rondelles surgelées",
+     "quantity": 700,
+     "unit": "g",
+     "store": "picard",
+     "scope": "famille"
+    },
+    {
+     "name": "oignons émincés surgelés",
+     "quantity": 150,
+     "unit": "g",
+     "store": "picard",
+     "scope": "famille"
+    },
+    {
+     "name": "coulis de tomate",
+     "quantity": 400,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille"
+    },
+    {
+     "name": "beurre de cacahuète sans sucre ajouté",
+     "quantity": 90,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille"
+    },
+    {
+     "name": "bouillon de volaille",
+     "quantity": 300,
+     "unit": "ml",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    },
+    {
+     "name": "ail",
+     "quantity": 2,
+     "unit": "piece",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "skyr 0 % ou yaourt (dessert de l'Athlète)",
+     "quantity": 150,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
+    }
+   ],
+   "lego": {
+    "starch_options": [
+     "patate_douce",
+     "semoule",
+     "riz_basmati"
+    ],
+    "instructions": "Féculent pesé à part selon la couleur du jour"
+   },
+   "crudites": false,
+   "macros_athlete": {
+    "protein_g": 44,
+    "carbs_g": 18,
+    "fat_g": 10,
+    "leucine_g": 3.3
+   },
+   "steps_md": "1. Oignons et ail 3 min dans le bol.\n2. Poulet en gros cubes, carottes encore surgelées, coulis, bouillon : 25 min à 100 °C, sens inverse, vitesse 1.\n3. Beurre de cacahuète, 5 min de plus : la sauce devient veloutée.\n4. Piment à part, pour ceux qui aiment. Un dîner + deux boîtes ; se congèle très bien.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
+   "kids_task": "Peser le beurre de cacahuète",
+   "storage": {
+    "mode": "congelateur",
+    "keeps_days": 60,
+    "thaw_lead_h": 12
+   },
+   "reheat_steps": "2 min 30 au micro-ondes, couvert"
+  },
+  {
+   "slug": "goulash-boeuf-poivrons-doufeu",
+   "title": "Goulash hongrois au bœuf, paprika et poivrons (Doufeu)",
+   "slots": [
+    "diner",
+    "dejeuner"
+   ],
+   "allowed_colors": [
+    "vert",
+    "jaune",
+    "rouge"
+   ],
+   "office_friendly": true,
+   "eaten_cold": false,
+   "protein_main": "boeuf",
+   "appliance": "cocotte_doufeu",
+   "prep_active_min": 10,
+   "temps_cuisson_autonome_min": 180,
+   "batch_cooking": true,
+   "servings_famille": 4,
+   "yield_athlete_meals": 3,
+   "ingredients": [
+    {
+     "name": "bœuf à braiser maigre en cubes",
+     "quantity": 840,
+     "unit": "g",
+     "store": "ferme_collonges",
+     "scope": "famille"
+    },
+    {
+     "name": "bœuf à braiser maigre en cubes",
+     "quantity": 75,
+     "unit": "g",
+     "store": "ferme_collonges",
+     "scope": "athlete"
+    },
+    {
+     "name": "poivrons en lanières surgelés",
+     "quantity": 700,
+     "unit": "g",
+     "store": "picard",
+     "scope": "famille"
+    },
+    {
+     "name": "carottes en rondelles surgelées",
+     "quantity": 300,
+     "unit": "g",
+     "store": "picard",
+     "scope": "famille"
+    },
+    {
+     "name": "oignons émincés surgelés",
+     "quantity": 300,
+     "unit": "g",
+     "store": "picard",
+     "scope": "famille"
+    },
+    {
+     "name": "concentré de tomate",
+     "quantity": 40,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    },
+    {
+     "name": "paprika doux",
+     "quantity": 20,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille"
+    },
+    {
+     "name": "cumin",
+     "quantity": 3,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    },
+    {
+     "name": "skyr 0 % ou yaourt (dessert de l'Athlète)",
+     "quantity": 150,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
+    }
+   ],
+   "lego": {
+    "starch_options": [
+     "pomme_de_terre",
+     "pates_semi_completes",
+     "riz_basmati"
+    ],
+    "instructions": "Féculent pesé à part selon la couleur du jour"
+   },
+   "crudites": false,
+   "macros_athlete": {
+    "protein_g": 44,
+    "carbs_g": 14,
+    "fat_g": 11,
+    "leucine_g": 3.4
+   },
+   "steps_md": "1. Oignons encore surgelés et bœuf, 5 min dans la Doufeu.\n2. Hors du feu, tout le paprika (il brûle vite), cumin, concentré, poivrons, carottes, deux verres d'eau.\n3. Couvercle rempli de glaçons, 3 h à feu doux, sans surveillance.\n4. Encore meilleur le lendemain. Un dîner + deux boîtes ; se congèle très bien.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
+   "kids_task": "Mesurer le paprika",
+   "storage": {
+    "mode": "congelateur",
+    "keeps_days": 60,
+    "thaw_lead_h": 12
+   },
+   "reheat_steps": "2 min 30 au micro-ondes, couvert"
+  },
+  {
+   "slug": "porc-braise-cinq-epices-champignons",
+   "title": "Porc braisé chinois au soja, cinq-épices et champignons",
+   "slots": [
+    "diner",
+    "dejeuner"
+   ],
+   "allowed_colors": [
+    "vert",
+    "jaune",
+    "rouge"
+   ],
+   "office_friendly": true,
+   "eaten_cold": false,
+   "protein_main": "porc",
+   "appliance": "cocotte_doufeu",
+   "prep_active_min": 10,
+   "temps_cuisson_autonome_min": 90,
+   "batch_cooking": true,
+   "servings_famille": 4,
+   "yield_athlete_meals": 3,
+   "ingredients": [
+    {
+     "name": "échine de porc dégraissée",
+     "quantity": 900,
+     "unit": "g",
+     "store": "ferme_collonges",
+     "scope": "famille"
+    },
+    {
+     "name": "échine de porc dégraissée",
+     "quantity": 75,
+     "unit": "g",
+     "store": "ferme_collonges",
+     "scope": "athlete"
+    },
+    {
+     "name": "champignons émincés surgelés",
+     "quantity": 700,
+     "unit": "g",
+     "store": "picard",
+     "scope": "famille"
+    },
+    {
+     "name": "carottes en rondelles surgelées",
+     "quantity": 300,
+     "unit": "g",
+     "store": "picard",
+     "scope": "famille"
+    },
+    {
+     "name": "sauce soja",
+     "quantity": 60,
+     "unit": "ml",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    },
+    {
+     "name": "miel",
+     "quantity": 25,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    },
+    {
+     "name": "gingembre frais",
+     "quantity": 20,
+     "unit": "g",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "mélange cinq-épices",
+     "quantity": 4,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille"
+    },
+    {
+     "name": "ail",
+     "quantity": 2,
+     "unit": "piece",
+     "store": "grand_frais",
+     "scope": "famille"
+    }
+   ],
+   "lego": {
+    "starch_options": [
+     "quinoa",
+     "pates_semi_completes",
+     "riz_basmati"
+    ],
+    "instructions": "Féculent pesé à part selon la couleur du jour"
+   },
+   "crudites": false,
+   "macros_athlete": {
+    "protein_g": 39,
+    "carbs_g": 8,
+    "fat_g": 13,
+    "leucine_g": 3.2
+   },
+   "steps_md": "1. Porc en gros cubes, 5 min dans la Doufeu ; jeter le gras rendu.\n2. Soja, miel, gingembre, ail, cinq-épices, un verre d'eau ; champignons et carottes encore surgelés.\n3. Couvercle rempli de glaçons, 1 h 30 à feu doux : la viande se défait à la cuillère.\n4. Un dîner + deux boîtes ; se congèle très bien.",
+   "kids_task": "Râper le gingembre",
+   "storage": {
+    "mode": "congelateur",
+    "keeps_days": 60,
+    "thaw_lead_h": 12
+   },
+   "reheat_steps": "2 min 30 au micro-ondes, couvert"
+  },
+  {
+   "slug": "poulet-shawarma-chou-fleur",
+   "title": "Poulet shawarma et chou-fleur rôtis, sauce skyr-tahin",
+   "slots": [
+    "diner",
+    "dejeuner"
+   ],
+   "allowed_colors": [
+    "vert",
+    "jaune",
+    "rouge"
+   ],
+   "office_friendly": true,
+   "eaten_cold": false,
+   "protein_main": "poulet",
+   "appliance": "four_180",
+   "prep_active_min": 10,
+   "temps_cuisson_autonome_min": 30,
+   "batch_cooking": true,
+   "servings_famille": 4,
+   "yield_athlete_meals": 3,
+   "ingredients": [
+    {
+     "name": "filets de poulet",
+     "quantity": 600,
+     "unit": "g",
+     "store": "ferme_collonges",
+     "scope": "famille"
+    },
+    {
+     "name": "filets de poulet",
+     "quantity": 75,
+     "unit": "g",
+     "store": "ferme_collonges",
+     "scope": "athlete"
+    },
+    {
+     "name": "chou-fleur en fleurettes surgelé",
+     "quantity": 1000,
+     "unit": "g",
+     "store": "picard",
+     "scope": "famille"
+    },
+    {
+     "name": "oignons rouges",
+     "quantity": 150,
+     "unit": "g",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "skyr 0 %",
+     "quantity": 250,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille"
+    },
+    {
+     "name": "tahin (purée de sésame)",
+     "quantity": 40,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille"
+    },
+    {
+     "name": "citron",
+     "quantity": 1,
+     "unit": "piece",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "cumin",
+     "quantity": 5,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    },
+    {
+     "name": "paprika doux",
+     "quantity": 5,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    },
+    {
+     "name": "cannelle",
+     "quantity": 2,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    },
+    {
+     "name": "huile d'olive",
+     "quantity": 15,
+     "unit": "ml",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    },
+    {
+     "name": "skyr 0 % ou yaourt (dessert de l'Athlète)",
+     "quantity": 150,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
+    }
+   ],
+   "lego": {
+    "starch_options": [
+     "semoule",
+     "quinoa",
+     "riz_basmati"
+    ],
+    "instructions": "Féculent pesé à part selon la couleur du jour"
+   },
+   "crudites": false,
+   "macros_athlete": {
+    "protein_g": 44,
+    "carbs_g": 14,
+    "fat_g": 9,
+    "leucine_g": 3.4
+   },
+   "steps_md": "1. Poulet en lanières, chou-fleur encore surgelé et oignons : huile, cumin, paprika, cannelle, sel, le tout sur une plaque.\n2. Four 200 °C, 30 min, sans y toucher.\n3. Sauce froide : skyr, tahin, jus de citron, un trait d'eau.\n4. Un dîner + deux boîtes (frigo 3 jours), sauce à part.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
+   "oven_temp_c": 200,
+   "kids_task": "Mélanger les épices",
+   "storage": {
+    "mode": "frigo",
+    "keeps_days": 3,
+    "thaw_lead_h": 0
+   },
+   "reheat_steps": "2 min 30 au micro-ondes, couvert"
+  },
+  {
+   "slug": "souvlaki-porc-tzatziki",
+   "title": "Souvlaki de porc au citron et à l'origan, tzatziki",
+   "slots": [
+    "diner",
+    "dejeuner"
+   ],
+   "allowed_colors": [
+    "vert",
+    "jaune",
+    "rouge"
+   ],
+   "office_friendly": true,
+   "eaten_cold": true,
+   "protein_main": "porc",
+   "appliance": "air_fry",
+   "prep_active_min": 15,
+   "temps_cuisson_autonome_min": 14,
+   "batch_cooking": true,
+   "servings_famille": 4,
+   "yield_athlete_meals": 2,
+   "ingredients": [
+    {
+     "name": "filet mignon de porc",
+     "quantity": 600,
+     "unit": "g",
+     "store": "ferme_collonges",
+     "scope": "famille"
+    },
+    {
+     "name": "filet mignon de porc",
+     "quantity": 50,
+     "unit": "g",
+     "store": "ferme_collonges",
+     "scope": "athlete"
+    },
+    {
+     "name": "concombre",
+     "quantity": 1,
+     "unit": "piece",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "tomates cerises",
+     "quantity": 500,
+     "unit": "g",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "skyr 0 %",
+     "quantity": 350,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille"
+    },
+    {
+     "name": "citron",
+     "quantity": 1,
+     "unit": "piece",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "menthe",
+     "quantity": 1,
+     "unit": "piece",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "ail",
+     "quantity": 2,
+     "unit": "piece",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "origan",
+     "quantity": 4,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    },
+    {
+     "name": "huile d'olive",
+     "quantity": 20,
+     "unit": "ml",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    }
+   ],
+   "lego": {
+    "starch_options": [
+     "pomme_de_terre",
+     "semoule",
+     "riz_basmati"
+    ],
+    "instructions": "Féculent pesé à part selon la couleur du jour"
+   },
+   "crudites": true,
+   "macros_athlete": {
+    "protein_g": 39,
+    "carbs_g": 6,
+    "fat_g": 10,
+    "leucine_g": 3.4
+   },
+   "steps_md": "1. Porc en cubes de 3 cm : huile, jus de citron, origan, sel.\n2. Air Fry 200 °C, 14 min, en secouant à mi-cuisson.\n3. Tzatziki : concombre râpé et pressé, skyr, ail, menthe.\n4. Un dîner + une boîte (frigo 3 jours) : tzatziki et tomates cerises à part.",
+   "oven_temp_c": 200,
+   "cooked_veg_swap": "Courgettes rôties à la place du concombre et des tomates crues",
+   "kids_task": "Râper et presser le concombre",
+   "storage": {
+    "mode": "frigo",
+    "keeps_days": 3,
+    "thaw_lead_h": 0
+   }
+  },
+  {
+   "slug": "boulettes-suedoises-petits-pois",
+   "title": "Boulettes suédoises au four, petits pois et airelles",
+   "slots": [
+    "diner",
+    "dejeuner"
+   ],
+   "allowed_colors": [
+    "vert",
+    "jaune",
+    "rouge"
+   ],
+   "office_friendly": true,
+   "eaten_cold": false,
+   "protein_main": "boeuf",
+   "appliance": "four_180",
+   "prep_active_min": 15,
+   "temps_cuisson_autonome_min": 18,
+   "batch_cooking": true,
+   "servings_famille": 4,
+   "yield_athlete_meals": 3,
+   "ingredients": [
+    {
+     "name": "bœuf haché 5 % MG",
+     "quantity": 720,
+     "unit": "g",
+     "store": "ferme_collonges",
+     "scope": "famille"
+    },
+    {
+     "name": "bœuf haché 5 % MG",
+     "quantity": 75,
+     "unit": "g",
+     "store": "ferme_collonges",
+     "scope": "athlete"
+    },
+    {
+     "name": "petits pois doux extra-fins surgelés",
+     "quantity": 800,
+     "unit": "g",
+     "store": "picard",
+     "scope": "famille"
+    },
+    {
+     "name": "oignons émincés surgelés",
+     "quantity": 100,
+     "unit": "g",
+     "store": "picard",
+     "scope": "famille"
+    },
+    {
+     "name": "flocons d'avoine",
+     "quantity": 30,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    },
+    {
+     "name": "crème légère 15 %",
+     "quantity": 150,
+     "unit": "ml",
+     "store": "gms",
+     "scope": "famille"
+    },
+    {
+     "name": "bouillon de bœuf",
+     "quantity": 200,
+     "unit": "ml",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    },
+    {
+     "name": "airelles en bocal",
+     "quantity": 80,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille"
+    },
+    {
+     "name": "aneth",
+     "quantity": 1,
+     "unit": "piece",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "skyr 0 % ou yaourt (dessert de l'Athlète)",
+     "quantity": 150,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
+    }
+   ],
+   "lego": {
+    "starch_options": [
+     "pomme_de_terre",
+     "riz_basmati"
+    ],
+    "instructions": "Féculent pesé à part selon la couleur du jour"
+   },
+   "crudites": false,
+   "macros_athlete": {
+    "protein_g": 44,
+    "carbs_g": 25,
+    "fat_g": 12,
+    "leucine_g": 3.4
+   },
+   "steps_md": "1. Bœuf haché, oignons, flocons d'avoine, sel : rouler une trentaine de petites boulettes (aucun liant à ajouter).\n2. Four 200 °C, 18 min.\n3. Sauce : bouillon et crème, 5 min à la casserole, aneth. Petits pois 5 min à l'eau.\n4. Une cuillère d'airelles à côté : le sucré-salé fait tout. Un dîner + deux boîtes ; se congèle très bien.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
+   "oven_temp_c": 200,
+   "kids_task": "Rouler les boulettes",
+   "storage": {
+    "mode": "congelateur",
+    "keeps_days": 60,
+    "thaw_lead_h": 12
+   },
+   "reheat_steps": "2 min 30 au micro-ondes, couvert"
+  },
+  {
+   "slug": "kefta-boeuf-aubergines-tomate",
+   "title": "Kefta de bœuf aux aubergines et à la tomate, cumin et cannelle",
+   "slots": [
+    "diner",
+    "dejeuner"
+   ],
+   "allowed_colors": [
+    "vert",
+    "jaune",
+    "rouge"
+   ],
+   "office_friendly": true,
+   "eaten_cold": false,
+   "protein_main": "boeuf",
+   "appliance": "four_180",
+   "prep_active_min": 15,
+   "temps_cuisson_autonome_min": 30,
+   "batch_cooking": true,
+   "servings_famille": 4,
+   "yield_athlete_meals": 3,
+   "ingredients": [
+    {
+     "name": "bœuf haché 5 % MG",
+     "quantity": 810,
+     "unit": "g",
+     "store": "ferme_collonges",
+     "scope": "famille"
+    },
+    {
+     "name": "bœuf haché 5 % MG",
+     "quantity": 75,
+     "unit": "g",
+     "store": "ferme_collonges",
+     "scope": "athlete"
+    },
+    {
+     "name": "aubergines grillées surgelées",
+     "quantity": 900,
+     "unit": "g",
+     "store": "picard",
+     "scope": "famille"
+    },
+    {
+     "name": "tomates concassées",
+     "quantity": 600,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille"
+    },
+    {
+     "name": "oignons émincés surgelés",
+     "quantity": 100,
+     "unit": "g",
+     "store": "picard",
+     "scope": "famille"
+    },
+    {
+     "name": "cumin",
+     "quantity": 5,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    },
+    {
+     "name": "cannelle",
+     "quantity": 2,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    },
+    {
+     "name": "coriandre",
+     "quantity": 1,
+     "unit": "piece",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "skyr 0 % ou yaourt (dessert de l'Athlète)",
+     "quantity": 150,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
+    }
+   ],
+   "lego": {
+    "starch_options": [
+     "semoule",
+     "quinoa",
+     "riz_basmati"
+    ],
+    "instructions": "Féculent pesé à part selon la couleur du jour"
+   },
+   "crudites": false,
+   "macros_athlete": {
+    "protein_g": 44,
+    "carbs_g": 14,
+    "fat_g": 9,
+    "leucine_g": 3.5
+   },
+   "steps_md": "1. Bœuf haché, cumin, cannelle, la moitié de la coriandre, sel : former des petits rouleaux.\n2. Dans un plat : aubergines encore surgelées, oignons, tomates concassées ; kefta par-dessus.\n3. Four 200 °C, 30 min.\n4. Reste de coriandre au moment de servir. Un dîner + deux boîtes ; se congèle très bien.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
+   "oven_temp_c": 200,
+   "kids_task": "Former les kefta",
+   "storage": {
+    "mode": "congelateur",
+    "keeps_days": 60,
+    "thaw_lead_h": 12
+   },
+   "reheat_steps": "2 min 30 au micro-ondes, couvert"
+  },
+  {
+   "slug": "poulet-piri-piri-poivrons-mais",
+   "title": "Poulet piri-piri doux, poivrons et maïs rôtis (Portugal)",
+   "slots": [
+    "diner",
+    "dejeuner"
+   ],
+   "allowed_colors": [
+    "vert",
+    "jaune",
+    "rouge"
+   ],
+   "office_friendly": true,
+   "eaten_cold": false,
+   "protein_main": "poulet",
+   "appliance": "four_180",
+   "prep_active_min": 10,
+   "temps_cuisson_autonome_min": 30,
+   "batch_cooking": true,
+   "servings_famille": 4,
+   "yield_athlete_meals": 3,
+   "ingredients": [
+    {
+     "name": "filets de poulet",
+     "quantity": 720,
+     "unit": "g",
+     "store": "ferme_collonges",
+     "scope": "famille"
+    },
+    {
+     "name": "filets de poulet",
+     "quantity": 75,
+     "unit": "g",
+     "store": "ferme_collonges",
+     "scope": "athlete"
+    },
+    {
+     "name": "poivrons en lanières surgelés",
+     "quantity": 900,
+     "unit": "g",
+     "store": "picard",
+     "scope": "famille"
+    },
+    {
+     "name": "maïs doux",
+     "quantity": 200,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille"
+    },
+    {
+     "name": "citron",
+     "quantity": 1,
+     "unit": "piece",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "ail",
+     "quantity": 3,
+     "unit": "piece",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "paprika fumé",
+     "quantity": 8,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    },
+    {
+     "name": "origan",
+     "quantity": 3,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    },
+    {
+     "name": "huile d'olive",
+     "quantity": 20,
+     "unit": "ml",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    },
+    {
+     "name": "skyr 0 % ou yaourt (dessert de l'Athlète)",
+     "quantity": 150,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
+    }
+   ],
+   "lego": {
+    "starch_options": [
+     "patate_douce",
+     "pomme_de_terre",
+     "riz_basmati"
+    ],
+    "instructions": "Féculent pesé à part selon la couleur du jour"
+   },
+   "crudites": false,
+   "macros_athlete": {
+    "protein_g": 43,
+    "carbs_g": 15,
+    "fat_g": 8,
+    "leucine_g": 3.3
+   },
+   "steps_md": "1. Marinade : jus de citron, ail, paprika fumé, origan, huile, sel ; en enrober le poulet.\n2. Poivrons encore surgelés et maïs sur la plaque, poulet par-dessus.\n3. Four 200 °C, 30 min, sans y toucher.\n4. Piment à table. Un dîner + deux boîtes (frigo 3 jours).\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
+   "oven_temp_c": 200,
+   "kids_task": "Badigeonner la marinade au pinceau",
+   "storage": {
+    "mode": "frigo",
+    "keeps_days": 3,
+    "thaw_lead_h": 0
+   },
+   "reheat_steps": "2 min 30 au micro-ondes, couvert"
+  },
+  {
+   "slug": "poulet-artichauts-petits-pois-menthe",
+   "title": "Poulet à la romaine, artichauts, petits pois et menthe",
+   "slots": [
+    "diner",
+    "dejeuner"
+   ],
+   "allowed_colors": [
+    "vert",
+    "jaune",
+    "rouge"
+   ],
+   "office_friendly": true,
+   "eaten_cold": false,
+   "protein_main": "poulet",
+   "appliance": "cocotte_doufeu",
+   "prep_active_min": 10,
+   "temps_cuisson_autonome_min": 35,
+   "batch_cooking": true,
+   "servings_famille": 4,
+   "yield_athlete_meals": 3,
+   "ingredients": [
+    {
+     "name": "filets de poulet",
+     "quantity": 720,
+     "unit": "g",
+     "store": "ferme_collonges",
+     "scope": "famille"
+    },
+    {
+     "name": "filets de poulet",
+     "quantity": 75,
+     "unit": "g",
+     "store": "ferme_collonges",
+     "scope": "athlete"
+    },
+    {
+     "name": "fonds d'artichaut surgelés",
+     "quantity": 700,
+     "unit": "g",
+     "store": "picard",
+     "scope": "famille"
+    },
+    {
+     "name": "petits pois doux extra-fins surgelés",
+     "quantity": 300,
+     "unit": "g",
+     "store": "picard",
+     "scope": "famille"
+    },
+    {
+     "name": "échalotes",
+     "quantity": 3,
+     "unit": "piece",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "citron",
+     "quantity": 1,
+     "unit": "piece",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "bouillon de volaille",
+     "quantity": 250,
+     "unit": "ml",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    },
+    {
+     "name": "menthe",
+     "quantity": 1,
+     "unit": "piece",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "huile d'olive",
+     "quantity": 20,
+     "unit": "ml",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    },
+    {
+     "name": "skyr 0 % ou yaourt (dessert de l'Athlète)",
+     "quantity": 150,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
+    }
+   ],
+   "lego": {
+    "starch_options": [
+     "pates_semi_completes",
+     "pomme_de_terre",
+     "riz_basmati"
+    ],
+    "instructions": "Féculent pesé à part selon la couleur du jour"
+   },
+   "crudites": false,
+   "macros_athlete": {
+    "protein_g": 44,
+    "carbs_g": 16,
+    "fat_g": 7,
+    "leucine_g": 3.3
+   },
+   "steps_md": "1. Poulet en gros morceaux et échalotes, 5 min dans la Doufeu avec l'huile.\n2. Artichauts en quartiers et petits pois encore surgelés, bouillon, jus de citron.\n3. Couvercle rempli de glaçons, 35 min à feu doux.\n4. Menthe hors du feu. Un dîner + deux boîtes (frigo 3 jours, ou congélateur).\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
+   "kids_task": "Remplir le couvercle de glaçons",
+   "storage": {
+    "mode": "congelateur",
+    "keeps_days": 60,
+    "thaw_lead_h": 12
+   },
+   "reheat_steps": "2 min 30 au micro-ondes, couvert"
+  },
+  {
+   "slug": "porc-panais-carottes-miel-cumin",
+   "title": "Filet mignon de porc, panais et carottes rôtis au miel et au cumin",
+   "slots": [
+    "diner",
+    "dejeuner"
+   ],
+   "allowed_colors": [
+    "vert",
+    "jaune",
+    "rouge"
+   ],
+   "office_friendly": true,
+   "eaten_cold": false,
+   "protein_main": "porc",
+   "appliance": "four_180",
+   "prep_active_min": 15,
+   "temps_cuisson_autonome_min": 33,
+   "batch_cooking": true,
+   "servings_famille": 4,
+   "yield_athlete_meals": 3,
+   "ingredients": [
+    {
+     "name": "filet mignon de porc en médaillons",
+     "quantity": 900,
+     "unit": "g",
+     "store": "ferme_collonges",
+     "scope": "famille"
+    },
+    {
+     "name": "filet mignon de porc en médaillons",
+     "quantity": 75,
+     "unit": "g",
+     "store": "ferme_collonges",
+     "scope": "athlete"
+    },
+    {
+     "name": "panais",
+     "quantity": 700,
+     "unit": "g",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "carottes en rondelles surgelées",
+     "quantity": 400,
+     "unit": "g",
+     "store": "picard",
+     "scope": "famille"
+    },
+    {
+     "name": "miel",
+     "quantity": 20,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    },
+    {
+     "name": "cumin",
+     "quantity": 5,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    },
+    {
+     "name": "huile d'olive",
+     "quantity": 20,
+     "unit": "ml",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    }
+   ],
+   "lego": {
+    "starch_options": [
+     "quinoa",
+     "semoule",
+     "riz_basmati"
+    ],
+    "instructions": "Féculent pesé à part selon la couleur du jour"
+   },
+   "crudites": false,
+   "macros_athlete": {
+    "protein_g": 40,
+    "carbs_g": 20,
+    "fat_g": 12,
+    "leucine_g": 3.3
+   },
+   "steps_md": "1. Panais pelés en bâtonnets et carottes encore surgelées sur la plaque : huile, miel, cumin, sel.\n2. Four 200 °C, 15 min.\n3. Médaillons de porc par-dessus, 18 min de plus.\n4. Le panais a un petit goût de noisette sucrée. Un dîner + deux boîtes (frigo 3 jours).",
+   "oven_temp_c": 200,
+   "kids_task": "Enrober les légumes de miel, à la main",
+   "storage": {
+    "mode": "frigo",
+    "keeps_days": 3,
+    "thaw_lead_h": 0
+   },
+   "reheat_steps": "2 min 30 au micro-ondes, couvert"
+  },
+  {
+   "slug": "soupe-turque-lentilles-corail-poulet",
+   "title": "Soupe turque de lentilles corail et émincé de poulet au cumin",
+   "slots": [
+    "diner",
+    "dejeuner"
+   ],
+   "allowed_colors": [
+    "vert"
+   ],
+   "office_friendly": true,
+   "eaten_cold": false,
+   "protein_main": "poulet",
+   "appliance": "monsieur_cuisine",
+   "prep_active_min": 15,
+   "temps_cuisson_autonome_min": 30,
+   "batch_cooking": true,
+   "servings_famille": 4,
+   "yield_athlete_meals": 3,
+   "ingredients": [
+    {
+     "name": "filets de poulet",
+     "quantity": 450,
+     "unit": "g",
+     "store": "ferme_collonges",
+     "scope": "famille"
+    },
+    {
+     "name": "filets de poulet",
+     "quantity": 60,
+     "unit": "g",
+     "store": "ferme_collonges",
+     "scope": "athlete"
+    },
+    {
+     "name": "lentilles corail",
+     "quantity": 400,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    },
+    {
+     "name": "carottes en rondelles surgelées",
+     "quantity": 500,
+     "unit": "g",
+     "store": "picard",
+     "scope": "famille"
+    },
+    {
+     "name": "oignons émincés surgelés",
+     "quantity": 150,
+     "unit": "g",
+     "store": "picard",
+     "scope": "famille"
+    },
+    {
+     "name": "concentré de tomate",
+     "quantity": 40,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    },
+    {
+     "name": "bouillon de volaille",
+     "quantity": 1200,
+     "unit": "ml",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    },
+    {
+     "name": "citron",
+     "quantity": 1,
+     "unit": "piece",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "cumin",
+     "quantity": 5,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    },
+    {
+     "name": "menthe",
+     "quantity": 1,
+     "unit": "piece",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "huile d'olive",
+     "quantity": 15,
+     "unit": "ml",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    },
+    {
+     "name": "skyr 0 % ou yaourt (dessert de l'Athlète)",
+     "quantity": 150,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
+    }
+   ],
+   "lego": {
+    "starch_options": [],
+    "instructions": "Féculent pesé à part selon la couleur du jour"
+   },
+   "crudites": false,
+   "macros_athlete": {
+    "protein_g": 44,
+    "carbs_g": 32,
+    "fat_g": 6,
+    "leucine_g": 3.3
+   },
+   "steps_md": "1. Oignons, carottes encore surgelées, concentré : 3 min dans le bol.\n2. Lentilles rincées, bouillon, cumin : 25 min à 100 °C, puis mixer 30 s.\n3. Pendant ce temps, poulet en lanières et cumin, 6 min à la poêle.\n4. Soupe, poulet, menthe et un trait de citron. Les lentilles remplacent le féculent. Un dîner + deux boîtes ; se congèle très bien.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
+   "starch_included": true,
+   "kids_task": "Rincer les lentilles",
+   "storage": {
+    "mode": "congelateur",
+    "keeps_days": 60,
+    "thaw_lead_h": 12
+   },
+   "reheat_steps": "2 min 30 au micro-ondes, couvert"
+  },
+  {
+   "slug": "bulgogi-boeuf-carottes-pousses-soja",
+   "title": "Bulgogi : bœuf coréen à la poire, carottes et pousses de soja",
+   "slots": [
+    "diner",
+    "dejeuner"
+   ],
+   "allowed_colors": [
+    "vert",
+    "jaune",
+    "rouge"
+   ],
+   "office_friendly": true,
+   "eaten_cold": false,
+   "protein_main": "boeuf",
+   "appliance": "wok_inox",
+   "prep_active_min": 20,
+   "temps_cuisson_autonome_min": 0,
+   "batch_cooking": false,
+   "servings_famille": 4,
+   "yield_athlete_meals": 2,
+   "ingredients": [
+    {
+     "name": "rumsteck en lanières",
+     "quantity": 620,
+     "unit": "g",
+     "store": "ferme_collonges",
+     "scope": "famille"
+    },
+    {
+     "name": "rumsteck en lanières",
+     "quantity": 50,
+     "unit": "g",
+     "store": "ferme_collonges",
+     "scope": "athlete"
+    },
+    {
+     "name": "poire",
+     "quantity": 1,
+     "unit": "piece",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "carottes en rondelles surgelées",
+     "quantity": 500,
+     "unit": "g",
+     "store": "picard",
+     "scope": "famille"
+    },
+    {
+     "name": "pousses de soja fraîches (haricot mungo)",
+     "quantity": 350,
+     "unit": "g",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "sauce soja",
+     "quantity": 60,
+     "unit": "ml",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    },
+    {
+     "name": "miel",
+     "quantity": 15,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    },
+    {
+     "name": "ail",
+     "quantity": 2,
+     "unit": "piece",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "huile de sésame",
+     "quantity": 15,
+     "unit": "ml",
+     "store": "gms",
+     "scope": "famille"
+    },
+    {
+     "name": "graines de sésame",
+     "quantity": 15,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille"
+    },
+    {
+     "name": "skyr 0 % ou yaourt (dessert de l'Athlète)",
+     "quantity": 100,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
+    }
+   ],
+   "lego": {
+    "starch_options": [
+     "quinoa",
+     "pates_semi_completes",
+     "riz_basmati"
+    ],
+    "instructions": "Féculent pesé à part selon la couleur du jour"
+   },
+   "crudites": false,
+   "macros_athlete": {
+    "protein_g": 44,
+    "carbs_g": 16,
+    "fat_g": 9,
+    "leucine_g": 3.5
+   },
+   "steps_md": "1. Marinade : poire râpée, soja, miel, ail, huile de sésame ; y laisser le bœuf le temps de cuire les légumes (ou depuis le matin).\n2. Carottes 5 min au wok avec un fond d'eau, puis pousses de soja 2 min ; réserver.\n3. Wok très chaud, bœuf 3 min en deux fois.\n4. Tout réunir, graines de sésame.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
+   "kids_task": "Râper la poire",
+   "storage": {
+    "mode": "frigo",
+    "keeps_days": 3,
+    "thaw_lead_h": 0
+   },
+   "reheat_steps": "2 min 30 au micro-ondes, couvert"
+  },
+  {
+   "slug": "larb-poulet-menthe-citron-vert",
+   "title": "Larb du Laos : poulet haché, menthe et citron vert en feuilles de salade",
+   "slots": [
+    "diner",
+    "dejeuner"
+   ],
+   "allowed_colors": [
+    "vert",
+    "jaune",
+    "rouge"
+   ],
+   "office_friendly": true,
+   "eaten_cold": true,
+   "protein_main": "poulet",
+   "appliance": "wok_inox",
+   "prep_active_min": 15,
+   "temps_cuisson_autonome_min": 0,
+   "batch_cooking": false,
+   "servings_famille": 4,
+   "yield_athlete_meals": 2,
+   "ingredients": [
+    {
+     "name": "filets de poulet",
+     "quantity": 620,
+     "unit": "g",
+     "store": "ferme_collonges",
+     "scope": "famille"
+    },
+    {
+     "name": "filets de poulet",
+     "quantity": 50,
+     "unit": "g",
+     "store": "ferme_collonges",
+     "scope": "athlete"
+    },
+    {
+     "name": "salade verte",
+     "quantity": 1,
+     "unit": "piece",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "concombre",
+     "quantity": 1,
+     "unit": "piece",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "citrons verts",
+     "quantity": 3,
+     "unit": "piece",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "menthe",
+     "quantity": 2,
+     "unit": "piece",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "coriandre",
+     "quantity": 1,
+     "unit": "piece",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "échalotes",
+     "quantity": 2,
+     "unit": "piece",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "sauce soja",
+     "quantity": 40,
+     "unit": "ml",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    },
+    {
+     "name": "cacahuètes grillées sans sel",
+     "quantity": 40,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille"
+    },
+    {
+     "name": "skyr 0 % ou yaourt (dessert de l'Athlète)",
+     "quantity": 100,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
+    }
+   ],
+   "lego": {
+    "starch_options": [
+     "quinoa",
+     "semoule",
+     "riz_basmati"
+    ],
+    "instructions": "Féculent pesé à part selon la couleur du jour"
+   },
+   "crudites": true,
+   "macros_athlete": {
+    "protein_g": 44,
+    "carbs_g": 6,
+    "fat_g": 7,
+    "leucine_g": 3.3
+   },
+   "steps_md": "1. Hacher le poulet cru : 5 s vitesse 5 au Monsieur Cuisine.\n2. Wok, un fond d'eau, 5 min en l'émiettant, sans huile.\n3. Hors du feu : échalotes, soja, jus des citrons verts, menthe et coriandre à pleines mains.\n4. On mange avec les doigts, dans une feuille de salade, avec concombre et cacahuètes.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
+   "cooked_veg_swap": "Carottes en rondelles vapeur à la place de la salade et du concombre",
+   "kids_task": "Effeuiller la menthe",
+   "storage": {
+    "mode": "frigo",
+    "keeps_days": 2,
+    "thaw_lead_h": 0
+   }
+  },
+  {
+   "slug": "poulet-kung-pao-poivrons-cacahuetes",
+   "title": "Poulet kung pao doux, poivrons et cacahuètes (Chine)",
+   "slots": [
+    "diner",
+    "dejeuner"
+   ],
+   "allowed_colors": [
+    "vert",
+    "jaune",
+    "rouge"
+   ],
+   "office_friendly": true,
+   "eaten_cold": false,
+   "protein_main": "poulet",
+   "appliance": "wok_inox",
+   "prep_active_min": 20,
+   "temps_cuisson_autonome_min": 0,
+   "batch_cooking": false,
+   "servings_famille": 4,
+   "yield_athlete_meals": 2,
+   "ingredients": [
+    {
+     "name": "filets de poulet",
+     "quantity": 550,
+     "unit": "g",
+     "store": "ferme_collonges",
+     "scope": "famille"
+    },
+    {
+     "name": "filets de poulet",
+     "quantity": 50,
+     "unit": "g",
+     "store": "ferme_collonges",
+     "scope": "athlete"
+    },
+    {
+     "name": "poivrons en lanières surgelés",
+     "quantity": 800,
+     "unit": "g",
+     "store": "picard",
+     "scope": "famille"
+    },
+    {
+     "name": "cacahuètes grillées sans sel",
+     "quantity": 60,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille"
+    },
+    {
+     "name": "sauce soja",
+     "quantity": 50,
+     "unit": "ml",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    },
+    {
+     "name": "vinaigre de cidre",
+     "quantity": 20,
+     "unit": "ml",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    },
+    {
+     "name": "miel",
+     "quantity": 15,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    },
+    {
+     "name": "fécule de maïs",
+     "quantity": 10,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    },
+    {
+     "name": "gingembre frais",
+     "quantity": 15,
+     "unit": "g",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "ail",
+     "quantity": 2,
+     "unit": "piece",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "skyr 0 % ou yaourt (dessert de l'Athlète)",
+     "quantity": 100,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
+    }
+   ],
+   "lego": {
+    "starch_options": [
+     "quinoa",
+     "pates_semi_completes",
+     "riz_basmati"
+    ],
+    "instructions": "Féculent pesé à part selon la couleur du jour"
+   },
+   "crudites": false,
+   "macros_athlete": {
+    "protein_g": 44,
+    "carbs_g": 14,
+    "fat_g": 9,
+    "leucine_g": 3.3
+   },
+   "steps_md": "1. Sauce : soja, vinaigre, miel, fécule, trois cuillères d'eau.\n2. Poulet en dés 5 min au wok très chaud ; réserver.\n3. Poivrons encore surgelés, ail et gingembre, 5 min.\n4. Remettre le poulet, la sauce 1 min, les cacahuètes. Piment à table.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
+   "kids_task": "Mélanger la sauce",
+   "storage": {
+    "mode": "frigo",
+    "keeps_days": 3,
+    "thaw_lead_h": 0
+   },
+   "reheat_steps": "2 min 30 au micro-ondes, couvert"
+  },
+  {
+   "slug": "bo-bun-boeuf-citronnelle",
+   "title": "Bo bun : bœuf à la citronnelle, vermicelles de soja et crudités",
+   "slots": [
+    "diner",
+    "dejeuner"
+   ],
+   "allowed_colors": [
+    "jaune"
+   ],
+   "office_friendly": false,
+   "eaten_cold": false,
+   "protein_main": "boeuf",
+   "appliance": "wok_inox",
+   "prep_active_min": 20,
+   "temps_cuisson_autonome_min": 0,
+   "batch_cooking": false,
+   "servings_famille": 4,
+   "yield_athlete_meals": 1,
+   "ingredients": [
+    {
+     "name": "rumsteck en lanières",
+     "quantity": 500,
+     "unit": "g",
+     "store": "ferme_collonges",
+     "scope": "famille"
+    },
+    {
+     "name": "rumsteck en lanières",
+     "quantity": 20,
+     "unit": "g",
+     "store": "ferme_collonges",
+     "scope": "athlete"
+    },
+    {
+     "name": "vermicelles de soja",
+     "quantity": 280,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille"
+    },
+    {
+     "name": "salade verte",
+     "quantity": 1,
+     "unit": "piece",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "carottes râpées",
+     "quantity": 300,
+     "unit": "g",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "concombre",
+     "quantity": 1,
+     "unit": "piece",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "menthe",
+     "quantity": 1,
+     "unit": "piece",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "citronnelle",
+     "quantity": 1,
+     "unit": "piece",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "citrons verts",
+     "quantity": 2,
+     "unit": "piece",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "sauce soja",
+     "quantity": 60,
+     "unit": "ml",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    },
+    {
+     "name": "miel",
+     "quantity": 20,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    },
+    {
+     "name": "cacahuètes grillées sans sel",
+     "quantity": 40,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille"
+    },
+    {
+     "name": "skyr 0 % ou yaourt (dessert de l'Athlète)",
+     "quantity": 50,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
+    }
+   ],
+   "lego": {
+    "starch_options": [],
+    "instructions": "Féculent pesé à part selon la couleur du jour"
+   },
+   "crudites": true,
+   "macros_athlete": {
+    "protein_g": 44,
+    "carbs_g": 67,
+    "fat_g": 8,
+    "leucine_g": 3.4
+   },
+   "steps_md": "1. Vermicelles 5 min dans l'eau bouillante, rincer à l'eau froide.\n2. Sauce : jus des citrons verts, soja, miel, trois cuillères d'eau.\n3. Bœuf et citronnelle hachée, 3 min au wok très chaud.\n4. Dans un grand bol : salade, vermicelles, carottes, concombre, bœuf, menthe, cacahuètes, sauce. Assiette Athlète : 65 g de vermicelles secs, ils remplacent le féculent.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
+   "starch_included": true,
+   "cooked_veg_swap": "Courgettes en rubans, poêlées, à la place des crudités",
+   "kids_task": "Composer son bol",
+   "storage": {
+    "mode": "frigo",
+    "keeps_days": 2,
+    "thaw_lead_h": 0
+   },
+   "reheat_steps": "2 min 30 au micro-ondes, couvert"
+  },
+  {
+   "slug": "crevettes-saganaki-feta",
+   "title": "Crevettes saganaki, tomates fondantes et feta (Grèce)",
+   "slots": [
+    "diner",
+    "dejeuner"
+   ],
+   "allowed_colors": [
+    "vert",
+    "jaune",
+    "rouge"
+   ],
+   "office_friendly": false,
+   "eaten_cold": false,
+   "protein_main": "crevettes",
+   "appliance": "poele_fonte",
+   "prep_active_min": 15,
+   "temps_cuisson_autonome_min": 0,
+   "batch_cooking": false,
+   "servings_famille": 4,
+   "yield_athlete_meals": 1,
+   "ingredients": [
+    {
+     "name": "crevettes crues décortiquées",
+     "quantity": 540,
+     "unit": "g",
+     "store": "picard",
+     "scope": "famille"
+    },
+    {
+     "name": "crevettes crues décortiquées",
+     "quantity": 25,
+     "unit": "g",
+     "store": "picard",
+     "scope": "athlete"
+    },
+    {
+     "name": "tomates cerises",
+     "quantity": 1000,
+     "unit": "g",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "feta",
+     "quantity": 100,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille"
+    },
+    {
+     "name": "échalotes",
+     "quantity": 2,
+     "unit": "piece",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "ail",
+     "quantity": 2,
+     "unit": "piece",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "origan",
+     "quantity": 4,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    },
+    {
+     "name": "huile d'olive",
+     "quantity": 10,
+     "unit": "ml",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    },
+    {
+     "name": "skyr 0 % ou yaourt (dessert de l'Athlète)",
+     "quantity": 50,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
+    }
+   ],
+   "lego": {
+    "starch_options": [
+     "pates_semi_completes",
+     "pomme_de_terre",
+     "riz_basmati"
+    ],
+    "instructions": "Féculent pesé à part selon la couleur du jour"
+   },
+   "crudites": false,
+   "macros_athlete": {
+    "protein_g": 44,
+    "carbs_g": 10,
+    "fat_g": 10,
+    "leucine_g": 3.5
+   },
+   "steps_md": "1. Échalotes et ail 2 min dans l'huile.\n2. Tomates cerises et origan, 8 min : elles éclatent et font la sauce.\n3. Crevettes décongelées, 3 min.\n4. Feta émiettée par-dessus, couvrir 1 min, servir dans la poêle.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
+   "kids_task": "Émietter la feta",
+   "storage": {
+    "mode": "frigo",
+    "keeps_days": 2,
+    "thaw_lead_h": 0
+   },
+   "reheat_steps": "2 min 30 au micro-ondes, couvert"
+  },
+  {
+   "slug": "moules-citronnelle-gingembre",
+   "title": "Moules à la citronnelle et au gingembre (Vietnam)",
+   "slots": [
+    "diner",
+    "dejeuner"
+   ],
+   "allowed_colors": [
+    "vert",
+    "jaune",
+    "rouge"
+   ],
+   "office_friendly": false,
+   "eaten_cold": false,
+   "protein_main": "moules",
+   "appliance": "wok_inox",
+   "prep_active_min": 20,
+   "temps_cuisson_autonome_min": 0,
+   "batch_cooking": false,
+   "servings_famille": 4,
+   "yield_athlete_meals": 1,
+   "ingredients": [
+    {
+     "name": "moules de bouchot",
+     "quantity": 3200,
+     "unit": "g",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "carottes en rondelles surgelées",
+     "quantity": 500,
+     "unit": "g",
+     "store": "picard",
+     "scope": "famille"
+    },
+    {
+     "name": "citronnelle",
+     "quantity": 2,
+     "unit": "piece",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "gingembre frais",
+     "quantity": 20,
+     "unit": "g",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "échalotes",
+     "quantity": 3,
+     "unit": "piece",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "citron vert",
+     "quantity": 1,
+     "unit": "piece",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "coriandre",
+     "quantity": 1,
+     "unit": "piece",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "huile d'olive",
+     "quantity": 10,
+     "unit": "ml",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    }
+   ],
+   "lego": {
+    "starch_options": [
+     "pomme_de_terre",
+     "riz_basmati"
+    ],
+    "instructions": "Féculent pesé à part selon la couleur du jour"
+   },
+   "crudites": false,
+   "macros_athlete": {
+    "protein_g": 40,
+    "carbs_g": 19,
+    "fat_g": 7,
+    "leucine_g": 3.1
+   },
+   "steps_md": "1. Échalotes, gingembre et citronnelle écrasée, 2 min dans l'huile ; carottes encore surgelées et un verre d'eau, 5 min.\\n2. Moules triées et rincées, à couvert, feu vif, 5 min : elles sont prêtes quand elles s'ouvrent (jeter celles restées fermées).\\n3. Jus de citron vert et coriandre.\\n4. Le jus se boit à la cuillère. Portion Athlète : environ 850 g avec coquilles.",
+   "kids_task": "Trier les moules",
+   "storage": {
+    "mode": "frigo",
+    "keeps_days": 1,
+    "thaw_lead_h": 0
+   },
+   "reheat_steps": "2 min 30 au micro-ondes, couvert"
+  },
+  {
+   "slug": "crevettes-al-ajillo-poivrons",
+   "title": "Crevettes al ajillo : ail, paprika fumé et poivrons (Espagne)",
+   "slots": [
+    "diner",
+    "dejeuner"
+   ],
+   "allowed_colors": [
+    "vert",
+    "jaune",
+    "rouge"
+   ],
+   "office_friendly": false,
+   "eaten_cold": false,
+   "protein_main": "crevettes",
+   "appliance": "poele_fonte",
+   "prep_active_min": 15,
+   "temps_cuisson_autonome_min": 0,
+   "batch_cooking": false,
+   "servings_famille": 4,
+   "yield_athlete_meals": 1,
+   "ingredients": [
+    {
+     "name": "crevettes crues décortiquées",
+     "quantity": 560,
+     "unit": "g",
+     "store": "picard",
+     "scope": "famille"
+    },
+    {
+     "name": "crevettes crues décortiquées",
+     "quantity": 25,
+     "unit": "g",
+     "store": "picard",
+     "scope": "athlete"
+    },
+    {
+     "name": "poivrons en lanières surgelés",
+     "quantity": 900,
+     "unit": "g",
+     "store": "picard",
+     "scope": "famille"
+    },
+    {
+     "name": "ail",
+     "quantity": 5,
+     "unit": "piece",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "paprika fumé",
+     "quantity": 5,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    },
+    {
+     "name": "citron",
+     "quantity": 1,
+     "unit": "piece",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "persil",
+     "quantity": 1,
+     "unit": "piece",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "huile d'olive",
+     "quantity": 30,
+     "unit": "ml",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    },
+    {
+     "name": "skyr 0 % ou yaourt (dessert de l'Athlète)",
+     "quantity": 50,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
+    }
+   ],
+   "lego": {
+    "starch_options": [
+     "pomme_de_terre",
+     "semoule",
+     "riz_basmati"
+    ],
+    "instructions": "Féculent pesé à part selon la couleur du jour"
+   },
+   "crudites": false,
+   "macros_athlete": {
+    "protein_g": 44,
+    "carbs_g": 11,
+    "fat_g": 9,
+    "leucine_g": 3.5
+   },
+   "steps_md": "1. Poivrons encore surgelés, 8 min à la poêle fonte très chaude ; réserver.\\n2. Huile et ail 1 min à feu doux : il doit blondir, pas brunir.\\n3. Crevettes décongelées et paprika fumé, 3 min.\\n4. Poivrons, jus de citron, persil : servir dans la poêle.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
+   "kids_task": "Hacher le persil aux ciseaux",
+   "storage": {
+    "mode": "frigo",
+    "keeps_days": 2,
+    "thaw_lead_h": 0
+   },
+   "reheat_steps": "2 min 30 au micro-ondes, couvert"
+  },
+  {
+   "slug": "poulet-caramel-gingembre-vietnamien",
+   "title": "Poulet au caramel léger et au gingembre, brocoli (Vietnam)",
+   "slots": [
+    "diner",
+    "dejeuner"
+   ],
+   "allowed_colors": [
+    "vert",
+    "jaune",
+    "rouge"
+   ],
+   "office_friendly": true,
+   "eaten_cold": false,
+   "protein_main": "poulet",
+   "appliance": "wok_inox",
+   "prep_active_min": 20,
+   "temps_cuisson_autonome_min": 0,
+   "batch_cooking": false,
+   "servings_famille": 4,
+   "yield_athlete_meals": 2,
+   "ingredients": [
+    {
+     "name": "filets de poulet",
+     "quantity": 600,
+     "unit": "g",
+     "store": "ferme_collonges",
+     "scope": "famille"
+    },
+    {
+     "name": "filets de poulet",
+     "quantity": 50,
+     "unit": "g",
+     "store": "ferme_collonges",
+     "scope": "athlete"
+    },
+    {
+     "name": "brocoli",
+     "quantity": 900,
+     "unit": "g",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "sucre",
+     "quantity": 20,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    },
+    {
+     "name": "sauce soja",
+     "quantity": 50,
+     "unit": "ml",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    },
+    {
+     "name": "gingembre frais",
+     "quantity": 25,
+     "unit": "g",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "échalotes",
+     "quantity": 3,
+     "unit": "piece",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "citron vert",
+     "quantity": 1,
+     "unit": "piece",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "huile d'olive",
+     "quantity": 10,
+     "unit": "ml",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    },
+    {
+     "name": "skyr 0 % ou yaourt (dessert de l'Athlète)",
+     "quantity": 100,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
+    }
+   ],
+   "lego": {
+    "starch_options": [
+     "quinoa",
+     "semoule",
+     "riz_basmati"
+    ],
+    "instructions": "Féculent pesé à part selon la couleur du jour"
+   },
+   "crudites": false,
+   "macros_athlete": {
+    "protein_g": 44,
+    "carbs_g": 10,
+    "fat_g": 5,
+    "leucine_g": 3.3
+   },
+   "steps_md": "1. Brocoli 5 min au wok avec un fond d'eau, à couvert ; réserver.\\n2. Sucre et une cuillère d'eau à sec dans le wok : dès qu'il est ambré, échalotes, gingembre, puis soja et trois cuillères d'eau.\\n3. Poulet en morceaux, 7 min : la sauce devient brillante.\\n4. Brocoli, jus de citron vert.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
+   "kids_task": "Râper le gingembre",
+   "storage": {
+    "mode": "frigo",
+    "keeps_days": 3,
+    "thaw_lead_h": 0
+   },
+   "reheat_steps": "2 min 30 au micro-ondes, couvert"
+  },
+  {
+   "slug": "salade-crevettes-mangue-concombre",
+   "title": "Salade thaïe de crevettes, mangue et concombre",
+   "slots": [
+    "diner",
+    "dejeuner"
+   ],
+   "allowed_colors": [
+    "vert",
+    "jaune",
+    "rouge"
+   ],
+   "office_friendly": false,
+   "eaten_cold": true,
+   "protein_main": "crevettes",
+   "appliance": "poele_fonte",
+   "prep_active_min": 15,
+   "temps_cuisson_autonome_min": 0,
+   "batch_cooking": false,
+   "servings_famille": 4,
+   "yield_athlete_meals": 1,
+   "ingredients": [
+    {
+     "name": "crevettes crues décortiquées",
+     "quantity": 560,
+     "unit": "g",
+     "store": "picard",
+     "scope": "famille"
+    },
+    {
+     "name": "crevettes crues décortiquées",
+     "quantity": 25,
+     "unit": "g",
+     "store": "picard",
+     "scope": "athlete"
+    },
+    {
+     "name": "mangue en cubes surgelée",
+     "quantity": 400,
+     "unit": "g",
+     "store": "picard",
+     "scope": "famille"
+    },
+    {
+     "name": "concombre",
+     "quantity": 2,
+     "unit": "piece",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "salade verte",
+     "quantity": 1,
+     "unit": "piece",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "citrons verts",
+     "quantity": 2,
+     "unit": "piece",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "menthe",
+     "quantity": 1,
+     "unit": "piece",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "coriandre",
+     "quantity": 1,
+     "unit": "piece",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "sauce soja",
+     "quantity": 30,
+     "unit": "ml",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    },
+    {
+     "name": "cacahuètes grillées sans sel",
+     "quantity": 40,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille"
+    },
+    {
+     "name": "huile d'olive",
+     "quantity": 10,
+     "unit": "ml",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    }
+   ],
+   "lego": {
+    "starch_options": [
+     "quinoa",
+     "semoule",
+     "riz_basmati"
+    ],
+    "instructions": "Féculent pesé à part selon la couleur du jour"
+   },
+   "crudites": true,
+   "macros_athlete": {
+    "protein_g": 39,
+    "carbs_g": 15,
+    "fat_g": 8,
+    "leucine_g": 3.1
+   },
+   "steps_md": "1. Crevettes décongelées, 3 min à la poêle ; laisser tiédir.\n2. Sauce : jus des citrons verts, soja, huile.\n3. Mangue, concombre en demi-rondelles, salade, herbes.\n4. Mélanger, cacahuètes concassées. Se mange tiède ou froid.",
+   "cooked_veg_swap": "Haricots verts vapeur à la place du concombre et de la salade",
+   "kids_task": "Concasser les cacahuètes",
+   "storage": {
+    "mode": "frigo",
+    "keeps_days": 2,
+    "thaw_lead_h": 0
+   }
+  },
+  {
+   "slug": "colin-miso-gingembre-brocoli",
+   "title": "Colin laqué au miso et au gingembre, brocoli (Japon)",
+   "slots": [
+    "diner",
+    "dejeuner"
+   ],
+   "allowed_colors": [
+    "vert",
+    "jaune",
+    "rouge"
+   ],
+   "office_friendly": false,
+   "eaten_cold": false,
+   "protein_main": "poisson",
+   "appliance": "four_180",
+   "prep_active_min": 10,
+   "temps_cuisson_autonome_min": 12,
+   "batch_cooking": false,
+   "servings_famille": 4,
+   "yield_athlete_meals": 1,
+   "ingredients": [
+    {
+     "name": "filets de colin d'Alaska",
+     "quantity": 640,
+     "unit": "g",
+     "store": "picard",
+     "scope": "famille"
+    },
+    {
+     "name": "filets de colin d'Alaska",
+     "quantity": 25,
+     "unit": "g",
+     "store": "picard",
+     "scope": "athlete"
+    },
+    {
+     "name": "brocoli",
+     "quantity": 900,
+     "unit": "g",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "miso blanc",
+     "quantity": 60,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille"
+    },
+    {
+     "name": "miel",
+     "quantity": 20,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    },
+    {
+     "name": "sauce soja",
+     "quantity": 15,
+     "unit": "ml",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    },
+    {
+     "name": "gingembre frais",
+     "quantity": 20,
+     "unit": "g",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "graines de sésame",
+     "quantity": 15,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille"
+    },
+    {
+     "name": "skyr 0 % ou yaourt (dessert de l'Athlète)",
+     "quantity": 50,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
+    }
+   ],
+   "lego": {
+    "starch_options": [
+     "quinoa",
+     "riz_basmati"
+    ],
+    "instructions": "Féculent pesé à part selon la couleur du jour"
+   },
+   "crudites": false,
+   "macros_athlete": {
+    "protein_g": 44,
+    "carbs_g": 11,
+    "fat_g": 5,
+    "leucine_g": 3.4
+   },
+   "steps_md": "1. Laque : miso, miel, soja, gingembre râpé.\n2. Colin décongelé et bien séché dans un plat, badigeonné de laque.\n3. Four 200 °C, 12 min : la laque caramélise. Brocoli au Varoma 20 min.\n4. Graines de sésame. Le miso (pâte de soja fermentée) est salé : pas de sel ajouté.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
+   "oven_temp_c": 200,
+   "kids_task": "Badigeonner la laque au pinceau",
+   "extra_tasks": [
+    {
+     "label": "Brocoli vapeur (Varoma)",
+     "appliance": "monsieur_cuisine",
+     "prep_active_min": 5,
+     "temps_cuisson_autonome_min": 30
+    }
+   ],
+   "storage": {
+    "mode": "frigo",
+    "keeps_days": 2,
+    "thaw_lead_h": 12
+   },
+   "reheat_steps": "1 min 30 au micro-ondes"
+  },
+  {
+   "slug": "gado-gado-oeufs-durs-cacahuete",
+   "title": "Gado-gado : œufs durs, haricots verts et lentilles, sauce cacahuète (Indonésie)",
+   "slots": [
+    "diner",
+    "dejeuner"
+   ],
+   "allowed_colors": [
+    "vert"
+   ],
+   "office_friendly": true,
+   "eaten_cold": true,
+   "protein_main": "oeuf",
+   "appliance": "monsieur_cuisine",
+   "prep_active_min": 20,
+   "temps_cuisson_autonome_min": 30,
+   "batch_cooking": true,
+   "servings_famille": 4,
+   "yield_athlete_meals": 2,
+   "ingredients": [
+    {
+     "name": "œufs",
+     "quantity": 13,
+     "unit": "piece",
+     "store": "gms",
+     "scope": "famille"
+    },
+    {
+     "name": "haricots verts extra-fins surgelés",
+     "quantity": 600,
+     "unit": "g",
+     "store": "picard",
+     "scope": "famille"
+    },
+    {
+     "name": "pousses de soja fraîches (haricot mungo)",
+     "quantity": 250,
+     "unit": "g",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "lentilles vertes",
+     "quantity": 240,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    },
+    {
+     "name": "skyr 0 %",
+     "quantity": 400,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille"
+    },
+    {
+     "name": "beurre de cacahuète sans sucre ajouté",
+     "quantity": 50,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille"
+    },
+    {
+     "name": "sauce soja",
+     "quantity": 30,
+     "unit": "ml",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    },
+    {
+     "name": "citron vert",
+     "quantity": 1,
+     "unit": "piece",
+     "store": "grand_frais",
+     "scope": "famille"
+    }
+   ],
+   "lego": {
+    "starch_options": [],
+    "instructions": "Féculent pesé à part selon la couleur du jour"
+   },
+   "crudites": false,
+   "macros_athlete": {
+    "protein_g": 43,
+    "carbs_g": 31,
+    "fat_g": 19,
+    "leucine_g": 3.5
+   },
+   "steps_md": "1. Lentilles dans 1 L d'eau chaude, haricots verts encore surgelés au Varoma : 30 min. Œufs durs : 10 min à l'eau bouillante (casserole).\n2. Sauce : beurre de cacahuète, skyr, soja, jus de citron vert, un trait d'eau.\n3. Pousses de soja crues ou 1 min à l'eau bouillante.\n4. Dresser : lentilles, haricots, pousses, œufs durs coupés en deux, sauce à part. Un dîner + une boîte, 3 jours au frais.",
+   "starch_included": true,
+   "kids_task": "Écaler les œufs durs",
+   "storage": {
+    "mode": "frigo",
+    "keeps_days": 3,
+    "thaw_lead_h": 0
+   }
+  },
+  {
+   "slug": "sauce-chimichurri",
+   "title": "Chimichurri : sauce argentine persil, origan et vinaigre (base)",
+   "kind": "base",
+   "base_type": "sauce",
+   "base_yield_g": 300,
+   "slots": [],
+   "allowed_colors": [
+    "vert",
+    "jaune",
+    "rouge"
+   ],
+   "protein_main": "mixte",
+   "appliance": "blender",
+   "prep_active_min": 5,
+   "temps_cuisson_autonome_min": 0,
+   "batch_cooking": true,
+   "servings_famille": 4,
+   "ingredients": [
+    {
+     "name": "persil",
+     "quantity": 4,
+     "unit": "piece",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "ail",
+     "quantity": 3,
+     "unit": "piece",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "origan",
+     "quantity": 5,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    },
+    {
+     "name": "vinaigre de cidre",
+     "quantity": 60,
+     "unit": "ml",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    },
+    {
+     "name": "échalotes",
+     "quantity": 2,
+     "unit": "piece",
+     "store": "grand_frais",
+     "scope": "famille"
+    },
+    {
+     "name": "huile d'olive",
+     "quantity": 100,
+     "unit": "ml",
+     "store": "gms",
+     "scope": "famille",
+     "pantry": true
+    }
+   ],
+   "macros_athlete": {
+    "protein_g": 1.2,
+    "carbs_g": 3.9,
+    "fat_g": 30.8
+   },
+   "storage": {
+    "mode": "frigo",
+    "keeps_days": 5,
+    "thaw_lead_h": 0
+   },
+   "steps_md": "1. Persil, ail, échalotes, origan : mixer par à-coups, garder du grain.\n2. Vinaigre, huile, sel, un trait d'eau.\n3. Repos 1 h : meilleur le lendemain.\n4. Petit pot, 5 jours au frais ; toujours ajouté hors du feu."
+  },
+  {
+   "slug": "poulet-chimichurri-legumes-rotis",
+   "title": "Poulet au chimichurri et légumes rôtis (Argentine)",
+   "slots": [
+    "diner",
+    "dejeuner"
+   ],
+   "allowed_colors": [
+    "vert",
+    "jaune",
+    "rouge"
+   ],
+   "office_friendly": true,
+   "eaten_cold": false,
+   "protein_main": "poulet",
+   "appliance": "poele_fonte",
+   "prep_active_min": 8,
+   "temps_cuisson_autonome_min": 0,
+   "batch_cooking": false,
+   "servings_famille": 4,
+   "yield_athlete_meals": 3,
+   "ingredients": [
+    {
+     "name": "poulet rôti nature",
+     "quantity": 540,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "base": "base-poulet-roti-nature"
+    },
+    {
+     "name": "poulet rôti nature",
+     "quantity": 75,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete",
+     "base": "base-poulet-roti-nature"
+    },
+    {
+     "name": "légumes rôtis au four",
+     "quantity": 900,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "base": "base-legumes-rotis-four"
+    },
+    {
+     "name": "chimichurri",
+     "quantity": 150,
+     "unit": "g",
+     "store": "gms",
+     "scope": "famille",
+     "base": "sauce-chimichurri"
+    },
+    {
+     "name": "skyr 0 % ou yaourt (dessert de l'Athlète)",
+     "quantity": 150,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
+    }
+   ],
+   "lego": {
+    "starch_options": [
+     "pomme_de_terre",
+     "quinoa",
+     "riz_basmati"
+    ],
+    "instructions": "Féculent pesé à part selon la couleur du jour"
+   },
+   "crudites": false,
+   "macros_athlete": {
+    "protein_g": 44,
+    "carbs_g": 12,
+    "fat_g": 14,
+    "leucine_g": 3.5
+   },
+   "steps_md": "1. Légumes rôtis 3 min à la poêle.\n2. Poulet tranché, 3 min à couvert avec une cuillère d'eau.\n3. Chimichurri sur l'assiette, hors du feu.\n4. Boîte bureau : la sauce dans un petit pot à part.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
+   "storage": {
+    "mode": "frigo",
+    "keeps_days": 3,
+    "thaw_lead_h": 0
+   },
+   "reheat_steps": "2 min 30 au micro-ondes, couvert (sauce comprise)"
+  },
+  {
+   "slug": "menemen-oeufs-tomate-poivron",
+   "title": "Menemen : œufs brouillés turcs, tomate et poivron, pain complet et skyr",
+   "slots": [
+    "petit_dejeuner"
+   ],
+   "allowed_colors": [
+    "vert",
+    "jaune"
+   ],
+   "office_friendly": false,
+   "eaten_cold": false,
+   "protein_main": "oeuf",
+   "appliance": "poele_fonte",
+   "prep_active_min": 10,
+   "temps_cuisson_autonome_min": 0,
+   "batch_cooking": false,
+   "servings_famille": 1,
+   "yield_athlete_meals": 1,
+   "weekly_max": 3,
+   "ingredients": [
+    {
+     "name": "skyr 0 %",
+     "quantity": 175,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
+    },
+    {
+     "name": "œufs",
+     "quantity": 2,
+     "unit": "piece",
+     "store": "gms",
+     "scope": "athlete"
+    },
+    {
+     "name": "tomates",
+     "quantity": 150,
+     "unit": "g",
+     "store": "grand_frais",
+     "scope": "athlete"
+    },
+    {
+     "name": "poivrons en lanières surgelés",
+     "quantity": 60,
+     "unit": "g",
+     "store": "picard",
+     "scope": "athlete"
+    },
+    {
+     "name": "pain complet",
+     "quantity": 50,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
+    },
+    {
+     "name": "paprika doux",
+     "quantity": 1,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete",
+     "pantry": true
+    }
+   ],
+   "macros_athlete": {
+    "protein_g": 39,
+    "carbs_g": 35,
+    "fat_g": 13,
+    "leucine_g": 3.4
+   },
+   "steps_md": "1. Poivrons encore surgelés et tomates en dés, 5 min à la poêle avec le paprika.\n2. Œufs battus, 2 min à feu doux : ils restent moelleux.\n3. À saucer avec le pain complet ; skyr à côté.",
+   "egg_status": "athlete_seule"
+  },
+  {
+   "slug": "tartines-levantines-oeufs-durs-concombre",
+   "title": "Tartines du Levant : œufs durs, skyr au citron, tomate et zaatar",
+   "slots": [
+    "petit_dejeuner"
+   ],
+   "allowed_colors": [
+    "vert",
+    "jaune"
+   ],
+   "office_friendly": true,
+   "eaten_cold": true,
+   "protein_main": "oeuf",
+   "appliance": "aucun",
+   "prep_active_min": 5,
+   "temps_cuisson_autonome_min": 10,
+   "batch_cooking": false,
+   "servings_famille": 1,
+   "yield_athlete_meals": 1,
+   "weekly_max": 3,
+   "ingredients": [
+    {
+     "name": "skyr 0 %",
+     "quantity": 175,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
+    },
+    {
+     "name": "œufs",
+     "quantity": 2,
+     "unit": "piece",
+     "store": "gms",
+     "scope": "athlete"
+    },
+    {
+     "name": "pain complet",
+     "quantity": 70,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
+    },
+    {
+     "name": "tomates",
+     "quantity": 100,
+     "unit": "g",
+     "store": "grand_frais",
+     "scope": "athlete"
+    },
+    {
+     "name": "zaatar",
+     "quantity": 3,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
+    },
+    {
+     "name": "citron",
+     "quantity": 1,
+     "unit": "piece",
+     "store": "grand_frais",
+     "scope": "athlete"
+    }
+   ],
+   "macros_athlete": {
+    "protein_g": 39,
+    "carbs_g": 40,
+    "fat_g": 13,
+    "leucine_g": 3.4
+   },
+   "steps_md": "1. Œufs durs : 10 min dans l'eau bouillante (se cuisent par 6, 4 jours au frais).\n2. Skyr, un filet de citron, sel : à étaler sur le pain.\n3. Œufs durs et tomate en rondelles, zaatar (thym, sésame, sumac).\n4. Au bureau : tout à part, on monte les tartines sur place.",
+   "egg_status": "athlete_seule"
+  },
+  {
+   "slug": "bircher-pomme-noisettes-cannelle",
+   "title": "Bircher suisse : avoine, pomme râpée, noisettes et cannelle",
+   "slots": [
+    "petit_dejeuner"
+   ],
+   "allowed_colors": [
+    "vert",
+    "jaune"
+   ],
+   "office_friendly": true,
+   "eaten_cold": true,
+   "protein_main": "skyr",
+   "appliance": "aucun",
+   "prep_active_min": 5,
+   "temps_cuisson_autonome_min": 0,
+   "batch_cooking": false,
+   "servings_famille": 1,
+   "yield_athlete_meals": 1,
+   "weekly_max": 3,
+   "ingredients": [
+    {
+     "name": "skyr 0 %",
+     "quantity": 320,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
+    },
+    {
+     "name": "flocons d'avoine",
+     "quantity": 40,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
+    },
+    {
+     "name": "pomme",
+     "quantity": 1,
+     "unit": "piece",
+     "store": "grand_frais",
+     "scope": "athlete"
+    },
+    {
+     "name": "noisettes",
+     "quantity": 10,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
+    },
+    {
+     "name": "cannelle",
+     "quantity": 1,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete",
+     "pantry": true
+    }
+   ],
+   "macros_athlete": {
+    "protein_g": 39,
+    "carbs_g": 49,
+    "fat_g": 9,
+    "leucine_g": 3.5
+   },
+   "steps_md": "1. La veille : skyr, avoine, pomme râpée avec la peau, cannelle, un trait d'eau.\n2. Une nuit au réfrigérateur : l'avoine gonfle, la pomme sucre.\n3. Noisettes concassées le matin."
+  },
+  {
+   "slug": "skyr-mangue-coco-citron-vert",
+   "title": "Skyr tropical : mangue, coco et citron vert",
+   "slots": [
+    "petit_dejeuner"
+   ],
+   "allowed_colors": [
+    "vert",
+    "jaune"
+   ],
+   "office_friendly": true,
+   "eaten_cold": true,
+   "protein_main": "skyr",
+   "appliance": "aucun",
+   "prep_active_min": 5,
+   "temps_cuisson_autonome_min": 0,
+   "batch_cooking": false,
+   "servings_famille": 1,
+   "yield_athlete_meals": 1,
+   "weekly_max": 3,
+   "ingredients": [
+    {
+     "name": "skyr 0 %",
+     "quantity": 330,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
+    },
+    {
+     "name": "mangue en cubes surgelée",
+     "quantity": 130,
+     "unit": "g",
+     "store": "picard",
+     "scope": "athlete"
+    },
+    {
+     "name": "flocons d'avoine",
+     "quantity": 35,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
+    },
+    {
+     "name": "noix de coco râpée",
+     "quantity": 8,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
+    },
+    {
+     "name": "citron vert",
+     "quantity": 1,
+     "unit": "piece",
+     "store": "grand_frais",
+     "scope": "athlete"
+    }
+   ],
+   "macros_athlete": {
+    "protein_g": 39,
+    "carbs_g": 53,
+    "fat_g": 9,
+    "leucine_g": 3.5
+   },
+   "steps_md": "1. Mangue surgelée sur le skyr la veille : elle décongèle et parfume.\n2. Le matin : avoine, coco, zeste et jus de citron vert.\n3. Se transporte au bureau."
+  },
+  {
+   "slug": "semoule-lait-fleur-oranger-pistaches",
+   "title": "Semoule au lait à la fleur d'oranger, orange et pistaches",
+   "slots": [
+    "petit_dejeuner"
+   ],
+   "allowed_colors": [
+    "jaune",
+    "rouge"
+   ],
+   "office_friendly": true,
+   "eaten_cold": true,
+   "protein_main": "whey",
+   "appliance": "poele_fonte",
+   "prep_active_min": 8,
+   "temps_cuisson_autonome_min": 0,
+   "batch_cooking": false,
+   "servings_famille": 1,
+   "yield_athlete_meals": 1,
+   "weekly_max": 3,
+   "ingredients": [
+    {
+     "name": "whey nature",
+     "quantity": 25,
+     "unit": "g",
+     "store": "en_ligne",
+     "scope": "athlete"
+    },
+    {
+     "name": "semoule fine",
+     "quantity": 50,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
+    },
+    {
+     "name": "lait demi-écrémé",
+     "quantity": 250,
+     "unit": "ml",
+     "store": "gms",
+     "scope": "athlete"
+    },
+    {
+     "name": "orange",
+     "quantity": 1,
+     "unit": "piece",
+     "store": "grand_frais",
+     "scope": "athlete"
+    },
+    {
+     "name": "pistaches sans sel",
+     "quantity": 10,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
+    },
+    {
+     "name": "miel",
+     "quantity": 10,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete",
+     "pantry": true
+    },
+    {
+     "name": "eau de fleur d'oranger",
+     "quantity": 5,
+     "unit": "ml",
+     "store": "gms",
+     "scope": "athlete"
+    }
+   ],
+   "macros_athlete": {
+    "protein_g": 38,
+    "carbs_g": 68,
+    "fat_g": 10,
+    "leucine_g": 3.6
+   },
+   "steps_md": "1. Lait et semoule 4 min à feu doux en remuant (ou 2 min 30 au micro-ondes, remuer à mi-temps).\n2. Hors du feu : whey nature, miel, fleur d'oranger.\n3. Orange en morceaux et pistaches. Se mange chaud ou froid, au bureau aussi."
+  },
+  {
+   "slug": "cottage-ananas-menthe",
+   "title": "Cottage cheese, ananas et menthe",
+   "slots": [
+    "collation"
+   ],
+   "allowed_colors": [
+    "vert",
+    "jaune"
+   ],
+   "office_friendly": true,
+   "eaten_cold": true,
+   "protein_main": "skyr",
+   "appliance": "aucun",
+   "prep_active_min": 5,
+   "temps_cuisson_autonome_min": 0,
+   "batch_cooking": false,
+   "servings_famille": 1,
+   "yield_athlete_meals": 1,
+   "weekly_max": 3,
+   "ingredients": [
+    {
+     "name": "cottage cheese",
+     "quantity": 320,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
+    },
+    {
+     "name": "ananas au naturel en morceaux",
+     "quantity": 130,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
+    },
+    {
+     "name": "menthe",
+     "quantity": 1,
+     "unit": "piece",
+     "store": "grand_frais",
+     "scope": "athlete"
+    }
+   ],
+   "macros_athlete": {
+    "protein_g": 39,
+    "carbs_g": 21,
+    "fat_g": 12,
+    "leucine_g": 3.7
+   },
+   "steps_md": "1. Cottage cheese dans une boîte.\n2. Ananas égoutté, menthe, un tour de poivre si tu aimes.\n3. Se transporte au bureau."
+  },
+  {
+   "slug": "skyr-dattes-beurre-cacahuete",
+   "title": "Skyr, dattes et beurre de cacahuète",
+   "slots": [
+    "collation"
+   ],
+   "allowed_colors": [
+    "vert",
+    "jaune"
+   ],
+   "office_friendly": true,
+   "eaten_cold": true,
+   "protein_main": "skyr",
+   "appliance": "aucun",
+   "prep_active_min": 5,
+   "temps_cuisson_autonome_min": 0,
+   "batch_cooking": false,
+   "servings_famille": 1,
+   "yield_athlete_meals": 1,
+   "weekly_max": 3,
+   "ingredients": [
+    {
+     "name": "skyr 0 %",
+     "quantity": 350,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
+    },
+    {
+     "name": "dattes dénoyautées",
+     "quantity": 25,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
+    },
+    {
+     "name": "beurre de cacahuète sans sucre ajouté",
+     "quantity": 15,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
+    }
+   ],
+   "macros_athlete": {
+    "protein_g": 39,
+    "carbs_g": 33,
+    "fat_g": 8,
+    "leucine_g": 3.6
+   },
+   "steps_md": "1. Skyr dans une boîte.\n2. Dattes en morceaux, beurre de cacahuète en filet.\n3. Une pincée de sel : goût caramel."
+  },
+  {
+   "slug": "skyr-orange-cannelle-pistaches",
+   "title": "Skyr à l'orange, cannelle et pistaches",
+   "slots": [
+    "collation"
+   ],
+   "allowed_colors": [
+    "vert",
+    "jaune",
+    "rouge"
+   ],
+   "office_friendly": true,
+   "eaten_cold": true,
+   "protein_main": "skyr",
+   "appliance": "aucun",
+   "prep_active_min": 5,
+   "temps_cuisson_autonome_min": 0,
+   "batch_cooking": false,
+   "servings_famille": 1,
+   "yield_athlete_meals": 1,
+   "weekly_max": 3,
+   "ingredients": [
+    {
+     "name": "skyr 0 %",
+     "quantity": 360,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
+    },
+    {
+     "name": "orange",
+     "quantity": 1,
+     "unit": "piece",
+     "store": "grand_frais",
+     "scope": "athlete"
+    },
+    {
+     "name": "pistaches sans sel",
+     "quantity": 12,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete"
+    },
+    {
+     "name": "cannelle",
+     "quantity": 1,
+     "unit": "g",
+     "store": "gms",
+     "scope": "athlete",
+     "pantry": true
+    }
+   ],
+   "macros_athlete": {
+    "protein_g": 39,
+    "carbs_g": 27,
+    "fat_g": 7,
+    "leucine_g": 3.7
+   },
+   "steps_md": "1. Orange pelée en rondelles, cannelle (le dessert marocain).\n2. Sur le skyr, avec les pistaches.\n3. Se transporte au bureau."
   }
  ]
 }

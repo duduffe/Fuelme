@@ -31,6 +31,9 @@ export const VEGETABLES: readonly Vegetable[] = [
   { id: "asperge", label: "asperge", re: /\basperges?\b/ },
   { id: "navet", label: "navet", re: /\bnavets?\b/ },
   { id: "celeri", label: "céleri", re: /\bceleris?\b/ },
+  { id: "artichaut", label: "artichaut", re: /\bartichauts?\b/ },
+  { id: "panais", label: "panais", re: /\bpanais\b/ },
+  { id: "pousse_soja", label: "pousses de soja", re: /\bpousses? de soja\b/ },
   { id: "soupe", label: "soupe de légumes", re: /\b(soupes?|veloutes?|potages?)\b/ },
 ];
 const BY_ID = new Map(VEGETABLES.map((v) => [v.id, v]));

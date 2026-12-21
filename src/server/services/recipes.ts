@@ -257,6 +257,17 @@ export const CATALOG_SEASONS: readonly { id: string; seasons: readonly Season[];
       "gratin-jambon-brocoli-skyr", "gratin-oeufs-durs-brocoli-lentilles", "colin-gratine-moutarde-champignons",
     ],
   },
+  {
+    // 21 décembre 2026, saveurs à découvrir : mijotés et légumes racines d'un côté, salades fraîches de l'autre.
+    id: "2026-12-saveurs-froid",
+    seasons: ["automne", "hiver"],
+    slugs: ["tajine-poulet-butternut-pruneaux", "goulash-boeuf-poivrons-doufeu", "porc-panais-carottes-miel-cumin", "porc-braise-cinq-epices-champignons", "soupe-turque-lentilles-corail-poulet"],
+  },
+  {
+    id: "2026-12-saveurs-chaud",
+    seasons: ["printemps", "ete"],
+    slugs: ["salade-crevettes-mangue-concombre", "bo-bun-boeuf-citronnelle"],
+  },
 ];
 
 export function applyCatalogSeasons(db: Db, sets: typeof CATALOG_SEASONS = CATALOG_SEASONS): string[] {
