@@ -207,6 +207,33 @@ describe("bot Telegram", () => {
       expect(t.db.select().from(mealLogs).all().map((l) => l.date)).toEqual(["2026-12-07"]);
     });
 
+    it("sac : ouvert depuis le brief, coché puis décoché sur place, texte et boutons à jour", async () => {
+      const t = setup();
+      await t.bot.handleUpdate(t.press(ATHLETE, `bag:show:${TODAY}`));
+      expect(t.sent()[0]).toContain("☐ Électrolytes");
+      await t.bot.handleUpdate(t.press(ATHLETE, `bag:on:${TODAY}:electrolytes`));
+      const edit = () => t.calls.filter((c) => c.method === "editMessageText").at(-1)!;
+      expect(String(edit().payload.text)).toContain("✅ Électrolytes");
+      expect(markup(edit()).flat()).toContainEqual({ text: "✅ Électrolytes", callback_data: `bag:off:${TODAY}:electrolytes` });
+      await t.bot.handleUpdate(t.press(ATHLETE, `bag:off:${TODAY}:electrolytes`));
+      expect(String(edit().payload.text)).toContain("☐ Électrolytes");
+      expect(t.sent()).toHaveLength(1);
+    });
+
+    it("/sac : aujourd'hui le matin, demain à partir de midi ; ancien bouton et Télétravail refusés", async () => {
+      const am = setup();
+      await am.bot.handleUpdate(am.command(ATHLETE, "/sac"));
+      expect(am.sent()[0]).toContain("<b>Mon sac</b> · mar. 8/12");
+      const pm = setup({ date: "2026-12-07", time: "19:00" });
+      await pm.bot.handleUpdate(pm.command(ATHLETE, "/sac"));
+      expect(pm.sent()[0]).toContain("<b>Mon sac de demain</b> · mar. 8/12");
+      await am.bot.handleUpdate(am.press(ATHLETE, "bag:on:2026-12-07:electrolytes"));
+      expect(String(am.calls.at(-1)!.payload.text)).toContain("Bouton périmé");
+      await am.bot.handleUpdate(am.press(ATHLETE, `office:tt:${TODAY}`));
+      await am.bot.handleUpdate(am.press(ATHLETE, `bag:on:${TODAY}:electrolytes`));
+      expect(String(am.calls.at(-1)!.payload.text)).toContain("Pas de Bureau");
+    });
+
     it("le Conjoint ne peut rien cocher", async () => {
       const t = setup();
       await t.bot.handleUpdate(t.press(CONJOINT, `chk:on:${TODAY}:diner`));

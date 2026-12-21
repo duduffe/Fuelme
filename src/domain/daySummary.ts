@@ -42,39 +42,49 @@ export function dairyDessertG(r: Pick<BagRecipe, "ingredients" | "yield_athlete_
   return i ? Math.round(i.quantity / Math.max(1, r?.yield_athlete_meals ?? 1)) : 0;
 }
 
+/** Une chose à mettre dans le sac : clé stable, libellé court (bouton), texte complet. */
+export interface BagItem {
+  key: string;
+  label: string;
+  text: string;
+}
+
 /**
  * « Dans mon sac » un jour de Bureau (Athlète, 11 décembre 2026 : « quoi mettre dans mon sac pour soutenir
  * mon corps ou mon effort ») : ce qui se mange ou se boit hors de la maison ce jour-là. Vide hors Bureau.
  */
-export function officeBag(plan: DayPlan, recipes: Partial<Record<MealSlot, BagRecipe | null | undefined>>): string[] {
+export function officeBagItems(plan: DayPlan, recipes: Partial<Record<MealSlot, BagRecipe | null | undefined>>): BagItem[] {
   if (!plan.isOfficeDay) return [];
-  const out: string[] = [];
+  const out: BagItem[] = [];
+  const put = (key: string, label: string, text: string) => out.push({ key, label, text });
   const intake = (k: string) => plan.intakes.find((i) => i.kind === k);
   const breakfast = recipes.petit_dejeuner;
-  if (breakfast) out.push(`Petit-déjeuner : ${breakfast.title}`);
+  if (breakfast) put("petit_dejeuner", "Petit-déj", `Petit-déjeuner : ${breakfast.title}`);
   const lunch = recipes.dejeuner;
   const starch = intake("dejeuner")?.starch;
   const kind = lunch?.lego?.starch_options[0];
   if (lunch)
-    out.push(`Boîte du déjeuner : ${lunch.title}${lunch.starch_included ? " (plat complet)" : starch ? ` + ${starchPortionG(starch.value, kind)} g de ${(kind ? STARCH_INFO[kind].label : "féculents").toLowerCase()} (poids cuit)` : ""}`);
-  else out.push("Déjeuner : aucun plat prévu au menu");
+    put("dejeuner", "Boîte déjeuner", `Boîte du déjeuner : ${lunch.title}${lunch.starch_included ? " (plat complet)" : starch ? ` + ${starchPortionG(starch.value, kind)} g de ${(kind ? STARCH_INFO[kind].label : "féculents").toLowerCase()} (poids cuit)` : ""}`);
+  else put("dejeuner", "Déjeuner", "Déjeuner : aucun plat prévu au menu");
   const dessert = dairyDessertG(lunch);
-  if (dessert > 0) out.push(`Dessert du déjeuner : ${dessert} g de skyr ou de fromage blanc (ou 1 yaourt, ou 20 g de fromage), pour la leucine`);
+  if (dessert > 0) put("dessert", "Dessert", `Dessert du déjeuner : ${dessert} g de skyr ou de fromage blanc (ou 1 yaourt, ou 20 g de fromage), pour la leucine`);
   const snack = recipes.collation;
-  if (snack) out.push(`Collation : ${snack.title}`);
-  for (const k of ["tampon", "tampon_seance", "pont"]) {
+  if (snack) put("collation", "Collation", `Collation : ${snack.title}`);
+  for (const [k, label] of [["tampon", "Tampon"], ["tampon_seance", "Mini-tampon"], ["pont", "Pont liquide"]] as const) {
     const i = intake(k);
     const what = i?.notes[0]?.split(" — ")[0];
     // Le tampon pris à la maison avant le départ (7 h 00, vélotaf à 7 h 15) n'a rien à faire dans le sac.
-    if (i && what && i.time >= COMMUTE_RULES.outbound) out.push(`${i.label} de ${hour(i.time)} : ${what}`);
+    if (i && what && i.time >= COMMUTE_RULES.outbound) put(k, label, `${i.label} de ${hour(i.time)} : ${what}`);
   }
   const shaker = intake("shaker");
-  if (shaker) out.push(`Shaker vide + ${clearWheyPowderG(shaker.protein.value)} g de Clear Whey (${shaker.protein.value} g de protéines), pour après la séance`);
-  for (const f of plan.intraFueling) out.push(`Pour « ${f.title} » : ${range(f.totalCarbsG)} g de glucides (gels ou boisson)`);
+  if (shaker) put("shaker", "Shaker + whey", `Shaker vide + ${clearWheyPowderG(shaker.protein.value)} g de Clear Whey (${shaker.protein.value} g de protéines), pour après la séance`);
+  for (const [n, f] of plan.intraFueling.entries()) put(`glucides_${n + 1}`, plan.intraFueling.length > 1 ? `Glucides séance ${n + 1}` : "Glucides séance", `Pour « ${f.title} » : ${range(f.totalCarbsG)} g de glucides (gels ou boisson)`);
   // Toujours dans le sac (« je prendrai des électrolytes dans mon sac, comme ça je serai toujours prête ») ; pas de rappel d'hydratation.
-  out.push("Électrolytes");
+  put("electrolytes", "Électrolytes", "Électrolytes");
   return out;
 }
+
+export const officeBag = (...args: Parameters<typeof officeBagItems>): string[] => officeBagItems(...args).map((i) => i.text);
 
 /**
  * Chronologie du jour : les prises (par leur rang dans `plan.intakes`) et les séances, à leur heure. À heure

@@ -16,6 +16,7 @@ import type { IntakeReminder, SessionReminder } from "@/domain/motivation";
 import { isoWeekday, toMinutes, type LocalNow } from "@/domain/time";
 import type { MealSlot } from "@/domain/types";
 import { checkButton, checkRows } from "./checkKeyboard";
+import type { PackedItem } from "../services/bag";
 import type { loadContext } from "./context";
 import { COLOR_EMOJI, COLOR_NAME, esc, type InlineButton, type InlineKeyboard, type OutgoingMessage } from "./format";
 
@@ -77,7 +78,8 @@ export function modeLabel(plan: DayPlan): string {
 /** Boutons du brief : cases à cocher, puis détail / zap, puis mode de la journée. */
 export function athleteKeyboard(plan: DayPlan, canZap: boolean, checks: readonly CheckItem[] = []): InlineKeyboard {
   const actions: InlineButton[] = [{ text: "📋 Détail", callback_data: `more:${plan.date}` }];
-  if (canZap) actions.push({ text: "❌ Zapper une séance", callback_data: `zap:d:${plan.date}` });
+  if (plan.isOfficeDay) actions.push({ text: "🎒 Mon sac", callback_data: `bag:show:${plan.date}` });
+  const zap: InlineButton[] = canZap ? [{ text: "❌ Zapper une séance", callback_data: `zap:d:${plan.date}` }] : [];
   const mode: InlineButton[] = [];
   if (plan.isOfficeDay) mode.push({ text: "🏠 Télétravail", callback_data: `office:tt:${plan.date}` });
   if (plan.commute)
@@ -86,7 +88,7 @@ export function athleteKeyboard(plan: DayPlan, canZap: boolean, checks: readonly
         ? { text: "🚲 Vélotaf", callback_data: `commute:velotaf:${plan.date}` }
         : { text: "🚗 Voiture", callback_data: `commute:voiture:${plan.date}` },
     );
-  return { inline_keyboard: [...checkRows(plan.date, checks), actions, mode].filter((r) => r.length > 0) };
+  return { inline_keyboard: [...checkRows(plan.date, checks), actions, zap, mode].filter((r) => r.length > 0) };
 }
 
 const range = ([a, b]: readonly [number, number]) => (a === b ? `${a}` : `${a}–${b}`);
@@ -129,22 +131,30 @@ function shortFuel(f: DayPlan["intraFueling"][number]): string {
   return `${range(f.totalCarbsG)} g de glucides (${range(f.carbsPerHour)} g par heure) · ${range(mg)} mg de sodium par bidon de ${BOTTLE_ML} ml`;
 }
 
-/** Sac du bureau en une ligne ; la liste pesée est dans « Détail ». */
-function shortBag(plan: DayPlan): string {
-  const shaker = plan.intakes.find((i) => i.kind === "shaker");
-  const items = [
-    "tes repas",
-    plan.intakes.some((i) => i.kind === "tampon_seance") ? "mini-tampon" : null,
-    shaker ? `shaker + ${clearWheyPowderG(shaker.protein.value)} g de Clear Whey` : null,
-    plan.intraFueling.length ? "glucides de séance" : null,
-    "électrolytes",
-  ].filter(Boolean);
-  return `🎒 Sac : ${items.join(", ")}`;
+/**
+ * Check-list du sac de bureau : la liste complète de l'appli (`officeBagItems`), un élément par ligne, et un
+ * bouton par élément. Le message se met à jour à chaque appui.
+ */
+export function bagMessage(date: string, items: readonly PackedItem[], day: "aujourd'hui" | "demain"): OutgoingMessage {
+  const left = items.filter((i) => !i.packed).length;
+  const text = (i: PackedItem) => esc(i.text.replace(" (ou 1 yaourt, ou 20 g de fromage), pour la leucine", ", ou 1 yaourt").replace(" (poids cuit)", ""));
+  const buttons = items.map((i): InlineButton => ({ text: `${i.packed ? "✅" : "☐"} ${i.label}`, callback_data: `bag:${i.packed ? "off" : "on"}:${date}:${i.key}` }));
+  const rows: InlineButton[][] = [];
+  for (let k = 0; k < buttons.length; k += 2) rows.push(buttons.slice(k, k + 2));
+  return {
+    text: [
+      `🎒 <b>Mon sac${day === "demain" ? " de demain" : ""}</b> · ${dayLabel(date)}`,
+      ...items.map((i) => `${i.packed ? "✅" : "☐"} ${text(i)}`),
+      "",
+      left === 0 ? "👌 Tout est dans le sac" : `Encore ${left} à prendre`,
+    ].join("\n"),
+    keyboard: { inline_keyboard: rows },
+  };
 }
 
 /**
  * Brief Athlète de 06h15 (et /today) : la couleur, les séances, les prises, une ligne par élément. Tout ce
- * qui explique (charge, déficit, lipides, fueling détaillé, sac pesé) est derrière « Détail » (`dayDetails`).
+ * qui explique (charge, déficit, lipides, fueling détaillé) est derrière « Détail » (`dayDetails`).
  */
 export function morningBrief(
   plan: DayPlan,
@@ -165,7 +175,6 @@ export function morningBrief(
   lines.push("", "<b>À manger</b>", ...plan.intakes.map((i) => shortIntake(i, recipes)));
   if (plan.j1.active) lines.push("⬆️ Dîner renforcé pour la séance de demain");
   if (extras.creatineG) lines.push(`💊 Créatine : ${String(extras.creatineG).replace(".", ",")} g`);
-  if (plan.isOfficeDay) lines.push("", shortBag(plan));
   if (extras.motivation?.length) lines.push("", ...extras.motivation.map(esc));
   return { text: lines.join("\n"), keyboard: athleteKeyboard(plan, canZap, extras.checks) };
 }
@@ -279,7 +288,9 @@ export function eveningBrief(
   if (left.length) lines.push("", "☑️ Reste à cocher aujourd'hui :");
   // Le mantra se lit avant l'invitation à cocher, collée aux boutons.
   if (motivation.length) lines.splice(left.length ? -2 : lines.length, 0, "", ...motivation.map(esc));
-  return { text: lines.join("\n"), ...(left.length ? { keyboard: { inline_keyboard: checkRows(today.date, left) } } : {}) };
+  const rows = checkRows(today.date, left);
+  if (tomorrow.isOfficeDay) rows.push([{ text: "🎒 Préparer le sac de demain", callback_data: `bag:show:${tomorrow.date}` }]);
+  return { text: lines.join("\n"), ...(rows.length ? { keyboard: { inline_keyboard: rows } } : {}) };
 }
 
 /** « À préparer » (18h00) : décongélation, boîte bureau pesée, prises à emporter, kit nomade. `[]` s'il n'y a rien. */
@@ -463,6 +474,7 @@ export const HELP_TEXT = [
   "<b>Fuelme</b> — commandes",
   "/today — ta journée en bref (Athlète)",
   "/cocher — cocher tes prises et ton mouvement (Athlète)",
+  "/sac — check-list du sac de bureau (Athlète)",
   "/conjoint — carte du dîner de ce soir",
   "/sos — fiches secours (placard, batch express, bureau)",
 ].join("\n");

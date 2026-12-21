@@ -13,10 +13,11 @@ import { notificationsSent } from "../db/schema";
 import { getSetting } from "../db/settings";
 import { loadContext } from "./context";
 import {
-  congratulationMessage, conjointMessage, eveningBrief, intakeReminderMessage, briefFrom, movementReminder, sessionReminderMessage,
+  congratulationMessage, conjointMessage, eveningBrief, intakeReminderMessage, bagMessage, briefFrom, movementReminder, sessionReminderMessage,
   weeklySummaryMessage,
 } from "./messages";
 import { loadWeeklySummary } from "../services/weekly";
+import { loadBag } from "../services/bag";
 import { recentMeasures } from "../services/body";
 import { loadCheckpoint } from "../services/checkpoint";
 import { bodyTrendLines } from "@/domain/bodyTrend";
@@ -56,9 +57,17 @@ async function runOnce(db: Db, notifier: Notifier | null, now: LocalNow): Promis
   });
   const sent: NotificationType[] = [];
   for (const n of toSend(due, now.date, now, sentToday(db, now.date))) {
+    const bag = n.type === "athlete_bag" ? loadBag(db, now.date, now) : [];
+    // Sac déjà bouclé la veille au soir : pas de message pour rien.
+    if (n.type === "athlete_bag" && bag.every((i) => i.packed)) {
+      if (notifier) remember(db, now.date, n.type, "deja_pret");
+      continue;
+    }
     const msg =
       n.type === "athlete_morning"
         ? briefFrom(ctx, shortMotivationLines(db, ctx.plan, now, "matin"))
+        : n.type === "athlete_bag"
+        ? bagMessage(now.date, bag, "aujourd'hui")
         : n.type === "athlete_movement"
           ? movementReminder(ctx.plan, n.expires ? toMinutes(n.expires) - toMinutes(n.due) : 30)
           : n.type === "conjoint_evening"

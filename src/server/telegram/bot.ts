@@ -6,6 +6,7 @@ type UserFromGetMe = NonNullable<BotConfig<FuelmeContext>["botInfo"]>;
 import type { LocalNow } from "@/domain/time";
 import type { Db } from "../db/client";
 import { listSosRecipes } from "../db/recipes";
+import { loadBag, packBagItem } from "../services/bag";
 import { clearMealLog, logMeal, mealLogsFor, setCommuteMode, setMovementStatus, setOfficeDay } from "../services/day";
 import { allergyConflicts, recipesForDate, swapMeal } from "../services/menu";
 import { addDays, weekStart } from "@/domain/time";
@@ -14,7 +15,7 @@ import { unzapWithAlerts, zapWithAlerts } from "./alerts";
 import { loadContext } from "./context";
 import { splitMessage, truncate, type InlineKeyboard, type OutgoingMessage } from "./format";
 import { CHECK_RE, refreshChecks, skippedKeyboard } from "./checkKeyboard";
-import { briefFrom, checklistMessage, conjointMessage, dayDetails, HELP_TEXT, sosMessage, zappable } from "./messages";
+import { bagMessage, briefFrom, checklistMessage, conjointMessage, dayDetails, HELP_TEXT, sosMessage, zappable } from "./messages";
 import type { Notifier, Transport } from "./notifier";
 
 type Role = "athlete" | "conjoint";
@@ -107,6 +108,21 @@ export function createBot(token: string, deps: BotDeps, botInfo?: UserFromGetMe,
     if (ctx.role !== "athlete") return reply(ctx, { text: "Cocher est réservé au profil Athlète. Essaie /conjoint." });
     const c = context();
     return reply(ctx, checklistMessage(c.now.date, c.checks));
+  });
+
+  /** Message du sac d'un jour, `null` si ce n'est pas un jour de Bureau. */
+  const bagFor = (date: string) => {
+    const now = deps.now();
+    const items = loadBag(deps.getDb(), date, now);
+    return items.length ? bagMessage(date, items, date === now.date ? "aujourd'hui" : "demain") : null;
+  };
+
+  // Le matin : le sac du jour ; à partir de midi (ou sans Bureau aujourd'hui) : celui de demain.
+  bot.command("sac", (ctx) => {
+    if (ctx.role !== "athlete") return reply(ctx, { text: "Le sac est réservé au profil Athlète. Essaie /conjoint." });
+    const now = deps.now();
+    const msg = (now.time < "12:00" ? bagFor(now.date) : null) ?? bagFor(addDays(now.date, 1));
+    return reply(ctx, msg ?? { text: "Pas de sac à préparer : pas de Bureau demain." });
   });
 
   bot.command("conjoint", (ctx) => {
@@ -216,6 +232,19 @@ export function createBot(token: string, deps: BotDeps, botInfo?: UserFromGetMe,
     return refresh(ctx, date);
   });
 
+  // Check-list du sac (aujourd'hui ou demain) : ouverte depuis un brief, puis cochée sur place.
+  bot.callbackQuery(/^bag:(show|on|off):(\d{4}-\d{2}-\d{2})(?::([a-z_]+\d*))?$/, async (ctx) => {
+    const [, action, date, key] = ctx.match as unknown as [string, "show" | "on" | "off", string, string | undefined];
+    const now = deps.now();
+    if (date !== now.date && date !== addDays(now.date, 1)) return stale(ctx);
+    const known = action === "show" || (key !== undefined && packBagItem(deps.getDb(), date, key, action === "on", now));
+    const msg = bagFor(date);
+    if (!msg) return ctx.answerCallbackQuery({ text: "Pas de Bureau ce jour-là : pas de sac à préparer", show_alert: true });
+    await ctx.answerCallbackQuery(known ? undefined : { text: "Le contenu du sac a changé, la liste est à jour" });
+    if (action === "show") return reply(ctx, msg);
+    return void (await ctx.editMessageText(msg.text, opts(msg.keyboard)).catch(() => undefined));
+  });
+
   bot.callbackQuery(/^more:(\d{4}-\d{2}-\d{2})$/, async (ctx) => {
     if (ctx.match[1] !== deps.now().date) return stale(ctx);
     await ctx.answerCallbackQuery();
@@ -283,6 +312,7 @@ export function createBot(token: string, deps: BotDeps, botInfo?: UserFromGetMe,
 export const BOT_COMMANDS = [
   { command: "today", description: "Brief du jour (Athlète)" },
   { command: "cocher", description: "Cocher mes prises et mon mouvement" },
+  { command: "sac", description: "Check-list du sac de bureau" },
   { command: "conjoint", description: "Carte du dîner de ce soir" },
   { command: "sos", description: "Fiches secours" },
   { command: "aide", description: "Aide" },

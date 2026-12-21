@@ -4,6 +4,7 @@ import { loadSeedIfEmpty } from "../db/seed";
 import { workouts } from "../db/schema";
 import { listSosRecipes } from "../db/recipes";
 import { setMovementSlot, setOfficeDay } from "../services/day";
+import { loadBag, packBagItem } from "../services/bag";
 import { generateWeek } from "../services/menu";
 import { unzapWithAlerts, zapWithAlerts } from "./alerts";
 import type { OutgoingMessage } from "./format";
@@ -32,13 +33,15 @@ describe("notifications planifiées", () => {
   it("06h15 : brief Athlète avec prises, plats, sac bureau et boutons", async () => {
     const { db, outbox, notifier } = setup();
     db.insert(workouts).values({ eventId: "e1", date: TODAY, startTime: "12:15", title: "Muscu", discipline: "strength", durationMin: 45 }).run();
-    expect(await runNotifications(db, notifier, at("06:15"))).toEqual(["athlete_morning"]);
+    expect(await runNotifications(db, notifier, at("06:15"))).toEqual(["athlete_morning", "athlete_bag"]);
     const { chatId, msg } = outbox[0]!;
     expect(chatId).toBe("111");
     expect(msg.text).toContain("🟡 <b>Jour Jaune musculation</b> · ");
     expect(msg.text).toContain("Filet mignon basse température");
-    expect(msg.text).toContain("🎒 Sac : ");
-    expect(msg.keyboard?.inline_keyboard.slice(-2).map((r) => r.map((b) => b.callback_data))).toEqual([[`more:${TODAY}`, `zap:d:${TODAY}`], [`office:tt:${TODAY}`, `commute:voiture:${TODAY}`]]);
+    // Check-list du sac dans son propre message, juste après.
+    expect(outbox[1]!.msg.text).toContain("🎒 <b>Mon sac</b>");
+    expect(outbox[1]!.msg.text).toContain("☐ Boîte du déjeuner : Filet mignon");
+    expect(msg.keyboard?.inline_keyboard.slice(-3).map((r) => r.map((b) => b.callback_data))).toEqual([[`more:${TODAY}`, `bag:show:${TODAY}`], [`zap:d:${TODAY}`], [`office:tt:${TODAY}`, `commute:voiture:${TODAY}`]]);
     expect(msg.keyboard?.inline_keyboard[0]?.[0]?.text).toBe("☐ Petit-déj");
     // Court : lisible sans faire défiler longtemps sur iPhone.
     expect(msg.text.length).toBeLessThan(1000);
@@ -48,7 +51,20 @@ describe("notifications planifiées", () => {
     const { db, outbox, notifier } = setup();
     await runNotifications(db, notifier, at("06:15"));
     await runNotifications(db, notifier, at("06:16"));
+    expect(outbox).toHaveLength(2);
+  });
+
+  it("sac bouclé la veille : pas de message du sac le matin ; plat changé depuis : il redevient à prendre", async () => {
+    const { db, outbox, notifier } = setup();
+    const eve = at("19:00", "2026-12-07");
+    for (const i of loadBag(db, TODAY, eve)) expect(packBagItem(db, TODAY, i.key, true, eve)).toBe(true);
+    expect(await runNotifications(db, notifier, at("06:15"))).toEqual(["athlete_morning"]);
+    await runNotifications(db, notifier, at("06:16"));
     expect(outbox).toHaveLength(1);
+    const { weeklyMenus } = await import("../db/schema");
+    db.delete(weeklyMenus).run();
+    expect(loadBag(db, TODAY, at("06:20")).find((i) => i.key === "dejeuner")?.packed).toBe(false);
+    expect(loadBag(db, TODAY, at("06:20")).find((i) => i.key === "electrolytes")?.packed).toBe(true);
   });
 
   it("redémarrage à 18h20 : 17h30 Conjoint et 18h00 Athlète rattrapés, pas le brief de 06h15", async () => {
@@ -70,7 +86,7 @@ describe("notifications planifiées", () => {
     const { db, notifier } = setup();
     const failing: Notifier = { ...notifier, transport: { send: async () => { throw new Error("réseau"); } } };
     expect(await runNotifications(db, failing, at("06:15"))).toEqual([]);
-    expect(await runNotifications(db, notifier, at("06:16"))).toEqual(["athlete_morning"]);
+    expect(await runNotifications(db, notifier, at("06:16"))).toEqual(["athlete_morning", "athlete_bag"]);
   });
 
   it("chat non configuré : rien n'est envoyé", async () => {
@@ -155,7 +171,7 @@ describe("messages", () => {
     const msg = morningBrief(ctx.plan, ctx.recipes, true);
     expect(msg.text).not.toContain("🎒");
     expect(msg.text).toContain("Seuil &lt;3x10&gt; &amp; co");
-    expect(msg.keyboard?.inline_keyboard[0]?.map((b) => b.callback_data)).toEqual([`more:${TODAY}`, `zap:d:${TODAY}`]);
+    expect(msg.keyboard?.inline_keyboard.map((r) => r.map((b) => b.callback_data))).toEqual([[`more:${TODAY}`], [`zap:d:${TODAY}`]]);
   });
 
   it("/sos : les 3 fiches dans l'ordre placard, batch express, bureau", () => {

@@ -4,7 +4,7 @@ import { movementSlotTiming } from "./movement";
 import { compareLocal, isoWeekday, toMinutes, type HHMM, type LocalNow } from "./time";
 import type { MealSlot } from "./types";
 
-export const NOTIFICATION_TYPES = ["athlete_morning", "athlete_movement", "conjoint_evening", "athlete_evening", "weekly_summary"] as const;
+export const NOTIFICATION_TYPES = ["athlete_morning", "athlete_bag", "athlete_movement", "conjoint_evening", "athlete_evening", "weekly_summary"] as const;
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
 
 export interface DueNotification {
@@ -40,6 +40,8 @@ export function dueNotifications(
     { type: "conjoint_evening", role: "conjoint", due: times.conjoint },
     { type: "athlete_evening", role: "athlete", due: times.evening },
   ];
+  // Check-list du sac, juste après le brief, les jours de Bureau.
+  if (plan.isOfficeDay) out.splice(1, 0, { type: "athlete_bag", role: "athlete", due: times.morning });
   // Bilan de la semaine (défaut dimanche 14h30, avant le batch).
   if (times.weekly && isoWeekday(plan.date) === times.weekly.weekday) out.push({ type: "weekly_summary", role: "athlete", due: times.weekly.time });
   const timing = movementTiming(plan);
