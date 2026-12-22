@@ -40,6 +40,8 @@ export interface Motivation {
   remaining: string[];
   /** Journée complète aujourd'hui après une journée manquée hier. */
   comeback: boolean;
+  /** Un repas d'aujourd'hui est noté « Autre chose que prévu ». */
+  offPlanToday: boolean;
   /** Objectifs de la semaine en cours (lundi → aujourd'hui). */
   week: WeekGoal[];
 }
@@ -47,10 +49,14 @@ export interface Motivation {
 /** Journées `from` → `to` (bornes comprises) vues par la série « Repas », à partir des prises validées. */
 function loadDays(db: Db, from: IsoDate, to: IsoDate): StreakDay[] {
   const onPlan = new Map<IsoDate, number>();
+  const offPlan = new Set<IsoDate>();
   for (const l of db.select().from(mealLogs).where(and(gte(mealLogs.date, from), lte(mealLogs.date, to))).all())
-    if (MEAL_SLOTS.includes(l.slot as MealSlot) && l.status !== "hors_plan") onPlan.set(l.date, (onPlan.get(l.date) ?? 0) + 1);
+    if (MEAL_SLOTS.includes(l.slot as MealSlot)) {
+      if (l.status === "hors_plan") offPlan.add(l.date);
+      else onPlan.set(l.date, (onPlan.get(l.date) ?? 0) + 1);
+    }
   const days: StreakDay[] = [];
-  for (let date = from; date <= to; date = addDays(date, 1)) days.push({ date, mealsOnPlan: onPlan.get(date) ?? 0 });
+  for (let date = from; date <= to; date = addDays(date, 1)) days.push({ date, mealsOnPlan: onPlan.get(date) ?? 0, ...(offPlan.has(date) ? { offPlan: true } : {}) });
   return days;
 }
 
@@ -114,6 +120,7 @@ export function loadMotivation(db: Db, now: LocalNow, todayPlan?: DayPlan): Moti
     stake: stakeFor(meals, rewards),
     remaining: remainingToday(days.at(-1)!),
     comeback: isComeback(days, now.date),
+    offPlanToday: !!days.at(-1)!.offPlan,
     week: loadWeekGoals(db, weekStart(now.date), now.date),
   };
 }
@@ -135,7 +142,7 @@ export function motivationLines(db: Db, plan: DayPlan, now: LocalNow, moment: Ma
   const out: string[] = [];
   const lines = ([["Repas", m.meals], ["Sport", m.sport]] as const).filter(([, s]) => s.current >= 2).map(([label, s]) => `${label} : ${s.current} jours`);
   if (lines.length) out.push(`🔥 Séries · ${lines.join(" · ")}`);
-  if (moment !== "soir" || !m.stake.todayDone) out.push(...stakeLines(m.stake, m.remaining));
+  if (!m.offPlanToday && (moment !== "soir" || !m.stake.todayDone)) out.push(...stakeLines(m.stake, m.remaining));
   const mantra = mantraFor(db, plan, moment);
   if (mantra) out.push(`💬 « ${mantra.text} »`);
   return out;
@@ -151,8 +158,8 @@ export function shortMotivationLines(db: Db, plan: DayPlan, now: LocalNow, momen
     const line = sessionPointLine(loadMotivation(db, now, plan.date === now.date ? plan : undefined).meals.earned);
     if (line) out.push(line);
   } else {
-    const { stake, meals } = loadMotivation(db, now, plan.date === now.date ? plan : undefined);
-    if (stake.today && !stake.todayDone) out.push(`🎁 Tes 4 prises aujourd'hui = ${stake.today.reward}`);
+    const { stake, meals, offPlanToday } = loadMotivation(db, now, plan.date === now.date ? plan : undefined);
+    if (stake.today && !stake.todayDone && !offPlanToday) out.push(`🎁 Tes 4 prises aujourd'hui = ${stake.today.reward}`);
     else if (meals.current >= 2) out.push(`🔥 Série repas : ${meals.current} jours`);
   }
   const mantra = mantraFor(db, plan, moment);

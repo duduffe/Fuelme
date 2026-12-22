@@ -7,16 +7,22 @@ import type { LocalNow } from "@/domain/time";
 import type { Db } from "../db/client";
 import { listSosRecipes } from "../db/recipes";
 import { loadBag, packBagItem } from "../services/bag";
-import { clearMealLog, logMeal, mealLogsFor, setCommuteMode, setMovementStatus, setOfficeDay } from "../services/day";
-import { allergyConflicts, recipesForDate, swapMeal } from "../services/menu";
+import { adviceAfter, clearMealLog, logExtra, logMeal, mealLogsFor, offPlanLogs, setCommuteMode, setMovementStatus, setOfficeDay } from "../services/day";
+import { allergyConflicts, athleteRecipesForDate, recipesForDate, swapMeal } from "../services/menu";
 import { addDays, weekStart } from "@/domain/time";
-import { MOVEMENT_KEY } from "@/domain/checklist";
+import { MOVEMENT_KEY, SHORT_LABEL } from "@/domain/checklist";
+import { EXTRA_KEY, isExtraKey, type OffPlanSize } from "@/domain/offPlan";
+import { tasteOf, type Taste } from "@/domain/recipeFeedback";
+import { MEAL_SLOTS, type MealSlot } from "@/domain/types";
+import { eq } from "drizzle-orm";
+import { notificationsSent } from "../db/schema";
+import { setTaste } from "../services/tastes";
 import { unzapWithAlerts, zapWithAlerts } from "./alerts";
 import { loadContext } from "./context";
 import { splitMessage, truncate, type InlineKeyboard, type OutgoingMessage } from "./format";
 import { CHECK_RE, refreshChecks, skippedKeyboard } from "./checkKeyboard";
 import { readyFoods } from "../services/cooked";
-import { bagMessage, briefFrom, checklistMessage, conjointMessage, dayDetails, HELP_TEXT, sosMessage, zappable } from "./messages";
+import { bagMessage, briefFrom, checklistMessage, conjointMessage, dayDetails, HELP_TEXT, offPlanDoneMessage, offPlanPickMessage, offPlanSizeMessage, sosMessage, tasteDoneMessage, tasteMessage, zappable } from "./messages";
 import type { Notifier, Transport } from "./notifier";
 
 type Role = "athlete" | "conjoint";
@@ -29,6 +35,17 @@ export interface BotDeps {
   /** Appelé pour un chat privé non autorisé (aide à la configuration). */
   onUnknownChat?: (chatId: string, name: string) => void;
   notifier: () => Notifier | null;
+}
+
+const isMainMeal = (key: string): key is MealSlot => (MEAL_SLOTS as readonly string[]).includes(key);
+const mealLabel = (key: string) => (isMainMeal(key) ? SHORT_LABEL[key] : "Extra");
+
+/** Vrai la première fois seulement : l'avis sur un plat ne se demande qu'une fois sur Telegram. */
+function askTasteOnce(db: Db, date: string, recipeId: number): boolean {
+  const type = `taste:${recipeId}`;
+  if (db.select().from(notificationsSent).where(eq(notificationsSent.type, type)).get()) return false;
+  db.insert(notificationsSent).values({ date, type, payloadHash: null, sentAt: new Date().toISOString() }).run();
+  return true;
 }
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -109,6 +126,12 @@ export function createBot(token: string, deps: BotDeps, botInfo?: UserFromGetMe,
     if (ctx.role !== "athlete") return reply(ctx, { text: "Cocher est réservé au profil Athlète. Essaie /conjoint." });
     const c = context();
     return reply(ctx, checklistMessage(c.now.date, c.checks));
+  });
+
+  bot.command("autre", (ctx) => {
+    if (ctx.role !== "athlete") return reply(ctx, { text: "Noter un repas est réservé au profil Athlète. Essaie /conjoint." });
+    const c = context();
+    return reply(ctx, offPlanPickMessage(c.now.date, c.checks.filter((x) => isMainMeal(x.key) && x.state === "todo")));
   });
 
   /** Message du sac d'un jour, `null` si ce n'est pas un jour de Bureau. */
@@ -226,11 +249,50 @@ export function createBot(token: string, deps: BotDeps, botInfo?: UserFromGetMe,
     else if (action === "off") clearMealLog(db, date, key);
     // « on » ne remplace jamais un choix déjà fait dans l'appli (portion, autre plat).
     else if (action === "alt" || !mealLogsFor(db, date).has(key)) {
-      const res = logMeal(db, date, key, action === "alt" ? "hors_plan" : "valide", now);
+      // « Autre » appuyé deux fois : la taille déjà notée est gardée.
+      const known = action === "alt" && mealLogsFor(db, date).get(key) === "hors_plan";
+      const res = known ? { ok: true } : logMeal(db, date, key, action === "alt" ? "hors_plan" : "valide", now);
       if (!res.ok) return ctx.answerCallbackQuery({ text: "Cette prise n'est plus au plan : tape /cocher pour la liste à jour", show_alert: true });
     }
     await ctx.answerCallbackQuery({ text: action === "off" ? "Décoché" : action === "alt" ? "Noté : autre chose que prévu" : "Coché ✅" });
-    return refresh(ctx, date);
+    await refresh(ctx, date);
+    if (action === "alt" && isMainMeal(key)) return reply(ctx, offPlanSizeMessage(date, key, mealLabel(key)));
+    if (action === "on" && (key === "dejeuner" || key === "diner")) {
+      // Plat jamais noté : une seule question par plat, juste après le repas.
+      const dish = athleteRecipesForDate(db, date)[key];
+      if (dish && tasteOf(dish) === null && askTasteOnce(db, date, dish.id)) return reply(ctx, tasteMessage(dish));
+    }
+  });
+
+  // « J'ai mangé autre chose » : le repas (depuis /autre), puis la taille.
+  bot.callbackQuery(/^offpick:(\d{4}-\d{2}-\d{2}):([a-z_]+)$/, async (ctx) => {
+    const [, date, key] = ctx.match as unknown as [string, string, string];
+    if (date !== deps.now().date || !(isMainMeal(key) || key === EXTRA_KEY)) return stale(ctx);
+    await ctx.answerCallbackQuery();
+    const msg = offPlanSizeMessage(date, key, mealLabel(key));
+    return void (await ctx.editMessageText(msg.text, opts(msg.keyboard)).catch(() => reply(ctx, msg)));
+  });
+
+  bot.callbackQuery(/^off:(leger|normal|copieux):(\d{4}-\d{2}-\d{2}):([a-z_]+)$/, async (ctx) => {
+    const [, size, date, key] = ctx.match as unknown as [string, OffPlanSize, string, string];
+    const now = deps.now();
+    if ((date !== now.date && date !== addDays(now.date, -1)) || !(isMainMeal(key) || key === EXTRA_KEY)) return stale(ctx);
+    const db = deps.getDb();
+    const res = key === EXTRA_KEY ? logExtra(db, date, size, now) : logMeal(db, date, key, "hors_plan", now, size);
+    if (!res.ok) return ctx.answerCallbackQuery({ text: res.error, show_alert: true });
+    await ctx.answerCallbackQuery({ text: "Noté" });
+    const log = offPlanLogs(db, date).filter((l) => (key === EXTRA_KEY ? isExtraKey(l.key) : l.key === key)).at(-1)!;
+    const msg = offPlanDoneMessage(mealLabel(key), size, date === now.date ? adviceAfter(db, log, now) : null);
+    return void (await ctx.editMessageText(msg.text, opts()).catch(() => reply(ctx, msg)));
+  });
+
+  bot.callbackQuery(/^taste:(adore|correct|bof|jamais):(\d+)$/, async (ctx) => {
+    const [, taste, recipeId] = ctx.match as unknown as [string, Taste, string];
+    const res = setTaste(deps.getDb(), Number(recipeId), taste, deps.now());
+    if (!res) return ctx.answerCallbackQuery({ text: "Cette recette n'existe plus", show_alert: true });
+    await ctx.answerCallbackQuery({ text: "Merci, c'est noté" });
+    const msg = tasteDoneMessage(res.title, taste, res.planned);
+    return void (await ctx.editMessageText(msg.text, opts()).catch(() => reply(ctx, msg)));
   });
 
   // Check-list du sac (aujourd'hui ou demain) : ouverte depuis un brief, puis cochée sur place.
@@ -313,6 +375,7 @@ export function createBot(token: string, deps: BotDeps, botInfo?: UserFromGetMe,
 export const BOT_COMMANDS = [
   { command: "today", description: "Brief du jour (Athlète)" },
   { command: "cocher", description: "Cocher mes prises et mon mouvement" },
+  { command: "autre", description: "J'ai mangé autre chose, ou un extra" },
   { command: "sac", description: "Check-list du sac de bureau" },
   { command: "conjoint", description: "Carte du dîner de ce soir" },
   { command: "sos", description: "Fiches secours" },

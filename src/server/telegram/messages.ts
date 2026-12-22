@@ -14,6 +14,8 @@ import type { Recipe } from "@/domain/recipe.schema";
 import type { SessionEval } from "@/domain/sessions";
 import type { IntakeReminder, SessionReminder } from "@/domain/motivation";
 import { isoWeekday, toMinutes, type LocalNow } from "@/domain/time";
+import { EXTRA_KEY, OFF_PLAN_LABEL, OFF_PLAN_SIZES, type OffPlanAdvice, type OffPlanSize } from "@/domain/offPlan";
+import { TASTE_EFFECT, TASTE_LABEL, TASTES, type Taste } from "@/domain/recipeFeedback";
 import type { MealSlot } from "@/domain/types";
 import { checkButton, checkRows } from "./checkKeyboard";
 import { isDish, type ReadyFood } from "../services/cooked";
@@ -483,10 +485,49 @@ export function congratulationMessage(items: readonly { title: string; reward: s
   return { text: lines.join("\n") };
 }
 
+const sizeRow = (date: string, key: string): InlineButton[] => OFF_PLAN_SIZES.map((s) => ({ text: OFF_PLAN_LABEL[s], callback_data: `off:${s}:${date}:${key}` }));
+
+/** « Autre » sur une prise : noté, il ne manque que la taille. */
+export const offPlanSizeMessage = (date: string, key: string, label: string): OutgoingMessage => ({
+  text: `🔀 <b>${esc(label)} : autre chose</b>\nC'était plutôt…`,
+  keyboard: { inline_keyboard: [sizeRow(date, key)] },
+});
+
+/** /autre : quel repas a été remplacé, ou un extra en plus. */
+export const offPlanPickMessage = (date: string, meals: readonly { key: string; label: string }[]): OutgoingMessage => ({
+  text: "🔀 <b>J'ai mangé autre chose</b>\nÀ la place de quel repas ?",
+  keyboard: {
+    inline_keyboard: [
+      ...meals.map((m) => [{ text: m.label, callback_data: `offpick:${date}:${m.key}` }]),
+      [{ text: "🥂 Un apéro, un extra", callback_data: `offpick:${date}:${EXTRA_KEY}` }],
+    ],
+  },
+});
+
+/** Écart noté : la suite de la journée, sans compensation. */
+export const offPlanDoneMessage = (label: string, size: OffPlanSize, advice: OffPlanAdvice | null): OutgoingMessage => ({
+  text: [`✓ <b>${esc(label)} : ${OFF_PLAN_LABEL[size].toLowerCase()}, noté</b>`, ...(advice ? ["", `<b>${esc(advice.next)}</b>`, ...advice.tips.map(esc)] : [])].join("\n"),
+});
+
+/** « C'était bon ? » après un plat pas encore noté. */
+export const tasteMessage = (recipe: { id: number; title: string }): OutgoingMessage => ({
+  text: `🍽 <b>${esc(recipe.title)}</b>\nC'était bon ?`,
+  keyboard: { inline_keyboard: [TASTES.slice(0, 2), TASTES.slice(2)].map((row) => row.map((t) => ({ text: TASTE_LABEL[t], callback_data: `taste:${t}:${recipe.id}` }))) },
+});
+
+export const tasteDoneMessage = (title: string, taste: Taste, planned: readonly { date: string; slot: MealSlot }[]): OutgoingMessage => ({
+  text: [
+    `<b>${esc(title)}</b>`,
+    `${TASTE_LABEL[taste]} : ${TASTE_EFFECT[taste]}.`,
+    ...(planned.length ? [`Il est encore prévu : ${planned.map((m) => `${SHORT_LABEL[m.slot].toLowerCase()} ${dayLabel(m.date)}`).join(", ")}. Change-le dans Menu.`] : []),
+  ].join("\n"),
+});
+
 export const HELP_TEXT = [
   "<b>Fuelme</b> — commandes",
   "/today — ta journée en bref (Athlète)",
   "/cocher — cocher tes prises et ton mouvement (Athlète)",
+  "/autre — noter que tu as mangé autre chose, ou un extra (Athlète)",
   "/sac — check-list du sac de bureau (Athlète)",
   "/conjoint — carte du dîner de ce soir",
   "/sos — fiches secours (placard, batch express, bureau)",

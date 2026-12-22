@@ -22,7 +22,7 @@ import { localNow } from "@/server/guard";
 import { intervalsClientFromEnv } from "@/server/intervals/fromEnv";
 import { loadDayPlan, officeDayInfo } from "@/server/plan";
 import { getDb } from "@/server/runtime";
-import { mealLogsFor, mealLogTimesFor } from "@/server/services/day";
+import { adviceAfter, mealLogsFor, mealLogTimesFor, offPlanLogs } from "@/server/services/day";
 import { treatFor } from "@/domain/treats";
 import { treatPlannedOn } from "@/server/services/treats";
 import { earnedRewards, loadMotivation, mantraFor } from "@/server/services/motivation";
@@ -41,6 +41,8 @@ import { readFlash } from "@/server/flash";
 import { currentRole, currentView } from "@/server/session";
 import { FlashBanner } from "@/components/FlashBanner";
 import { NowCard } from "@/components/NowCard";
+import { ExtrasCard } from "@/components/OffPlan";
+import { isExtraKey } from "@/domain/offPlan";
 import { EarnedJokersLine, ProgressLink, WeekGoalList } from "@/components/WeekGoals";
 import { recentMeasures } from "@/server/services/body";
 import { loadCheckpoint } from "@/server/services/checkpoint";
@@ -230,6 +232,14 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
     return { ...e, treat, plannedOn: treat ? treatPlannedOn(db, treat.slug, e.date, now.date) : null };
   });
   const logKeys = intakeLogKeys(plan.intakes);
+  // Écarts du jour : le conseil « et maintenant » suit seulement le dernier (à l'heure près), aujourd'hui.
+  const offPlan = offPlanLogs(db, date);
+  const lastOff = date === now.date && offPlan.length > 0 ? offPlan.reduce((a, b) => ((b.time ?? now.time) >= (a.time ?? now.time) ? b : a)) : null;
+  const offAdvice = lastOff ? adviceAfter(db, lastOff, now, plan) : null;
+  const offPlanFor = (key: string) => {
+    const l = offPlan.find((x) => x.key === key);
+    return l ? { size: l.size, advice: l.key === lastOff?.key ? offAdvice : null } : undefined;
+  };
   const nextIndex = date === now.date ? plan.intakes.findIndex((i, k) => !i.locked && !logs.get(logKeys[k]!)) : -1;
   const nextIntake = nextIndex >= 0 ? plan.intakes[nextIndex]! : null;
   const joker = meals && meals.current > 0 ? meals.jokerDate : null;
@@ -406,6 +416,8 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
             <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
               {motivation.comeback
                 ? "💪 Bravo pour le retour : tes 4 prises sont validées, après un jour manqué hier."
+                : motivation.offPlanToday
+                  ? "Un repas différent aujourd'hui, et c'est noté : la régularité se joue sur la semaine, pas sur un repas."
                 : meals.todayDone
                   ? "4 prises validées ✓ Bravo."
                   : <>Aujourd&apos;hui, il reste : {motivation.remaining.join(", ")}.{motivation.stake.today && <strong> Fais-le et tu gagnes ton plaisir ce soir.</strong>}</>}
@@ -469,13 +481,16 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
               t.session ? (
                 <SessionRow key={`s-${t.session.workout.id}`} e={t.session} canEdit={canEdit} canZap={zappable(date)} timeline fueling={fuelingFor(t.session.workout.id)} />
               ) : (
-                <IntakeRow key={logKeys[t.k]} i={plan.intakes[t.k]!} logKey={logKeys[t.k]!} date={date} log={logs.get(logKeys[t.k]!)} loggedAt={logTimes.get(logKeys[t.k]!)} canEdit={canEdit} next={t.k === nextIndex}
+                <IntakeRow key={logKeys[t.k]} i={plan.intakes[t.k]!} logKey={logKeys[t.k]!} date={date} log={logs.get(logKeys[t.k]!)} loggedAt={logTimes.get(logKeys[t.k]!)} canEdit={canEdit} next={t.k === nextIndex} offPlan={offPlanFor(logKeys[t.k]!)}
                   changeHref={plan.intakes[t.k]!.kind in recipesToday && recipesToday[plan.intakes[t.k]!.kind as keyof typeof recipesToday] ? `/menu/choisir?w=${monday}&d=${date}&slot=${plan.intakes[t.k]!.kind}` : undefined}
                   recipe={plan.intakes[t.k]!.kind in recipesToday ? recipesToday[plan.intakes[t.k]!.kind as keyof typeof recipesToday] : undefined}
                   presence={plan.intakes[t.k]!.kind in presence ? presence[plan.intakes[t.k]!.kind as keyof typeof presence] : undefined} />
               ),
             ])}
           </ul>
+          {date <= now.date && (canEdit || offPlan.some((l) => isExtraKey(l.key))) && (
+            <ExtrasCard date={date} extras={offPlan.filter((l) => isExtraKey(l.key)).map((l) => ({ ...l, advice: offPlanFor(l.key)?.advice ?? null }))} canEdit={canEdit} />
+          )}
           {evening && !plan.intakes.some((i) => i.kind === "diner") && <EveningCard k={evening} plan={tonight} />}
 
           <Card>

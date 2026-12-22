@@ -2,6 +2,7 @@ import Link from "next/link";
 import { mealAction } from "@/app/day-actions";
 import type { Intake } from "@/domain/dayPlan";
 import { MEAL_SLOTS, type MealSlot } from "@/domain/types";
+import { OffPlanSizes } from "./OffPlan";
 import { TapButton } from "./TapButton";
 
 const clock = (t: string) => t.replace(/^0/, "").replace(":", " h ");
@@ -11,6 +12,7 @@ export function NowCard({ intake, date, canEdit, logKey, recipe }: {
   intake: Intake; date: string; canEdit: boolean; logKey: string; recipe?: { id: number; title: string };
 }) {
   const detail = [intake.protein.value > 0 ? `${intake.protein.value} g de protéines` : null, intake.carbsG > 0 ? `${intake.carbsG} g de glucides` : null].filter(Boolean).join(" · ");
+  const isMeal = MEAL_SLOTS.includes(intake.kind as MealSlot);
   return (
     <section aria-label="Maintenant" className="rounded-2xl border-2 border-zinc-900 bg-white p-4 shadow-sm dark:border-zinc-100 dark:bg-zinc-900">
       <p className="text-xs font-semibold uppercase tracking-wide text-zinc-500">Maintenant</p>
@@ -22,13 +24,25 @@ export function NowCard({ intake, date, canEdit, logKey, recipe }: {
           <form action={mealAction} className="flex flex-1">
             <input type="hidden" name="date" value={date} />
             <input type="hidden" name="slot" value={logKey} />
-            <TapButton name="status" value="valide" className="flex-1 bg-green-700 text-white">{MEAL_SLOTS.includes(intake.kind as MealSlot) ? "Mangé" : "Pris"}</TapButton>
+            <TapButton name="status" value="valide" className="flex-1 bg-green-700 text-white">{isMeal ? "Mangé" : "Pris"}</TapButton>
           </form>
         )}
         <a href={`#prise-${logKey.replace("#", "-")}`} className="flex min-h-11 flex-1 items-center justify-center rounded-xl bg-zinc-100 px-3 text-sm font-medium dark:bg-zinc-800">
           Voir le détail
         </a>
       </div>
+      {canEdit && isMeal && (
+        <details className="group mt-1">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-center text-sm text-zinc-600 dark:text-zinc-400 [&::-webkit-details-marker]:hidden">
+            J&apos;ai mangé autre chose <span aria-hidden className="ml-1 transition-transform group-open:rotate-180">▾</span>
+          </summary>
+          <form action={mealAction} aria-label="Autre chose que prévu">
+            <input type="hidden" name="date" value={date} />
+            <input type="hidden" name="slot" value={logKey} />
+            <OffPlanSizes name="status" prefix="hors_plan:" />
+          </form>
+        </details>
+      )}
     </section>
   );
 }

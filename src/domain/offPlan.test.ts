@@ -1,0 +1,52 @@
+import { describe, expect, it } from "vitest";
+import type { DayPlan, Intake } from "./dayPlan";
+import { intakeKcal } from "./ea";
+import { isExtraKey, nextExtraKey, offPlanAdvice } from "./offPlan";
+
+const intake = (kind: string, time: string, over: Partial<Intake> = {}) =>
+  ({ kind, time, label: kind, notes: [], starch: kind === "dejeuner" || kind === "diner" ? { value: 150 } : null, postEffort: false, lowFat: false, locked: false, ...over }) as unknown as Intake;
+const plan = (over: Record<string, unknown> = {}) =>
+  ({ lunchColor: "vert", dinnerColor: "vert", j1: { active: false }, intakes: [intake("petit_dejeuner", "07:30"), intake("dejeuner", "13:00"), intake("shaker", "15:00"), intake("collation", "16:30"), intake("diner", "20:00")], ...over }) as unknown as DayPlan;
+const base = { plan: plan(), time: "13:00", logged: new Set(["petit_dejeuner", "dejeuner"]), tomorrowBreakfast: "07:30" };
+
+describe("offPlanAdvice : la suite après un écart", () => {
+  it("prochain repas pas encore coché, comme prévu, même après un copieux", () => {
+    const a = offPlanAdvice({ ...base, size: "copieux" });
+    expect(a.next).toBe("Prochain repas : collation à 16 h 30, comme prévu.");
+    expect(a.tips.join(" ")).toContain("Ne saute rien pour compenser");
+  });
+  it("dîner Vert après un copieux : protéines et légumes, féculents selon la faim", () => {
+    const a = offPlanAdvice({ ...base, size: "copieux", logged: new Set(["dejeuner", "collation"]) });
+    expect(a.next).toContain("dîner à 20 h 00");
+    expect(a.tips[0]).toContain("féculents selon ta faim");
+  });
+  it("repas qui nourrit une séance (Rouge, J-1, post-effort) : portion entière, même après un copieux", () => {
+    const logged = new Set(["dejeuner", "collation"]);
+    for (const p of [plan({ dinnerColor: "rouge" }), plan({ j1: { active: true } }), plan({ intakes: [intake("diner", "20:00", { postEffort: true })] })])
+      expect(offPlanAdvice({ ...base, plan: p, size: "copieux", logged }).tips[0]).toContain("portion entière");
+  });
+  it("léger : un en-cas protéiné si faim ; plus de repas aujourd'hui : demain normal, sans rattrapage", () => {
+    expect(offPlanAdvice({ ...base, size: "leger" }).tips.join(" ")).toContain("skyr");
+    const last = offPlanAdvice({ ...base, size: "copieux", time: "20:00" });
+    expect(last.next).toBe("La suite : demain, petit-déjeuner à 7 h 30, comme d'habitude.");
+    expect(last.tips.join(" ")).toContain("Rien à rattraper");
+  });
+});
+
+describe("extras et énergie estimée", () => {
+  it("clés d'extra : extra, extra#2… 9 au plus", () => {
+    expect(nextExtraKey([])).toBe("extra");
+    expect(nextExtraKey(["diner", "extra", "extra#3"])).toBe("extra#2");
+    expect(nextExtraKey(["extra", ...Array.from({ length: 8 }, (_, i) => `extra#${i + 2}`)])).toBeNull();
+    expect(isExtraKey("extra#2")).toBe(true);
+    expect(isExtraKey("diner")).toBe(false);
+  });
+  it("la taille module le forfait ; un ancien journal sans taille reste « normal »", () => {
+    const kcal = (offPlan?: "leger" | "normal" | "copieux", kind: "diner" | "extra" = "diner") => intakeKcal({ kind, status: "hors_plan", macros: null, ...(offPlan ? { offPlan } : {}) } as Parameters<typeof intakeKcal>[0]).kcal;
+    expect(kcal()).toBe(650);
+    expect(kcal("normal")).toBe(650);
+    expect(kcal("leger")).toBe(455);
+    expect(kcal("copieux")).toBe(1170);
+    expect(kcal("leger", "extra")).toBe(210);
+  });
+});

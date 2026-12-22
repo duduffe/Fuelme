@@ -152,6 +152,8 @@ export interface StreakDay {
   date: IsoDate;
   /** Prises principales validées en suivant le plan (0 à 4 ; « Hors-plan » ne compte pas). */
   mealsOnPlan: number;
+  /** Au moins une prise principale notée « Autre chose que prévu » : la journée à 4 prises n'est plus possible. */
+  offPlan?: boolean;
 }
 
 /** Une journée vue par la série « Sport ». Les séances viennent d'intervals.icu (Velocity y envoie les siennes). */
@@ -353,6 +355,8 @@ export function stakeFor(journee: Pick<Streak, "current" | "todayDone">, rewards
 
 /** Ce qu'il reste à faire aujourd'hui pour une journée complète (texte court), `[]` si tout est fait. */
 export function remainingToday(d: StreakDay): string[] {
+  // Un écart est noté : rien à réclamer, la journée s'arrête là pour la série.
+  if (d.offPlan) return [];
   const meals = STREAK_MEALS_PER_DAY - d.mealsOnPlan;
   return meals > 0 ? [`${meals} prise${meals > 1 ? "s" : ""} à valider`] : [];
 }

@@ -1,4 +1,4 @@
-import { and, count, gte, lte, eq } from "drizzle-orm";
+import { and, count, gte, lte, eq, max } from "drizzle-orm";
 import { computeDayPlan, type DayPlan } from "@/domain/dayPlan";
 import { isRaceA } from "@/domain/riche";
 import { effectiveStart } from "@/domain/sessions";
@@ -92,9 +92,9 @@ export function isOfficeDay(db: Db, date: IsoDate): boolean {
  */
 const eaStatusCache = new WeakMap<Db, { key: string; status: EaStatus }>();
 function eaStatusFor(db: Db, today: IsoDate): EaStatus {
-  const logs = db.select({ n: count() }).from(mealLogs).get()?.n ?? 0;
+  const logs = db.select({ n: count(), at: max(mealLogs.updatedAt) }).from(mealLogs).get();
   const done = db.select({ n: count() }).from(workoutsTable).where(eq(workoutsTable.status, "completed")).get()?.n ?? 0;
-  const key = `${today}|${logs}|${done}`;
+  const key = `${today}|${logs?.n ?? 0}|${logs?.at ?? ""}|${done}`;
   const hit = eaStatusCache.get(db);
   if (hit?.key === key) return hit.status;
   const status = loadEaTrend(db, today).status;

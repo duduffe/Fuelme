@@ -4,6 +4,8 @@ import { openDb, runMigrations } from "../db/client";
 import { loadSeedIfEmpty } from "../db/seed";
 import { dayOverrides, mealLogs, workoutOverrides, workouts } from "../db/schema";
 import { logMeal } from "../services/day";
+import { chooseMeal, mealCandidates, startManualWeek } from "../services/menu";
+import { getRecipe } from "../services/recipes";
 import { createBot } from "./bot";
 
 const TODAY = "2026-12-08";
@@ -182,6 +184,45 @@ describe("bot Telegram", () => {
       expect(t.db.select().from(mealLogs).get()?.status).toBe("portion_plus");
       await t.bot.handleUpdate(t.press(ATHLETE, `chk:alt:${TODAY}:diner`));
       expect(t.db.select().from(mealLogs).all().find((l) => l.slot === "diner")?.status).toBe("hors_plan");
+    });
+
+    const lastEdit = (t: ReturnType<typeof setup>) => String(t.calls.filter((c) => c.method === "editMessageText").at(-1)?.payload.text);
+
+    it("« Autre » demande la taille, puis donne la suite ; /autre note aussi un extra", async () => {
+      const t = setup({ date: TODAY, time: "13:30" });
+      await t.bot.handleUpdate(t.press(ATHLETE, `chk:alt:${TODAY}:dejeuner`));
+      expect(t.sent()[0]).toContain("Déjeuner : autre chose");
+      await t.bot.handleUpdate(t.press(ATHLETE, `off:copieux:${TODAY}:dejeuner`));
+      expect(lastEdit(t)).toContain("Prochain repas : collation");
+      // Second appui sur « Autre » : la taille est gardée.
+      await t.bot.handleUpdate(t.press(ATHLETE, `chk:alt:${TODAY}:dejeuner`));
+      expect(t.db.select().from(mealLogs).get()?.snapshot).toMatchObject({ offPlan: "copieux" });
+      await t.bot.handleUpdate(t.command(ATHLETE, "/autre"));
+      const pick = markup(t.calls.filter((c) => c.method === "sendMessage").at(-1)!).flat().map((b) => b.callback_data);
+      expect(pick).toContain(`offpick:${TODAY}:extra`);
+      expect(pick).not.toContain(`offpick:${TODAY}:dejeuner`);
+      await t.bot.handleUpdate(t.press(ATHLETE, `off:leger:${TODAY}:extra`));
+      expect(t.db.select().from(mealLogs).all().map((l) => l.slot)).toEqual(["dejeuner", "extra"]);
+      await t.bot.handleUpdate(t.press(ATHLETE, `off:leger:2026-12-01:diner`));
+      await t.bot.handleUpdate(t.press(CONJOINT, `off:leger:${TODAY}:diner`));
+      expect(t.db.select().from(mealLogs).all()).toHaveLength(2);
+    });
+
+    it("plat jamais noté : une seule question après le repas, la réponse va sur la fiche", async () => {
+      const t = setup({ date: TODAY, time: "13:30" });
+      const now = { date: TODAY, time: "13:30" };
+      startManualWeek(t.db, "2026-12-07", now);
+      const dish = mealCandidates(t.db, "2026-12-07", TODAY, "diner", now)!.candidates[0]!.recipe;
+      chooseMeal(t.db, "2026-12-07", TODAY, "diner", dish.id, now);
+      await t.bot.handleUpdate(t.press(ATHLETE, `chk:on:${TODAY}:diner`));
+      expect(t.sent()).toHaveLength(1);
+      expect(t.sent()[0]).toContain("C'était bon ?");
+      await t.bot.handleUpdate(t.press(ATHLETE, `chk:off:${TODAY}:diner`));
+      await t.bot.handleUpdate(t.press(ATHLETE, `chk:on:${TODAY}:diner`));
+      expect(t.sent()).toHaveLength(1);
+      await t.bot.handleUpdate(t.press(ATHLETE, `taste:bof:${dish.id}`));
+      expect(getRecipe(t.db, dish.id)?.rating).toBe(2);
+      expect(lastEdit(t)).toContain("en dernier");
     });
 
     it("zapper une prise : rien n'est enregistré, et on peut se raviser", async () => {
