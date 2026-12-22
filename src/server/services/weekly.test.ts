@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { dueNotifications } from "@/domain/notifications";
-import { weeklySummary, weeklySummaryLines } from "@/domain/weeklySummary";
+import { menuReadyLine, weeklySummary, weekReview } from "@/domain/weeklySummary";
+import type { WeekGoal, WeekGoalId } from "@/domain/weekGoals";
 import { openDb, runMigrations } from "../db/client";
 import { mealLogs, workoutOverrides, workouts } from "../db/schema";
 import { loadSeedIfEmpty } from "../db/seed";
@@ -22,24 +23,38 @@ const log = (date: string, slot: string, protein: number | null, status: "valide
   ({ date, slot, status, snapshot: { macros: protein === null ? null : { protein_g: protein, carbs_g: 0, fat_g: 0 } }, recipeId: null });
 
 describe("bilan du dimanche (domaine)", () => {
-  it("comptages : protéines ≥ 155 g, post-effort par jour d'entraînement, mouvement, zaps", () => {
+  it("comptages : protéines ≥ 155 g, post-effort par jour d'entraînement", () => {
     const s = weeklySummary(
       [
-        { date: "2026-12-07", mealProteinG: 160, postEffortPlanned: true, postEffortHeld: true, movementDone: true, zapped: 0 },
-        { date: "2026-12-08", mealProteinG: 120, postEffortPlanned: true, postEffortHeld: false, movementDone: false, zapped: 1 },
-        { date: "2026-12-09", mealProteinG: 155, postEffortPlanned: false, postEffortHeld: false, movementDone: true, zapped: 0 },
+        { date: "2026-12-07", mealProteinG: 160, postEffortPlanned: true, postEffortHeld: true },
+        { date: "2026-12-08", mealProteinG: 120, postEffortPlanned: true, postEffortHeld: false },
+        { date: "2026-12-09", mealProteinG: 155, postEffortPlanned: false, postEffortHeld: false },
       ],
       { status: "moderee", average: 38.2, previousAverage: 35 },
     );
-    expect(s).toMatchObject({ days: 3, proteinDays: 2, postEffortDays: 2, postEffortHeldDays: 1, movementDays: 2, zapped: 1 });
-    const lines = weeklySummaryLines(s, false);
-    expect(lines[0]).toContain("2/3");
-    expect(lines.join("\n")).toContain("+3.2 vs semaine précédente");
-    expect(lines.at(-1)).toContain("à générer avant le batch");
+    expect(s).toMatchObject({ days: 3, proteinDays: 2, postEffortDays: 2, postEffortHeldDays: 1 });
+    expect(weekReview(s).energy).toContain("+3.2 vs semaine précédente");
+    expect(menuReadyLine(false)).toContain("à générer avant le batch");
   });
   it("semaine sans données : rien de faux", () => {
     const s = weeklySummary([], { status: "insuffisant", average: null, previousAverage: null });
-    expect(weeklySummaryLines(s, true).join("\n")).toContain("Aucune prise après séance prévue");
+    expect(weekReview(s)).toMatchObject({ wins: ["Semaine sans suivi : on repart de zéro, sans rien rattraper"], adjust: null });
+  });
+
+  it("d'abord les réussites, puis une seule chose à ajuster, la plus utile", () => {
+    const days = Array.from({ length: 6 }, (_, i) => ({ date: `2026-12-${String(7 + i).padStart(2, "0")}`, mealProteinG: 160, postEffortPlanned: false, postEffortHeld: false }));
+    const goal = (id: WeekGoalId, label: string, done: number, target: number): WeekGoal => ({ id, label, done, target, reached: done >= target });
+    const goals = (complete: number, weighIns: number) => [goal("completeDays", "Journées à 4 prises", complete, 5), goal("weighIns", "Pesées", weighIns, 3)];
+    const ok = { status: "optimale", average: 46, previousAverage: null } as const;
+    const review = (g: WeekGoal[], ea: Parameters<typeof weeklySummary>[1] = ok, d = days) => weekReview(weeklySummary(d, ea, g));
+    expect(review(goals(5, 3)).wins[0]).toBe("Journées à 4 prises : objectif atteint (5 sur 5)");
+    expect(review(goals(5, 3)).adjust).toBeNull();
+    expect(review(goals(3, 1)).adjust).toContain("Journées à 4 prises : 3 sur 5");
+    expect(review(goals(5, 1)).adjust).toContain("Pesées : 1 sur 3");
+    expect(review(goals(3, 1), ok, days.map((d) => ({ ...d, mealProteinG: 90 }))).adjust).toContain("Protéines");
+    expect(review(goals(5, 1), ok, days.map((d) => ({ ...d, postEffortPlanned: true }))).adjust).toContain("Prise après la séance : 0/6");
+    // Énergie disponible basse : la santé avant tout.
+    expect(review(goals(0, 0), { status: "basse", average: 28, previousAverage: null }).adjust).toContain("mange davantage");
   });
   it("prévu seulement le jour réglé (défaut dimanche 14h30)", () => {
     const db = fresh();
@@ -67,7 +82,7 @@ describe("bilan du dimanche (SQLite + Telegram)", () => {
     const z = db.insert(workouts).values({ eventId: "z", date: "2026-12-09", startTime: "18:00", title: "Seuil", discipline: "run", durationMin: 50, tssPlanned: 60 }).returning().get();
     db.insert(workoutOverrides).values({ workoutId: z.id, skippedAt: "2026-12-09T12:00" }).run();
     const { summary, nextWeekMenuReady } = loadWeeklySummary(db, SUNDAY);
-    expect(summary).toMatchObject({ days: 6, proteinDays: 1, postEffortDays: 1, postEffortHeldDays: 1, zapped: 1 });
+    expect(summary).toMatchObject({ days: 6, proteinDays: 1, postEffortDays: 1, postEffortHeldDays: 1 });
     expect(nextWeekMenuReady).toBe(false);
     generateWeek(db, "2026-12-14", SUNDAY);
     expect(loadWeeklySummary(db, SUNDAY).nextWeekMenuReady).toBe(true);
@@ -81,5 +96,6 @@ describe("bilan du dimanche (SQLite + Telegram)", () => {
     await runNotifications(db, notifier, { ...SUNDAY, time: "14:31" });
     const weekly = outbox.filter((o) => o.msg.text.includes("Bilan de la semaine"));
     expect(weekly.map((o) => o.chatId)).toEqual(["1"]);
+    expect(weekly[0]!.msg.text.match(/Une seule chose à ajuster/g)?.length ?? 0).toBeLessThanOrEqual(1);
   });
 });

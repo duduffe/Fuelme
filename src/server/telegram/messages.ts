@@ -8,7 +8,7 @@ import type { EveningTask } from "@/domain/eveningTasks";
 import { STARCH_INFO, TRAVEL, clearWheyPowderG } from "@/domain/constants";
 import { RECOVERY_RULES } from "@/domain/recovery";
 import { PAUSE_TEXT } from "@/domain/goal";
-import { weeklySummaryLines, type WeeklySummary } from "@/domain/weeklySummary";
+import { menuReadyLine, weekReview, type WeeklySummary } from "@/domain/weeklySummary";
 import type { DayPlan, Intake } from "@/domain/dayPlan";
 import type { Recipe } from "@/domain/recipe.schema";
 import type { SessionEval } from "@/domain/sessions";
@@ -406,9 +406,12 @@ export function sosMessage(recipes: readonly (Pick<Recipe, "title" | "sos_kind" 
   };
 }
 
-/** Bilan du dimanche (avant le batch). */
+/** Bilan du dimanche (avant le batch) : les réussites d'abord, puis une seule chose à ajuster. */
 export function weeklySummaryMessage(summary: WeeklySummary, nextWeekMenuReady: boolean, motivation: readonly string[] = [], body: readonly string[] = []): OutgoingMessage {
-  const lines = ["📊 <b>Bilan de la semaine</b>", "", ...weeklySummaryLines(summary, nextWeekMenuReady).map((l) => `• ${esc(l)}`)];
+  const r = weekReview(summary);
+  const lines = ["📊 <b>Bilan de la semaine</b>", "", "👏 <b>Réussi</b>", ...r.wins.map((l) => `• ${esc(l)}`)];
+  if (r.adjust) lines.push("", "🎯 <b>Une seule chose à ajuster</b>", esc(r.adjust));
+  lines.push("", `• ${esc(r.energy)}`, `• ${esc(menuReadyLine(nextWeekMenuReady))}`);
   // Suivi « m'affiner » : tendances seulement (poids moyen sur 7 jours, tour de taille).
   if (body.length) lines.push("", "📏 <b>Suivi</b>", ...body.map((l) => `• ${esc(l)}`));
   if (motivation.length) lines.push("", ...motivation.map(esc));
@@ -417,6 +420,11 @@ export function weeklySummaryMessage(summary: WeeklySummary, nextWeekMenuReady: 
 
 const inLabel = (inMin: number) =>
   inMin >= 60 && inMin % 60 === 0 ? `${inMin / 60} h` : inMin > 60 ? `${Math.floor(inMin / 60)} h ${String(inMin % 60).padStart(2, "0")}` : `${inMin} min`;
+
+/** 4 prises validées le lendemain d'un jour manqué. */
+export const comebackMessage = (): OutgoingMessage => ({
+  text: "💪 <b>Bravo pour le retour !</b>\nTes 4 prises sont validées aujourd'hui, après un jour manqué. C'est cette reprise qui fait la régularité.",
+});
 
 /**
  * Rappels d'une séance prévue. « Préparation » (1 h avant) : fueling et prise qui précède.
