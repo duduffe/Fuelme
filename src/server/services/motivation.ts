@@ -1,70 +1,111 @@
 import { and, eq, gte, like, lte } from "drizzle-orm";
 import type { DayPlan } from "@/domain/dayPlan";
 import {
-  computeStreaks, pickMantra, remainingToday, stakeFor, stakeLines, streakLine,
-  type Mantra, type MantraMoment, type Reward, type Stake, type Streak, type StreakDay,
+  isComeback, mealStreak, pickMantra, remainingToday, sportStreak, stakeFor, stakeLines,
+  type Mantra, type MantraMoment, type Reward, type SportDay, type Stake, type Streak, type StreakDay,
 } from "@/domain/motivation";
-import { addDays, type IsoDate, type LocalNow } from "@/domain/time";
+import { recoveryStatus } from "@/domain/recovery";
+import { addDays, weekStart, type IsoDate, type LocalNow } from "@/domain/time";
 import { MEAL_SLOTS, type MealSlot } from "@/domain/types";
+import { weekGoals, type WeekGoal } from "@/domain/weekGoals";
 import type { Db } from "../db/client";
-import { mealLogs, notificationsSent } from "../db/schema";
+import { mealLogs, notificationsSent, wellness } from "../db/schema";
 import { getSetting } from "../db/settings";
 import { loadDayPlan } from "../plan";
+import { listMeasures } from "./body";
 
-/** Les séries sont calculées par tranches de 30 jours, étendues tant qu'une série court depuis le début de la période. */
-export const STREAK_WINDOW_DAYS = 30;
-export const STREAK_MAX_DAYS = 120;
+/**
+ * Séries relues à partir d'un lundi (le joker se compte par semaine entière). « Repas » : un an, lu dans les prises
+ * validées. « Sport » : tranches de 4 semaines, étendues tant que la série court (chaque journée est recalculée).
+ */
+export const MEAL_STREAK_DAYS = 364;
+export const SPORT_WINDOW_DAYS = 28;
+export const SPORT_MAX_DAYS = 112;
 /** Type des notifications « série complétée » (une ligne par série et par palier, le jour où il est atteint). */
 export const STREAK_SENT_PREFIX = "streak:";
 
 const isSession = (c: string) => c === "cardio" || c === "strength";
 
 export interface Motivation {
-  streaks: Streak[];
-  /** La journée en cours vue par les séries. */
-  today: StreakDay;
+  /** Série « Repas » : 4 prises validées. */
+  meals: Streak;
+  /** Série « Sport » : séances prévues faites et mouvement du jour. */
+  sport: Streak;
   rewards: Reward[];
-  /** Enjeu du jour sur la série « Journées complètes ». */
+  /** Enjeu du jour sur la série « Repas ». */
   stake: Stake;
   /** Ce qu'il reste à faire aujourd'hui pour une journée complète. */
   remaining: string[];
+  /** Journée complète aujourd'hui après une journée manquée hier. */
+  comeback: boolean;
+  /** Objectifs de la semaine en cours (lundi → aujourd'hui). */
+  week: WeekGoal[];
 }
 
-/** Journées `from` → `to` (bornes comprises) vues par les séries. */
-function streakDays(db: Db, now: LocalNow, from: IsoDate, to: IsoDate, todayPlan?: DayPlan): StreakDay[] {
-  const logs = db.select().from(mealLogs).where(and(gte(mealLogs.date, from), lte(mealLogs.date, to))).all();
+/** Journées `from` → `to` (bornes comprises) vues par la série « Repas », à partir des prises validées. */
+function loadDays(db: Db, from: IsoDate, to: IsoDate): StreakDay[] {
+  const onPlan = new Map<IsoDate, number>();
+  for (const l of db.select().from(mealLogs).where(and(gte(mealLogs.date, from), lte(mealLogs.date, to))).all())
+    if (MEAL_SLOTS.includes(l.slot as MealSlot) && l.status !== "hors_plan") onPlan.set(l.date, (onPlan.get(l.date) ?? 0) + 1);
   const days: StreakDay[] = [];
+  for (let date = from; date <= to; date = addDays(date, 1)) days.push({ date, mealsOnPlan: onPlan.get(date) ?? 0 });
+  return days;
+}
+
+/** Journées `from` → `to` vues par la série « Sport ». */
+function loadSportDays(db: Db, now: LocalNow, from: IsoDate, to: IsoDate, todayPlan?: DayPlan): SportDay[] {
+  const health = db
+    .select({ date: wellness.date, hrv: wellness.hrv, restingHr: wellness.restingHr, sleepSecs: wellness.sleepSecs, sleepScore: wellness.sleepScore })
+    .from(wellness)
+    .where(and(gte(wellness.date, addDays(from, -7)), lte(wellness.date, to)))
+    .all();
+  const days: SportDay[] = [];
   for (let date = from; date <= to; date = addDays(date, 1)) {
     const plan = date === now.date && todayPlan ? todayPlan : loadDayPlan(db, date, now);
     const sessions = plan.sessions.filter((e) => isSession(e.category) || e.category === "skipped");
     days.push({
       date,
-      mealsOnPlan: logs.filter((l) => l.date === date && MEAL_SLOTS.includes(l.slot as MealSlot) && l.status !== "hors_plan").length,
       sessionsPlanned: sessions.length,
       sessionsDone: sessions.filter((e) => isSession(e.category) && e.workout.status === "completed").length,
       movementDone: plan.movement.status === "done",
+      ...(recoveryStatus(health, date).maintenance ? { restJustified: true } : {}),
     });
   }
   return days;
 }
 
-/** Séries de réussites, plaisirs et enjeu du jour, à partir des prises validées, des séances et du mouvement. */
-export function loadMotivation(db: Db, now: LocalNow, todayPlan?: DayPlan): Motivation {
-  const rewards = getSetting(db, "streak_rewards");
-  let span = STREAK_WINDOW_DAYS;
-  let days = streakDays(db, now, addDays(now.date, -span), now.date, todayPlan);
-  let streaks = computeStreaks(days, now.date, rewards);
-  // Une série jamais interrompue sur la période a peut-être commencé avant : on ajoute la tranche précédente.
-  while (span < STREAK_MAX_DAYS && streaks.some((s) => s.openEnded && s.current > 0)) {
-    days = [...streakDays(db, now, addDays(now.date, -span - STREAK_WINDOW_DAYS), addDays(now.date, -span - 1)), ...days];
-    span += STREAK_WINDOW_DAYS;
-    streaks = computeStreaks(days, now.date, rewards);
+function loadSportStreak(db: Db, now: LocalNow, todayPlan?: DayPlan): Streak {
+  let from = weekStart(addDays(now.date, -SPORT_WINDOW_DAYS));
+  const oldest = addDays(from, SPORT_WINDOW_DAYS - SPORT_MAX_DAYS);
+  let days = loadSportDays(db, now, from, now.date, todayPlan);
+  let streak = sportStreak(days, now.date);
+  while (from > oldest && streak.openEnded && streak.current > 0) {
+    const before = addDays(from, -SPORT_WINDOW_DAYS);
+    days = [...loadSportDays(db, now, before, addDays(from, -1)), ...days];
+    from = before;
+    streak = sportStreak(days, now.date);
   }
-  const today = days.at(-1)!;
-  return { streaks, today, rewards, stake: stakeFor(streaks.find((s) => s.id === "journee")!, rewards), remaining: remainingToday(today) };
+  return streak;
 }
 
-export const loadStreaks = (db: Db, now: LocalNow, todayPlan?: DayPlan): Streak[] => loadMotivation(db, now, todayPlan).streaks;
+/** Objectifs de la semaine sur une période donnée. */
+export const loadWeekGoals = (db: Db, from: IsoDate, to: IsoDate): WeekGoal[] =>
+  weekGoals({ days: loadDays(db, from, to), measures: listMeasures(db, from, to), targets: getSetting(db, "week_targets") });
+
+/** Série, plaisirs, enjeu du jour et objectifs de la semaine, à partir des prises validées et des pesées. */
+export function loadMotivation(db: Db, now: LocalNow, todayPlan?: DayPlan): Motivation {
+  const rewards = getSetting(db, "streak_rewards");
+  const days = loadDays(db, weekStart(addDays(now.date, -MEAL_STREAK_DAYS)), now.date);
+  const meals = mealStreak(days, now.date, rewards);
+  return {
+    meals, rewards,
+    sport: loadSportStreak(db, now, todayPlan),
+    stake: stakeFor(meals, rewards),
+    remaining: remainingToday(days.at(-1)!),
+    comeback: isComeback(days, now.date),
+    week: loadWeekGoals(db, weekStart(now.date), now.date),
+  };
+}
 
 /** Mantra du moment (`null` si les mantras sont désactivés dans Réglages). */
 export function mantraFor(db: Db, plan: DayPlan, moment: MantraMoment): Mantra | null {
@@ -81,8 +122,8 @@ export function mantraFor(db: Db, plan: DayPlan, moment: MantraMoment): Mantra |
 export function motivationLines(db: Db, plan: DayPlan, now: LocalNow, moment: MantraMoment): string[] {
   const m = loadMotivation(db, now, plan.date === now.date ? plan : undefined);
   const out: string[] = [];
-  const line = streakLine(m.streaks);
-  if (line) out.push(`🔥 ${line}`);
+  const lines = ([["Repas", m.meals], ["Sport", m.sport]] as const).filter(([, s]) => s.current >= 2).map(([label, s]) => `${label} : ${s.current} jours`);
+  if (lines.length) out.push(`🔥 Séries · ${lines.join(" · ")}`);
   if (moment !== "soir" || !m.stake.todayDone) out.push(...stakeLines(m.stake, m.remaining));
   const mantra = mantraFor(db, plan, moment);
   if (mantra) out.push(`💬 « ${mantra.text} »`);
@@ -96,17 +137,16 @@ export function motivationLines(db: Db, plan: DayPlan, now: LocalNow, moment: Ma
 export function shortMotivationLines(db: Db, plan: DayPlan, now: LocalNow, moment: MantraMoment): string[] {
   const out: string[] = [];
   if (moment !== "seance") {
-    const { stake, streaks } = loadMotivation(db, now, plan.date === now.date ? plan : undefined);
-    const days = streaks.find((s) => s.id === "journee")!.current;
-    if (stake.today && !stake.todayDone) out.push(`🎁 Journée complète aujourd'hui = ${stake.today.reward}`);
-    else if (days >= 2) out.push(`🔥 ${days} journées complètes d'affilée`);
+    const { stake, meals } = loadMotivation(db, now, plan.date === now.date ? plan : undefined);
+    if (stake.today && !stake.todayDone) out.push(`🎁 Tes 4 prises aujourd'hui = ${stake.today.reward}`);
+    else if (meals.current >= 2) out.push(`🔥 Série repas : ${meals.current} jours`);
   }
   const mantra = mantraFor(db, plan, moment);
   if (mantra) out.push(`💬 « ${mantra.text} »`);
   return out;
 }
 
-/** Plaisirs gagnés récemment (série « Journées complètes »), du plus récent au plus ancien. */
+/** Plaisirs gagnés récemment (série « Repas »), du plus récent au plus ancien. */
 export function earnedRewards(db: Db, today: IsoDate, days = 14): { date: IsoDate; at: number; reward: string }[] {
   return db
     .select()

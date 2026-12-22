@@ -38,7 +38,7 @@ export function IntakeRow({ i, logKey, date, log, loggedAt, canEdit, changeHref,
   const { dessert } = mealCourses(i, recipe);
   const isMeal = i.kind !== "tampon" && i.kind !== "tampon_seance" && i.kind !== "shaker" && i.kind !== "pont";
   return (
-    <li className={`rounded-2xl border bg-white p-4 shadow-sm dark:bg-zinc-900 ${log ? "border-green-300 dark:border-green-900" : next ? "border-sky-500 ring-2 ring-sky-500/30" : "border-zinc-200 dark:border-zinc-800"}`}>
+    <li id={`prise-${logKey.replace("#", "-")}`} className={`scroll-mt-4 rounded-2xl border bg-white p-4 shadow-sm dark:bg-zinc-900 ${log ? "border-green-300 dark:border-green-900" : next ? "border-sky-500 ring-2 ring-sky-500/30" : "border-zinc-200 dark:border-zinc-800"}`}>
       {next && <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-sky-700 dark:text-sky-400">Prochaine prise</p>}
       <div className="flex items-baseline justify-between gap-2">
         <span className={`font-semibold ${i.locked && !log ? "text-zinc-500" : ""}`}>

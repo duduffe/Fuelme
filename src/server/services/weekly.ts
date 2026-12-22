@@ -9,6 +9,7 @@ import { mealLogs } from "../db/schema";
 import { loadDayPlan } from "../plan";
 import { loadEaTrend } from "./ea";
 import { getWeek } from "./menu";
+import { loadWeekGoals } from "./motivation";
 import { getRecipe } from "./recipes";
 
 /** Jours clos résumés : du lundi de la semaine à la veille (lundi → semaine précédente complète). */
@@ -41,13 +42,11 @@ export function loadWeeklySummary(db: Db, now: LocalNow): { summary: WeeklySumma
       mealProteinG: Math.round(mealProteinG),
       postEffortPlanned: post.length > 0,
       postEffortHeld: post.length > 0 && post.every((x) => logged.has(x.key)),
-      movementDone: plan.movement.status === "done",
-      zapped: plan.sessions.filter((e) => e.category === "skipped").length,
     });
   }
   const ea = loadEaTrend(db, now.date);
   return {
-    summary: weeklySummary(days, { status: ea.status, average: ea.average, previousAverage: ea.previousAverage }),
+    summary: weeklySummary(days, { status: ea.status, average: ea.average, previousAverage: ea.previousAverage }, loadWeekGoals(db, from, to)),
     nextWeekMenuReady: getWeek(db, addDays(weekStart(now.date), 7)) !== null,
   };
 }

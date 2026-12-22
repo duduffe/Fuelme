@@ -61,7 +61,7 @@ describe("suivi « m'affiner » depuis SQLite", () => {
     setSetting(db, "creatine_reminder", { enabled: true, doseG: 3 });
     const on = loadContext(db, NOW.date, NOW);
     expect(morningBrief(on.plan, on.recipes, false, { creatineG: on.creatineG }).text).toContain("💊 Créatine : 3 g");
-    const summary = { days: 6, proteinDays: 5, postEffortDays: 3, postEffortHeldDays: 3, movementDays: 5, zapped: 0, ea: { status: "moderee" as const, average: 36, previousAverage: 35 } };
+    const summary = { days: 6, proteinDays: 5, postEffortDays: 3, postEffortHeldDays: 3, goals: [], ea: { status: "moderee" as const, average: 36, previousAverage: 35 } };
     const msg = weeklySummaryMessage(summary, true, [], ["Tour de taille : 90,5 cm"]).text;
     expect(msg).toContain("📏 <b>Suivi</b>");
     expect(msg).toContain("Tour de taille : 90,5 cm");

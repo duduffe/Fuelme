@@ -238,6 +238,22 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
             Mantras dans les messages et sur le tableau de bord
             <input type="checkbox" name="mantras_enabled" defaultChecked={getSetting(db, "mantras_enabled")} className="h-6 w-6" />
           </label>
+          <p className="mt-3 text-sm font-semibold">Mes objectifs de la semaine</p>
+          {(
+            [
+              ["completeDays", "Journées à 4 prises (sur 7)"],
+              ["weighIns", "Pesées (3 au moins pour une moyenne fiable)"],
+            ] as const
+          ).map(([key, label]) => (
+            <label key={key} className="mt-2 flex items-center justify-between gap-3 text-sm">
+              <span>{label}</span>
+              <input type="number" name={`week_${key}`} min={1} max={7} defaultValue={getSetting(db, "week_targets")[key]} required className={`${input} w-24`} />
+            </label>
+          ))}
+          <label className="mt-2 flex flex-col gap-1 text-sm">
+            Vêtement repère, essayé une fois par mois
+            <input type="text" name="garment_label" minLength={2} maxLength={60} required defaultValue={getSetting(db, "garment").label} className={input} />
+          </label>
           <p className="mt-3 text-sm font-semibold">Rappels Telegram (minutes avant, 0 = aucun)</p>
           {(
             [
@@ -266,7 +282,8 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
               placeholder="7 : Une soirée film" className={`${input} py-2`} />
           </label>
           <p className="mt-1 text-xs text-zinc-500">
-            Gagnés avec la série « Journées complètes » : les 4 prises validées, les séances prévues faites et le mouvement du jour.
+            Gagnés avec la série « Repas » : les 4 prises validées chaque jour. La série « Sport » est comptée à part.
+            Un joker par semaine : un jour manqué ne casse pas la série.
             Telegram t&apos;annonce le matin ce qui est en jeu et te félicite une fois le palier atteint.
           </p>
           <label className="mt-3 flex flex-col gap-1 text-sm">

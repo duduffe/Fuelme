@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
-  computeStreaks, congratulation, congratulationsDue, DEFAULT_REWARDS, formatRewards, intakeReminders, intakeRemindersToSend, isSessionIntake, MANTRAS, mantraThemes,
-  nextReward, parseCustomMantras, parseRewards, pickMantra, remainingToday, remindersToSend, rewardAt, sessionReminders, stakeFor, stakeLines, streakLine,
-  type StreakDay,
+  congratulation, DEFAULT_REWARDS, formatRewards, intakeReminders, intakeRemindersToSend, isComeback, isSessionIntake, MANTRAS, mantraThemes, mealStreak,
+  nextReward, parseCustomMantras, parseRewards, pickMantra, remainingToday, remindersToSend, rewardAt, sessionReminders, sportStreak, stakeFor, stakeLines,
+  type SportDay, type StreakDay,
 } from "./motivation";
 import { computeDayPlan } from "./dayPlan";
 import { planInput } from "./fixtures.test-utils";
@@ -58,65 +58,61 @@ describe("mantras", () => {
   });
 });
 
-const TODAY = "2026-12-10";
-const day = (offset: number, p: Partial<StreakDay> = {}): StreakDay => ({
-  date: addDays(TODAY, offset), mealsOnPlan: 4, sessionsPlanned: 1, sessionsDone: 1, movementDone: true, ...p,
-});
-const get = (days: StreakDay[], id: string) => computeStreaks(days, TODAY).find((s) => s.id === id)!;
+const TODAY = "2026-12-10"; // jeudi : la semaine en cours commence à -3 (lundi 7 décembre)
+const day = (offset: number, mealsOnPlan = 4): StreakDay => ({ date: addDays(TODAY, offset), mealsOnPlan });
+const meals = (...days: StreakDay[]) => mealStreak(days, TODAY);
 
-describe("séries de réussites", () => {
-  it("compte les jours consécutifs ; un jour passé raté remet à zéro", () => {
-    const days = [day(-4, { mealsOnPlan: 2 }), day(-3), day(-2), day(-1), day(0)];
-    expect(get(days, "prises")).toMatchObject({ current: 4, best: 4, todayDone: true, unit: "jour" });
-    expect(get([day(-3), day(-2), day(-1, { mealsOnPlan: 3 }), day(0)], "prises")).toMatchObject({ current: 1, best: 2 });
+describe("série « Repas » (4 prises validées)", () => {
+  it("joker : le premier jour manqué de la semaine ne compte pas mais ne casse rien, le deuxième remet à zéro", () => {
+    expect(meals(day(-4, 2), day(-3), day(-2), day(-1), day(0))).toMatchObject({ current: 4, best: 4, todayDone: true, jokerDate: null });
+    expect(meals(day(-3), day(-2), day(-1, 3), day(0))).toMatchObject({ current: 3, best: 3, jokerDate: addDays(TODAY, -1) });
+    expect(meals(day(-3), day(-2, 3), day(-1, 3), day(0))).toMatchObject({ current: 1, best: 1, jokerDate: null });
+  });
+
+  it("joker : un nouveau chaque lundi ; pas annoncé quand il n'y avait pas de série à protéger", () => {
+    // Dimanche manqué (semaine d'avant), puis mardi manqué : deux semaines, deux jokers.
+    expect(meals(day(-6), day(-5), day(-4, 3), day(-3), day(-2, 3), day(-1), day(0))).toMatchObject({ current: 5, jokerDate: addDays(TODAY, -2) });
+    expect(meals(day(-3, 3), day(-2), day(-1), day(0))).toMatchObject({ current: 3, jokerDate: null });
   });
 
   it("aujourd'hui ne casse jamais la série tant que la journée n'est pas finie", () => {
-    const s = get([day(-2), day(-1), day(0, { mealsOnPlan: 1, movementDone: false, sessionsDone: 0 })], "prises");
-    expect(s).toMatchObject({ current: 2, todayDone: false, milestone: null });
-    expect(get([day(-2), day(-1), day(0, { movementDone: false })], "mouvement")).toMatchObject({ current: 2, todayDone: false });
-  });
-
-  it("séances : comptées en séances, jour sans séance neutre, séance manquée ou zappée → zéro", () => {
-    const days = [day(-4, { sessionsPlanned: 2, sessionsDone: 2 }), day(-3, { sessionsPlanned: 0, sessionsDone: 0 }), day(-2), day(-1), day(0, { sessionsPlanned: 2, sessionsDone: 1 })];
-    expect(get(days, "seances")).toMatchObject({ current: 5, unit: "séance", todayDone: false, milestone: 5 });
-    expect(get([day(-2), day(-1, { sessionsPlanned: 2, sessionsDone: 1 }), day(0)], "seances")).toMatchObject({ current: 1, best: 1 });
-    expect(get([day(-1), day(0, { sessionsPlanned: 0, sessionsDone: 0 })], "seances")).toMatchObject({ current: 1, todayDone: false });
+    expect(meals(day(-2), day(-1), day(0, 1))).toMatchObject({ current: 2, todayDone: false, milestone: null });
+    // Même quand le joker de la semaine est déjà utilisé.
+    expect(meals(day(-3), day(-2), day(-1, 0), day(0, 0))).toMatchObject({ current: 2 });
   });
 
   it("paliers : signalés seulement le jour où la série est complétée, jamais avant ni le lendemain", () => {
-    const three = [day(-2), day(-1), day(0)];
-    expect(get(three, "prises").milestone).toBe(3);
-    expect(congratulation(get(three, "prises"), DEFAULT_REWARDS)).toEqual({ title: "4 prises à 40 g : 3 jours d'affilée !", reward: null, next: null });
-    // Journée pas encore complète : rien à féliciter, même à un jour du palier.
-    expect(get([day(-2), day(-1), day(0, { mealsOnPlan: 3 })], "prises").milestone).toBeNull();
-    expect(congratulation(get([day(-2), day(-1), day(0, { mealsOnPlan: 3 })], "journee"), DEFAULT_REWARDS)).toBeNull();
-    expect(get([day(-3), day(-2), day(-1), day(0, { mealsOnPlan: 0 })], "prises").milestone).toBeNull();
-    expect(get([day(-3), day(-2), day(-1), day(0)], "prises").milestone).toBeNull();
+    expect(meals(day(-2), day(-1), day(0)).milestone).toBe(3);
+    expect(meals(day(-2), day(-1), day(0, 3)).milestone).toBeNull();
+    expect(congratulation(meals(day(-2), day(-1), day(0, 3)), DEFAULT_REWARDS)).toBeNull();
+    expect(meals(day(-3), day(-2), day(-1), day(0, 0)).milestone).toBeNull();
+    expect(meals(day(-3), day(-2), day(-1), day(0)).milestone).toBeNull();
   });
 
-  it("ligne de résumé : seulement les séries d'au moins 2", () => {
-    expect(streakLine(computeStreaks([day(-1), day(0)], TODAY))).toBe(
-      "Journées complètes : 2 jours · 4 prises à 40 g : 2 jours · Séances faites : 2 séances · Mouvement du jour : 2 jours",
-    );
-    expect(streakLine(computeStreaks([day(0, { mealsOnPlan: 0, sessionsDone: 0, movementDone: false })], TODAY))).toBeNull();
-  });
-
-  it("série jamais interrompue sur la période : signalée (le chargeur regarde alors plus loin)", () => {
-    expect(get([day(-1), day(0)], "journee").openEnded).toBe(true);
-    expect(get([day(-2, { movementDone: false }), day(-1), day(0)], "journee").openEnded).toBe(false);
+  it("retour : 4 prises le lendemain d'un jour manqué seulement", () => {
+    expect(isComeback([day(-2), day(-1, 3), day(0)], TODAY)).toBe(true);
+    expect(isComeback([day(-2), day(-1, 3), day(0, 3)], TODAY)).toBe(false);
+    expect(isComeback([day(-2), day(-1), day(0)], TODAY)).toBe(false);
+    expect(isComeback([day(-1, 3), day(0)], TODAY)).toBe(false); // toute première journée réussie
   });
 });
 
-describe("journées complètes et plaisirs à gagner", () => {
-  it("journée complète = 4 prises + séances prévues faites + mouvement ; un jour sans séance compte", () => {
-    const days = [day(-3, { sessionsPlanned: 0, sessionsDone: 0 }), day(-2), day(-1, { movementDone: false }), day(0)];
-    expect(get(days, "journee")).toMatchObject({ current: 1, best: 2, todayDone: true });
-    expect(get([day(-1), day(0, { sessionsPlanned: 2, sessionsDone: 1 })], "journee")).toMatchObject({ current: 1, todayDone: false });
-    expect(remainingToday(day(0, { mealsOnPlan: 2, sessionsPlanned: 1, sessionsDone: 0, movementDone: false }))).toEqual(["2 prises à valider", "1 séance", "le mouvement du jour"]);
-    expect(remainingToday(day(0))).toEqual([]);
+describe("série « Sport » (à part)", () => {
+  const sport = (offset: number, p: Partial<SportDay> = {}): SportDay => ({ date: addDays(TODAY, offset), sessionsPlanned: 1, sessionsDone: 1, movementDone: true, ...p });
+
+  it("séances prévues faites et mouvement ; un jour sans séance compte avec le mouvement ; joker comme les repas", () => {
+    const days = [sport(-3, { sessionsPlanned: 0, sessionsDone: 0 }), sport(-2), sport(-1, { movementDone: false }), sport(0)];
+    expect(sportStreak(days, TODAY)).toMatchObject({ current: 3, milestone: 3, jokerDate: addDays(TODAY, -1), openEnded: true });
+    const twice = [sport(-3), sport(-2, { sessionsPlanned: 2 }), sport(-1, { movementDone: false }), sport(0)];
+    expect(sportStreak(twice, TODAY)).toMatchObject({ current: 1, openEnded: false });
   });
 
+  it("repos justifié (récupération basse) : la séance pas faite ne casse rien et n'utilise pas le joker", () => {
+    expect(sportStreak([sport(-2), sport(-1, { sessionsDone: 0, restJustified: true }), sport(0)], TODAY)).toMatchObject({ current: 3, jokerDate: null });
+  });
+});
+
+describe("plaisirs à gagner (série « Repas »)", () => {
   it("plaisirs par défaut : goûts et exclusions de l'Athlète, paliers 3 / 5 / 7 / 10 / 14 / 21 / 30, puis tous les 30 jours", () => {
     expect(DEFAULT_REWARDS.map((r) => r.at)).toEqual([3, 5, 7, 10, 14, 21, 30]);
     for (const r of DEFAULT_REWARDS) expect(r.reward).not.toMatch(/poisson|saumon|veau|agneau|mouton|gâteau|dessert|chocolat|pizza|burger|glace|apéro|vin\b|massage|spa\b|manucure|tenue|shopping/i);
@@ -133,47 +129,33 @@ describe("journées complètes et plaisirs à gagner", () => {
     expect(parseRewards(formatRewards(DEFAULT_REWARDS))).toEqual(DEFAULT_REWARDS);
   });
 
-  it("palier gagné le jour où la journée complète fait atteindre 7 jours, avec le prochain plaisir", () => {
+  it("palier gagné le jour où les 4 prises font atteindre 7 jours, avec le prochain plaisir", () => {
     const week = [-6, -5, -4, -3, -2, -1].map((o) => day(o));
-    const pending = get([...week, day(0, { mealsOnPlan: 3 })], "journee");
-    expect(pending).toMatchObject({ current: 6, milestone: null, todayDone: false });
-    const done = get([...week, day(0)], "journee");
+    expect(meals(...week, day(0, 3))).toMatchObject({ current: 6, milestone: null, todayDone: false });
+    const done = meals(...week, day(0));
     expect(done).toMatchObject({ current: 7, milestone: 7 });
-    expect(congratulation(done, DEFAULT_REWARDS)).toEqual({
-      title: "Journées complètes : 7 jours d'affilée !", reward: DEFAULT_REWARDS[2]!.reward, next: DEFAULT_REWARDS[3],
-    });
+    expect(congratulation(done, DEFAULT_REWARDS)).toEqual({ title: "Repas : 7 jours !", reward: DEFAULT_REWARDS[2]!.reward, next: DEFAULT_REWARDS[3] });
     // Paliers personnalisés.
-    expect(computeStreaks([day(-1), day(0)], TODAY, [{ at: 2, reward: "Sieste" }]).find((s) => s.id === "journee")!.milestone).toBe(2);
-  });
-
-  it("un seul message : prises et mouvement ne sont pas félicités à part quand la journée complète vise le même palier", () => {
-    const two = [day(-2), day(-1)];
-    // 4 prises validées, mouvement pas encore fait : la journée (3 jours) n'est pas finie → on attend.
-    expect(congratulationsDue(computeStreaks([...two, day(0, { movementDone: false })], TODAY)).map((s) => s.id)).toEqual(["seances"]);
-    // Journée finie : la série « Journées complètes » porte les félicitations.
-    expect(congratulationsDue(computeStreaks([...two, day(0)], TODAY)).map((s) => s.id)).toEqual(["journee", "seances"]);
-    // Série de prises plus longue que celle des journées complètes : félicitée pour elle-même.
-    const longer = [day(-2, { movementDone: false }), day(-1, { movementDone: false }), day(0, { movementDone: false })];
-    expect(congratulationsDue(computeStreaks(longer, TODAY)).map((s) => s.id)).toEqual(["prises", "seances"]);
+    expect(mealStreak([day(-1), day(0)], TODAY, [{ at: 2, reward: "Sieste" }]).milestone).toBe(2);
   });
 
   it("enjeu du jour : « si je fais bien ma journée, je complète la série et je gagne X »", () => {
     const week = [-6, -5, -4, -3, -2, -1].map((o) => day(o));
-    const today = day(0, { mealsOnPlan: 1, sessionsDone: 0, movementDone: false });
-    const stake = stakeFor(get([...week, today], "journee"), DEFAULT_REWARDS);
+    const today = day(0, 1);
+    const stake = stakeFor(meals(...week, today), DEFAULT_REWARDS);
     expect(stake).toMatchObject({ reach: 7, todayDone: false, today: DEFAULT_REWARDS[2], next: { at: 10, inDays: 4 } });
     expect(stakeLines(stake, remainingToday(today))).toEqual([
-      `🎯 Journée complète aujourd'hui (3 prises à valider, 1 séance, le mouvement du jour) = série de 7 jours complétée → 🎁 ${DEFAULT_REWARDS[2]!.reward}`,
+      `🎯 Tes 4 prises aujourd'hui (3 prises à valider) = série de 7 jours complétée → 🎁 ${DEFAULT_REWARDS[2]!.reward}`,
     ]);
     // Pas de palier aujourd'hui : on annonce le prochain plaisir et la distance.
-    const early = stakeFor(get([day(-1), today], "journee"), DEFAULT_REWARDS);
+    const early = stakeFor(meals(day(-1), today), DEFAULT_REWARDS);
     expect(early).toMatchObject({ reach: 2, today: null, next: { at: 3, inDays: 2 } });
-    expect(stakeLines(early, ["1 séance"])).toEqual([
-      "🎯 Journée complète aujourd'hui (1 séance) = 2 jours d'affilée",
-      `🎁 Encore 2 journées complètes pour gagner : ${DEFAULT_REWARDS[0]!.reward}`,
+    expect(stakeLines(early, ["3 prises à valider"])).toEqual([
+      "🎯 Tes 4 prises aujourd'hui (3 prises à valider) = 2 jours de série",
+      `🎁 Encore 2 jours à 4 prises pour gagner : ${DEFAULT_REWARDS[0]!.reward}`,
     ]);
     // Journée déjà complète : plus rien à annoncer.
-    expect(stakeLines(stakeFor(get([...week, day(0)], "journee"), DEFAULT_REWARDS), [])).toEqual([]);
+    expect(stakeLines(stakeFor(meals(...week, day(0)), DEFAULT_REWARDS), [])).toEqual([]);
   });
 });
 

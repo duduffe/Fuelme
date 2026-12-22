@@ -2,7 +2,7 @@ import { RecipeSchema, type Recipe, type RecipeInput } from "./recipe.schema";
 import { normalizeText } from "./text";
 
 /**
- * Plats récompenses : beaux produits gagnés avec la série « Journées complètes ». Jamais proposés par le
+ * Plats récompenses : beaux produits gagnés avec la série « Repas ». Jamais proposés par le
  * générateur, « Changer » ou « Choisir » (`isTreat`) : ils n'entrent au menu que par le bouton de la
  * récompense gagnée. La fiche est ajoutée au catalogue la première fois qu'elle est mise au menu.
  *

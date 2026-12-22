@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { addDays } from "@/domain/time";
 import { openDb, runMigrations } from "../db/client";
 import { loadSeedIfEmpty } from "../db/seed";
-import { workouts } from "../db/schema";
+import { wellness, workouts } from "../db/schema";
 import { setSetting } from "../db/settings";
 import { loadDayPlan } from "../plan";
 import type { OutgoingMessage } from "../telegram/format";
@@ -11,7 +11,8 @@ import { runNotifications } from "../telegram/runner";
 import { logMeal, setMovementStatus, zapWorkout } from "./day";
 import { generateWeek } from "./menu";
 import { DEFAULT_REWARDS } from "@/domain/motivation";
-import { earnedRewards, loadMotivation, loadStreaks, mantraFor, motivationLines } from "./motivation";
+import { saveMeasure } from "./body";
+import { earnedRewards, loadMotivation, mantraFor, motivationLines } from "./motivation";
 
 const TODAY = "2026-12-08"; // mardi (Bureau par défaut)
 const at = (time: string, date = TODAY) => ({ date, time });
@@ -40,38 +41,98 @@ describe("séries de réussites depuis la base", () => {
       db.insert(workouts).values({ eventId: `e${offset}`, date: d, startTime: "18:00", title: "Footing", discipline: "run", durationMin: 45, tssPlanned: 40, status: "completed" }).run();
     }
     const now = at("09:00");
-    const by = Object.fromEntries(loadStreaks(db, now).map((s) => [s.id, s]));
-    expect(by.prises).toMatchObject({ current: 2, todayDone: false });
-    expect(by.seances).toMatchObject({ current: 2, unit: "séance" });
-    expect(by.mouvement!.current).toBeGreaterThanOrEqual(2);
+    expect(loadMotivation(db, now).meals).toMatchObject({ current: 2, todayDone: false });
+    expect(loadMotivation(db, now).sport).toMatchObject({ current: 2, todayDone: false });
 
     // Aujourd'hui : 3 prises suivies + 1 Hors-plan → la journée ne compte pas (encore), la série tient.
     for (const s of ["petit_dejeuner", "dejeuner", "collation"] as const) logMeal(db, TODAY, s, "valide", now);
     logMeal(db, TODAY, "diner", "hors_plan", now);
-    expect(loadStreaks(db, now).find((s) => s.id === "prises")).toMatchObject({ current: 2, todayDone: false });
+    expect(loadMotivation(db, now).meals).toMatchObject({ current: 2, todayDone: false });
     logMeal(db, TODAY, "diner", "valide", now);
-    expect(loadStreaks(db, now).find((s) => s.id === "prises")).toMatchObject({ current: 3, todayDone: true, milestone: 3 });
+    expect(loadMotivation(db, now).meals).toMatchObject({ current: 3, todayDone: true, milestone: 3 });
     // Les félicitations ne sont plus glissées dans les messages : elles partent à part, une fois la série complétée.
     expect(motivationLines(db, loadDayPlan(db, TODAY, now), now, "soir").some((l) => l.startsWith("🏅"))).toBe(false);
   });
 
-  it("course à pied prévue mais pas faite : le mouvement du jour n'est pas compté (constat : série à 2 sans rien faire)", () => {
+  it("course à pied prévue mais pas faite : la journée de sport n'est pas comptée (constat : série à 2 sans rien faire)", () => {
     const { db } = setup();
     for (const offset of [-2, -1]) {
       const d = addDays(TODAY, offset);
       db.insert(workouts).values({ eventId: `p${offset}`, date: d, startTime: "18:00", title: "Footing", discipline: "run", durationMin: 45, tssPlanned: 40, status: "planned" }).run();
     }
-    expect(loadStreaks(db, at("09:00")).find((s) => s.id === "mouvement")!.current).toBe(0);
-    // Réalisée la veille : le footing couvre le mouvement, la série reprend.
-    db.insert(workouts).values({ eventId: null, date: addDays(TODAY, -1), startTime: "18:05", title: "Course à pied", discipline: "run", durationMin: 42, tssPlanned: null, status: "completed" }).run();
-    expect(loadStreaks(db, at("09:00")).find((s) => s.id === "mouvement")!.current).toBe(1);
+    expect(loadMotivation(db, at("09:00")).sport.current).toBe(0);
+    // Réalisées : le footing couvre la séance et le mouvement, la série reprend.
+    db.update(workouts).set({ status: "completed" }).run();
+    expect(loadMotivation(db, at("09:00")).sport.current).toBe(2);
   });
 
-  it("séance prévue hier et pas faite : la série de séances repart de zéro", () => {
+  const session = (db: ReturnType<typeof setup>["db"], id: string, date: string, status: "planned" | "completed") =>
+    db.insert(workouts).values({ eventId: id, date, startTime: "18:00", title: "Natation", discipline: "swim", durationMin: 45, tssPlanned: 40, status }).run();
+
+  it("deux séries distinctes : une séance manquée ne touche pas la série « Repas », ni l'inverse", () => {
     const { db } = setup();
-    db.insert(workouts).values({ eventId: "a", date: addDays(TODAY, -2), startTime: "18:00", title: "Natation", discipline: "swim", durationMin: 45, tssPlanned: 40, status: "completed" }).run();
-    db.insert(workouts).values({ eventId: "b", date: addDays(TODAY, -1), startTime: "18:00", title: "Footing", discipline: "run", durationMin: 45, tssPlanned: 40 }).run();
-    expect(loadStreaks(db, at("09:00")).find((s) => s.id === "seances")!.current).toBe(0);
+    for (const offset of [-3, -2, -1]) {
+      const d = addDays(TODAY, offset);
+      session(db, `s${offset}`, d, offset === -1 ? "planned" : "completed");
+      setMovementStatus(db, d, "done");
+      if (offset !== -3) for (const s of MAIN) logMeal(db, d, s, "valide", at("21:00", d));
+    }
+    const m = loadMotivation(db, at("09:00"));
+    expect(m.meals).toMatchObject({ current: 2, jokerDate: null });
+    expect(m.sport).toMatchObject({ current: 2, jokerDate: addDays(TODAY, -1) });
+    expect(m.remaining).toEqual(["4 prises à valider"]);
+  });
+
+  it("récupération basse ce jour-là (sommeil court, FC au repos élevée) : la séance pas faite est un repos justifié", () => {
+    const { db } = setup();
+    const yesterday = addDays(TODAY, -1);
+    for (let i = 2; i <= 7; i++) db.insert(wellness).values({ date: addDays(TODAY, -i), restingHr: 50, sleepSecs: 8 * 3600 }).run();
+    db.insert(wellness).values({ date: yesterday, restingHr: 58, sleepSecs: 5 * 3600 }).run();
+    session(db, "a", addDays(TODAY, -2), "completed");
+    session(db, "b", yesterday, "planned");
+    for (const o of [-2, -1]) setMovementStatus(db, addDays(TODAY, o), "done");
+    expect(loadMotivation(db, at("09:00")).sport).toMatchObject({ current: 2, jokerDate: null });
+  });
+
+  it("objectifs de la semaine : journées à 4 prises et pesées, du lundi à aujourd'hui, réglables", () => {
+    const { db } = setup();
+    const weigh = (date: string, weightKg: number) => expect(saveMeasure(db, { date, weightKg, waistCm: null, hipsCm: null })).toEqual({ ok: true });
+    weigh(addDays(TODAY, -2), 74); // dimanche : semaine d'avant
+    weigh(addDays(TODAY, -1), 74.2);
+    for (const s of MAIN) logMeal(db, addDays(TODAY, -1), s, "valide", at("21:00", addDays(TODAY, -1)));
+    expect(loadMotivation(db, at("21:00")).week.map((g) => [g.id, g.done, g.target])).toEqual([["completeDays", 1, 5], ["weighIns", 1, 3]]);
+    setSetting(db, "week_targets", { completeDays: 1, weighIns: 4 });
+    expect(loadMotivation(db, at("21:00")).week.map((g) => g.reached)).toEqual([true, false]);
+  });
+});
+
+describe("retour après un jour manqué", () => {
+  const complete = (db: ReturnType<typeof setup>["db"], d: string) => {
+    for (const s of MAIN) logMeal(db, d, s, "valide", at("21:00", d));
+    setMovementStatus(db, d, "done");
+  };
+  const comebacks = (outbox: { chatId: string; msg: OutgoingMessage }[]) => outbox.filter((o) => o.msg.text.includes("Bravo pour le retour"));
+
+  it("un seul message, à l'Athlète, une fois la journée complète", async () => {
+    const { db, outbox, notifier } = setup();
+    complete(db, addDays(TODAY, -5));
+    await runNotifications(db, notifier, at("20:55"));
+    expect(comebacks(outbox)).toHaveLength(0);
+    complete(db, TODAY);
+    await runNotifications(db, notifier, at("21:00"));
+    await runNotifications(db, notifier, at("21:01"));
+    expect(comebacks(outbox).map((o) => o.chatId)).toEqual(["111"]);
+    expect(loadMotivation(db, at("21:01")).comeback).toBe(true);
+  });
+
+  it("pas en plus d'une félicitation de série le même jour", async () => {
+    const { db, outbox, notifier } = setup();
+    // Deux journées complètes, hier manqué (joker), aujourd'hui complète : palier de 3 jours.
+    for (const o of [-3, -2, 0]) complete(db, addDays(TODAY, o));
+    await runNotifications(db, notifier, at("21:00"));
+    await runNotifications(db, notifier, at("21:01"));
+    expect(outbox.filter((o) => o.msg.text.includes("Série complétée"))).toHaveLength(1);
+    expect(comebacks(outbox)).toHaveLength(0);
   });
 });
 
@@ -144,9 +205,9 @@ describe("plaisirs à gagner : annonce le matin, félicitations une fois la sér
     twoCompleteDays(db);
     await runNotifications(db, notifier, at("06:15"));
     const brief = outbox.find((o) => o.msg.text.includes("<b>À manger</b>"))!.msg.text;
-    expect(brief).toContain(`🎁 Journée complète aujourd'hui = ${DEFAULT_REWARDS[0]!.reward}`);
+    expect(brief).toContain(`🎁 Tes 4 prises aujourd'hui = ${DEFAULT_REWARDS[0]!.reward}`);
     // Le calcul complet de l'enjeu est derrière « Détail ».
-    expect(motivationLines(db, loadDayPlan(db, TODAY, at("06:15")), at("06:15"), "matin").join("\n")).toContain("(4 prises à valider, le mouvement du jour) = série de 3 jours complétée → 🎁 ");
+    expect(motivationLines(db, loadDayPlan(db, TODAY, at("06:15")), at("06:15"), "matin").join("\n")).toContain("(4 prises à valider) = série de 3 jours complétée → 🎁 ");
     expect(brief).not.toContain("🏅");
     expect(loadMotivation(db, at("06:15")).stake).toMatchObject({ reach: 3, todayDone: false, today: DEFAULT_REWARDS[0] });
   });
@@ -154,13 +215,14 @@ describe("plaisirs à gagner : annonce le matin, félicitations une fois la sér
   it("rien tant que la journée n'est pas complète ; puis un seul message avec le plaisir gagné, noté pour le tableau de bord", async () => {
     const { db, outbox, notifier } = setup();
     twoCompleteDays(db);
-    const congrats = () => outbox.filter((o) => o.msg.text.includes("Série complétée — Journées complètes"));
+    const congrats = () => outbox.filter((o) => o.msg.text.includes("Série complétée — Repas"));
     for (const s of ["petit_dejeuner", "dejeuner", "collation"] as const) logMeal(db, TODAY, s, "valide", at("16:40"));
     setMovementStatus(db, TODAY, "done");
     await runNotifications(db, notifier, at("16:45"));
     expect(congrats()).toHaveLength(0);
-    // Le mouvement atteint 3 jours, mais c'est le palier visé par la journée complète : pas de message à part.
-    expect(outbox.filter((o) => o.msg.text.includes("Série complétée")).length).toBe(0);
+    // La série « Sport » (mouvement, pas de séance prévue) est félicitée à part, sans plaisir.
+    const sport = outbox.filter((o) => o.msg.text.includes("Série complétée"));
+    expect(sport.map((o) => o.msg.text)).toEqual(["🏅 <b>Série complétée — Sport : 3 jours !</b>"]);
     expect(earnedRewards(db, TODAY)).toEqual([]);
 
     logMeal(db, TODAY, "diner", "valide", at("20:00"));
@@ -168,7 +230,7 @@ describe("plaisirs à gagner : annonce le matin, félicitations une fois la sér
     expect(congrats()).toHaveLength(1);
     const text = congrats()[0]!.msg.text;
     expect(congrats()[0]!.chatId).toBe("111");
-    expect(text).toContain("🏅 <b>Série complétée — Journées complètes : 3 jours d'affilée !</b>");
+    expect(text).toContain("🏅 <b>Série complétée — Repas : 3 jours !</b>");
     expect(text).toContain(`🎁 Tu as gagné : <b>${DEFAULT_REWARDS[0]!.reward}</b>`);
     expect(text).toContain("Prochain plaisir à 5 jours");
     expect(earnedRewards(db, TODAY)).toEqual([{ date: TODAY, at: 3, reward: DEFAULT_REWARDS[0]!.reward }]);
