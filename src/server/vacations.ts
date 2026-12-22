@@ -14,6 +14,12 @@ export function vacationFor(db: Db, date: IsoDate): (Vacation & { back: IsoDate 
   return v ? { ...v, back: addDays(v.to, 1) } : null;
 }
 
+/** Semaine entière de vacances (`monday` : son lundi) : rien à préparer. */
+export function isVacationWeek(db: Db, monday: IsoDate): boolean {
+  const list = loadVacations(db);
+  return Array.from({ length: 7 }, (_, i) => addDays(monday, i)).every((d) => vacationOn(list, d));
+}
+
 /** Semaines (lundis) à recalculer quand les vacances changent, à partir de la semaine en cours. */
 function weeksOf(list: readonly Vacation[], now: LocalNow): Set<IsoDate> {
   const out = new Set<IsoDate>();

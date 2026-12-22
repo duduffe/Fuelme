@@ -45,8 +45,8 @@ import { FeelingCard } from "@/components/FeelingCard";
 import { VacationCard } from "@/components/VacationCard";
 import { PAUSE_TEXT } from "@/domain/goal";
 import { loadFeeling } from "@/server/services/feeling";
-import { isVacation, vacationFor } from "@/server/vacations";
-import { ExtrasCard } from "@/components/OffPlan";
+import { isVacation, isVacationWeek, vacationFor } from "@/server/vacations";
+import { ExtrasCard, OffPlanNext } from "@/components/OffPlan";
 import { isExtraKey } from "@/domain/offPlan";
 import { EarnedJokersLine, ProgressLink, WeekGoalList } from "@/components/WeekGoals";
 import { recentMeasures } from "@/server/services/body";
@@ -211,7 +211,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
     // Semaine à venir affichée : c'est son étape à elle ; sinon celle de la semaine à préparer.
     const target = [weekStart(date), defaultMenuWeek(now.date)].sort()[1]!;
     // Semaine entière de vacances : rien à préparer.
-    if (Array.from({ length: 7 }, (_, i) => addDays(target, i)).every((d) => isVacation(db, d))) return null;
+    if (isVacationWeek(db, target)) return null;
     const step = weekSteps(weekProgress(getWeek(db, target)), target, now.date).steps.find((x) => x.state === "todo");
     return step ? { week: target, step } : null;
   })();
@@ -421,8 +421,10 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
 
       <AllergyBanner conflicts={conflicts} week={monday} canEdit={canEdit} />
 
+      {/* Écart du jour : la suite se lit tout de suite, sans descendre jusqu'au repas. */}
+      {view === "athlete" && offAdvice && <OffPlanNext advice={offAdvice} />}
       {view === "athlete" && nextIntake && (
-        <NowCard intake={nextIntake} date={date} canEdit={canEdit} logKey={logKeys[nextIndex]!} recipe={recipesToday[nextIntake.kind as keyof typeof recipesToday]} />
+        <NowCard key={logKeys[nextIndex]} intake={nextIntake} date={date} canEdit={canEdit} logKey={logKeys[nextIndex]!} recipe={recipesToday[nextIntake.kind as keyof typeof recipesToday]} />
       )}
 
       {view === "athlete" && canEdit && date === now.date && <FeelingCard date={date} today={feeling.today} advice={feeling.advice} />}

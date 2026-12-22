@@ -71,7 +71,7 @@ export default async function MenuPage({ searchParams }: { searchParams: Promise
     <div className="flex flex-col gap-4 pb-24">
       <h1 className="text-2xl font-bold">Menu de la semaine</h1>
       {flash && <FlashBanner message={flash} />}
-      <WeekHeader base="/menu" week={week} today={now.date} {...weekSteps(weekProgress(stored), week, now.date)} />
+      <WeekHeader away={away} base="/menu" week={week} today={now.date} {...weekSteps(weekProgress(stored), week, now.date)} />
       {(() => {
         const bought = [...new Set([...listPurchases(db, week).map((p) => cutById(p.cut)?.label), ...listFridge(db).map((i) => i.name)].filter(Boolean))];
         return (
@@ -84,12 +84,6 @@ export default async function MenuPage({ searchParams }: { searchParams: Promise
           </Link>
         );
       })()}
-      {away && (
-        <Card>
-          <h2 className="font-semibold">🏖 Semaine de vacances</h2>
-          <p className="mt-1 text-sm">Pas de menu, de courses ni de batch cette semaine. Profite !</p>
-        </Card>
-      )}
       {!stored && !away && (
         <Card className="border-2 border-amber-400">
           <h2 className="font-semibold">Étape 1 : générer le menu</h2>
@@ -112,7 +106,7 @@ export default async function MenuPage({ searchParams }: { searchParams: Promise
           )}
         </Card>
       )}
-      {stored && canEdit && (
+      {stored && !away && canEdit && (
         <p className="text-center text-xs text-zinc-500">Touche le nom d&apos;un plat pour ouvrir sa recette. « Changer » passe au plat suivant, « Choisir… » ouvre la liste.</p>
       )}
       {stored && week <= now.date && now.date <= addDays(week, 6) && now.date !== week && (

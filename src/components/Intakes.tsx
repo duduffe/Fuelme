@@ -123,7 +123,7 @@ export function IntakeRow({ i, logKey, date, log, loggedAt, canEdit, changeHref,
         </form>
       )}
       {canEdit && log && log !== "hors_plan" && recipe && <TasteAsk recipeId={recipe.id} taste={tasteOf(recipe)} />}
-      {offPlan?.advice && <OffPlanNext advice={offPlan.advice} />}
+      {offPlan?.advice && <div className="mt-3"><OffPlanNext advice={offPlan.advice} /></div>}
     </li>
   );
 }

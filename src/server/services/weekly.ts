@@ -11,7 +11,7 @@ import { loadEaTrend } from "./ea";
 import { getWeek } from "./menu";
 import { loadWeekGoals } from "./motivation";
 import { getRecipe } from "./recipes";
-import { loadVacations } from "../vacations";
+import { isVacationWeek, loadVacations } from "../vacations";
 import { vacationOn } from "@/domain/vacation";
 
 /** Jours clos résumés : du lundi de la semaine à la veille (lundi → semaine précédente complète). */
@@ -55,6 +55,6 @@ export function loadWeeklySummary(db: Db, now: LocalNow): { summary: WeeklySumma
       ...weeklySummary(days, { status: ea.status, average: ea.average, previousAverage: ea.previousAverage }, loadWeekGoals(db, from, to)),
       ...(days.length === 0 ? { vacation: true } : {}),
     },
-    nextWeekMenuReady: Array.from({ length: 7 }, (_, i) => addDays(next, i)).every((d) => vacationOn(vacations, d)) ? "vacances" : getWeek(db, next) !== null,
+    nextWeekMenuReady: isVacationWeek(db, next) ? "vacances" : getWeek(db, next) !== null,
   };
 }

@@ -11,6 +11,7 @@ import { localNow } from "@/server/guard";
 import { getDb } from "@/server/runtime";
 import { defaultMenuWeek, liveWeek, weekAffectedMeals, weekProgress } from "@/server/services/menu";
 import { WeekFixes } from "@/components/WeekFixes";
+import { isVacationWeek } from "@/server/vacations";
 import { currentRole } from "@/server/session";
 import { sendShoppingTelegramAction, sendShoppingTodoistAction, toggleItemAction } from "../menu/actions";
 import { CopyButton } from "@/components/CopyButton";
@@ -35,6 +36,7 @@ export default async function ShoppingPage({ searchParams }: { searchParams: Pro
   const affected = stored ? weekAffectedMeals(getDb(), stored, localNow()) : [];
   const toBuy = stored ? shoppingExport(stored.shopping.groups, stored.shopping) : [];
   const canEdit = role === "athlete";
+  const away = isVacationWeek(getDb(), week);
   const env = getConfig(getDb(), getEnv());
   const todoist = !!env.TODOIST_API_TOKEN && !!env.TODOIST_PROJECT_ID;
   const flash = await readFlash();
@@ -43,8 +45,8 @@ export default async function ShoppingPage({ searchParams }: { searchParams: Pro
     <div className="flex flex-col gap-4 pb-24">
       <h1 className="text-2xl font-bold">Liste de courses</h1>
       {flash && <FlashBanner key={Date.now()} message={flash} />}
-      <WeekHeader base="/courses" week={week} today={localNow().date} {...weekSteps(weekProgress(stored), week, localNow().date)} />
-      {!stored ? (
+      <WeekHeader away={away} base="/courses" week={week} today={localNow().date} {...weekSteps(weekProgress(stored), week, localNow().date)} />
+      {away ? null : !stored ? (
         <Card>
           <p>La liste de courses se calcule à partir du menu, et cette semaine n&apos;en a pas encore.</p>
           <Link href={`/menu?w=${week}`} className="mt-3 flex min-h-11 items-center justify-center rounded-xl bg-zinc-900 font-medium text-white dark:bg-zinc-100 dark:text-zinc-900">Étape 1 : aller au menu</Link>

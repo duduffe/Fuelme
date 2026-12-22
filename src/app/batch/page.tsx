@@ -22,6 +22,7 @@ import { readFlash } from "@/server/flash";
 import { cookedDays, cookedKey } from "@/server/services/cooked";
 import { allCookedAction } from "./cookedActions";
 import { batchRunbook } from "@/domain/batchRunbook";
+import { isVacationWeek } from "@/server/vacations";
 import { currentRole } from "@/server/session";
 
 export const dynamic = "force-dynamic";
@@ -39,6 +40,7 @@ export default async function BatchPage({ searchParams }: { searchParams: Promis
   const cooked = cookedDays(getDb(), week);
   const flash = await readFlash();
   const canEdit = role === "athlete";
+  const away = isVacationWeek(getDb(), week);
   const goal = getSetting(getDb(), "batch_work_max_min");
   // Vue « Cuisiner » de chaque recette (étapes, minuteurs).
   const recipes = listRecipes(getDb());
@@ -51,8 +53,8 @@ export default async function BatchPage({ searchParams }: { searchParams: Promis
     <div className="flex flex-col gap-4 pb-24">
       <h1 className="text-2xl font-bold">Batch-cooking</h1>
       {flash && <FlashBanner key={Date.now()} message={flash} />}
-      <WeekHeader base="/batch" week={week} today={localNow().date} {...weekSteps(weekProgress(live), week, localNow().date)} />
-      {!plan ? (
+      <WeekHeader away={away} base="/batch" week={week} today={localNow().date} {...weekSteps(weekProgress(live), week, localNow().date)} />
+      {away ? null : !plan ? (
         <Card>
           <p>Le batch se calcule à partir du menu, et cette semaine n&apos;en a pas encore.</p>
           <Link href={`/menu?w=${week}`} className="mt-3 flex min-h-11 items-center justify-center rounded-xl bg-zinc-900 font-medium text-white dark:bg-zinc-100 dark:text-zinc-900">Étape 1 : aller au menu</Link>

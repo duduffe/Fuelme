@@ -14,7 +14,7 @@ export const OffPlanSizes = ({ name, prefix = "" }: { name: string; prefix?: str
 
 /** Quoi manger après un écart, sans rien compenser. */
 export const OffPlanNext = ({ advice }: { advice: OffPlanAdvice }) => (
-  <div role="status" className="mt-3 rounded-xl bg-sky-50 p-3 text-sm text-sky-900 dark:bg-sky-950 dark:text-sky-200">
+  <div role="status" className="rounded-xl bg-sky-50 p-3 text-sm text-sky-900 dark:bg-sky-950 dark:text-sky-200">
     <p className="font-semibold">{advice.next}</p>
     {advice.tips.map((t) => <p key={t} className="mt-0.5">{t}</p>)}
   </div>

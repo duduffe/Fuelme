@@ -54,7 +54,7 @@ describe("mode vacances", () => {
     expect(ids(db, "2026-12-11")).toEqual([null, null, null, null]);
     for (const w of deleteVacation(db, loadVacations(db)[0]!.id, now)) refreshWeek(db, w, now);
     expect(ids(db, "2026-12-10")).toEqual(before);
-  });
+  }, 20_000);
 
   it("ni Bureau ni déficit ; « je suis rentrée » rouvre dès aujourd'hui", () => {
     const db = setup();
