@@ -12,6 +12,8 @@ import { loadDayPlan } from "../plan";
 import { toLocalNow } from "../clock";
 import { oilShareG } from "@/domain/fatBudget";
 import { athleteRecipesForDate, oilAdviceFor } from "./menu";
+import { setMealUses } from "./fridge";
+import { syncMealFridge } from "./fridgeSync";
 
 export type Result = { ok: true } | { ok: false; error: string };
 const fail = (error: string): Result => ({ ok: false, error });
@@ -98,11 +100,14 @@ export function logMeal(db: Db, date: IsoDate, slot: string, status: MealLogStat
     .values({ date, slot, status, snapshot, recipeId })
     .onConflictDoUpdate({ target: [mealLogs.date, mealLogs.slot], set: { status, snapshot, recipeId, updatedAt: new Date().toISOString() } })
     .run();
+  // « Mon frigo » : les ingrédients du plat mangé en sortent ; « autre chose » ne prend rien.
+  syncMealFridge(db, date, slot, status === "hors_plan" ? null : recipeId, now);
   return OK;
 }
 
 export function clearMealLog(db: Db, date: IsoDate, slot: string): Result {
   db.delete(mealLogs).where(and(eq(mealLogs.date, date), eq(mealLogs.slot, slot))).run();
+  setMealUses(db, date, slot, []);
   return OK;
 }
 

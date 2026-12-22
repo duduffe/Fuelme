@@ -78,6 +78,8 @@ export interface BatchPlan {
   /** Quantités à cuire par plat (identiques à la liste de courses : facteur foyer appliqué). */
   dishes?: {
     slug: string; title: string; preparations: number; ingredients: ReturnType<typeof preparationIngredients>;
+    /** Repas de la semaine servis par ce plat (absent : base, ou plan enregistré avant). */
+    meals?: number;
     /** `false` : cuisson du jour (hors batch), avec sa durée (travail + cuisson). Absent : plan enregistré avant cette distinction. */
     batch?: boolean;
     cookMin?: number;
@@ -338,7 +340,7 @@ export function scheduleBatch(input: {
       ...[...input.preparations]
         .sort((a, b) => a.recipe.slug.localeCompare(b.recipe.slug))
         .map((d) => ({
-          slug: d.recipe.slug, title: d.recipe.title, preparations: d.preparations, ingredients: preparationIngredients(d),
+          slug: d.recipe.slug, title: d.recipe.title, preparations: d.preparations, meals: d.occurrences, ingredients: preparationIngredients(d),
           batch: d.recipe.batch_cooking, cookMin: d.recipe.prep_active_min + d.recipe.temps_cuisson_autonome_min,
           ...(d.recipe.batch_cooking === false && d.recipe.ingredients.some((i) => i.base) ? { assembly: true } : {}),
         })),

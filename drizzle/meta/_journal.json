@@ -162,6 +162,27 @@
       "when": 1797550831027,
       "tag": "0022_composition",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "6",
+      "when": 1797891310912,
+      "tag": "0023_fridge_items",
+      "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "6",
+      "when": 1797892476382,
+      "tag": "0024_fridge_auto",
+      "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "6",
+      "when": 1797917750400,
+      "tag": "0025_fridge_cooked",
+      "breakpoints": true
     }
   ]
 }

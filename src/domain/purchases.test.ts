@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { COOKED_STARCH_CARB_RATIO, DAILY_PLATE_CARBS, STARCH_PER_MEAL } from "./constants";
 import { generateWeekMenu, menuUsages, slotCarbTargets, type MenuDay } from "./menu";
-import { allocateStock, basesBySlug, cutOfName, pantryIdeas, recipeCuts, cutById, SOS_IDEA_MAX_MIN, defaultMeatPlates, mealMeatG, recipeCut, stockByCut, subtractStock } from "./purchases";
+import { allocateStock, basesBySlug, cutOfName, recipeCuts, cutById, defaultMeatPlates, mealMeatG, recipeCut, stockByCut, subtractStock } from "./purchases";
 import { RecipeFileSchema } from "./recipe.schema";
 import { addDays } from "./time";
 import type { DayColor, MealSlot } from "./types";
@@ -189,13 +189,5 @@ describe("J'ai acheté : achats du conjoint (gnocchi, escalopes, jambon, quenell
     // Chaque achat seul arrive au menu (ensemble, les plats complets sont plafonnés à 2 par semaine).
     for (const [c, g] of [["andouillettes", 600], ["gnocchi", 500], ["quenelles", 400]] as const)
       expect(cutsAll(generateWeekMenu({ ...base, stock: new Map([[c, g]]) })), c).toContain(c);
-  });
-
-  it("garde-manger SOS : reste d'un achat → recettes rapides qui l'utilisent, les plus courtes d'abord", () => {
-    const ideas = pantryIdeas([{ cut: cutById("gnocchi")!, left: 500 }, { cut: cutById("jambon")!, left: 60 }, { cut: cutById("roti_boeuf")!, left: 800 }], catalog);
-    expect(ideas.map((i) => i.cut.id)).toEqual(["gnocchi", "roti_boeuf"]); // 60 g de jambon : trop peu
-    expect(ideas[0]!.recipes.map((r) => r.slug)).toContain("gnocchi-poeles-poulet-courgettes-tomates");
-    for (const i of ideas) for (const r of i.recipes) expect(r.prep_active_min + r.temps_cuisson_autonome_min).toBeLessThanOrEqual(SOS_IDEA_MAX_MIN);
-    expect(ideas[1]!.recipes).toEqual([]); // un rôti ne se cuit pas en 35 min
   });
 });

@@ -16,6 +16,11 @@ import { TapButton } from "@/components/TapButton";
 import { toggleNotCookedAction } from "../menu/actions";
 import { listRecipes } from "@/server/services/recipes";
 import { BatchRunbook } from "@/components/BatchRunbook";
+import { CookedDay, CookedToggle } from "@/components/CookedToggle";
+import { FlashBanner } from "@/components/FlashBanner";
+import { readFlash } from "@/server/flash";
+import { cookedDays, cookedKey } from "@/server/services/cooked";
+import { allCookedAction } from "./cookedActions";
 import { batchRunbook } from "@/domain/batchRunbook";
 import { currentRole } from "@/server/session";
 
@@ -31,6 +36,8 @@ export default async function BatchPage({ searchParams }: { searchParams: Promis
   const plan = live?.batch;
   const notCooked = new Set(live?.shopping.notCooked ?? []);
   const affected = live ? weekAffectedMeals(getDb(), live, localNow()) : [];
+  const cooked = cookedDays(getDb(), week);
+  const flash = await readFlash();
   const canEdit = role === "athlete";
   const goal = getSetting(getDb(), "batch_work_max_min");
   // Vue « Cuisiner » de chaque recette (étapes, minuteurs).
@@ -43,6 +50,7 @@ export default async function BatchPage({ searchParams }: { searchParams: Promis
   return (
     <div className="flex flex-col gap-4 pb-24">
       <h1 className="text-2xl font-bold">Batch-cooking</h1>
+      {flash && <FlashBanner key={Date.now()} message={flash} />}
       <WeekHeader base="/batch" week={week} today={localNow().date} {...weekSteps(weekProgress(live), week, localNow().date)} />
       {!plan ? (
         <Card>
@@ -93,15 +101,23 @@ export default async function BatchPage({ searchParams }: { searchParams: Promis
               <h2 className="font-semibold">Quantités à cuire pendant le batch</h2>
               <p className="text-xs text-zinc-500">
                 Ajustées aux présents de la semaine (avec le mini-batch du mercredi : mêmes quantités que la liste de courses). Touche un plat pour voir ses pesées.
-                {canEdit && " Un plat n'a pas pu être fait ? « Pas cuisiné » signale ses repas pour les remplacer."}
+                {canEdit && " Un plat est prêt ? « Cuisiné » le range dans Mon frigo et dans SOS Imprévu, avec sa date limite. Il n'a pas pu être fait ? « Pas cuisiné » signale ses repas."}
               </p>
+              {canEdit && plan.dishes.some((d) => d.batch !== false && (!d.base || d.base.cookedG > 0) && idBySlug.has(d.slug) && !notCooked.has(idBySlug.get(d.slug)!) && !cooked.has(cookedKey(idBySlug.get(d.slug)!, "batch"))) && (
+                <form action={allCookedAction} className="mt-2">
+                  <input type="hidden" name="week" value={week} />
+                  <TapButton className="w-full bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900">✓ Tout est cuisiné</TapButton>
+                </form>
+              )}
               <ul className="mt-2 flex flex-col divide-y divide-zinc-100 dark:divide-zinc-800">
                 {plan.dishes.filter((d) => d.batch !== false && (!d.base || d.base.cookedG > 0)).map((d) => {
                   const rid = idBySlug.get(d.slug);
                   const skipped = rid !== undefined && notCooked.has(rid);
+                  const cookedOn = rid !== undefined ? cooked.get(cookedKey(rid, "batch")) : undefined;
                   return (
-                  <li key={d.slug} className="flex items-start gap-2">
-                    <details className="min-w-0 flex-1">
+                  <li key={d.slug}>
+                    <div className="flex flex-wrap items-start gap-x-2">
+                    <details className="min-w-full flex-1 sm:min-w-0">
                     <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 font-medium">
                       <span className={skipped ? "text-zinc-400 line-through" : ""}>{d.base && <Badge tone="ok">Base</Badge>} {d.title}</span>
                       <span className="shrink-0 text-xs font-normal text-zinc-500">
@@ -133,6 +149,8 @@ export default async function BatchPage({ searchParams }: { searchParams: Promis
                     </ul>
                     </details>
                     {canEdit && rid !== undefined && (
+                      <div className="flex gap-2 pb-2 sm:pt-1">
+                      <CookedToggle week={week} recipeId={rid} part="batch" title={d.title} cookedOn={cookedOn} />
                       <form action={toggleNotCookedAction}>
                         <input type="hidden" name="week" value={week} />
                         <input type="hidden" name="recipe" value={rid} />
@@ -140,8 +158,12 @@ export default async function BatchPage({ searchParams }: { searchParams: Promis
                           {skipped ? "✕ Pas cuisiné" : "Pas cuisiné"}
                         </TapButton>
                       </form>
+                      </div>
                     )}
                     {!canEdit && skipped && <span className="shrink-0 pt-3 text-xs text-rose-600">pas cuisiné</span>}
+                    {!canEdit && cookedOn && <span className="shrink-0 pt-3 text-xs text-emerald-700 dark:text-emerald-300">✓ cuisiné</span>}
+                    </div>
+                    {canEdit && rid !== undefined && <CookedDay week={week} recipeId={rid} part="batch" title={d.title} cookedOn={cookedOn} today={localNow().date} />}
                   </li>
                   );
                 })}
@@ -175,6 +197,10 @@ export default async function BatchPage({ searchParams }: { searchParams: Promis
                         ))}
                       </ul>
                     </details>
+                    {canEdit && idBySlug.has(m.slug) && (() => {
+                      const task = { week, recipeId: idBySlug.get(m.slug)!, part: "midweek" as const, title: m.title, cookedOn: cooked.get(cookedKey(idBySlug.get(m.slug)!, "midweek")) };
+                      return <><div className="pb-2"><CookedToggle {...task} /></div><CookedDay {...task} today={localNow().date} /></>;
+                    })()}
                   </li>
                 ))}
               </ul>

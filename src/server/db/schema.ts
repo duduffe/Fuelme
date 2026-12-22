@@ -273,3 +273,46 @@ export const purchases = sqliteTable(
   },
   (t) => [index("purchases_week_idx").on(t.weekStartDate)],
 );
+
+/**
+ * « Mon frigo » : aliments tapés librement (légumes, laitages, restes…), sans semaine attachée. La viande
+ * pesée va dans `purchases` : une seule source pour le menu et la liste de courses.
+ */
+export const fridgeItems = sqliteTable("fridge_items", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  name: text("name").notNull(),
+  /** `null` : quantité non précisée. */
+  quantity: real("quantity"),
+  unit: text("unit", { enum: ["g", "ml", "piece"] }),
+  /** Contenant sans poids connu (« 2 boîtes »). */
+  note: text("note"),
+  addedOn: text("added_on").notNull(),
+  addedBy: text("added_by", { enum: ["athlete", "conjoint"] }).notNull(),
+  /** Article coché « Dans le chariot » : semaine et clé de la liste de courses (`null` : noté à la main). */
+  cartWeek: text("cart_week"),
+  cartKey: text("cart_key"),
+  /**
+   * Plat ou base « Cuisiné » au batch : `quantity` = repas prêts (plat, `piece`) ou grammes cuits (base, `g`), `addedOn` =
+   * jour de cuisson. Semaine du menu, recette, et cuisson (`batch`, `midweek`, ou `freezer` : part congelée d'une base).
+   */
+  cookedWeek: text("cooked_week"),
+  cookedRecipe: integer("cooked_recipe"),
+  cookedPart: text("cooked_part", { enum: ["batch", "midweek", "freezer"] }),
+  ...timestamps,
+});
+
+/**
+ * Ce que les repas mangés ont pris sur « Mon frigo ». Le reste d'un aliment se calcule (quantité − prises) :
+ * annuler un repas rend ses ingrédients, et la liste de courses de la semaine ne regonfle pas après un repas.
+ */
+export const fridgeUses = sqliteTable(
+  "fridge_uses",
+  {
+    itemId: integer("item_id").notNull().references(() => fridgeItems.id, { onDelete: "cascade" }),
+    date: text("date").notNull(),
+    slot: text("slot").notNull(),
+    /** Dans l'unité de l'aliment ; `null` : quantité inconnue. */
+    quantity: real("quantity"),
+  },
+  (t) => [primaryKey({ columns: [t.itemId, t.date, t.slot] })],
+);
