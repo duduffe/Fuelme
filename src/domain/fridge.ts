@@ -195,6 +195,10 @@ function sameFood(have: Food, need: Food): boolean {
 /** Morceaux de viande possibles pour un aliment du frigo (vide : pas une viande crue suivie par les achats). */
 export const meatCutsOf = (name: string): readonly CutId[] => identify(name).cuts;
 
+/** Un aliment (ou un morceau de viande connu) et une ligne de recette sont-ils le même produit ? */
+export const sameProduct = (have: string, need: string, cut?: CutId): boolean =>
+  cut ? identify(need).cuts.includes(cut) : sameFood(identify(have), identify(need));
+
 /** Poids moyen d'une pièce (g), pour comparer « 3 courgettes » aux grammes des fiches. Estimations. */
 const PIECE_G: Record<string, number> = {
   courgette: 200, carotte: 100, tomate: 120, poivron: 150, aubergine: 250, brocoli: 400, chou_fleur: 800, concombre: 400,

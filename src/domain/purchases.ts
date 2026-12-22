@@ -37,7 +37,7 @@ export const MEAT_CUTS: readonly MeatCut[] = [
   { id: "roti_boeuf", label: "Rôti de bœuf", defaultG: 1000, re: /\brotis? de boeuf\b/ },
   { id: "boeuf_hache", label: "Bœuf haché", defaultG: 800, re: /\b(steaks?|boeuf) haches?\b/ },
   { id: "boeuf_braiser", label: "Bœuf à braiser", defaultG: 1000, re: /\bboeuf a braiser\b|\bpaleron\b|\bjoues? de boeuf\b/ },
-  { id: "boeuf_griller", label: "Rumsteck, bavette", defaultG: 800, re: /\brumsteck\b|\bbavettes?\b|\bfaux[- ]filets?\b/ },
+  { id: "boeuf_griller", label: "Rumsteck, bavette", defaultG: 800, re: /\brumsteck\b|\bbavettes?\b|\bfaux[- ]filets?\b|\bentrecotes?\b|\bsteaks?\b(?! (?:vegetal|vegetaux|de (?!boeuf)))/ },
   { id: "roti_porc", label: "Rôti de porc", defaultG: 1000, re: /\brotis? de porc\b/ },
   { id: "filet_mignon", label: "Filet mignon de porc", defaultG: 1000, re: /\bfilets? mignons?\b/ },
   { id: "saute_porc", label: "Sauté de porc, échine", defaultG: 1000, re: /\bsaute de porc\b|\bechine\b/ },
@@ -241,35 +241,3 @@ export function subtractStock<T extends { name: string; quantity: number; unit: 
 export const SOS_IDEA_MAX_MIN = 35;
 /** Reste d'un achat en dessous duquel on ne propose plus d'idée (g). */
 export const PANTRY_MIN_LEFT_G = 100;
-
-export interface PantryIdea<T> {
-  cut: MeatCut;
-  /** Grammes achetés pas encore prévus au menu. */
-  left: number;
-  recipes: T[];
-}
-
-/**
- * Garde-manger des repas SOS : pour chaque achat dont il reste au moins 100 g non prévus au menu, les
- * recettes les plus rapides du catalogue qui l'utilisent (≤ 35 min, hors bases et fiches retirées), 3 au plus.
- */
-export function pantryIdeas<T extends CutRecipe & { title: string; slug: string; prep_active_min: number; temps_cuisson_autonome_min: number; retired?: string | null; is_sos?: boolean }>(
-  left: readonly { cut: MeatCut; left: number }[],
-  recipes: readonly T[],
-  max = 3,
-): PantryIdea<T>[] {
-  const bases = basesBySlug(recipes);
-  const minutes = (r: T) => r.prep_active_min + r.temps_cuisson_autonome_min;
-  const quick = recipes.filter((r) => r.kind !== "base" && !r.retired && minutes(r) <= SOS_IDEA_MAX_MIN);
-  return left
-    .filter((l) => l.left >= PANTRY_MIN_LEFT_G)
-    .map((l) => ({
-      cut: l.cut,
-      left: l.left,
-      // Fiche qui achète elle-même le produit (un plat d'assemblage demande une base déjà cuite : pas un dépannage).
-      recipes: quick
-        .filter((r) => (r.ingredients ?? []).some((i) => !i.base && !!i.name && cutOfName(i.name)?.id === l.cut.id))
-        .sort((a, b) => minutes(a) - minutes(b) || a.slug.localeCompare(b.slug))
-        .slice(0, max),
-    }));
-}

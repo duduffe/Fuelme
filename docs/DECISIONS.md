@@ -694,8 +694,9 @@ Source : document « Nutrition sportive femme 40+ : avis d'une équipe de nutrit
   - **Date limite** : jour de cuisson + durée de la fiche plafonnée par le cadre Riché (`keepDays`) ; 3 jours si la fiche n'en donne pas ; part congelée d'une base sans date. Dépassée : signalée dans Mon frigo, plus proposée en SOS.
   - **SOS Imprévu** (et `/sos` sur Telegram) : plats déjà cuisinés en premier, le plus urgent d'abord, congélateur à la fin ; puis plats d'assemblage faisables avec une base cuite (page seulement).
   - **« Manger ce soir / ce midi »** : le plat passe au prochain repas du jour et échange sa place avec le repas où il était prévu ; si le plat remplacé n'y convient pas, ce repas devient libre. Mêmes contraintes que « Choisir un plat », allergie comprise.
+  - **« Reste à cuisiner »** (Athlète, même jour : « savoir ce qu'il reste à cuisiner au frigo, par exemple des escalopes de poulet ou un steak » ; `src/domain/rawFood.ts`) : dans Mon frigo et SOS, la viande et le poisson crus encore là, le plus ancien d'abord, avec le repas qui les attend. Un achat pesé baisse des repas mangés et des plats « Cuisiné ». Viande notée depuis plus de 2 jours : rappel « à cuisiner ou à congeler ». En SOS, jusqu'à 3 recettes de 35 min au plus par aliment (remplace « Dans le garde-manger », qui ne montrait que la viande pesée non prévue). Gnocchi et quenelles y sont, pas le jambon ni les produits déjà cuits. « Steak » seul = bœuf à griller.
   - **Limites** : seulement ce qui passe par le batch, pas les cuissons du jour ; un repas passé jamais coché compte encore comme prêt (l'écran pose la question, « −1 » corrige).
-- Tests : `fridge.test.ts` (domaine et serveur), `cooked.test.ts`.
+- Tests : `fridge.test.ts` (domaine et serveur), `cooked.test.ts`, `rawFood.test.ts`.
 
 ## Invités (décembre 2026, validé par l'Athlète)
 Deux cas distincts (`src/domain/guests.ts`, page **Invités** depuis le Menu ou Réglages → Foyer) :

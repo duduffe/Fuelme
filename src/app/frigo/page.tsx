@@ -8,6 +8,7 @@ import { TapButton } from "@/components/TapButton";
 import { Badge, Card, chip, formatDay } from "@/components/ui";
 import { parseWeek } from "@/components/WeekNav";
 import type { FridgeMatch } from "@/domain/fridge";
+import { RAW_FRIDGE_DAYS } from "@/domain/rawFood";
 import { basesBySlug, cutById, MEAT_CUTS, recipeCuts } from "@/domain/purchases";
 import { formatQuantity } from "@/domain/shopping";
 import { addDays, isoWeekday, weekStart } from "@/domain/time";
@@ -16,7 +17,8 @@ import { readFlash } from "@/server/flash";
 import { localNow } from "@/server/guard";
 import { getDb } from "@/server/runtime";
 import { CookedList } from "@/components/CookedList";
-import { eatNowDishes, readyBases, readyFoods } from "@/server/services/cooked";
+import { RawList } from "@/components/RawList";
+import { eatNowDishes, rawInFridge, readyBases, readyFoods } from "@/server/services/cooked";
 import { fridgeView } from "@/server/services/fridge";
 import { defaultMenuWeek, liveWeek, menuDays, placementOptions, slotOver } from "@/server/services/menu";
 import { purchaseOverview } from "@/server/services/purchases";
@@ -27,8 +29,6 @@ import { addFoodsAction, clearFridgeAction, deleteFoodAction, deletePurchaseActi
 
 export const dynamic = "force-dynamic";
 
-/** Viande crue : 2 à 3 jours au réfrigérateur (DECISIONS, cadre Riché) ; au-delà, la congeler en rentrant. */
-const FRIDGE_DAYS = 2;
 /** Recettes affichées avant « Voir la suite ». */
 const SHOWN = 8;
 const MAX_SHOWN = 30;
@@ -62,7 +62,10 @@ export default async function FridgePage({ searchParams }: { searchParams: Promi
   const weeks = [...new Set([weekStart(now.date), addDays(weekStart(now.date), 7), week])].sort();
   const unplanned = meat.cuts.filter((c) => c.recipes > 0 && c.meals.length === 0);
   const toWeigh = view.items.filter((i) => i.cuts.length > 0 && !i.cart);
-  const foods = view.items.filter((i) => i.cuts.length === 0 || i.cart);
+  const weighed = new Set(toWeigh.map((i) => i.id));
+  const raw = rawInFridge(db, now).map((f) => ({ ...f, sources: f.sources.filter((x) => x.kind === "purchase" || !weighed.has(x.id)) })).filter((f) => f.sources.length > 0);
+  const rawIds = new Set(raw.flatMap((f) => f.sources.filter((x) => x.kind === "food").map((x) => x.id)));
+  const foods = view.items.filter((i) => !weighed.has(i.id) && !rawIds.has(i.id));
   const empty = view.items.length === 0 && meat.cuts.length === 0 && cooked.length === 0;
 
   const matches = (small ? view.small : view.main).slice(0, MAX_SHOWN);
@@ -168,18 +171,50 @@ export default async function FridgePage({ searchParams }: { searchParams: Promi
         </Card>
       )}
 
-      {(view.items.length > 0 || meat.cuts.length > 0) && (
+      {(raw.length > 0 || toWeigh.length > 0 || meat.cuts.length > 0) && (
         <Card>
-          <h2 className="font-semibold">Ce que j&apos;ai</h2>
-          <ul className="mt-1">
+          <h2 className="mb-2 font-semibold">Reste à cuisiner</h2>
+          <RawList foods={raw} today={now.date} editable />
+          <ul className={raw.length > 0 ? "mt-3 border-t border-zinc-100 dark:border-zinc-800" : ""}>
+            {toWeigh.map((i) => (
+              <li key={i.id} className="border-t border-zinc-100 py-2 first:border-t-0 dark:border-zinc-800">
+                <div className="flex items-center gap-2">
+                  <p className="min-w-0 flex-1 leading-snug">
+                    <span className="font-medium">🥩 {i.name}</span>
+                    <span className="block text-xs text-zinc-500">Indique le poids : le menu et les courses en tiendront compte.</span>
+                  </p>
+                  <form action={deleteFoodAction}>
+                    <input type="hidden" name="id" value={i.id} />
+                    <TapButton ariaLabel={`Retirer ${i.name}`} className="min-w-11 text-zinc-500">✕</TapButton>
+                  </form>
+                </div>
+                <form action={weighMeatAction} className="mt-1 grid grid-cols-[1fr_auto] gap-2 sm:grid-cols-[1fr_1fr_auto]">
+                  <input type="hidden" name="week" value={week} />
+                  <input type="hidden" name="id" value={i.id} />
+                  {i.cuts.length === 1 ? <input type="hidden" name="cut" value={i.cuts[0]} /> : (
+                    <select name="cut" aria-label="Morceau" className="col-span-2 min-h-11 min-w-0 rounded-xl border border-zinc-300 bg-white px-2 text-base sm:col-span-1 dark:border-zinc-700 dark:bg-zinc-900">
+                      {i.cuts.map((c) => <option key={c} value={c}>{cutById(c)?.label}</option>)}
+                    </select>
+                  )}
+                  <input name="grams" inputMode="decimal" required aria-label={`Poids de ${i.name}, en grammes ou en kilos`} placeholder="Poids : 800 ou 1,2"
+                    defaultValue={i.unit === "g" && i.quantity !== null ? i.quantity : undefined}
+                    className="min-h-11 min-w-0 rounded-xl border border-zinc-300 px-3 text-base dark:border-zinc-700 dark:bg-zinc-900" />
+                  <TapButton className="bg-zinc-900 px-5 text-white dark:bg-zinc-100 dark:text-zinc-900">OK</TapButton>
+                </form>
+              </li>
+            ))}
+          </ul>
+          {meat.cuts.length > 0 && (
+            <details className="mt-2">
+              <summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium">Viande pesée : où va chaque achat <span className="ml-1 text-zinc-400" aria-hidden>▾</span></summary>
+              <ul>
             {meat.cuts.map((c) => {
               const lines = meat.purchases.filter((p) => p.cut === c.cut.id);
               const boughtOn = lines.map((p) => p.boughtOn).sort()[0]!;
-              const late = c.meals.find((m) => m.date > addDays(boughtOn, FRIDGE_DAYS));
+              const late = c.meals.find((m) => m.date > addDays(boughtOn, RAW_FRIDGE_DAYS));
               return (
                 <li key={c.cut.id} className="border-t border-zinc-100 py-2 first:border-t-0 dark:border-zinc-800">
                   <p className="font-medium">🥩 {c.cut.label}</p>
-                  {c.cut.warning && <p className="mt-1 rounded-lg bg-amber-50 p-2 text-xs text-amber-900 dark:bg-amber-950 dark:text-amber-200">⚠ {c.cut.warning}</p>}
                   {c.recipes === 0 && (
                     <p className="text-xs text-zinc-500">
                       Aucune recette du catalogue n&apos;utilise ce morceau.{" "}
@@ -209,34 +244,15 @@ export default async function FridgePage({ searchParams }: { searchParams: Promi
                 </li>
               );
             })}
-            {toWeigh.map((i) => (
-              <li key={i.id} className="border-t border-zinc-100 py-2 first:border-t-0 dark:border-zinc-800">
-                <div className="flex items-center gap-2">
-                  <p className="min-w-0 flex-1 leading-snug">
-                    <span className="font-medium">🥩 {i.name}</span>
-                    <span className="block text-xs text-zinc-500">Indique le poids : le menu et les courses en tiendront compte.</span>
-                  </p>
-                  <form action={deleteFoodAction}>
-                    <input type="hidden" name="id" value={i.id} />
-                    <TapButton ariaLabel={`Retirer ${i.name}`} className="min-w-11 text-zinc-500">✕</TapButton>
-                  </form>
-                </div>
-                <form action={weighMeatAction} className="mt-1 grid grid-cols-[1fr_auto] gap-2 sm:grid-cols-[1fr_1fr_auto]">
-                  <input type="hidden" name="week" value={week} />
-                  <input type="hidden" name="id" value={i.id} />
-                  {i.cuts.length === 1 ? <input type="hidden" name="cut" value={i.cuts[0]} /> : (
-                    <select name="cut" aria-label="Morceau" className="col-span-2 min-h-11 min-w-0 rounded-xl border border-zinc-300 bg-white px-2 text-base sm:col-span-1 dark:border-zinc-700 dark:bg-zinc-900">
-                      {i.cuts.map((c) => <option key={c} value={c}>{cutById(c)?.label}</option>)}
-                    </select>
-                  )}
-                  <input name="grams" inputMode="decimal" required aria-label={`Poids de ${i.name}, en grammes ou en kilos`} placeholder="Poids : 800 ou 1,2"
-                    defaultValue={i.unit === "g" && i.quantity !== null ? i.quantity : undefined}
-                    className="min-h-11 min-w-0 rounded-xl border border-zinc-300 px-3 text-base dark:border-zinc-700 dark:bg-zinc-900" />
-                  <TapButton className="bg-zinc-900 px-5 text-white dark:bg-zinc-100 dark:text-zinc-900">OK</TapButton>
-                </form>
-              </li>
-            ))}
-          </ul>
+              </ul>
+            </details>
+          )}
+        </Card>
+      )}
+
+      {view.items.length > 0 && (
+        <Card>
+          <h2 className="font-semibold">Légumes, frais et autres</h2>
           {foods.length > 0 && (
             <ul aria-label="Autres aliments" className="mt-2 flex flex-wrap gap-2">
               {foods.map((i) => (

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { fridgeName, goesToFridge } from "@/domain/fridge";
 import { MEAL_SLOTS } from "@/domain/types";
 import { clearMealLog, logMeal } from "./day";
-import { adjustCooked, cookedDays, eatCookedNow, eatNowDishes, readyBases, readyFoods } from "./cooked";
+import { adjustCooked, cookedDays, eatCookedNow, eatNowDishes, rawInFridge, readyBases, readyFoods } from "./cooked";
 import { markCooked, setCookedDay, toggleCart, toggleSkipped, unmarkCooked } from "./fridgeSync";
 import { openDb, runMigrations } from "../db/client";
 import { loadSeedIfEmpty } from "../db/seed";
@@ -318,5 +318,27 @@ describe("Mon frigo : plats « Cuisiné » au batch", () => {
     expect(menu[found.now.date]!.diner.recipeId).toBe(found.id);
     expect(count(found.id)).toBe(n);
     expect(menu[res.from!.date]![res.from!.slot].recipeId).toBe(res.moved ? old : null);
+  }, 20_000);
+
+  it("« Reste à cuisiner » : la viande cochée ou pesée baisse quand on cuisine ou qu'on mange", () => {
+    const db = fresh();
+    const r = listRecipes(db).find((x) => x.slug === "plaque-poulet-legumes-rotis")!;
+    const o = placementOptions(db, WEEK, [r.id], NOW).get(r.id)!.find((x) => x.ok && x.slot === "diner")!;
+    placeMeal(db, WEEK, o.date, "diner", r.id, NOW);
+    addPurchase(db, { cut: "poulet", grams: 3000, weekStart: WEEK, boughtOn: "2026-12-20", addedBy: "conjoint" });
+    addFoods(db, "2 steaks, colin, courgettes, jambon", CTX);
+    const chicken = () => rawInFridge(db, { date: o.date, time: "10:00" }).find((f) => f.cut === "poulet");
+    expect(rawInFridge(db, NOW).map((f) => [f.label, f.quantity])).toEqual([["Filets, escalopes de poulet", 3000], ["colin", null], ["Rumsteck, bavette", 2]]);
+    expect(chicken()).toMatchObject({ late: true, planned: [{ date: o.date, slot: "diner", title: r.title }] });
+    logMeal(db, o.date, "diner", "valide", { date: o.date, time: "10:00" });
+    expect(chicken()!.quantity).toBeLessThan(3000);
+    expect(chicken()!.planned).toEqual([]);
+    clearMealLog(db, o.date, "diner");
+    expect(chicken()!.quantity).toBe(3000);
+    const all = shopped();
+    const grams = (d: Db) => rawInFridge(d, SUNDAY).reduce((n, f) => n + (f.unit === "g" ? f.quantity! : 0), 0);
+    const before = grams(all);
+    markCooked(all, WEEK, "all", SUNDAY);
+    expect(grams(all)).toBeLessThan(before);
   }, 20_000);
 });
