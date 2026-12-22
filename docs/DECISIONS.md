@@ -691,6 +691,7 @@ Choix de l'Athlète sur la proposition UX : points 1 et 2, puis « Fuelme doit �
   - **« Repas »** : les 4 prises validées. C'est elle qui fait gagner les plaisirs (paliers inchangés).
   - **« Sport »** : séances prévues faites et mouvement du jour (un jour sans séance compte avec le mouvement). Sans plaisir ; paliers félicités sur Telegram.
 - **Joker automatique** : par série et par semaine (lundi → dimanche), le premier jour manqué ne compte pas mais ne casse rien ; le deuxième remet à zéro. Remplace « un jour raté remet à zéro ».
+- **Points de sport → jokers** (« Si je fais la séance je gagne des points pour des jokers ») : une séance faite (musculation ou cardio ; ni vélotaf, ni mouvement du jour) = 1 point, 3 points = 1 joker, 2 en réserve au plus. Ils protègent la série « Repas » quand le joker de la semaine est déjà pris, automatiquement. Points comptés depuis le lundi 21 décembre 2026 (`JOKER_POINTS`). Le rappel de séance Telegram dit ce qu'elle rapporte. Barème et série concernée choisis par défaut, à confirmer par l'Athlète. Rappels de séance et « Mouvement du jour » gardés.
 - **Repos justifié** (série « Sport ») : garde-fou récupération déclenché (2 signaux dégradés sur 3), la séance pas faite ne casse rien et n'utilise pas le joker.
 - **« Bravo pour le retour »** : 4 prises validées le lendemain d'un jour manqué. Accueil, et un message Telegram au plus, jamais en plus d'une félicitation.
 - **Objectifs de la semaine** (`domain/weekGoals.ts`, réglables) : journées à 4 prises 5 sur 7, 3 pesées (minimum pour une moyenne sur 7 jours).

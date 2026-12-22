@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { JOKER_POINTS, type EarnedJokers } from "@/domain/motivation";
 import type { WeekGoal } from "@/domain/weekGoals";
 
 /** Un objectif de la semaine : une pastille par réussite. */
@@ -19,6 +20,17 @@ export function WeekGoalRow({ g }: { g: WeekGoal }) {
 
 export function WeekGoalList({ goals }: { goals: readonly WeekGoal[] }) {
   return <ul className="mt-1 flex flex-col gap-0.5" aria-label="Objectifs de la semaine">{goals.map((g) => <WeekGoalRow key={g.id} g={g} />)}</ul>;
+}
+
+/** Jokers gagnés par les séances faites (série « Repas »). */
+export function EarnedJokersLine({ e }: { e: EarnedJokers }) {
+  const full = e.available >= JOKER_POINTS.maxJokers;
+  return (
+    <p className="mt-1 text-sm">
+      🃏 Jokers gagnés au sport : <strong className="tabular-nums">{e.available}</strong>
+      <span className="text-zinc-600 dark:text-zinc-400"> · {full ? "stock plein" : `${e.points}/${JOKER_POINTS.perJoker} séances vers le prochain`}</span>
+    </p>
+  );
 }
 
 /** Rappel vers « Mes progrès » quand quelque chose y attend l'Athlète. */

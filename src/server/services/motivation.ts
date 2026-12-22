@@ -1,17 +1,19 @@
 import { and, eq, gte, like, lte } from "drizzle-orm";
 import type { DayPlan } from "@/domain/dayPlan";
 import {
-  isComeback, mealStreak, pickMantra, remainingToday, sportStreak, stakeFor, stakeLines,
-  type Mantra, type MantraMoment, type Reward, type SportDay, type Stake, type Streak, type StreakDay,
+  isComeback, JOKER_POINTS, mealStreak, pickMantra, remainingToday, sessionPointLine, sportStreak, stakeFor, stakeLines,
+  type Mantra, type MantraMoment, type MealStreak, type Reward, type SportDay, type Stake, type Streak, type StreakDay,
 } from "@/domain/motivation";
 import { recoveryStatus } from "@/domain/recovery";
+import { evaluateSessions } from "@/domain/sessions";
 import { addDays, weekStart, type IsoDate, type LocalNow } from "@/domain/time";
-import { MEAL_SLOTS, type MealSlot } from "@/domain/types";
+import { MEAL_SLOTS, type MealSlot, type Workout } from "@/domain/types";
 import { weekGoals, type WeekGoal } from "@/domain/weekGoals";
 import type { Db } from "../db/client";
 import { mealLogs, notificationsSent, wellness } from "../db/schema";
 import { getSetting } from "../db/settings";
-import { loadDayPlan } from "../plan";
+import { listWorkoutsBetween } from "../db/workouts";
+import { isOfficeDay, loadDayPlan } from "../plan";
 import { listMeasures } from "./body";
 
 /**
@@ -28,7 +30,7 @@ const isSession = (c: string) => c === "cardio" || c === "strength";
 
 export interface Motivation {
   /** Série « Repas » : 4 prises validées. */
-  meals: Streak;
+  meals: MealStreak;
   /** Série « Sport » : séances prévues faites et mouvement du jour. */
   sport: Streak;
   rewards: Reward[];
@@ -92,11 +94,20 @@ function loadSportStreak(db: Db, now: LocalNow, todayPlan?: DayPlan): Streak {
 export const loadWeekGoals = (db: Db, from: IsoDate, to: IsoDate): WeekGoal[] =>
   weekGoals({ days: loadDays(db, from, to), measures: listMeasures(db, from, to), targets: getSetting(db, "week_targets") });
 
+/** Une date par séance faite depuis le début des points (ni vélotaf, ni mouvement du jour). */
+function sessionDates(db: Db, to: IsoDate): IsoDate[] {
+  const byDate = new Map<IsoDate, Workout[]>();
+  for (const w of listWorkoutsBetween(db, JOKER_POINTS.since, to)) if (w.status === "completed") byDate.set(w.date, [...(byDate.get(w.date) ?? []), w]);
+  return [...byDate].flatMap(([date, list]) => evaluateSessions(list, isOfficeDay(db, date)).filter((e) => isSession(e.category)).map(() => date));
+}
+
 /** Série, plaisirs, enjeu du jour et objectifs de la semaine, à partir des prises validées et des pesées. */
 export function loadMotivation(db: Db, now: LocalNow, todayPlan?: DayPlan): Motivation {
   const rewards = getSetting(db, "streak_rewards");
-  const days = loadDays(db, weekStart(addDays(now.date, -MEAL_STREAK_DAYS)), now.date);
-  const meals = mealStreak(days, now.date, rewards);
+  const yearAgo = weekStart(addDays(now.date, -MEAL_STREAK_DAYS));
+  // Toujours depuis le début des points : le stock de jokers se rejoue en entier.
+  const days = loadDays(db, yearAgo < JOKER_POINTS.since ? yearAgo : JOKER_POINTS.since, now.date);
+  const meals = mealStreak(days, now.date, rewards, sessionDates(db, now.date));
   return {
     meals, rewards,
     sport: loadSportStreak(db, now, todayPlan),
@@ -132,11 +143,14 @@ export function motivationLines(db: Db, plan: DayPlan, now: LocalNow, moment: Ma
 
 /**
  * Version courte pour les notifications : la série en cours ou le plaisir à gagner aujourd'hui (une ligne au
- * plus, ni l'un ni l'autre avant les séances), puis le mantra. Le reste est dans « Détail » et dans l'appli.
+ * plus ; avant une séance, le point de joker qu'elle rapporte), puis le mantra. Le reste est dans « Détail » et dans l'appli.
  */
 export function shortMotivationLines(db: Db, plan: DayPlan, now: LocalNow, moment: MantraMoment): string[] {
   const out: string[] = [];
-  if (moment !== "seance") {
+  if (moment === "seance") {
+    const line = sessionPointLine(loadMotivation(db, now, plan.date === now.date ? plan : undefined).meals.earned);
+    if (line) out.push(line);
+  } else {
     const { stake, meals } = loadMotivation(db, now, plan.date === now.date ? plan : undefined);
     if (stake.today && !stake.todayDone) out.push(`🎁 Tes 4 prises aujourd'hui = ${stake.today.reward}`);
     else if (meals.current >= 2) out.push(`🔥 Série repas : ${meals.current} jours`);

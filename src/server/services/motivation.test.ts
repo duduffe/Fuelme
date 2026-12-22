@@ -106,6 +106,25 @@ describe("séries de réussites depuis la base", () => {
   });
 });
 
+describe("points de sport depuis la base", () => {
+  it("musculation et cardio faits comptent ; ni séance prévue, ni vélotaf ; annoncé dans le rappel de séance", async () => {
+    const { db, outbox, notifier } = setup();
+    const D = "2026-12-23";
+    const add = (id: string, date: string, title: string, discipline: "run" | "strength" | "ride", status: "planned" | "completed", startTime = "12:30") =>
+      db.insert(workouts).values({ eventId: id, date, startTime, title, discipline, durationMin: 45, tssPlanned: 30, status }).run();
+    add("a", "2026-12-20", "Footing", "run", "completed"); // avant le début des points
+    add("b", "2026-12-21", "Renforcement", "strength", "completed");
+    add("c", "2026-12-22", "Footing", "run", "completed");
+    add("v", "2026-12-22", "Vélotaf", "ride", "completed", "08:00");
+    add("p", D, "Footing", "run", "planned", "20:30");
+    expect(loadMotivation(db, at("19:30", D)).meals.earned).toEqual({ available: 0, points: 2, usedOn: [] });
+    await runNotifications(db, notifier, at("19:30", D));
+    expect(outbox.find((o) => o.msg.text.startsWith("⏰"))!.msg.text).toContain("🃏 Séance faite = 1 joker gagné");
+    db.update(workouts).set({ status: "completed" }).run();
+    expect(loadMotivation(db, at("21:30", D)).meals.earned).toMatchObject({ available: 1, points: 0 });
+  });
+});
+
 describe("retour après un jour manqué", () => {
   const complete = (db: ReturnType<typeof setup>["db"], d: string) => {
     for (const s of MAIN) logMeal(db, d, s, "valide", at("21:00", d));

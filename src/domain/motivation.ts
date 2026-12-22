@@ -166,6 +166,21 @@ export interface SportDay {
   restJustified?: boolean;
 }
 
+/**
+ * Jokers gagnés par le sport (Athlète, 22 décembre 2026) : une séance faite = 1 point, 3 points = 1 joker pour la
+ * série « Repas », en plus de celui de chaque semaine. Date de départ fixe : le stock ne change pas rétroactivement.
+ */
+export const JOKER_POINTS = { since: "2026-12-21" as IsoDate, perJoker: 3, maxJokers: 2 } as const;
+
+export interface EarnedJokers {
+  /** Jokers gagnés encore disponibles. */
+  available: number;
+  /** Points vers le prochain joker (0 quand le stock est plein). */
+  points: number;
+  /** Jours de la semaine en cours couverts par un joker gagné. */
+  usedOn: IsoDate[];
+}
+
 /** Une des deux séries, comptée en jours. */
 export interface Streak {
   current: number;
@@ -179,6 +194,10 @@ export interface Streak {
   jokerDate: IsoDate | null;
   /** La série n'a jamais été interrompue sur la période fournie (elle a peut-être commencé avant). */
   openEnded: boolean;
+}
+
+export interface MealStreak extends Streak {
+  earned: EarnedJokers;
 }
 
 export const STREAK_MEALS_PER_DAY = 4;
@@ -246,9 +265,15 @@ export const sportDone = (d: SportDay) => (d.sessionsDone >= d.sessionsPlanned |
  * Série en jours. **Un joker par semaine** (lundi → dimanche) : le premier jour manqué ne compte pas mais ne casse
  * rien ; le deuxième de la même semaine remet la série à zéro. Aujourd'hui ne casse jamais la série tant que la
  * journée n'est pas finie. Un palier n'est signalé que le jour où il est franchi : on félicite une série
- * **complétée**, jamais à l'avance.
+ * **complétée**, jamais à l'avance. Au-delà du joker de la semaine, un joker gagné par le sport
+ * (`sessionDates` : une date par séance faite) couvre le jour manqué s'il y en a un en stock.
  */
-function computeStreak<D extends { date: IsoDate }>(days: readonly D[], today: IsoDate, done: (d: D) => boolean, isMilestone: (n: number) => boolean): Streak {
+function computeStreak<D extends { date: IsoDate }>(
+  days: readonly D[], today: IsoDate, done: (d: D) => boolean, isMilestone: (n: number) => boolean, sessionDates: readonly IsoDate[] = [],
+): MealStreak {
+  const maxPoints = JOKER_POINTS.perJoker * JOKER_POINTS.maxJokers;
+  let points = 0;
+  let usedOn: IsoDate[] = [];
   let current = 0;
   let best = 0;
   let todayDone = false;
@@ -256,6 +281,7 @@ function computeStreak<D extends { date: IsoDate }>(days: readonly D[], today: I
   let jokerWeek: IsoDate | null = null;
   let jokerDate: IsoDate | null = null;
   for (const d of [...days].filter((x) => x.date <= today).sort((a, b) => a.date.localeCompare(b.date))) {
+    if (d.date >= JOKER_POINTS.since) points = Math.min(maxPoints, points + sessionDates.filter((s) => s === d.date).length);
     if (done(d)) {
       current += 1;
       todayDone = d.date === today;
@@ -265,10 +291,14 @@ function computeStreak<D extends { date: IsoDate }>(days: readonly D[], today: I
         jokerWeek = week;
         // Rien à protéger si la série n'avait pas commencé : pas de message « joker utilisé ».
         jokerDate = current > 0 ? d.date : null;
+      } else if (current > 0 && points >= JOKER_POINTS.perJoker) {
+        points -= JOKER_POINTS.perJoker;
+        usedOn.push(d.date);
       } else {
         current = 0;
         openEnded = false;
         jokerDate = null;
+        usedOn = [];
       }
     }
     best = Math.max(best, current);
@@ -277,12 +307,23 @@ function computeStreak<D extends { date: IsoDate }>(days: readonly D[], today: I
     current, best, todayDone, openEnded,
     milestone: todayDone && isMilestone(current) ? current : null,
     jokerDate: jokerWeek === weekStart(today) ? jokerDate : null,
+    earned: {
+      available: Math.floor(points / JOKER_POINTS.perJoker),
+      points: points % JOKER_POINTS.perJoker,
+      usedOn: usedOn.filter((d) => d >= weekStart(today)),
+    },
   };
 }
 
 /** Série « Repas » : jours où les 4 prises sont validées. C'est elle qui fait gagner les plaisirs. */
-export const mealStreak = (days: readonly StreakDay[], today: IsoDate, rewards: readonly Reward[] = DEFAULT_REWARDS): Streak =>
-  computeStreak(days, today, dayComplete, (n) => rewardAt(rewards, n) !== null);
+export const mealStreak = (days: readonly StreakDay[], today: IsoDate, rewards: readonly Reward[] = DEFAULT_REWARDS, sessionDates: readonly IsoDate[] = []): MealStreak =>
+  computeStreak(days, today, dayComplete, (n) => rewardAt(rewards, n) !== null, sessionDates);
+
+/** Ce que rapporte la prochaine séance, `null` quand le stock de jokers est plein. */
+export function sessionPointLine(e: EarnedJokers): string | null {
+  if (e.available >= JOKER_POINTS.maxJokers) return null;
+  return e.points + 1 === JOKER_POINTS.perJoker ? "🃏 Séance faite = 1 joker gagné" : `🃏 Séance faite = 1 point (${e.points + 1}/${JOKER_POINTS.perJoker} vers un joker)`;
+}
 
 /** Série « Sport » : à part, sans effet sur les plaisirs ni sur la série « Repas ». */
 export const sportStreak = (days: readonly SportDay[], today: IsoDate): Streak =>

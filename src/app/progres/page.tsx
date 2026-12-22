@@ -6,7 +6,7 @@ import { EaCard } from "@/components/EaCard";
 import { FlashBanner } from "@/components/FlashBanner";
 import { TapButton } from "@/components/TapButton";
 import { Badge, Card, formatDay } from "@/components/ui";
-import { WeekGoalList } from "@/components/WeekGoals";
+import { EarnedJokersLine, WeekGoalList } from "@/components/WeekGoals";
 import { WeightChart } from "@/components/WeightChart";
 import { GARMENT_FIT_LABEL, GARMENT_FITS } from "@/domain/progress";
 import { isoWeekday, weekStart } from "@/domain/time";
@@ -144,7 +144,8 @@ export default async function ProgressPage() {
             </li>
           ))}
         </ul>
-        <p className="mt-2 text-xs text-zinc-500">La série « Repas » fait gagner tes plaisirs. Un joker par semaine et par série : un jour manqué ne casse rien, le deuxième remet à zéro.</p>
+        <EarnedJokersLine e={meals.earned} />
+        <p className="mt-2 text-xs text-zinc-500">La série « Repas » fait gagner tes plaisirs. Un joker par semaine et par série : un jour manqué ne casse rien, le deuxième remet à zéro. Une séance faite rapporte 1 point ; 3 points donnent un joker de plus pour tes repas (2 en réserve au plus).</p>
       </Card>
 
       <div id="mesures" className="scroll-mt-4">
