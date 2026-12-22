@@ -22,6 +22,8 @@ export interface WeeklySummary {
   /** Objectifs de la semaine, sur les mêmes jours. */
   goals: WeekGoal[];
   ea: { status: EaStatus; average: number | null; previousAverage: number | null };
+  /** Que des jours de vacances : rien à évaluer. */
+  vacation?: boolean;
 }
 
 export function weeklySummary(days: readonly SummaryDay[], ea: WeeklySummary["ea"], goals: WeekGoal[] = []): WeeklySummary {
@@ -66,12 +68,14 @@ export function weekReview(s: WeeklySummary): WeekReview {
   if (s.postEffortDays > 0 && s.postEffortHeldDays === s.postEffortDays) wins.push(`Prise après la séance : ${s.postEffortHeldDays}/${s.postEffortDays} jours`);
   // Rien d'atteint : on montre quand même ce qui a été fait.
   if (wins.length === 0) wins.push(...s.goals.filter((g) => g.done > 0).map((g) => `${g.label} : ${goalCount(g)}`));
+  if (s.vacation) wins.splice(0, wins.length, "Vacances : rien à cocher, rien à rattraper");
   if (wins.length === 0) wins.push("Semaine sans suivi : on repart de zéro, sans rien rattraper");
 
   const complete = goal("completeDays");
   const weighIns = goal("weighIns");
-  const adjust =
-    s.ea.status === "basse"
+  const adjust = s.vacation
+    ? null
+    : s.ea.status === "basse"
       ? "Énergie disponible basse : mange davantage autour de tes séances, c'est la priorité"
       : s.days > 0 && s.proteinDays / s.days < 4 / 7
         ? "Protéines : coche tes 4 prises à 40 g, en commençant par le petit-déjeuner"
@@ -94,4 +98,4 @@ export function weekReview(s: WeeklySummary): WeekReview {
   };
 }
 
-export const menuReadyLine = (ready: boolean) => (ready ? "Menu de la semaine prochaine : prêt ✅" : "Menu de la semaine prochaine : à générer avant le batch");
+export const menuReadyLine = (ready: boolean | "vacances") => (ready === "vacances" ? "Semaine prochaine : vacances, pas de menu à préparer 🏖" : ready ? "Menu de la semaine prochaine : prêt ✅" : "Menu de la semaine prochaine : à générer avant le batch");

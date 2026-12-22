@@ -22,7 +22,7 @@ import { localNow } from "@/server/guard";
 import { intervalsClientFromEnv } from "@/server/intervals/fromEnv";
 import { loadDayPlan, officeDayInfo } from "@/server/plan";
 import { getDb } from "@/server/runtime";
-import { mealLogsFor, mealLogTimesFor } from "@/server/services/day";
+import { adviceAfter, mealLogsFor, mealLogTimesFor, offPlanLogs } from "@/server/services/day";
 import { treatFor } from "@/domain/treats";
 import { treatPlannedOn } from "@/server/services/treats";
 import { earnedRewards, loadMotivation, mantraFor } from "@/server/services/motivation";
@@ -41,6 +41,13 @@ import { readFlash } from "@/server/flash";
 import { currentRole, currentView } from "@/server/session";
 import { FlashBanner } from "@/components/FlashBanner";
 import { NowCard } from "@/components/NowCard";
+import { FeelingCard } from "@/components/FeelingCard";
+import { VacationCard } from "@/components/VacationCard";
+import { PAUSE_TEXT } from "@/domain/goal";
+import { loadFeeling } from "@/server/services/feeling";
+import { isVacation, isVacationWeek, vacationFor } from "@/server/vacations";
+import { ExtrasCard, OffPlanNext } from "@/components/OffPlan";
+import { isExtraKey } from "@/domain/offPlan";
 import { EarnedJokersLine, ProgressLink, WeekGoalList } from "@/components/WeekGoals";
 import { recentMeasures } from "@/server/services/body";
 import { loadCheckpoint } from "@/server/services/checkpoint";
@@ -181,16 +188,18 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
   const tomorrow = addDays(date, 1);
 
   const plan = loadDayPlan(db, date, now);
+  const vacation = vacationFor(db, date);
   const office = officeDayInfo(db, date);
   const tomorrowPlan = loadDayPlan(db, tomorrow, now);
   const monday = weekStart(date);
   const week: WeekDay[] = Array.from({ length: 7 }, (_, i) => {
     const day = addDays(monday, i);
     const p = day === date ? plan : day === tomorrow ? tomorrowPlan : loadDayPlan(db, day, now);
-    return { date: day, weekday: isoWeekday(day), color: p.classification.color, isOffice: p.isOfficeDay, isTravel: p.isTravelDay, commute: p.commute };
+    return { date: day, weekday: isoWeekday(day), color: p.classification.color, isOffice: p.isOfficeDay, isTravel: p.isTravelDay, isVacation: isVacation(db, day), commute: p.commute };
   });
   const logs = mealLogsFor(db, date);
   const logTimes = mealLogTimesFor(db, date, env.APP_TIMEZONE);
+  const feeling = loadFeeling(db, now.date);
   const stiffness = db.select().from(dayOverrides).where(eq(dayOverrides.date, date)).get()?.tendonStiffness ?? false;
   const sync = getSetting(db, "intervals_sync_status");
   const syncConfigured = intervalsClientFromEnv(env) !== null;
@@ -201,6 +210,8 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
     // Affichée quel que soit le jour regardé : en revenant d'une autre semaine, on retrouve où on en est.
     // Semaine à venir affichée : c'est son étape à elle ; sinon celle de la semaine à préparer.
     const target = [weekStart(date), defaultMenuWeek(now.date)].sort()[1]!;
+    // Semaine entière de vacances : rien à préparer.
+    if (isVacationWeek(db, target)) return null;
     const step = weekSteps(weekProgress(getWeek(db, target)), target, now.date).steps.find((x) => x.state === "todo");
     return step ? { week: target, step } : null;
   })();
@@ -229,7 +240,16 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
     const treat = treatFor(e.reward);
     return { ...e, treat, plannedOn: treat ? treatPlannedOn(db, treat.slug, e.date, now.date) : null };
   });
+  const pauses = plan.targets.energy.goal.reasons.filter((r) => r !== "reglage");
   const logKeys = intakeLogKeys(plan.intakes);
+  // Écarts du jour : le conseil « et maintenant » suit seulement le dernier (à l'heure près), aujourd'hui.
+  const offPlan = offPlanLogs(db, date);
+  const lastOff = date === now.date && offPlan.length > 0 ? offPlan.reduce((a, b) => ((b.time ?? now.time) >= (a.time ?? now.time) ? b : a)) : null;
+  const offAdvice = lastOff ? adviceAfter(db, lastOff, now, plan) : null;
+  const offPlanFor = (key: string) => {
+    const l = offPlan.find((x) => x.key === key);
+    return l ? { size: l.size, advice: l.key === lastOff?.key ? offAdvice : null } : undefined;
+  };
   const nextIndex = date === now.date ? plan.intakes.findIndex((i, k) => !i.locked && !logs.get(logKeys[k]!)) : -1;
   const nextIntake = nextIndex >= 0 ? plan.intakes[nextIndex]! : null;
   const joker = meals && meals.current > 0 ? meals.jokerDate : null;
@@ -249,8 +269,8 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
     return f ? fuelingText(f) : null;
   };
 
-  return (
-    <div className="flex flex-col gap-4 pb-24">
+  const top = (
+    <>
       {flash && <FlashBanner message={flash} />}
       {/* Haut de page compact : la date et les réglages sur une ligne, la semaine sur la suivante. */}
       <header className="flex items-center justify-between gap-2">
@@ -278,6 +298,27 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
       </header>
 
       <WeekStrip days={week} selected={date} today={now.date} prev={`/?d=${weekStart(addDays(date, -7))}`} next={`/?d=${weekStart(addDays(date, 7))}`} />
+    </>
+  );
+
+  // Vacances : les repères et les séances prévues, rien d'autre (ni menu, ni case à cocher, ni courses à faire).
+  if (vacation)
+    return (
+      <div className="flex flex-col gap-4 pb-24">
+        {top}
+        <VacationCard to={vacation.to} streak={motivation?.meals.current ?? null} athlete={view === "athlete"} />
+        {view === "athlete" && plan.sessions.length > 0 && (
+          <ul className="flex flex-col gap-3" aria-label="Séances du jour">
+            {plan.sessions.map((e) => <SessionRow key={e.workout.id} e={e} canEdit={canEdit} canZap={zappable(date)} timeline fueling={fuelingFor(e.workout.id)} />)}
+          </ul>
+        )}
+        <BottomNav active="/" />
+      </div>
+    );
+
+  return (
+    <div className="flex flex-col gap-4 pb-24">
+      {top}
 
       {todo && (
         <Link href={`/${todo.step.id}?w=${todo.week}`} className="flex items-center justify-between gap-3 rounded-2xl border-2 border-amber-400 bg-amber-50 p-3 text-amber-900 dark:bg-amber-950 dark:text-amber-200">
@@ -371,6 +412,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
           <p className="mt-2 text-xs opacity-80" aria-label="Déficit du jour">
             {plan.targets.energy.deficitKcal[1] > 0
               ? `Déficit visé : −${plan.targets.energy.deficitKcal[0] === plan.targets.energy.deficitKcal[1] ? plan.targets.energy.deficitKcal[0] : plan.targets.energy.deficitKcal.join(" à −")} kcal (phase « m'affiner »)`
+              : pauses.length > 0 ? `Pas de déficit : ${pauses.map((r) => PAUSE_TEXT[r]).join(", ")}`
               : plan.j1.active ? "Pas de déficit : veille d'une grosse séance" : "Pas de déficit aujourd'hui : séance d'endurance ou grosse journée"}
           </p>
           </details>
@@ -379,9 +421,13 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
 
       <AllergyBanner conflicts={conflicts} week={monday} canEdit={canEdit} />
 
+      {/* Écart du jour : la suite se lit tout de suite, sans descendre jusqu'au repas. */}
+      {view === "athlete" && offAdvice && <OffPlanNext advice={offAdvice} />}
       {view === "athlete" && nextIntake && (
-        <NowCard intake={nextIntake} date={date} canEdit={canEdit} logKey={logKeys[nextIndex]!} recipe={recipesToday[nextIntake.kind as keyof typeof recipesToday]} />
+        <NowCard key={logKeys[nextIndex]} intake={nextIntake} date={date} canEdit={canEdit} logKey={logKeys[nextIndex]!} recipe={recipesToday[nextIntake.kind as keyof typeof recipesToday]} />
       )}
+
+      {view === "athlete" && canEdit && date === now.date && <FeelingCard date={date} today={feeling.today} advice={feeling.advice} />}
 
       {view === "athlete" && motivation && meals && (
         <Card>
@@ -406,6 +452,8 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
             <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
               {motivation.comeback
                 ? "💪 Bravo pour le retour : tes 4 prises sont validées, après un jour manqué hier."
+                : motivation.offPlanToday
+                  ? "Un repas différent aujourd'hui, et c'est noté : la régularité se joue sur la semaine, pas sur un repas."
                 : meals.todayDone
                   ? "4 prises validées ✓ Bravo."
                   : <>Aujourd&apos;hui, il reste : {motivation.remaining.join(", ")}.{motivation.stake.today && <strong> Fais-le et tu gagnes ton plaisir ce soir.</strong>}</>}
@@ -469,13 +517,16 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
               t.session ? (
                 <SessionRow key={`s-${t.session.workout.id}`} e={t.session} canEdit={canEdit} canZap={zappable(date)} timeline fueling={fuelingFor(t.session.workout.id)} />
               ) : (
-                <IntakeRow key={logKeys[t.k]} i={plan.intakes[t.k]!} logKey={logKeys[t.k]!} date={date} log={logs.get(logKeys[t.k]!)} loggedAt={logTimes.get(logKeys[t.k]!)} canEdit={canEdit} next={t.k === nextIndex}
+                <IntakeRow key={logKeys[t.k]} i={plan.intakes[t.k]!} logKey={logKeys[t.k]!} date={date} log={logs.get(logKeys[t.k]!)} loggedAt={logTimes.get(logKeys[t.k]!)} canEdit={canEdit} next={t.k === nextIndex} offPlan={offPlanFor(logKeys[t.k]!)}
                   changeHref={plan.intakes[t.k]!.kind in recipesToday && recipesToday[plan.intakes[t.k]!.kind as keyof typeof recipesToday] ? `/menu/choisir?w=${monday}&d=${date}&slot=${plan.intakes[t.k]!.kind}` : undefined}
                   recipe={plan.intakes[t.k]!.kind in recipesToday ? recipesToday[plan.intakes[t.k]!.kind as keyof typeof recipesToday] : undefined}
                   presence={plan.intakes[t.k]!.kind in presence ? presence[plan.intakes[t.k]!.kind as keyof typeof presence] : undefined} />
               ),
             ])}
           </ul>
+          {date <= now.date && (canEdit || offPlan.some((l) => isExtraKey(l.key))) && (
+            <ExtrasCard date={date} extras={offPlan.filter((l) => isExtraKey(l.key)).map((l) => ({ ...l, advice: offPlanFor(l.key)?.advice ?? null }))} canEdit={canEdit} />
+          )}
           {evening && !plan.intakes.some((i) => i.kind === "diner") && <EveningCard k={evening} plan={tonight} />}
 
           <Card>

@@ -3,6 +3,11 @@
 import { getConfig } from "@/server/connections";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
+import { FEELINGS } from "@/domain/feeling";
+import { addDays } from "@/domain/time";
+import { saveFeeling } from "@/server/services/feeling";
+import { EXTRA_KEY, OFF_PLAN_SIZES } from "@/domain/offPlan";
+import { TASTE_EFFECT, TASTE_LABEL, TASTES } from "@/domain/recipeFeedback";
 import { MEAL_SLOTS, MOVEMENT_SLOTS, SESSION_TIMINGS } from "@/domain/types";
 import { getSetting } from "@/server/db/settings";
 import { setFlash } from "@/server/flash";
@@ -12,9 +17,10 @@ import { intervalsClientFromEnv } from "@/server/intervals/fromEnv";
 import { runSync } from "@/server/intervals/sync";
 import { getDb } from "@/server/runtime";
 import {
-  clearMealLog, logMeal, MEAL_LOG_STATUSES, setMovementSlot, setCommuteMode, setMovementStatus, setTendonStiffness, setWorkMode,
+  clearMealLog, logExtra, logMeal, MEAL_LOG_STATUSES, setMovementSlot, setCommuteMode, setMovementStatus, setTendonStiffness, setWorkMode,
   setWorkoutTiming,
 } from "@/server/services/day";
+import { setTaste } from "@/server/services/tastes";
 import { alertConjointIfDinnerChanged, unzapWithAlerts, zapWithAlerts } from "@/server/telegram/alerts";
 import { alertAllergyIfNeeded } from "@/server/telegram/runner";
 import { setPartnerOverride, syncPartnerCalendar } from "@/server/partner";
@@ -74,7 +80,7 @@ export async function commuteAction(fd: FormData) {
   done();
 }
 
-const MEAL_KINDS = [...MEAL_SLOTS, "tampon", "tampon_seance", "shaker", "pont"] as const;
+const MEAL_KINDS = [...MEAL_SLOTS, "tampon", "tampon_seance", "shaker", "pont", EXTRA_KEY] as const;
 
 export async function mealAction(fd: FormData) {
   await requireRole();
@@ -84,9 +90,44 @@ export async function mealAction(fd: FormData) {
   const status = fd.get("status");
   if (status === "clear") clearMealLog(getDb(), d, slot);
   else {
-    const res = logMeal(getDb(), d, slot, z.enum(MEAL_LOG_STATUSES).parse(status), localNow());
+    // « hors_plan:copieux » : autre chose que prévu, avec sa taille.
+    const [what, size] = String(status).split(":");
+    const res = logMeal(getDb(), d, slot, z.enum(MEAL_LOG_STATUSES).parse(what), localNow(), z.enum(OFF_PLAN_SIZES).optional().parse(size));
     if (!res.ok) await setFlash(res.error);
   }
+  done();
+}
+
+/** Extra pris en dehors des repas (apéro, goûter de fête). */
+export async function extraAction(fd: FormData) {
+  await requireRole();
+  const res = logExtra(getDb(), date.parse(fd.get("date")), z.enum(OFF_PLAN_SIZES).parse(fd.get("size")), localNow());
+  if (!res.ok) await setFlash(res.error);
+  done();
+}
+
+const SLOT_NAME: Record<string, string> = { petit_dejeuner: "petit-déjeuner", dejeuner: "déjeuner", collation: "collation", diner: "dîner" };
+
+/** Avis en une touche sur un plat mangé : les prochains menus en tiennent compte. */
+export async function tasteAction(fd: FormData) {
+  await requireRole();
+  const taste = z.enum(TASTES).parse(fd.get("taste"));
+  const res = setTaste(getDb(), id.parse(fd.get("id")), taste, localNow());
+  if (!res) await setFlash("Recette introuvable");
+  else {
+    const planned = res.planned.map((m) => `${SLOT_NAME[m.slot]} du ${m.date.slice(8)}/${m.date.slice(5, 7)}`).join(", ");
+    await setFlash(`${TASTE_LABEL[taste]} : ${TASTE_EFFECT[taste]}${planned ? `. Il est encore prévu (${planned}) : change-le dans Menu` : ""}`);
+  }
+  done();
+}
+
+/** « Faim et énergie » : une réponse par jour, modifiable le jour même et le lendemain. */
+export async function feelingAction(fd: FormData) {
+  await requireRole();
+  const d = date.parse(fd.get("date"));
+  const today = localNow().date;
+  if (d > today || d < addDays(today, -1)) await setFlash("Cette question ne se remplit que pour aujourd'hui ou hier");
+  else saveFeeling(getDb(), d, z.enum(FEELINGS).parse(fd.get("feeling")));
   done();
 }
 

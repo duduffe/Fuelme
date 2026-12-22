@@ -18,6 +18,8 @@ import { richeDay } from "../riche";
 import { loadDayPlan, officeDayInfo } from "../plan";
 import { loadPresence } from "../partner";
 import { guestsLookup } from "../guests";
+import { isVacation, loadVacations } from "../vacations";
+import { vacationOn } from "@/domain/vacation";
 import { oilMargin } from "@/domain/fatBudget";
 import { getSetting } from "../db/settings";
 import { listRecipes, type RecipeWithId } from "./recipes";
@@ -82,6 +84,7 @@ export function menuDays(db: Db, weekStart: IsoDate, now: LocalNow): MenuDay[] {
     const lowFat = Object.fromEntries(MEAL_SLOTS.map((s) => [s, p.intakes.find((i) => i.kind === s)?.lowFat ?? false]));
     return {
       date,
+      ...(isVacation(db, date) ? { vacation: true } : {}),
       isOffice: p.isOfficeDay,
       // Batch la veille du lundi : lundi = J+1 … dimanche = J+7 (fraîcheur des plats du batch).
       batchAgeDays: i + 1,
@@ -152,12 +155,20 @@ export function oilAdviceFor(
   return oilMargin(fat, low, plan.targets?.fatG);
 }
 
+/** Repas des jours de vacances masqués : plus de courses, de batch, de rappel ni de carte ces jours-là. */
+function hideVacations(db: Db, menu: WeekMenu): WeekMenu {
+  const vacations = loadVacations(db);
+  if (vacations.length === 0) return menu;
+  return Object.fromEntries(Object.entries(menu).map(([date, day]) => [date, vacationOn(vacations, date) ? emptyMenuDay() : day]));
+}
+const emptyMenuDay = () => Object.fromEntries(MEAL_SLOTS.map((s) => [s, { recipeId: null, relaxed: [] }])) as unknown as WeekMenu[IsoDate];
+
 function readWeek(db: Db, weekStart: IsoDate): StoredWeek | null {
   const row = db.select().from(weeklyMenus).where(eq(weeklyMenus.weekStartDate, weekStart)).get();
   if (!row) return null;
   return {
     weekStart,
-    menu: row.meals as WeekMenu,
+    menu: hideVacations(db, row.meals as WeekMenu),
     shopping: (row.shoppingList as ShoppingState | null) ?? { groups: [], checked: [] },
     batch: row.batchPlan as BatchPlan,
   };
@@ -173,7 +184,7 @@ export function menuHistory(db: Db, weekStart: IsoDate): MenuHistoryEntry[] {
     .from(weeklyMenus)
     .where(and(gte(weeklyMenus.weekStartDate, addDays(from, -6)), lte(weeklyMenus.weekStartDate, addDays(weekStart, -1))))
     .all();
-  return rows.flatMap((r) => menuUsages(r.meals as WeekMenu)).filter((u) => u.date >= from && u.date < weekStart);
+  return rows.flatMap((r) => menuUsages(hideVacations(db, r.meals as WeekMenu))).filter((u) => u.date >= from && u.date < weekStart);
 }
 
 /** Pesées de féculents Lego de la semaine (déjeuner + dîner), avec le féculent de la recette choisie. */
@@ -286,7 +297,7 @@ function derive(db: Db, menu: WeekMenu, recipes: readonly RecipeWithId[], now: L
   const bases = monday ? baseNeeds(preparations, recipes, monday, midweekFor(db, menu, recipes, monday, now)) : [];
   // Hors fiches : entrées de crudités, huile à cru, Clear Whey et compotes des tampons, d'après le plan de chaque jour.
   const byRecipeId = new Map(recipes.map((r) => [r.id, r]));
-  const extras = weekExtras(dates.map((date) => ({
+  const extras = weekExtras(dates.filter((date) => !isVacation(db, date)).map((date) => ({
     plan: loadDayPlan(db, date, now),
     recipes: Object.fromEntries((["dejeuner", "diner"] as const).map((slot) => [slot, byRecipeId.get(menu[date]![slot].recipeId ?? -1) ?? null])),
   })));
@@ -314,7 +325,10 @@ function meatStock(db: Db, weekStart: IsoDate) {
 
 function writeWeek(db: Db, weekStart: IsoDate, menu: WeekMenu, now: LocalNow, marks: ShoppingMarks = NO_MARKS): StoredWeek {
   const { shopping, batch } = derive(db, menu, listRecipes(db), now, marks);
-  const values = { meals: menu, shoppingList: shopping, batchPlan: batch, updatedAt: new Date().toISOString() };
+  // Les plats prévus avant la pose des vacances restent en base : ils reviennent si elles sont annulées.
+  const stored = db.select({ meals: weeklyMenus.meals }).from(weeklyMenus).where(eq(weeklyMenus.weekStartDate, weekStart)).get()?.meals as WeekMenu | undefined;
+  const meals = Object.fromEntries(Object.entries(menu).map(([date, day]) => [date, stored?.[date] && isVacation(db, date) ? stored[date] : day]));
+  const values = { meals, shoppingList: shopping, batchPlan: batch, updatedAt: new Date().toISOString() };
   db.insert(weeklyMenus)
     .values({ weekStartDate: weekStart, ...values })
     .onConflictDoUpdate({ target: weeklyMenus.weekStartDate, set: values })
@@ -456,8 +470,7 @@ export function chooseMeal(db: Db, weekStart: IsoDate, date: IsoDate, slot: Meal
 export function startManualWeek(db: Db, weekStart: IsoDate, now: LocalNow): StoredWeek {
   const existing = readWeek(db, weekStart);
   if (existing) return existing;
-  const empty = () => Object.fromEntries(MEAL_SLOTS.map((s) => [s, { recipeId: null, relaxed: [] }])) as unknown as WeekMenu[IsoDate];
-  return writeWeek(db, weekStart, Object.fromEntries(weekDates(weekStart).map((d) => [d, empty()])), now);
+  return writeWeek(db, weekStart, Object.fromEntries(weekDates(weekStart).map((d) => [d, emptyMenuDay()])), now);
 }
 
 /** Heure après laquelle un repas d'aujourd'hui est considéré comme passé. */

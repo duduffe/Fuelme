@@ -1,6 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { starchPortionG } from "@/domain/starchPortion";
-import { intakeLogKeys } from "@/domain/dayPlan";
+import { intakeLogKeys, type DayPlan } from "@/domain/dayPlan";
+import { isOffPlanSize, nextExtraKey, offPlanAdvice, type OffPlanAdvice, type OffPlanSize } from "@/domain/offPlan";
 import { addDays, type IsoDate, type LocalNow } from "@/domain/time";
 import type { MealSlot, MovementSlot, MovementStatus, SessionTiming } from "@/domain/types";
 import type { Db } from "../db/client";
@@ -80,7 +81,7 @@ export const MEAL_LOG_STATUSES = ["valide", "portion_plus", "portion_moins", "ho
 export type MealLogStatus = (typeof MEAL_LOG_STATUSES)[number];
 
 /** Validation 1-tap : fige la cible affichée au moment du tap (snapshot). */
-export function logMeal(db: Db, date: IsoDate, slot: string, status: MealLogStatus, now: LocalNow): Result {
+export function logMeal(db: Db, date: IsoDate, slot: string, status: MealLogStatus, now: LocalNow, offPlan: OffPlanSize = "normal"): Result {
   const plan = loadDayPlan(db, date, now);
   // `slot` = clé de journal (« shaker », « shaker#2 »…) : une ligne par prise, même type répété.
   const intake = plan.intakes[intakeLogKeys(plan.intakes).indexOf(slot)];
@@ -95,6 +96,7 @@ export function logMeal(db: Db, date: IsoDate, slot: string, status: MealLogStat
     recipeTitle: recipe?.title ?? null, macros: recipe?.macros_athlete ?? null, starchType: recipe?.lego.starch_options[0] ?? null,
     // Huile crue conseillée ce repas-là : comptée dans l'apport (EA) puisque l'appli la demande.
     oilG: oilShareG(oilAdviceFor(db, date, plan), intake.kind),
+    ...(status === "hors_plan" ? { offPlan } : {}),
   };
   db.insert(mealLogs)
     .values({ date, slot, status, snapshot, recipeId })
@@ -103,6 +105,35 @@ export function logMeal(db: Db, date: IsoDate, slot: string, status: MealLogStat
   // « Mon frigo » : les ingrédients du plat mangé en sortent ; « autre chose » ne prend rien.
   syncMealFridge(db, date, slot, status === "hors_plan" ? null : recipeId, now);
   return OK;
+}
+
+/** Extra pris en dehors des repas (apéro, goûter de fête) : noté en plus, sans toucher aux prises du plan. */
+export function logExtra(db: Db, date: IsoDate, size: OffPlanSize, now: LocalNow): Result {
+  const key = nextExtraKey(mealLogsFor(db, date).keys());
+  if (!key) return fail("Déjà 9 extras notés ce jour-là");
+  db.insert(mealLogs).values({ date, slot: key, status: "hors_plan", snapshot: { time: date === now.date ? now.time : null, macros: null, starch: null, offPlan: size } }).run();
+  return OK;
+}
+
+export interface OffPlanLog {
+  key: string;
+  size: OffPlanSize;
+  /** Heure de la prise ; `null` pour un extra noté après coup. */
+  time: string | null;
+}
+
+/** Écarts notés un jour donné : repas remplacés et extras. */
+export function offPlanLogs(db: Db, date: IsoDate): OffPlanLog[] {
+  return db.select().from(mealLogs).where(and(eq(mealLogs.date, date), eq(mealLogs.status, "hors_plan"))).orderBy(mealLogs.id).all().map((l) => {
+    const snap = l.snapshot as { time?: string | null; offPlan?: unknown };
+    return { key: l.slot, size: isOffPlanSize(snap.offPlan) ? snap.offPlan : "normal", time: snap.time ?? null };
+  });
+}
+
+/** Quoi manger après cet écart (aujourd'hui seulement). */
+export function adviceAfter(db: Db, log: OffPlanLog, now: LocalNow, plan: DayPlan = loadDayPlan(db, now.date, now)): OffPlanAdvice {
+  const breakfast = loadDayPlan(db, addDays(now.date, 1), now).intakes.find((i) => i.kind === "petit_dejeuner");
+  return offPlanAdvice({ plan, size: log.size, time: log.time ?? now.time, logged: new Set(mealLogsFor(db, now.date).keys()), tomorrowBreakfast: breakfast?.time ?? null });
 }
 
 export function clearMealLog(db: Db, date: IsoDate, slot: string): Result {

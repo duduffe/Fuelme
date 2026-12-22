@@ -40,3 +40,30 @@ export function seasonOf(date: string): Season {
 
 /** La recette peut-elle être proposée à cette date ? */
 export const inSeason = (r: { seasons?: readonly Season[] | null }, date: string) => !r.seasons || r.seasons.length === 0 || r.seasons.includes(seasonOf(date));
+
+/**
+ * « Noter tes plats » (Athlète, 22 décembre 2026) : une touche après le repas, sur les mêmes notes que la fiche.
+ * « Plus jamais » retire aussi le plat de mon catalogue : le menu ne le propose plus.
+ */
+export const TASTES = ["adore", "correct", "bof", "jamais"] as const;
+export type Taste = (typeof TASTES)[number];
+export const TASTE_LABEL: Record<Taste, string> = { adore: "😍 J'adore", correct: "🙂 Ça va", bof: "😐 Bof", jamais: "🚫 Plus jamais" };
+export const TASTE_EFFECT: Record<Taste, string> = {
+  adore: "le menu le proposera plus volontiers",
+  correct: "rien ne change dans tes menus",
+  bof: "le menu le proposera en dernier",
+  jamais: "le menu ne te le proposera plus",
+};
+
+/** Avis déjà donné, lu dans la note et le retrait de la fiche ; `null` si le plat n'est pas noté. */
+export function tasteOf(r: { rating?: number | null; retired?: Retired | null }): Taste | null {
+  if (r.retired) return "jamais";
+  if (r.rating == null) return null;
+  return r.rating >= 4 ? "adore" : r.rating === 3 ? "correct" : "bof";
+}
+
+/** Ce que l'avis change sur la fiche. Un retrait « catalogue général » n'est jamais rétrogradé par « Plus jamais ». */
+export function tastePatch(taste: Taste, retired: Retired | null): { rating: Rating; retired: Retired | null } {
+  if (taste === "jamais") return { rating: 1, retired: retired ?? "mine" };
+  return { rating: taste === "adore" ? 5 : taste === "correct" ? 3 : 2, retired: null };
+}

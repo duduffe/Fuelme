@@ -1,5 +1,6 @@
 import { EA_RULES, STARCH_INFO } from "./constants";
 import { fuelingBlocks } from "./dayPlan";
+import type { OffPlanSize } from "./offPlan";
 import { evaluateSessions } from "./sessions";
 import type { Starch } from "./shopping";
 import { addDays, type IsoDate } from "./time";
@@ -19,6 +20,8 @@ export interface LoggedIntake {
   effort?: { protein_g: number; carbs_g: number } | null;
   /** Huile crue conseillée ce repas-là (g de lipides), figée à la validation. */
   oilG?: number;
+  /** « Autre chose que prévu » : taille notée (absente sur les anciens journaux : normale). */
+  offPlan?: OffPlanSize;
 }
 
 /** kcal de l'huile crue conseillée d'une prise validée (rien sur un « Hors-plan » : forfait). */
@@ -30,7 +33,7 @@ export function oilKcal(i: LoggedIntake): number {
 /** Apport estimé d'une prise validée (kcal). « Hors-plan » ou sans recette → estimation forfaitaire. */
 export function intakeKcal(i: LoggedIntake): { kcal: number; estimated: boolean } {
   const factor = EA_RULES.portionFactor[i.status];
-  if (i.status === "hors_plan") return { kcal: EA_RULES.defaultKcal[i.kind], estimated: true };
+  if (i.status === "hors_plan") return { kcal: Math.round(EA_RULES.defaultKcal[i.kind] * EA_RULES.offPlanFactor[i.offPlan ?? "normal"]), estimated: true };
   if ((i.kind === "tampon" || i.kind === "tampon_seance" || i.kind === "shaker") && i.effort && !i.macros)
     return { kcal: Math.round(4 * (i.effort.protein_g + i.effort.carbs_g) * factor), estimated: false };
   if (!i.macros) {

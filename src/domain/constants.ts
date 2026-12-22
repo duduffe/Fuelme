@@ -360,7 +360,9 @@ export const EA_RULES = {
   minLoggedMeals: 3,
   minCompleteDays: 3,
   /** Estimation d'une prise sans recette (ou « Hors-plan »). */
-  defaultKcal: { petit_dejeuner: 450, dejeuner: 650, collation: 280, diner: 650, tampon: 90, tampon_seance: 90, shaker: 120, pont: 100 },
+  defaultKcal: { petit_dejeuner: 450, dejeuner: 650, collation: 280, diner: 650, tampon: 90, tampon_seance: 90, shaker: 120, pont: 100, extra: 300 },
+  /** « Autre chose que prévu » : part du forfait selon la taille notée (estimation, sans saisie de calories). */
+  offPlanFactor: { leger: 0.7, normal: 1, copieux: 1.8 },
   portionFactor: { valide: 1, portion_plus: 1.2, portion_moins: 0.8, hors_plan: 1 },
   /** Dépense estimée si l'activité n'a pas de calories. */
   kcalPerMinFallback: 7,

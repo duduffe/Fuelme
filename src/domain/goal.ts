@@ -32,7 +32,7 @@ export const GOAL_LABEL: Record<GoalMode, string> = {
   entretien: "Entretien ou grosse charge",
 };
 
-export type PauseReason = "reglage" | "semaine_entretien" | "point_fatigue" | "course" | "recuperation" | "energie_basse" | "perte_rapide";
+export type PauseReason = "reglage" | "semaine_entretien" | "point_fatigue" | "course" | "recuperation" | "energie_basse" | "perte_rapide" | "faim_energie" | "vacances";
 
 export const PAUSE_TEXT: Record<PauseReason, string> = {
   reglage: "phase « entretien ou grosse charge » choisie dans les Réglages",
@@ -42,6 +42,8 @@ export const PAUSE_TEXT: Record<PauseReason, string> = {
   recuperation: "garde-fou récupération déclenché",
   energie_basse: "énergie disponible basse sur 7 jours",
   perte_rapide: "perte de poids plus rapide que 0,5 % par semaine",
+  faim_energie: "faim ou fatigue 3 jours sur 7",
+  vacances: "vacances",
 };
 
 export interface GoalInput {
@@ -58,6 +60,10 @@ export interface GoalInput {
   /** Point des 4 semaines : crans de déficit en plus (0 à 2) et semaine d'entretien décidée (jusqu'à cette date incluse). */
   deficitSteps?: number;
   checkpointPauseUntil?: IsoDate | null;
+  /** « Faim et énergie » : 3 réponses difficiles en 7 jours (pause d'une semaine). */
+  feelingPause?: boolean;
+  /** Mode vacances ce jour-là. */
+  vacation?: boolean;
 }
 
 export interface GoalPhase {
@@ -83,6 +89,8 @@ export function goalPhase(i: GoalInput): GoalPhase {
   if (i.recoveryTriggered) reasons.push("recuperation");
   if (i.eaStatus === "basse") reasons.push("energie_basse");
   if (i.weightTrendPctPerWeek != null && i.weightTrendPctPerWeek < -GOAL_RULES.maxLossPctPerWeek) reasons.push("perte_rapide");
+  if (i.feelingPause) reasons.push("faim_energie");
+  if (i.vacation) reasons.push("vacances");
   return { phase: reasons.length > 0 ? "entretien" : "affiner", reasons };
 }
 

@@ -726,3 +726,19 @@ Choix de l'Athlète sur la proposition UX : points 1 et 2, puis « Fuelme doit �
 - **Bilan de la semaine** (Telegram le dimanche et « Mes progrès ») : les réussites d'abord, puis **une seule** chose à ajuster. Ordre : énergie disponible basse, protéines, journées à 4 prises, prise après la séance, pesées.
 - Réglages `week_targets` et `garment` (aucune migration).
 - Tests : `motivation.test.ts`, `weekGoals.test.ts`, `progress.test.ts`, `services/motivation.test.ts`, `services/weekly.test.ts`.
+
+## Écarts, avis sur les plats, vacances, faim et énergie (22 décembre 2026, demandé par l'Athlète)
+Choix de l'Athlète sur la proposition : les quatre. Les seuils ci-dessous sont des valeurs par défaut choisies à la réalisation, à confirmer à l'usage.
+- **« J'ai mangé autre chose »** (`src/domain/offPlan.ts`) : léger, normal ou copieux, jamais de calories à saisir. Accueil (« Maintenant » et « Autre » sur chaque repas), Telegram (« Autre » puis la taille, ou `/autre`).
+  - **Extra** (apéro, goûter de fête) : noté en plus, sans remplacer un repas ; clés `extra`, `extra#2`… dans `meal_logs`, taille dans l'instantané (aucune migration).
+  - L'appli dit la suite : prochain repas **comme prévu**, jamais un repas sauté ni une portion imposée plus petite. Après un copieux, protéines et légumes gardés, féculents selon la faim. Un repas qui nourrit une séance (Rouge, post-effort, avant une séance dure, J-1) reste à portion entière. Le plan, les courses et la carte du Conjoint ne changent pas.
+  - Énergie disponible : forfait du repas × 0,7 / 1 / 1,8 ; extra 300 kcal × la même part (`EA_RULES.offPlanFactor`). Estimation, jamais affichée.
+  - Règle gardée : un écart ne compte pas dans les 4 prises. Ce jour-là, l'appli ne réclame plus « il reste X prises » ; le joker de la semaine joue comme d'habitude.
+- **Noter les plats** (`recipeFeedback.ts`, `services/tastes.ts`) : « C'était bon ? » sous un plat coché. J'adore = 5, Ça va = 3, Bof = 2, Plus jamais = 1 et retiré de mon catalogue. Mêmes notes que « Mon avis » sur la fiche ; le menu en tenait déjà compte. « Plus jamais » signale les repas à venir où le plat est encore prévu, sans les changer. Telegram : question posée une seule fois par plat, après le déjeuner ou le dîner.
+- **Mode vacances** (`src/domain/vacation.ts`, `src/server/vacations.ts`, page `/vacances` depuis Menu ou Réglages) : du / au inclus, 60 jours au plus, saisie possible jusqu'à 14 jours en arrière, « Je suis rentrée » pour écourter. Hypothèse : toute la famille part.
+  - Pas de menu, de courses, de batch, de sac ni de carte du Conjoint ces jours-là. Les plats déjà prévus sont masqués, pas effacés : ils reviennent si les vacances sont retirées.
+  - Ni Bureau ni déficit. Accueil : repères simples et séances prévues.
+  - Séries « Repas » et « Sport » en pause : un jour de vacances ne casse rien, n'use pas de joker, et compte s'il est réussi. Objectifs de la semaine ramenés aux jours ouverts (arrondi au-dessus) ; bilan sur les jours ouverts.
+  - Telegram : un mot le premier matin, un le dernier soir, et les rappels des séances prévues. Rien d'autre.
+- **Faim et énergie** (`src/domain/feeling.ts`, table `daily_feelings`, migration 0026) : une question par jour (Ça va, Faim, À plat, Les deux), Accueil ou message du soir. **3 réponses difficiles en 7 jours** : déficit en pause 7 jours dès le lendemain (raison « faim ou fatigue 3 jours sur 7 »), avec le conseil d'en parler à un professionnel si ça dure. Pas de question en vacances. Récapitulatif dans « Mes progrès ».
+- Tests : `offPlan.test.ts`, `vacation.test.ts` (dont faim et énergie), `services/tastes.test.ts`, `server/vacations.test.ts`, `telegram/bot.test.ts`.

@@ -10,12 +10,14 @@ const STEP_HREF: Record<WeekStepId, string> = { menu: "/menu", courses: "/course
  * retour à la semaine en cours, et les 3 étapes dans l'ordre avec celle à faire maintenant.
  * La semaine affichée est gardée d'une étape à l'autre.
  */
-export function WeekHeader({ base, week, today, steps, hint }: {
+export function WeekHeader({ base, week, today, steps, hint, away = false }: {
   base: "/menu" | "/courses" | "/batch";
   week: IsoDate;
   today: IsoDate;
   steps: readonly WeekStep[];
   hint: string;
+  /** Semaine entière de vacances : ni étapes ni consigne. */
+  away?: boolean;
 }) {
   const offset = weekOffset(week, today);
   const arrow = "flex min-h-11 min-w-11 items-center justify-center rounded-xl bg-zinc-100 text-2xl dark:bg-zinc-800";
@@ -34,6 +36,7 @@ export function WeekHeader({ base, week, today, steps, hint }: {
           ↩ Revenir à cette semaine
         </Link>
       )}
+      {away ? <p className="text-center text-sm text-zinc-600 dark:text-zinc-400">🏖 Semaine de vacances : rien à préparer, profite !</p> : (<>
       <ol aria-label="Étapes de la semaine" className="grid grid-cols-3 gap-1.5">
         {steps.map((s) => {
           const here = STEP_HREF[s.id] === base;
@@ -58,6 +61,7 @@ export function WeekHeader({ base, week, today, steps, hint }: {
         })}
       </ol>
       <p className="text-center text-sm text-zinc-600 dark:text-zinc-400">{hint}</p>
+      </>)}
     </div>
   );
 }

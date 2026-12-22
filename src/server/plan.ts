@@ -1,4 +1,4 @@
-import { and, count, gte, lte, eq } from "drizzle-orm";
+import { and, count, gte, lte, eq, max } from "drizzle-orm";
 import { computeDayPlan, type DayPlan } from "@/domain/dayPlan";
 import { isRaceA } from "@/domain/riche";
 import { effectiveStart } from "@/domain/sessions";
@@ -19,12 +19,15 @@ import { recentMeasures } from "./services/body";
 import { getSetting } from "./db/settings";
 import { listWorkoutsBetween } from "./db/workouts";
 import { lightenForGuests } from "@/domain/guests";
+import { feelingPauseUntil } from "@/domain/feeling";
+import { listFeelings } from "./services/feeling";
+import { isVacation } from "./vacations";
 
 export interface OfficeDayInfo {
   mode: WorkMode;
   office: boolean;
   travel: boolean;
-  source: "manuel" | "agenda" | "defaut";
+  source: "manuel" | "agenda" | "defaut" | "vacances";
   reason: string | null;
   /**
    * Agenda Athlète configuré mais en échec / périmé : le mode par défaut sert au plan, mais la présence
@@ -33,12 +36,14 @@ export interface OfficeDayInfo {
   uncertain: boolean;
 }
 
-/** Bureau / Télétravail : bascule manuelle > agenda Athlète à jour (< 6 h) > jours par défaut. */
+/** Vacances (jamais au Bureau), puis bascule manuelle > agenda Athlète à jour (< 6 h) > jours par défaut. */
 export function officeDayInfo(db: Db, date: IsoDate): OfficeDayInfo {
   const o = db.select().from(dayOverrides).where(eq(dayOverrides.date, date)).get();
+  const vacation = isVacation(db, date);
   const info = (mode: WorkMode, source: OfficeDayInfo["source"], reason: string | null, uncertain = false): OfficeDayInfo => ({
     mode, office: mode === "office", travel: mode === "travel", source, reason, uncertain,
   });
+  if (vacation) return info("remote", "vacances", null);
   const manual = o?.workMode ?? (o?.isOfficeDay === null || o?.isOfficeDay === undefined ? null : o.isOfficeDay ? "office" : "remote");
   if (manual) return info(manual, "manuel", null);
   const fresh = athleteAgendaIsFresh(db);
@@ -92,9 +97,9 @@ export function isOfficeDay(db: Db, date: IsoDate): boolean {
  */
 const eaStatusCache = new WeakMap<Db, { key: string; status: EaStatus }>();
 function eaStatusFor(db: Db, today: IsoDate): EaStatus {
-  const logs = db.select({ n: count() }).from(mealLogs).get()?.n ?? 0;
+  const logs = db.select({ n: count(), at: max(mealLogs.updatedAt) }).from(mealLogs).get();
   const done = db.select({ n: count() }).from(workoutsTable).where(eq(workoutsTable.status, "completed")).get()?.n ?? 0;
-  const key = `${today}|${logs}|${done}`;
+  const key = `${today}|${logs?.n ?? 0}|${logs?.at ?? ""}|${done}`;
   const hit = eaStatusCache.get(db);
   if (hit?.key === key) return hit.status;
   const status = loadEaTrend(db, today).status;
@@ -117,6 +122,8 @@ export function goalFor(db: Db, date: IsoDate, now: LocalNow): Omit<GoalInput, "
     deficitSteps: stepsOn(checkpoint, date),
     checkpointPauseUntil: checkpoint.pauseUntil,
     raceSoon,
+    feelingPause: feelingPauseUntil(listFeelings(db, asOf), date) !== null,
+    vacation: isVacation(db, date),
     eaStatus: date >= now.date ? eaStatusFor(db, now.date) : null,
     weightTrendPctPerWeek: trend?.pctPerWeek ?? null,
   };
@@ -134,6 +141,8 @@ export function loadDayPlan(db: Db, date: IsoDate, now: LocalNow): DayPlan {
     .where(and(gte(wellness.date, addDays(date, -7)), lte(wellness.date, date)))
     .all();
 
+  const today = officeDayInfo(db, date);
+  const tomorrow = officeDayInfo(db, t);
   const plan = computeDayPlan({
     date,
     now,
@@ -142,8 +151,8 @@ export function loadDayPlan(db: Db, date: IsoDate, now: LocalNow): DayPlan {
       today: all.filter((w) => w.date === date),
       tomorrow: all.filter((w) => w.date === t),
     },
-    office: { yesterday: isOfficeDay(db, y), today: isOfficeDay(db, date), tomorrow: isOfficeDay(db, t) },
-    travel: { today: officeDayInfo(db, date).travel, tomorrow: officeDayInfo(db, t).travel },
+    office: { yesterday: isOfficeDay(db, y), today: today.office, tomorrow: tomorrow.office },
+    travel: { today: today.travel, tomorrow: tomorrow.travel },
     commute: commuteFor(db, date).mode,
     commuteAround: { yesterday: commuteFor(db, y).mode, tomorrow: commuteFor(db, t).mode },
     hrvSeries,

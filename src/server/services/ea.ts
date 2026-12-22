@@ -1,6 +1,7 @@
 import { and, eq, gte, lte } from "drizzle-orm";
 import { eaTrend, estimatedFueling, type EaDayInput, type EaTrend, type IntakeKindForEa, type LogStatus } from "@/domain/ea";
 import { logKeyKind } from "@/domain/dayPlan";
+import type { OffPlanSize } from "@/domain/offPlan";
 import type { Starch } from "@/domain/shopping";
 import { addDays, type IsoDate } from "@/domain/time";
 import type { Db } from "../db/client";
@@ -17,6 +18,7 @@ interface Snapshot {
   protein?: { value: number } | null;
   carbsG?: number | null;
   oilG?: number;
+  offPlan?: OffPlanSize;
 }
 
 /** Tendance EA sur les 7 derniers jours clos (jusqu'à la veille), comparée aux 7 précédents. */
@@ -54,6 +56,7 @@ export function loadEaTrend(db: Db, today: IsoDate): EaTrend {
             // Poids réellement pesé (figé au moment du tap) ; anciens journaux : la dose seule.
             starchCookedG: snap.starch?.portionG ?? snap.starch?.value ?? 0,
             oilG: snap.oilG ?? 0,
+            ...(snap.offPlan ? { offPlan: snap.offPlan } : {}),
             effort:
               (["tampon", "tampon_seance", "shaker"] as string[]).includes(logKeyKind(l.slot)) && snap.protein
                 ? { protein_g: snap.protein.value, carbs_g: snap.carbsG ?? 0 }

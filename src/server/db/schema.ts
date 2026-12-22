@@ -316,3 +316,10 @@ export const fridgeUses = sqliteTable(
   },
   (t) => [primaryKey({ columns: [t.itemId, t.date, t.slot] })],
 );
+
+/** « Faim et énergie » : une réponse par jour. */
+export const dailyFeelings = sqliteTable("daily_feelings", {
+  date: text("date").primaryKey(),
+  feeling: text("feeling", { enum: ["ok", "faim", "fatigue", "les_deux"] }).notNull(),
+  ...timestamps,
+});

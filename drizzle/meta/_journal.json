@@ -183,6 +183,13 @@
       "when": 1797917750400,
       "tag": "0025_fridge_cooked",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "6",
+      "when": 1797975733232,
+      "tag": "0026_organic_talon",
+      "breakpoints": true
     }
   ]
 }

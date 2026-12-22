@@ -1,20 +1,23 @@
 import { and, eq } from "drizzle-orm";
 import { officeDayInfo } from "../plan";
-import { allergyConflicts } from "../services/menu";
+import { allergyConflicts, getWeek, weekProgress } from "../services/menu";
 import { esc } from "./format";
 import { conjointSignature, type DayPlan } from "@/domain/dayPlan";
 import { congratulation, intakeReminders, intakeRemindersToSend, remindersToSend, sessionReminders } from "@/domain/motivation";
 import { loadMotivation, shortMotivationLines, STREAK_SENT_PREFIX, streakAlreadySent } from "../services/motivation";
 import { mealLogsFor } from "../services/day";
-import { dueNotifications, toSend, type NotificationType } from "@/domain/notifications";
-import { toMinutes, type LocalNow } from "@/domain/time";
+import { loadFeeling } from "../services/feeling";
+import { isVacation, vacationFor } from "../vacations";
+import type { Vacation } from "@/domain/vacation";
+import { dueNotifications, toSend, type DueNotification, type NotificationType } from "@/domain/notifications";
+import { addDays, toMinutes, weekStart, type LocalNow } from "@/domain/time";
 import type { Db } from "../db/client";
 import { notificationsSent } from "../db/schema";
 import { getSetting } from "../db/settings";
 import { loadContext } from "./context";
 import {
   congratulationMessage, conjointMessage, eveningBrief, intakeReminderMessage, bagMessage, briefFrom, movementReminder, sessionReminderMessage,
-  comebackMessage,
+  comebackMessage, vacationEndMessage, vacationMessage,
   weeklySummaryMessage,
 } from "./messages";
 import { loadWeeklySummary } from "../services/weekly";
@@ -50,6 +53,8 @@ export async function runNotifications(db: Db, notifier: Notifier | null, now: L
 
 async function runOnce(db: Db, notifier: Notifier | null, now: LocalNow): Promise<NotificationType[]> {
   const ctx = loadContext(db, now.date, now);
+  const vacation = vacationFor(db, now.date);
+  if (vacation) return runVacation(db, notifier, now, ctx.plan, vacation);
   const due = dueNotifications(ctx.plan, {
     morning: getSetting(db, "notify_athlete_morning"),
     evening: getSetting(db, "notify_athlete_evening"),
@@ -78,7 +83,7 @@ async function runOnce(db: Db, notifier: Notifier | null, now: LocalNow): Promis
                   const w = loadWeeklySummary(db, now);
                   return weeklySummaryMessage(w.summary, w.nextWeekMenuReady, shortMotivationLines(db, ctx.plan, now, "matin"), [...bodyTrendLines(recentMeasures(db, now.date), now.date), ...loadCheckpoint(db, now.date).lines]);
                 })()
-              : eveningBrief(ctx.plan, ctx.tomorrowPlan, ctx.card, ctx.tomorrowRecipes, shortMotivationLines(db, ctx.plan, now, "soir"), ctx.tonight, ctx.checks);
+              : eveningBrief(ctx.plan, ctx.tomorrowPlan, ctx.card, ctx.tomorrowRecipes, shortMotivationLines(db, ctx.plan, now, "soir"), ctx.tonight, ctx.checks, { tomorrowVacation: isVacation(db, addDays(now.date, 1)), askFeeling: loadFeeling(db, now.date).today === null });
     if (!(await notify(notifier, n.role, msg))) continue;
     const payloadHash = n.type === "conjoint_evening" ? conjointSignature(ctx.plan) : (n.key ?? null);
     const sentAt = new Date().toISOString();
@@ -94,6 +99,29 @@ async function runOnce(db: Db, notifier: Notifier | null, now: LocalNow): Promis
   await remindIntakes(db, notifier, now, ctx.plan, ctx.recipes);
   await remindSessions(db, notifier, now, ctx.plan);
   await congratulate(db, notifier, now, ctx.plan);
+  return sent;
+}
+
+/**
+ * Vacances : silence, sauf un mot le premier matin, un autre le dernier soir, et les rappels des séances prévues.
+ * Mêmes heures et même rattrapage que le brief du matin et celui du soir.
+ */
+async function runVacation(db: Db, notifier: Notifier | null, now: LocalNow, plan: DayPlan, v: Vacation & { back: string }): Promise<NotificationType[]> {
+  const due: DueNotification[] = [
+    ...(v.from === now.date ? [{ type: "athlete_morning" as const, role: "athlete" as const, due: getSetting(db, "notify_athlete_morning") }] : []),
+    ...(v.to === now.date ? [{ type: "athlete_evening" as const, role: "athlete" as const, due: getSetting(db, "notify_athlete_evening") }] : []),
+  ];
+  const sent: NotificationType[] = [];
+  for (const n of toSend(due, now.date, now, sentToday(db, now.date))) {
+    const msg = n.type === "athlete_morning"
+      ? vacationMessage(v, plan.sessions)
+      : vacationEndMessage(weekProgress(getWeek(db, weekStart(v.back))).hasMenu, loadMotivation(db, now, plan).meals.current);
+    if (!(await notify(notifier, n.role, msg))) continue;
+    remember(db, now.date, n.type, "vacances");
+    sent.push(n.type);
+  }
+  await remindSessions(db, notifier, now, plan);
+  await congratulate(db, notifier, now, plan);
   return sent;
 }
 

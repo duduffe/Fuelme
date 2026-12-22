@@ -5,6 +5,10 @@ import { mealAction } from "@/app/day-actions";
 import type { MealLogStatus } from "@/server/services/day";
 import type { PartnerPresence } from "@/domain/partner";
 import { PartnerToggle } from "./Partner";
+import { OFF_PLAN_LABEL, type OffPlanAdvice, type OffPlanSize } from "@/domain/offPlan";
+import { OffPlanNext, OffPlanSizes } from "./OffPlan";
+import { tasteOf, type Retired } from "@/domain/recipeFeedback";
+import { TasteAsk } from "./TasteAsk";
 import { TapButton } from "./TapButton";
 import { Badge } from "./ui";
 import { breadLine, completeDishLine } from "@/domain/bread";
@@ -12,13 +16,13 @@ import { STARCH_INFO } from "@/domain/constants";
 import { isAdjustedStarch, starchPortionG, type StarchKind } from "@/domain/starchPortion";
 
 /** État d'une prise cochée : « ✓ Mangé à 7 h 32 » (repas) ou « ✓ Pris à 7 h 32 » (tampon, shaker). */
-export function logLabel(status: MealLogStatus, isMeal: boolean, at?: string): string {
+export function logLabel(status: MealLogStatus, isMeal: boolean, at?: string, size?: OffPlanSize): string {
   const done = isMeal ? "Mangé" : "Pris";
-  const what = { valide: `✓ ${done}`, portion_plus: `✓ ${done}, plus que prévu`, portion_moins: `✓ ${done}, moins que prévu`, hors_plan: "✓ Autre chose que prévu" }[status];
+  const what = { valide: `✓ ${done}`, portion_plus: `✓ ${done}, plus que prévu`, portion_moins: `✓ ${done}, moins que prévu`, hors_plan: `✓ Autre chose${size ? `, ${OFF_PLAN_LABEL[size].toLowerCase()}` : " que prévu"}` }[status];
   return at ? `${what} à ${at.replace(/^0/, "").replace(":", " h ")}` : what;
 }
 
-export function IntakeRow({ i, logKey, date, log, loggedAt, canEdit, changeHref, recipe, presence, next = false }: {
+export function IntakeRow({ i, logKey, date, log, loggedAt, canEdit, changeHref, recipe, presence, next = false, offPlan }: {
   i: Intake;
   /** Clé de journal de cette prise (voir `intakeLogKeys`). */
   logKey: string;
@@ -29,10 +33,12 @@ export function IntakeRow({ i, logKey, date, log, loggedAt, canEdit, changeHref,
   canEdit: boolean;
   /** Lien « Changer ce repas » : liste des plats possibles pour ce créneau (Menu → Choisir). */
   changeHref?: string;
-  recipe?: { id: number; title: string; cooked_veg_swap: string | null; starch_included?: boolean; ingredients?: readonly { name: string; quantity: number }[]; yield_athlete_meals?: number; lego?: { instructions: string; starch_options?: readonly StarchKind[] } };
+  recipe?: { id: number; title: string; rating?: number | null; retired?: Retired | null; cooked_veg_swap: string | null; starch_included?: boolean; ingredients?: readonly { name: string; quantity: number }[]; yield_athlete_meals?: number; lego?: { instructions: string; starch_options?: readonly StarchKind[] } };
   presence?: PartnerPresence;
   /** Prochaine prise à venir aujourd'hui : mise en avant. */
   next?: boolean;
+  /** « Autre chose que prévu » : taille notée, et quoi manger ensuite (aujourd'hui). */
+  offPlan?: { size: OffPlanSize; advice: OffPlanAdvice | null };
 }) {
   const starchKind = recipe?.lego?.starch_options?.[0] ?? null;
   const { dessert } = mealCourses(i, recipe);
@@ -85,7 +91,7 @@ export function IntakeRow({ i, logKey, date, log, loggedAt, canEdit, changeHref,
           {log ? (
             <>
               <span className="flex min-h-11 flex-1 items-center rounded-xl bg-green-50 px-3 text-sm font-semibold text-green-800 dark:bg-green-950 dark:text-green-300">
-                {logLabel(log, isMeal, loggedAt)}
+                {logLabel(log, isMeal, loggedAt, offPlan?.size)}
               </span>
               <TapButton name="status" value="clear" className="bg-zinc-100 dark:bg-zinc-800">Annuler</TapButton>
             </>
@@ -99,10 +105,11 @@ export function IntakeRow({ i, logKey, date, log, loggedAt, canEdit, changeHref,
               {isMeal && (
                 <details className="group relative">
                   <summary className="flex min-h-11 cursor-pointer list-none items-center rounded-xl bg-zinc-100 px-3 text-sm font-medium dark:bg-zinc-800 [&::-webkit-details-marker]:hidden">Autre <span aria-hidden className="ml-1 transition-transform group-open:rotate-180">▾</span></summary>
-                  <div className="absolute right-0 z-10 mt-1 flex w-56 flex-col gap-1 rounded-2xl border border-zinc-200 bg-white p-2 shadow-lg dark:border-zinc-700 dark:bg-zinc-900">
+                  <div className="absolute right-0 z-10 mt-1 flex w-64 flex-col gap-1 rounded-2xl border border-zinc-200 bg-white p-2 shadow-lg dark:border-zinc-700 dark:bg-zinc-900">
                     <TapButton name="status" value="portion_moins" className="bg-zinc-100 text-left dark:bg-zinc-800">J&apos;en ai mangé moins</TapButton>
                     <TapButton name="status" value="portion_plus" className="bg-zinc-100 text-left dark:bg-zinc-800">J&apos;en ai mangé plus</TapButton>
-                    <TapButton name="status" value="hors_plan" className="bg-zinc-100 text-left dark:bg-zinc-800">J&apos;ai mangé autre chose</TapButton>
+                    <p className="px-1 pt-1 text-sm font-medium">J&apos;ai mangé autre chose :</p>
+                    <OffPlanSizes name="status" prefix="hors_plan:" />
                     {(changeHref || i.kind === "dejeuner" || i.kind === "diner") && <hr className="my-1 border-zinc-200 dark:border-zinc-700" />}
                     {changeHref && <Link href={changeHref} className="flex min-h-11 items-center rounded-xl bg-zinc-100 px-3 text-sm font-medium dark:bg-zinc-800">Changer ce repas…</Link>}
                     {(i.kind === "dejeuner" || i.kind === "diner") && (
@@ -115,6 +122,8 @@ export function IntakeRow({ i, logKey, date, log, loggedAt, canEdit, changeHref,
           )}
         </form>
       )}
+      {canEdit && log && log !== "hors_plan" && recipe && <TasteAsk recipeId={recipe.id} taste={tasteOf(recipe)} />}
+      {offPlan?.advice && <div className="mt-3"><OffPlanNext advice={offPlan.advice} /></div>}
     </li>
   );
 }
