@@ -3,7 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { eq } from "drizzle-orm";
 import { buildConjointCard, cookLine, type ConjointCard } from "@/domain/conjoint";
-import type { EaTrend } from "@/domain/ea";
+import { waistTrend } from "@/domain/bodyTrend";
 import { dayTotals } from "@/domain/dayTotals";
 import { intakeLogKeys } from "@/domain/dayPlan";
 import { TRAVEL } from "@/domain/constants";
@@ -20,10 +20,9 @@ import { getSetting } from "@/server/db/settings";
 import { getEnv } from "@/server/env";
 import { localNow } from "@/server/guard";
 import { intervalsClientFromEnv } from "@/server/intervals/fromEnv";
-import { loadDayPlan, officeDayInfo, retentionLikely } from "@/server/plan";
+import { loadDayPlan, officeDayInfo } from "@/server/plan";
 import { getDb } from "@/server/runtime";
 import { mealLogsFor, mealLogTimesFor } from "@/server/services/day";
-import { loadEaTrend } from "@/server/services/ea";
 import { treatFor } from "@/domain/treats";
 import { treatPlannedOn } from "@/server/services/treats";
 import { earnedRewards, loadMotivation, mantraFor } from "@/server/services/motivation";
@@ -41,7 +40,8 @@ import { BottomNav } from "@/components/BottomNav";
 import { readFlash } from "@/server/flash";
 import { currentRole, currentView } from "@/server/session";
 import { FlashBanner } from "@/components/FlashBanner";
-import { BodyTracking } from "@/components/BodyTracking";
+import { NowCard } from "@/components/NowCard";
+import { EarnedJokersLine, ProgressLink, WeekGoalList } from "@/components/WeekGoals";
 import { recentMeasures } from "@/server/services/body";
 import { loadCheckpoint } from "@/server/services/checkpoint";
 import { setViewAction } from "./actions";
@@ -122,13 +122,6 @@ function Target({ label, value, extra }: { label: string; value: string; extra?:
   );
 }
 
-const EA_LABEL = {
-  basse: { text: "Basse (< 30 kcal/kg MM)", tone: "warn" },
-  moderee: { text: "Modérée (30–45)", tone: "neutral" },
-  optimale: { text: "Optimale (≥ 45)", tone: "ok" },
-  insuffisant: { text: "Pas assez de jours validés", tone: "muted" },
-} as const;
-
 const COOK_LABEL: Record<EveningKitchen["who"], string> = {
   athlete: "toi",
   conjoint: "ton conjoint",
@@ -172,48 +165,6 @@ function EveningCard({ k, plan }: { k: EveningKitchen & { agendaKnown: boolean }
         </ul>
       )}
       {!k.agendaKnown && <p className="mt-2 text-xs text-zinc-500">Agenda non synchronisé : trajets du soir inconnus.</p>}
-    </Card>
-  );
-}
-
-function EaCard({ trend }: { trend: EaTrend }) {
-  const s = EA_LABEL[trend.status];
-  const counted = trend.days.filter((d) => d.ea !== null);
-  const fueling = counted.reduce((s, d) => s + d.fuelingKcal, 0);
-  const oil = counted.reduce((s, d) => s + d.oilKcal, 0);
-  const enough = trend.status !== "insuffisant";
-  const delta = trend.average !== null && trend.previousAverage !== null ? trend.average - trend.previousAverage : null;
-  return (
-    <Card>
-      <div className="flex items-center justify-between gap-2">
-        <h2 className="font-semibold">Disponibilité énergétique · 7 j</h2>
-        <Badge tone={s.tone === "muted" ? "neutral" : s.tone}>{s.text}</Badge>
-      </div>
-      <p className="mt-1 text-sm">
-        {enough && trend.average !== null ? (
-          <>Moyenne <strong>{trend.average}</strong> kcal/kg de masse maigre</>
-        ) : (
-          <>
-            {trend.completeDays} jour{trend.completeDays > 1 ? "s" : ""} complet{trend.completeDays > 1 ? "s" : ""} sur 7 — il en faut 3 pour une tendance.
-            {trend.average !== null && <span className="text-zinc-500"> Provisoire : {trend.average} kcal/kg.</span>}
-          </>
-        )}
-        {enough && delta !== null && <span className="text-zinc-500"> ({delta >= 0 ? "+" : ""}{delta.toFixed(1)} vs semaine précédente)</span>}
-      </p>
-      <div className="mt-2 flex items-end gap-1" aria-label="EA par jour">
-        {trend.days.map((d) => (
-          <div key={d.date} className="flex flex-1 flex-col items-center gap-1">
-            <div className={`w-full rounded-sm ${d.ea === null ? "bg-zinc-200 dark:bg-zinc-800" : d.ea < 30 ? "bg-amber-400" : d.ea < 45 ? "bg-sky-500" : "bg-vert"}`}
-              style={{ height: `${d.ea === null ? 4 : Math.max(4, Math.min(48, d.ea))}px` }} title={d.ea === null ? "incomplet" : `${d.ea}`} />
-            <span className="text-[10px] text-zinc-500">{Number(d.date.slice(8))}</span>
-          </div>
-        ))}
-      </div>
-      <p className="mt-2 text-xs text-zinc-500">
-        Indicateur de tendance (jours avec ≥ 3 prises validées), jamais une alerte sur une journée isolée.
-        {fueling > 0 && <> Dont {fueling} kcal de fueling intra-effort estimé (40 g/h).</>}
-        {oil > 0 && <> Dont {oil} kcal d&apos;huile crue conseillée (comptée avec le déjeuner / dîner validé).</>}
-      </p>
     </Card>
   );
 }
@@ -266,23 +217,26 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
     plan, dinner: family.diner ?? null, tomorrow: recipesForDate(db, tomorrow), oil,
     partnerAtDinner: presence.diner.present, allergy: conflicts, ...baseThawFor(db, date),
   });
-  const ea = date === now.date ? loadEaTrend(db, now.date) : null;
   const evening = plan.isTravelDay ? null : eveningKitchenFor(db, date, plan);
   const tonight = evening ? eveningTasksFor(db, date) : { tasks: [], totalMin: 0 };
-  // Prochaine prise : la première d'aujourd'hui pas encore passée ni validée.
   // Motivation : mantra du jour affiché, séries de réussites sur la journée en cours.
   const mantra = mantraFor(db, plan, "matin");
   const motivation = date === now.date ? loadMotivation(db, now, plan) : null;
-  const journee = motivation?.streaks.find((s) => s.id === "journee") ?? null;
+  const meals = motivation?.meals ?? null;
   // Objectif affiché : le plaisir en jeu aujourd'hui, sinon le prochain.
   const goal = motivation ? (!motivation.stake.todayDone && motivation.stake.today) || motivation.stake.next : null;
   const earned = (motivation ? earnedRewards(db, now.date) : []).map((e) => {
     const treat = treatFor(e.reward);
     return { ...e, treat, plannedOn: treat ? treatPlannedOn(db, treat.slug, e.date, now.date) : null };
   });
-  const sessionToday = plan.sessions.some((e) => e.category === "cardio" || e.category === "strength");
   const logKeys = intakeLogKeys(plan.intakes);
   const nextIndex = date === now.date ? plan.intakes.findIndex((i, k) => !i.locked && !logs.get(logKeys[k]!)) : -1;
+  const nextIntake = nextIndex >= 0 ? plan.intakes[nextIndex]! : null;
+  const joker = meals && meals.current > 0 ? meals.jokerDate : null;
+  // Ce qui attend l'Athlète sur « Mes progrès » : le point des 4 semaines d'abord, sinon la mesure de la semaine.
+  const measures = date === now.date ? recentMeasures(db, date) : [];
+  const progressTodo =
+    date !== now.date ? null : loadCheckpoint(db, date).view.due ? "Point des 4 semaines : 3 questions t'attendent" : (waistTrend(measures, date)?.due ?? true) ? "Tour de taille à mesurer cette semaine" : null;
 
   const creatine = getSetting(db, "creatine_reminder");
   const summary = [...daySummary(plan, { thawMorning: card.thisMorning }), ...(creatine.enabled ? [`💊 Créatine : ${String(creatine.doseG).replace(".", ",")} g (avec un repas)`] : [])];
@@ -423,6 +377,63 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
         )}
       </section>
 
+      <AllergyBanner conflicts={conflicts} week={monday} canEdit={canEdit} />
+
+      {view === "athlete" && nextIntake && (
+        <NowCard intake={nextIntake} date={date} canEdit={canEdit} logKey={logKeys[nextIndex]!} recipe={recipesToday[nextIntake.kind as keyof typeof recipesToday]} />
+      )}
+
+      {view === "athlete" && motivation && meals && (
+        <Card>
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="font-semibold">Ma semaine</h2>
+            <Link href="/progres" className="-my-2 flex min-h-11 items-center text-sm font-medium text-sky-700 dark:text-sky-400">Voir mes progrès ›</Link>
+          </div>
+          <WeekGoalList goals={motivation.week} />
+          <div className="mt-3 border-t border-zinc-100 pt-3 dark:border-zinc-800">
+            <p className="text-sm font-semibold">
+              {meals.current > 0 ? "🔥 " : ""}Série repas : {meals.current} jour{meals.current > 1 ? "s" : ""}
+              {meals.best > meals.current && <span className="font-normal text-zinc-500"> · record {meals.best}</span>}
+            </p>
+            {goal && (
+              <>
+                <div className="mt-2 h-2 overflow-hidden rounded-full bg-zinc-200 dark:bg-zinc-800" role="progressbar" aria-valuemin={0} aria-valuemax={goal.at} aria-valuenow={Math.min(meals.current, goal.at)}>
+                  <div className="h-full rounded-full bg-vert" style={{ width: `${Math.min(100, Math.round((meals.current / goal.at) * 100))}%` }} />
+                </div>
+                <p className="mt-2 text-sm">🎁 <strong>{goal.at} jours</strong> : {goal.reward}</p>
+              </>
+            )}
+            <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
+              {motivation.comeback
+                ? "💪 Bravo pour le retour : tes 4 prises sont validées, après un jour manqué hier."
+                : meals.todayDone
+                  ? "4 prises validées ✓ Bravo."
+                  : <>Aujourd&apos;hui, il reste : {motivation.remaining.join(", ")}.{motivation.stake.today && <strong> Fais-le et tu gagnes ton plaisir ce soir.</strong>}</>}
+            </p>
+            {joker && <p className="mt-1 text-sm">🃏 {formatDay(joker, isoWeekday(joker))} manqué : joker de la semaine utilisé, ta série continue.</p>}
+            {meals.earned.usedOn.map((d) => <p key={d} className="mt-1 text-sm">🃏 {formatDay(d, isoWeekday(d))} manqué : un joker gagné au sport a protégé ta série.</p>)}
+            <EarnedJokersLine e={meals.earned} />
+            {earned.map((e) => (
+              <div key={`${e.date}-${e.at}`} className="mt-1 text-sm font-medium text-green-800 dark:text-green-300">
+                <p>🏅 Gagné le {formatDay(e.date, isoWeekday(e.date))} ({e.at} jours) : {e.reward}</p>
+                {e.plannedOn && <p className="font-normal">Au dîner du {formatDay(e.plannedOn, isoWeekday(e.plannedOn))} ✓</p>}
+                {canEdit && e.treat && !e.plannedOn && (
+                  <Link href={`/menu/recompense?plat=${e.treat.slug}`} className="mt-1 flex min-h-11 items-center justify-center rounded-xl bg-green-700 px-4 font-semibold text-white">
+                    🎁 Mettre au menu
+                  </Link>
+                )}
+              </div>
+            ))}
+            <p className="mt-2 text-sm">
+              <span className="font-semibold">{motivation.sport.current > 0 ? "🔥 " : ""}Série sport : {motivation.sport.current} jour{motivation.sport.current > 1 ? "s" : ""}</span>
+              {motivation.sport.best > motivation.sport.current && <span className="text-zinc-500"> · record {motivation.sport.best}</span>}
+              {motivation.sport.todayDone && <span className="text-zinc-600 dark:text-zinc-400"> · fait aujourd&apos;hui ✓</span>}
+            </p>
+          </div>
+          {progressTodo && <ProgressLink>📏 {progressTodo}</ProgressLink>}
+        </Card>
+      )}
+
       {view === "athlete" && (bag.length > 0 || bagTomorrow.length > 0) && (
         <Card>
           <h2 className="font-semibold">🎒 {bag.length > 0 ? "Dans mon sac pour le bureau" : "Mon sac de demain (bureau)"}</h2>
@@ -445,54 +456,6 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
       {view === "athlete" && mantra && (
         <p className="px-2 text-center text-[15px] italic leading-snug text-zinc-700 dark:text-zinc-300">« {mantra.text} »</p>
       )}
-      {view === "athlete" && motivation && journee && (
-        <section aria-label="Séries de réussites" className="flex flex-col gap-2">
-          <div className={`rounded-2xl border p-3 shadow-sm ${journee.todayDone ? "border-green-300 bg-green-50 dark:border-green-900 dark:bg-green-950" : "border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900"}`}>
-            <div className="flex items-baseline justify-between gap-2">
-              <h2 className="font-semibold">{journee.current > 0 ? "🔥 " : ""}{journee.current} journée{journee.current > 1 ? "s" : ""} complète{journee.current > 1 ? "s" : ""} d&apos;affilée</h2>
-              {journee.best > journee.current && <span className="shrink-0 text-xs text-zinc-500">record {journee.best}</span>}
-            </div>
-            {goal && (
-              <>
-                <div className="mt-2 h-2 overflow-hidden rounded-full bg-zinc-200 dark:bg-zinc-800" role="progressbar" aria-valuemin={0} aria-valuemax={goal.at} aria-valuenow={Math.min(journee.current, goal.at)}>
-                  <div className="h-full rounded-full bg-vert" style={{ width: `${Math.min(100, Math.round((journee.current / goal.at) * 100))}%` }} />
-                </div>
-                <p className="mt-2 text-sm">🎁 <strong>{goal.at} jours</strong> : {goal.reward}</p>
-              </>
-            )}
-            <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
-              {journee.todayDone
-                ? "Journée complète ✓ — bravo."
-                : <>Aujourd&apos;hui, il reste : {motivation.remaining.join(", ")}.{motivation.stake.today && <strong> Fais-le et tu gagnes ton plaisir ce soir.</strong>}</>}
-            </p>
-            {earned.map((e) => (
-              <div key={`${e.date}-${e.at}`} className="mt-1 text-sm font-medium text-green-800 dark:text-green-300">
-                <p>🏅 Gagné le {formatDay(e.date, isoWeekday(e.date))} ({e.at} jours) : {e.reward}</p>
-                {e.plannedOn && <p className="font-normal">Au dîner du {formatDay(e.plannedOn, isoWeekday(e.plannedOn))} ✓</p>}
-                {canEdit && e.treat && !e.plannedOn && (
-                  <Link href={`/menu/recompense?plat=${e.treat.slug}`} className="mt-1 flex min-h-11 items-center justify-center rounded-xl bg-green-700 px-4 font-semibold text-white">
-                    🎁 Mettre au menu
-                  </Link>
-                )}
-              </div>
-            ))}
-          </div>
-          <div className="grid grid-cols-3 gap-2">
-            {motivation.streaks.filter((s) => s.id !== "journee").map((s) => (
-              <div key={s.id} className={`rounded-2xl border p-2 text-center shadow-sm ${s.todayDone ? "border-green-300 bg-green-50 dark:border-green-900 dark:bg-green-950" : "border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900"}`}>
-                <p className="text-lg font-bold tabular-nums leading-tight">{s.current > 0 ? "🔥 " : ""}{s.current}</p>
-                <p className="text-[11px] leading-tight text-zinc-600 dark:text-zinc-400">{s.id === "mouvement" ? "Mouvement" : s.label}</p>
-                <p className="mt-0.5 text-[10px] leading-tight text-zinc-500">
-                  {s.todayDone ? "fait aujourd'hui ✓" : s.id === "seances" && !sessionToday ? "pas de séance aujourd'hui" : s.current > 0 ? "à prolonger aujourd'hui" : "à lancer aujourd'hui"}
-                </p>
-              </div>
-            ))}
-          </div>
-        </section>
-      )}
-
-      <AllergyBanner conflicts={conflicts} week={monday} canEdit={canEdit} />
-
       {view === "conjoint" ? (
         <ConjointCardView card={card} />
       ) : (
@@ -556,11 +519,6 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
           )}
 
           <MovementCard plan={plan} tendonStiffness={stiffness} canEdit={canEdit} />
-
-          {ea && <EaCard trend={ea} />}
-
-          {date === now.date && <BodyTracking date={date} measures={recentMeasures(db, date)} goal={plan.targets.energy.goal} canEdit={canEdit} checkpoint={loadCheckpoint(db, date)} luteal={retentionLikely(db, date)} />}
-
         </>
       )}
       <BottomNav active="/" />

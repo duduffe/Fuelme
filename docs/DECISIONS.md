@@ -267,6 +267,7 @@ Jour de Bureau : petit-déjeuner, déjeuner et collation en mode « boîte burea
 
 ## Motivation : séries, plaisirs, rappels, mantras (`src/domain/motivation.ts`)
 - **Séries de réussites** (affichées sur le tableau de bord du jour et dans les messages) :
+  - *Règles des séries remplacées le 22 décembre 2026 : voir « Motivation : semaine, joker » en fin de document.*
   - « **Journées complètes** » : les 4 prises principales validées en suivant le plan + toutes les séances prévues faites + mouvement du jour (un jour sans séance compte). **C'est la série qui fait gagner les plaisirs.**
   - « 4 prises à 40 g » : jours où les 4 prises principales sont validées en suivant le plan (« Hors-plan » ne compte pas) ;
   - « Séances faites » : comptée en séances ; un jour où une séance prévue n'est pas réalisée (zappée ou manquée) remet à zéro ; un jour sans séance est neutre ;
@@ -708,3 +709,20 @@ Deux cas distincts (`src/domain/guests.ts`, page **Invités** depuis le Menu ou 
 - **Plat « à partager »** (note ≥ 4) : four ou cocotte +2, plat unique (féculent compris) +2, cuisson autonome ≥ 30 min +1, préparation ≤ 25 min +1, fiche pour 6 assiettes ou plus +1, sans œuf +1 ; plat d'assemblage (bases du batch) exclu. Classement : note, puis ordre du menu.
 - **Alléger les autres repas du jour** : les autres repas principaux (petit-déjeuner, déjeuner ou dîner) passent au **bas de la fourchette de féculents** et **sans huile ni beurre ajoutés** ; protéines inchangées ; les lipides du jour restent dans 70–80 g (rattrapés au repas invités). **L'effort prime** : rien n'est allégé un Jour Rouge, dans la fenêtre post-effort, avant une séance dure ou une compétition (cadre Riché), quand l'appoint du plancher d'énergie est actif, ni sur un repas passé.
 - Séjours et repas invités passés depuis plus de 14 jours sont oubliés au prochain enregistrement. Stockés dans `settings` (aucune migration).
+
+## Motivation : semaine, joker, « Maintenant » et « Mes progrès » (22 décembre 2026, validé par l'Athlète)
+Choix de l'Athlète sur la proposition UX : points 1 et 2, puis « Fuelme doit être orienté uniquement nourriture et poids » (les entraînements se suivent dans Velocity, qui les envoie à intervals.icu) et « deux séries distinctes ». Écartés : carnet de force et sauts, bouton « Je ne peux pas », cap sur la course, objectifs hebdomadaires de musculation et de cardio.
+- **Deux séries distinctes**, en jours, affichées séparément. Remplace la série unique « Journées complètes » et les séries par type :
+  - **« Repas »** : les 4 prises validées. C'est elle qui fait gagner les plaisirs (paliers inchangés).
+  - **« Sport »** : séances prévues faites et mouvement du jour (un jour sans séance compte avec le mouvement). Sans plaisir ; paliers félicités sur Telegram.
+- **Joker automatique** : par série et par semaine (lundi → dimanche), le premier jour manqué ne compte pas mais ne casse rien ; le deuxième remet à zéro. Remplace « un jour raté remet à zéro ».
+- **Points de sport → jokers** (« Si je fais la séance je gagne des points pour des jokers ») : une séance faite (musculation ou cardio ; ni vélotaf, ni mouvement du jour) = 1 point, 3 points = 1 joker, 2 en réserve au plus. Ils protègent la série « Repas » quand le joker de la semaine est déjà pris, automatiquement. Points comptés depuis le lundi 21 décembre 2026 (`JOKER_POINTS`). Le rappel de séance Telegram dit ce qu'elle rapporte. Barème et série concernée choisis par défaut, à confirmer par l'Athlète. Rappels de séance et « Mouvement du jour » gardés.
+- **Repos justifié** (série « Sport ») : garde-fou récupération déclenché (2 signaux dégradés sur 3), la séance pas faite ne casse rien et n'utilise pas le joker.
+- **« Bravo pour le retour »** : 4 prises validées le lendemain d'un jour manqué. Accueil, et un message Telegram au plus, jamais en plus d'une félicitation.
+- **Objectifs de la semaine** (`domain/weekGoals.ts`, réglables) : journées à 4 prises 5 sur 7, 3 pesées (minimum pour une moyenne sur 7 jours).
+- **Accueil** : couleur du jour, « Maintenant » (la prochaine prise ni passée ni cochée), « Ma semaine », puis le détail de la journée. L'énergie disponible et le suivi du corps passent dans « Mes progrès ». « Ma semaine » y renvoie, et signale le point des 4 semaines ou le tour de taille à mesurer.
+- **« Mes progrès »** (`/progres`, vue Athlète, pas d'onglet) : poids moyen sur 7 jours et pesées sur 12 semaines, tour de taille, rythme en un mot (mêmes seuils que le point des 4 semaines). **Jamais de poids cible.** Victoires : tour de taille tous les 2 cm, série « Repas », vêtement repère.
+- **Vêtement repère** : « Pantalon en 42 » (modifiable), essai toutes les 4 semaines.
+- **Bilan de la semaine** (Telegram le dimanche et « Mes progrès ») : les réussites d'abord, puis **une seule** chose à ajuster. Ordre : énergie disponible basse, protéines, journées à 4 prises, prise après la séance, pesées.
+- Réglages `week_targets` et `garment` (aucune migration).
+- Tests : `motivation.test.ts`, `weekGoals.test.ts`, `progress.test.ts`, `services/motivation.test.ts`, `services/weekly.test.ts`.

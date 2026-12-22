@@ -1,4 +1,6 @@
 import { DEFAULT_REWARDS } from "@/domain/motivation";
+import { GARMENT_FITS } from "@/domain/progress";
+import { WEEK_TARGETS } from "@/domain/weekGoals";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { MEAL_SCHEDULE } from "@/domain/constants";
@@ -140,11 +142,19 @@ export const SETTINGS_SCHEMA = {
   iphone_timer_shortcut: z.string().trim().max(60).default(""),
   /** Rappel « quoi manger » avant une prise liée à une séance (minutes ; 0 = pas de rappel). */
   intake_reminder_min: z.number().int().min(0).max(60).default(15),
-  /** Plaisirs gagnés par palier de la série « Journées complètes ». */
+  /** Plaisirs gagnés par palier de la série « Repas ». */
   streak_rewards: z
     .array(z.object({ at: z.number().int().min(1).max(365), reward: z.string().trim().min(2).max(120) }))
     .max(12)
     .default(DEFAULT_REWARDS.map((r) => ({ ...r }))),
+  /** Objectifs de la semaine (`domain/weekGoals.ts`). */
+  week_targets: z
+    .object({ completeDays: z.number().int().min(1).max(7), weighIns: z.number().int().min(1).max(7) })
+    .default({ ...WEEK_TARGETS }),
+  /** Vêtement repère essayé une fois par mois (écran « Mes progrès »). */
+  garment: z
+    .object({ label: z.string().trim().min(2).max(60), checks: z.array(z.object({ date: isoDate, fit: z.enum(GARMENT_FITS) })).max(200) })
+    .default({ label: "Pantalon en 42", checks: [] }),
   /** Masse maigre (kg) pour la disponibilité énergétique. */
   athlete_ffm_kg: z.number().min(30).max(120).default(50.4),
   /**

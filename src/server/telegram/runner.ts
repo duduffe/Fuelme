@@ -3,7 +3,7 @@ import { officeDayInfo } from "../plan";
 import { allergyConflicts } from "../services/menu";
 import { esc } from "./format";
 import { conjointSignature, type DayPlan } from "@/domain/dayPlan";
-import { congratulation, congratulationsDue, intakeReminders, intakeRemindersToSend, remindersToSend, sessionReminders } from "@/domain/motivation";
+import { congratulation, intakeReminders, intakeRemindersToSend, remindersToSend, sessionReminders } from "@/domain/motivation";
 import { loadMotivation, shortMotivationLines, STREAK_SENT_PREFIX, streakAlreadySent } from "../services/motivation";
 import { mealLogsFor } from "../services/day";
 import { dueNotifications, toSend, type NotificationType } from "@/domain/notifications";
@@ -14,6 +14,7 @@ import { getSetting } from "../db/settings";
 import { loadContext } from "./context";
 import {
   congratulationMessage, conjointMessage, eveningBrief, intakeReminderMessage, bagMessage, briefFrom, movementReminder, sessionReminderMessage,
+  comebackMessage,
   weeklySummaryMessage,
 } from "./messages";
 import { loadWeeklySummary } from "../services/weekly";
@@ -98,6 +99,7 @@ async function runOnce(db: Db, notifier: Notifier | null, now: LocalNow): Promis
 
 const SESSION_PREFIX = "session:";
 const INTAKE_PREFIX = "intake:";
+const COMEBACK_SENT = "comeback";
 
 const sentWith = (db: Db, date: string, prefix: string) =>
   new Set(
@@ -138,19 +140,27 @@ export async function remindIntakes(db: Db, notifier: Notifier | null, now: Loca
 
 /**
  * Félicitations : envoyées une fois la série **complétée** (le palier vient d'être atteint par la
- * réussite du jour), jamais à l'avance. Pour les journées complètes, le plaisir gagné est noté
+ * réussite du jour), jamais à l'avance. Pour la série « Repas », le plaisir gagné est noté
  * (il s'affiche ensuite sur le tableau de bord).
  */
 export async function congratulate(db: Db, notifier: Notifier | null, now: LocalNow, plan: DayPlan): Promise<string[]> {
   if (!notifier) return [];
   const m = loadMotivation(db, now, plan);
-  const due = congratulationsDue(m.streaks)
-    .map((s) => ({ s, c: congratulation(s, m.rewards), type: `${STREAK_SENT_PREFIX}${s.id}:${s.milestone}` }))
-    .filter((x): x is typeof x & { c: NonNullable<typeof x.c> } => x.c !== null && !streakAlreadySent(db, now.date, x.type));
-  if (due.length === 0) return [];
-  if (!(await notify(notifier, "athlete", congratulationMessage(due.map((x) => x.c))))) return [];
-  for (const x of due) remember(db, now.date, x.type, x.c.reward ?? "");
-  return due.map((x) => x.type);
+  const items: { type: string; c: NonNullable<ReturnType<typeof congratulation>> }[] = [];
+  const meals = congratulation(m.meals, m.rewards);
+  if (meals) items.push({ type: `${STREAK_SENT_PREFIX}journee:${m.meals.milestone}`, c: meals });
+  if (m.sport.milestone !== null) items.push({ type: `${STREAK_SENT_PREFIX}sport:${m.sport.milestone}`, c: { title: `Sport : ${m.sport.milestone} jours !`, reward: null, next: null } });
+  const due = items.filter((x) => !streakAlreadySent(db, now.date, x.type));
+  if (due.length > 0) {
+    if (!(await notify(notifier, "athlete", congratulationMessage(due.map((x) => x.c))))) return [];
+    for (const x of due) remember(db, now.date, x.type, x.c.reward ?? "");
+    return due.map((x) => x.type);
+  }
+  // Retour après un jour manqué : une fois, et seulement si aucun palier n'est franchi aujourd'hui.
+  if (!m.comeback || items.length > 0 || streakAlreadySent(db, now.date, COMEBACK_SENT)) return [];
+  if (!(await notify(notifier, "athlete", comebackMessage()))) return [];
+  remember(db, now.date, COMEBACK_SENT, "");
+  return [COMEBACK_SENT];
 }
 
 const allergyKey = (conflicts: readonly { slot: string; recipe: { id: number } }[]) =>
