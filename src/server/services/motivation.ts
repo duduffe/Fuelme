@@ -14,6 +14,8 @@ import { mealLogs, notificationsSent, wellness } from "../db/schema";
 import { getSetting } from "../db/settings";
 import { listWorkoutsBetween } from "../db/workouts";
 import { isOfficeDay, loadDayPlan } from "../plan";
+import { loadVacations } from "../vacations";
+import { scaledTarget, vacationOn } from "@/domain/vacation";
 import { listMeasures } from "./body";
 
 /**
@@ -55,8 +57,9 @@ function loadDays(db: Db, from: IsoDate, to: IsoDate): StreakDay[] {
       if (l.status === "hors_plan") offPlan.add(l.date);
       else onPlan.set(l.date, (onPlan.get(l.date) ?? 0) + 1);
     }
+  const vacations = loadVacations(db);
   const days: StreakDay[] = [];
-  for (let date = from; date <= to; date = addDays(date, 1)) days.push({ date, mealsOnPlan: onPlan.get(date) ?? 0, ...(offPlan.has(date) ? { offPlan: true } : {}) });
+  for (let date = from; date <= to; date = addDays(date, 1)) days.push({ date, mealsOnPlan: onPlan.get(date) ?? 0, ...(offPlan.has(date) ? { offPlan: true } : {}), ...(vacationOn(vacations, date) ? { off: true } : {}) });
   return days;
 }
 
@@ -67,6 +70,7 @@ function loadSportDays(db: Db, now: LocalNow, from: IsoDate, to: IsoDate, todayP
     .from(wellness)
     .where(and(gte(wellness.date, addDays(from, -7)), lte(wellness.date, to)))
     .all();
+  const vacations = loadVacations(db);
   const days: SportDay[] = [];
   for (let date = from; date <= to; date = addDays(date, 1)) {
     const plan = date === now.date && todayPlan ? todayPlan : loadDayPlan(db, date, now);
@@ -77,6 +81,7 @@ function loadSportDays(db: Db, now: LocalNow, from: IsoDate, to: IsoDate, todayP
       sessionsDone: sessions.filter((e) => isSession(e.category) && e.workout.status === "completed").length,
       movementDone: plan.movement.status === "done",
       ...(recoveryStatus(health, date).maintenance ? { restJustified: true } : {}),
+      ...(vacationOn(vacations, date) ? { off: true } : {}),
     });
   }
   return days;
@@ -96,9 +101,14 @@ function loadSportStreak(db: Db, now: LocalNow, todayPlan?: DayPlan): Streak {
   return streak;
 }
 
-/** Objectifs de la semaine sur une période donnée. */
-export const loadWeekGoals = (db: Db, from: IsoDate, to: IsoDate): WeekGoal[] =>
-  weekGoals({ days: loadDays(db, from, to), measures: listMeasures(db, from, to), targets: getSetting(db, "week_targets") });
+/** Objectifs de la semaine de `from`, ramenés aux jours hors vacances (aucun pour une semaine entière de vacances). */
+export function loadWeekGoals(db: Db, from: IsoDate, to: IsoDate): WeekGoal[] {
+  const vacations = loadVacations(db);
+  const openDays = Array.from({ length: 7 }, (_, i) => addDays(weekStart(from), i)).filter((d) => !vacationOn(vacations, d)).length;
+  const { completeDays, weighIns } = getSetting(db, "week_targets");
+  const targets = { completeDays: scaledTarget(completeDays, openDays), weighIns: scaledTarget(weighIns, openDays) };
+  return weekGoals({ days: loadDays(db, from, to), measures: listMeasures(db, from, to), targets }).filter((g) => g.target > 0);
+}
 
 /** Une date par séance faite depuis le début des points (ni vélotaf, ni mouvement du jour). */
 function sessionDates(db: Db, to: IsoDate): IsoDate[] {

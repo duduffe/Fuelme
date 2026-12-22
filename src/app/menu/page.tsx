@@ -59,6 +59,8 @@ export default async function MenuPage({ searchParams }: { searchParams: Promise
     }
   const presences = Object.fromEntries(days.map((d) => [d.date, loadPresence(db, d.date)]));
   const canEdit = role === "athlete";
+  // Toute la semaine en vacances : rien à générer.
+  const away = days.every((d) => d.vacation);
   const flash = await readFlash();
   const guests = loadGuests(db);
   const weekEnd = addDays(week, 6);
@@ -82,7 +84,13 @@ export default async function MenuPage({ searchParams }: { searchParams: Promise
           </Link>
         );
       })()}
-      {!stored && (
+      {away && (
+        <Card>
+          <h2 className="font-semibold">🏖 Semaine de vacances</h2>
+          <p className="mt-1 text-sm">Pas de menu, de courses ni de batch cette semaine. Profite !</p>
+        </Card>
+      )}
+      {!stored && !away && (
         <Card className="border-2 border-amber-400">
           <h2 className="font-semibold">Étape 1 : générer le menu</h2>
           <p className="mt-1 text-sm">
@@ -177,6 +185,13 @@ export default async function MenuPage({ searchParams }: { searchParams: Promise
         </span>
         <span aria-hidden className="text-zinc-400">›</span>
       </Link>
+      <Link href="/vacances" className="flex min-h-11 items-center justify-between gap-2 rounded-2xl border border-zinc-200 bg-white px-4 py-2 text-sm dark:border-zinc-800 dark:bg-zinc-900">
+        <span className="min-w-0">
+          <span className="font-semibold">🏖 Vacances</span>
+          <span className="block text-xs text-zinc-500">{days.some((d) => d.vacation) ? "Des jours de vacances cette semaine : pas de repas à prévoir." : "Quelques jours sans menu ? Tes séries t'attendent."}</span>
+        </span>
+        <span aria-hidden className="text-zinc-400">›</span>
+      </Link>
       <AllergyBanner
         conflicts={days.flatMap((d) => allergyConflicts(db, d.date).map((c) => ({ slot: c.slot, date: d.date, title: `${c.recipe.title} (${d.date.slice(8)}/${d.date.slice(5, 7)})`, reason: c.reason })))}
         week={week}
@@ -237,7 +252,12 @@ export default async function MenuPage({ searchParams }: { searchParams: Promise
           appuie sur « Tout régénérer » en bas de page pour corriger le menu et la liste de courses.
         </p>
       )}
-      {stored && days.map((day) => (
+      {stored && !away && days.map((day) => day.vacation ? (
+        <Card key={day.date} className={day.date < now.date ? "opacity-60" : ""}>
+          <h2 className="font-semibold">{formatDay(day.date, isoWeekday(day.date))}</h2>
+          <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">🏖 Vacances, rien à prévoir</p>
+        </Card>
+      ) : (
         <Card key={day.date} id={day.date === now.date ? "aujourdhui" : undefined} className={day.date === now.date ? "ring-2 ring-zinc-900 dark:ring-zinc-100" : day.date < now.date ? "opacity-60" : ""}>
           <div className="mb-2 flex items-center justify-between">
             <h2 className="font-semibold">

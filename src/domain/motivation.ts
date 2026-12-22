@@ -154,6 +154,8 @@ export interface StreakDay {
   mealsOnPlan: number;
   /** Au moins une prise principale notée « Autre chose que prévu » : la journée à 4 prises n'est plus possible. */
   offPlan?: boolean;
+  /** Vacances : la série est en pause (jour ignoré, sauf s'il est réussi). */
+  off?: boolean;
 }
 
 /** Une journée vue par la série « Sport ». Les séances viennent d'intervals.icu (Velocity y envoie les siennes). */
@@ -166,6 +168,8 @@ export interface SportDay {
   movementDone: boolean;
   /** Garde-fou récupération déclenché (2 signaux dégradés sur 3) : la séance pas faite est un repos justifié. */
   restJustified?: boolean;
+  /** Vacances : la série est en pause (jour ignoré, sauf s'il est réussi). */
+  off?: boolean;
 }
 
 /**
@@ -268,9 +272,9 @@ export const sportDone = (d: SportDay) => (d.sessionsDone >= d.sessionsPlanned |
  * rien ; le deuxième de la même semaine remet la série à zéro. Aujourd'hui ne casse jamais la série tant que la
  * journée n'est pas finie. Un palier n'est signalé que le jour où il est franchi : on félicite une série
  * **complétée**, jamais à l'avance. Au-delà du joker de la semaine, un joker gagné par le sport
- * (`sessionDates` : une date par séance faite) couvre le jour manqué s'il y en a un en stock.
+ * (`sessionDates` : une date par séance faite) couvre le jour manqué s'il y en a un en stock. Un jour de vacances est ignoré.
  */
-function computeStreak<D extends { date: IsoDate }>(
+function computeStreak<D extends { date: IsoDate; off?: boolean }>(
   days: readonly D[], today: IsoDate, done: (d: D) => boolean, isMilestone: (n: number) => boolean, sessionDates: readonly IsoDate[] = [],
 ): MealStreak {
   const maxPoints = JOKER_POINTS.perJoker * JOKER_POINTS.maxJokers;
@@ -287,7 +291,7 @@ function computeStreak<D extends { date: IsoDate }>(
     if (done(d)) {
       current += 1;
       todayDone = d.date === today;
-    } else if (d.date !== today) {
+    } else if (d.date !== today && !d.off) {
       const week = weekStart(d.date);
       if (jokerWeek !== week) {
         jokerWeek = week;
@@ -356,7 +360,7 @@ export function stakeFor(journee: Pick<Streak, "current" | "todayDone">, rewards
 /** Ce qu'il reste à faire aujourd'hui pour une journée complète (texte court), `[]` si tout est fait. */
 export function remainingToday(d: StreakDay): string[] {
   // Un écart est noté : rien à réclamer, la journée s'arrête là pour la série.
-  if (d.offPlan) return [];
+  if (d.offPlan || d.off) return [];
   const meals = STREAK_MEALS_PER_DAY - d.mealsOnPlan;
   return meals > 0 ? [`${meals} prise${meals > 1 ? "s" : ""} à valider`] : [];
 }
@@ -384,7 +388,7 @@ export function isComeback(days: readonly StreakDay[], today: IsoDate): boolean 
   const t = on(today);
   const y = on(addDays(today, -1));
   // Un « retour » suppose une journée complète avant : pas de message au tout premier jour.
-  return !!t && !!y && dayComplete(t) && !dayComplete(y) && days.some((d) => d.date < y.date && dayComplete(d));
+  return !!t && !!y && dayComplete(t) && !dayComplete(y) && !y.off && days.some((d) => d.date < y.date && dayComplete(d));
 }
 
 /** Félicitations pour la série « Repas » **complétée** aujourd'hui (jamais avant), avec le plaisir gagné. */

@@ -41,6 +41,11 @@ import { readFlash } from "@/server/flash";
 import { currentRole, currentView } from "@/server/session";
 import { FlashBanner } from "@/components/FlashBanner";
 import { NowCard } from "@/components/NowCard";
+import { FeelingCard } from "@/components/FeelingCard";
+import { VacationCard } from "@/components/VacationCard";
+import { PAUSE_TEXT } from "@/domain/goal";
+import { loadFeeling } from "@/server/services/feeling";
+import { isVacation, vacationFor } from "@/server/vacations";
 import { ExtrasCard } from "@/components/OffPlan";
 import { isExtraKey } from "@/domain/offPlan";
 import { EarnedJokersLine, ProgressLink, WeekGoalList } from "@/components/WeekGoals";
@@ -183,16 +188,18 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
   const tomorrow = addDays(date, 1);
 
   const plan = loadDayPlan(db, date, now);
+  const vacation = vacationFor(db, date);
   const office = officeDayInfo(db, date);
   const tomorrowPlan = loadDayPlan(db, tomorrow, now);
   const monday = weekStart(date);
   const week: WeekDay[] = Array.from({ length: 7 }, (_, i) => {
     const day = addDays(monday, i);
     const p = day === date ? plan : day === tomorrow ? tomorrowPlan : loadDayPlan(db, day, now);
-    return { date: day, weekday: isoWeekday(day), color: p.classification.color, isOffice: p.isOfficeDay, isTravel: p.isTravelDay, commute: p.commute };
+    return { date: day, weekday: isoWeekday(day), color: p.classification.color, isOffice: p.isOfficeDay, isTravel: p.isTravelDay, isVacation: isVacation(db, day), commute: p.commute };
   });
   const logs = mealLogsFor(db, date);
   const logTimes = mealLogTimesFor(db, date, env.APP_TIMEZONE);
+  const feeling = loadFeeling(db, now.date);
   const stiffness = db.select().from(dayOverrides).where(eq(dayOverrides.date, date)).get()?.tendonStiffness ?? false;
   const sync = getSetting(db, "intervals_sync_status");
   const syncConfigured = intervalsClientFromEnv(env) !== null;
@@ -203,6 +210,8 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
     // Affichée quel que soit le jour regardé : en revenant d'une autre semaine, on retrouve où on en est.
     // Semaine à venir affichée : c'est son étape à elle ; sinon celle de la semaine à préparer.
     const target = [weekStart(date), defaultMenuWeek(now.date)].sort()[1]!;
+    // Semaine entière de vacances : rien à préparer.
+    if (Array.from({ length: 7 }, (_, i) => addDays(target, i)).every((d) => isVacation(db, d))) return null;
     const step = weekSteps(weekProgress(getWeek(db, target)), target, now.date).steps.find((x) => x.state === "todo");
     return step ? { week: target, step } : null;
   })();
@@ -231,6 +240,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
     const treat = treatFor(e.reward);
     return { ...e, treat, plannedOn: treat ? treatPlannedOn(db, treat.slug, e.date, now.date) : null };
   });
+  const pauses = plan.targets.energy.goal.reasons.filter((r) => r !== "reglage");
   const logKeys = intakeLogKeys(plan.intakes);
   // Écarts du jour : le conseil « et maintenant » suit seulement le dernier (à l'heure près), aujourd'hui.
   const offPlan = offPlanLogs(db, date);
@@ -259,8 +269,8 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
     return f ? fuelingText(f) : null;
   };
 
-  return (
-    <div className="flex flex-col gap-4 pb-24">
+  const top = (
+    <>
       {flash && <FlashBanner message={flash} />}
       {/* Haut de page compact : la date et les réglages sur une ligne, la semaine sur la suivante. */}
       <header className="flex items-center justify-between gap-2">
@@ -288,6 +298,27 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
       </header>
 
       <WeekStrip days={week} selected={date} today={now.date} prev={`/?d=${weekStart(addDays(date, -7))}`} next={`/?d=${weekStart(addDays(date, 7))}`} />
+    </>
+  );
+
+  // Vacances : les repères et les séances prévues, rien d'autre (ni menu, ni case à cocher, ni courses à faire).
+  if (vacation)
+    return (
+      <div className="flex flex-col gap-4 pb-24">
+        {top}
+        <VacationCard to={vacation.to} streak={motivation?.meals.current ?? null} athlete={view === "athlete"} />
+        {view === "athlete" && plan.sessions.length > 0 && (
+          <ul className="flex flex-col gap-3" aria-label="Séances du jour">
+            {plan.sessions.map((e) => <SessionRow key={e.workout.id} e={e} canEdit={canEdit} canZap={zappable(date)} timeline fueling={fuelingFor(e.workout.id)} />)}
+          </ul>
+        )}
+        <BottomNav active="/" />
+      </div>
+    );
+
+  return (
+    <div className="flex flex-col gap-4 pb-24">
+      {top}
 
       {todo && (
         <Link href={`/${todo.step.id}?w=${todo.week}`} className="flex items-center justify-between gap-3 rounded-2xl border-2 border-amber-400 bg-amber-50 p-3 text-amber-900 dark:bg-amber-950 dark:text-amber-200">
@@ -381,6 +412,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
           <p className="mt-2 text-xs opacity-80" aria-label="Déficit du jour">
             {plan.targets.energy.deficitKcal[1] > 0
               ? `Déficit visé : −${plan.targets.energy.deficitKcal[0] === plan.targets.energy.deficitKcal[1] ? plan.targets.energy.deficitKcal[0] : plan.targets.energy.deficitKcal.join(" à −")} kcal (phase « m'affiner »)`
+              : pauses.length > 0 ? `Pas de déficit : ${pauses.map((r) => PAUSE_TEXT[r]).join(", ")}`
               : plan.j1.active ? "Pas de déficit : veille d'une grosse séance" : "Pas de déficit aujourd'hui : séance d'endurance ou grosse journée"}
           </p>
           </details>
@@ -392,6 +424,8 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
       {view === "athlete" && nextIntake && (
         <NowCard intake={nextIntake} date={date} canEdit={canEdit} logKey={logKeys[nextIndex]!} recipe={recipesToday[nextIntake.kind as keyof typeof recipesToday]} />
       )}
+
+      {view === "athlete" && canEdit && date === now.date && <FeelingCard date={date} today={feeling.today} advice={feeling.advice} />}
 
       {view === "athlete" && motivation && meals && (
         <Card>

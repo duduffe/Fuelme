@@ -264,6 +264,8 @@ function starchIncludedCapReached(date: IsoDate, slot: MealSlot, usages: readonl
 /** Contexte d'un jour pour le générateur (issu du plan du jour : couleurs, J-1, Bureau, présence conjoint). */
 export interface MenuDay {
   date: IsoDate;
+  /** Vacances : aucun repas à planifier. */
+  vacation?: boolean;
   isOffice: boolean;
   /** Couleur applicable à chaque créneau (dîner = couleur anticipée J-1). */
   colors: Record<MealSlot, DayColor>;
@@ -454,6 +456,7 @@ const ALTERNATION_SLOTS: readonly MealSlot[] = ["dejeuner", "diner"];
  * et, à l'inverse, le poisson seulement quand le conjoint est à table.
  */
 export function hardCandidates(recipes: readonly MenuRecipe[], day: MenuDay, slot: MealSlot): MenuRecipe[] {
+  if (day.vacation) return [];
   // Déplacement : petit-déjeuner, déjeuner et collation pris hors maison → rien à planifier.
   if (day.travel && slot !== "diner" && !(slot === "dejeuner" && day.familyLunch)) return [];
   const officeRequired = day.isOffice && OFFICE_SLOTS.includes(slot);
@@ -1184,7 +1187,7 @@ export function keptManualPicks(
 /** Créneaux restés sans recette dans une semaine, par type de prise (catalogue trop petit ou trop contraint). */
 export function emptySlots(menu: WeekMenu, days: readonly MenuDay[]): Record<MealSlot, number> {
   const out: Record<MealSlot, number> = { petit_dejeuner: 0, dejeuner: 0, collation: 0, diner: 0 };
-  for (const day of days)
+  for (const day of days.filter((d) => !d.vacation))
     for (const slot of MEAL_SLOTS) {
       // Déplacement : petit-déjeuner, collation (et déjeuner hors enfants) volontairement non planifiés.
       if (day.travel && slot !== "diner" && !(slot === "dejeuner" && day.familyLunch)) continue;

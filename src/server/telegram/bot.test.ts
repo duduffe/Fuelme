@@ -6,6 +6,8 @@ import { dayOverrides, mealLogs, workoutOverrides, workouts } from "../db/schema
 import { logMeal } from "../services/day";
 import { chooseMeal, mealCandidates, startManualWeek } from "../services/menu";
 import { getRecipe } from "../services/recipes";
+import { listFeelings } from "../services/feeling";
+import { createVacation } from "../vacations";
 import { createBot } from "./bot";
 
 const TODAY = "2026-12-08";
@@ -206,6 +208,27 @@ describe("bot Telegram", () => {
       await t.bot.handleUpdate(t.press(ATHLETE, `off:leger:2026-12-01:diner`));
       await t.bot.handleUpdate(t.press(CONJOINT, `off:leger:${TODAY}:diner`));
       expect(t.db.select().from(mealLogs).all()).toHaveLength(2);
+    });
+
+    it("faim et énergie : la réponse est notée, la question disparaît, les cases restent", async () => {
+      const t = setup({ date: TODAY, time: "18:05" });
+      const rows = [[{ text: "☐ Dîner", callback_data: `chk:on:${TODAY}:diner` }], [{ text: "Faim", callback_data: `feel:faim:${TODAY}` }]];
+      await t.bot.handleUpdate(t.press(ATHLETE, `feel:faim:${TODAY}`, rows));
+      expect(listFeelings(t.db, TODAY)).toEqual([{ date: TODAY, feeling: "faim" }]);
+      expect(markup(edits(t).at(-1)!)).toEqual([rows[0]]);
+      expect(t.sent()[0]).toContain("Mange à ta faim");
+      await t.bot.handleUpdate(t.press(CONJOINT, `feel:ok:${TODAY}`));
+      await t.bot.handleUpdate(t.press(ATHLETE, "feel:ok:2026-12-01"));
+      expect(listFeelings(t.db, TODAY)).toHaveLength(1);
+    });
+
+    it("en vacances : /today donne les repères, /conjoint prévient", async () => {
+      const t = setup({ date: TODAY, time: "08:00" });
+      createVacation(t.db, TODAY, "2026-12-12", { date: TODAY, time: "08:00" });
+      await t.bot.handleUpdate(t.command(ATHLETE, "/today"));
+      await t.bot.handleUpdate(t.command(CONJOINT, "/conjoint"));
+      expect(t.sent()[0]).toContain("Vacances jusqu'au sam. 12/12");
+      expect(t.sent()[1]).toContain("pas de dîner planifié");
     });
 
     it("plat jamais noté : une seule question après le repas, la réponse va sur la fiche", async () => {

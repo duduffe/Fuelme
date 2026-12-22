@@ -16,6 +16,8 @@ import type { IntakeReminder, SessionReminder } from "@/domain/motivation";
 import { isoWeekday, toMinutes, type LocalNow } from "@/domain/time";
 import { EXTRA_KEY, OFF_PLAN_LABEL, OFF_PLAN_SIZES, type OffPlanAdvice, type OffPlanSize } from "@/domain/offPlan";
 import { TASTE_EFFECT, TASTE_LABEL, TASTES, type Taste } from "@/domain/recipeFeedback";
+import { FEELING_LABEL, FEELINGS } from "@/domain/feeling";
+import { VACATION_TIPS } from "@/domain/vacation";
 import type { MealSlot } from "@/domain/types";
 import { checkButton, checkRows } from "./checkKeyboard";
 import { isDish, type ReadyFood } from "../services/cooked";
@@ -259,6 +261,8 @@ export function eveningBrief(
   motivation: readonly string[] = [],
   tonight: Tonight | null = null,
   checks: readonly CheckItem[] = [],
+  /** Vacances demain (rien à préparer) ; question « Faim et énergie » pas encore posée aujourd'hui. */
+  extras: { tomorrowVacation?: boolean; askFeeling?: boolean } = {},
 ): OutgoingMessage {
   const tasks = (kind: EveningTask["kind"]) => tonight?.tasks.filter((t) => t.kind === kind) ?? [];
   const d = today.intakes.find((i) => i.kind === "diner");
@@ -278,12 +282,13 @@ export function eveningBrief(
   if (tonight && tonight.totalMin > tonight.minutes)
     lines.push(`⚠️ ${tonight.totalMin} min de cuisine pour ${tonight.minutes} min disponibles : change le dîner dans Menu si c'est trop`);
 
-  lines.push("", `<b>Demain</b> · ${COLOR_EMOJI[tomorrow.classification.color]} ${COLOR_NAME[tomorrow.classification.color]} · ${modeLabel(tomorrow)}`);
-  lines.push(...(tomorrow.sessions.length ? tomorrow.sessions.map(shortSession) : ["Aucune séance"]));
-  const snack = tomorrow.intakes.find((i) => i.kind === "collation" && i.notes.some((n) => n.startsWith("Avancée à")));
+  if (extras.tomorrowVacation) lines.push("", "<b>Demain</b> · 🏖 vacances : pas de brief ni de cases à cocher, profite !");
+  else lines.push("", `<b>Demain</b> · ${COLOR_EMOJI[tomorrow.classification.color]} ${COLOR_NAME[tomorrow.classification.color]} · ${modeLabel(tomorrow)}`);
+  if (!extras.tomorrowVacation) lines.push(...(tomorrow.sessions.length ? tomorrow.sessions.map(shortSession) : ["Aucune séance"]));
+  const snack = extras.tomorrowVacation ? undefined : tomorrow.intakes.find((i) => i.kind === "collation" && i.notes.some((n) => n.startsWith("Avancée à")));
   if (snack) lines.push(`🍎 Collation avancée à <b>${snack.time}</b>, avant la séance`);
 
-  const prep = preparationLines(tomorrow, card, tomorrowRecipes, tasks("boite")[0] ?? null);
+  const prep = extras.tomorrowVacation ? [] : preparationLines(tomorrow, card, tomorrowRecipes, tasks("boite")[0] ?? null);
   for (const t of tasks("oeufs")) prep.push(`🥚 ${esc(t.text)}`);
   if (prep.length) lines.push("", "<b>À préparer</b>", ...prep);
 
@@ -292,6 +297,10 @@ export function eveningBrief(
   // Le mantra se lit avant l'invitation à cocher, collée aux boutons.
   if (motivation.length) lines.splice(left.length ? -2 : lines.length, 0, "", ...motivation.map(esc));
   const rows = checkRows(today.date, left);
+  if (extras.askFeeling) {
+    lines.push("", "💬 Et toi, faim ou énergie aujourd'hui ?");
+    rows.push(...feelingRows(today.date));
+  }
   if (tomorrow.isOfficeDay) rows.push([{ text: "🎒 Préparer le sac de demain", callback_data: `bag:show:${tomorrow.date}` }]);
   return { text: lines.join("\n"), ...(rows.length ? { keyboard: { inline_keyboard: rows } } : {}) };
 }
@@ -409,7 +418,7 @@ export function sosMessage(recipes: readonly (Pick<Recipe, "title" | "sos_kind" 
 }
 
 /** Bilan du dimanche (avant le batch) : les réussites d'abord, puis une seule chose à ajuster. */
-export function weeklySummaryMessage(summary: WeeklySummary, nextWeekMenuReady: boolean, motivation: readonly string[] = [], body: readonly string[] = []): OutgoingMessage {
+export function weeklySummaryMessage(summary: WeeklySummary, nextWeekMenuReady: boolean | "vacances", motivation: readonly string[] = [], body: readonly string[] = []): OutgoingMessage {
   const r = weekReview(summary);
   const lines = ["📊 <b>Bilan de la semaine</b>", "", "👏 <b>Réussi</b>", ...r.wins.map((l) => `• ${esc(l)}`)];
   if (r.adjust) lines.push("", "🎯 <b>Une seule chose à ajuster</b>", esc(r.adjust));
@@ -485,6 +494,30 @@ export function congratulationMessage(items: readonly { title: string; reward: s
   return { text: lines.join("\n") };
 }
 
+/** « Faim et énergie » : quatre réponses, une touche. */
+const feelingRows = (date: string): InlineButton[][] =>
+  [FEELINGS.slice(0, 2), FEELINGS.slice(2)].map((row) => row.map((f) => ({ text: FEELING_LABEL[f], callback_data: `feel:${f}:${date}` })));
+
+/** Premier matin des vacances, et /today pendant les vacances. */
+export const vacationMessage = (v: { to: string }, sessions: readonly SessionEval[] = []): OutgoingMessage => ({
+  text: [
+    `🏖 <b>Vacances jusqu'au ${dayLabel(v.to)}</b>`,
+    "Pas de menu, rien à cocher, et tes séries t'attendent. Mes repères :",
+    ...VACATION_TIPS.map((t) => `• ${esc(t)}`),
+    ...(sessions.length ? ["", "<b>Séances</b>", ...sessions.map(shortSession)] : []),
+  ].join("\n"),
+});
+
+/** Dernier soir des vacances. */
+export const vacationEndMessage = (menuReady: boolean, streak: number): OutgoingMessage => ({
+  text: [
+    "🧳 <b>Demain, on reprend</b>",
+    "Rien à rattraper : ton prochain petit-déjeuner suffit pour repartir.",
+    ...(streak > 0 ? [`🔥 Ta série repas est intacte : ${streak} jour${streak > 1 ? "s" : ""}.`] : []),
+    menuReady ? "Ton menu est prêt." : "Pense à générer ton menu dans l'appli.",
+  ].join("\n"),
+});
+
 const sizeRow = (date: string, key: string): InlineButton[] => OFF_PLAN_SIZES.map((s) => ({ text: OFF_PLAN_LABEL[s], callback_data: `off:${s}:${date}:${key}` }));
 
 /** « Autre » sur une prise : noté, il ne manque que la taille. */
@@ -531,4 +564,5 @@ export const HELP_TEXT = [
   "/sac — check-list du sac de bureau (Athlète)",
   "/conjoint — carte du dîner de ce soir",
   "/sos — fiches secours (placard, batch express, bureau)",
+  "Vacances : dans l'appli, Menu puis Vacances",
 ].join("\n");

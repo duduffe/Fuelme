@@ -3,6 +3,9 @@
 import { getConfig } from "@/server/connections";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
+import { FEELINGS } from "@/domain/feeling";
+import { addDays } from "@/domain/time";
+import { saveFeeling } from "@/server/services/feeling";
 import { EXTRA_KEY, OFF_PLAN_SIZES } from "@/domain/offPlan";
 import { TASTE_EFFECT, TASTE_LABEL, TASTES } from "@/domain/recipeFeedback";
 import { MEAL_SLOTS, MOVEMENT_SLOTS, SESSION_TIMINGS } from "@/domain/types";
@@ -115,6 +118,16 @@ export async function tasteAction(fd: FormData) {
     const planned = res.planned.map((m) => `${SLOT_NAME[m.slot]} du ${m.date.slice(8)}/${m.date.slice(5, 7)}`).join(", ");
     await setFlash(`${TASTE_LABEL[taste]} : ${TASTE_EFFECT[taste]}${planned ? `. Il est encore prévu (${planned}) : change-le dans Menu` : ""}`);
   }
+  done();
+}
+
+/** « Faim et énergie » : une réponse par jour, modifiable le jour même et le lendemain. */
+export async function feelingAction(fd: FormData) {
+  await requireRole();
+  const d = date.parse(fd.get("date"));
+  const today = localNow().date;
+  if (d > today || d < addDays(today, -1)) await setFlash("Cette question ne se remplit que pour aujourd'hui ou hier");
+  else saveFeeling(getDb(), d, z.enum(FEELINGS).parse(fd.get("feeling")));
   done();
 }
 

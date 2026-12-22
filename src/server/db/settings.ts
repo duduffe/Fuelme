@@ -198,6 +198,8 @@ export const SETTINGS_SCHEMA = {
     .array(z.object({ id: z.string().max(40), label: z.string().trim().max(60), date: isoDate, slot: guestSlot, lighten: z.boolean(), ...GuestParty }))
     .max(200)
     .default([]),
+  /** Mode vacances (`domain/vacation.ts`) : périodes sans menu, séries en pause. */
+  vacations: z.array(z.object({ id: z.string().max(40), from: isoDate, to: isoDate })).max(200).default([]),
   /** Rappel quotidien de créatine (3 à 5 g), facultatif. */
   creatine_reminder: z.object({ enabled: z.boolean(), doseG: z.number().min(3).max(5) }).default({ enabled: false, doseG: 3 }),
 } as const;

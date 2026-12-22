@@ -9,7 +9,9 @@ import { Badge, Card, formatDay } from "@/components/ui";
 import { EarnedJokersLine, WeekGoalList } from "@/components/WeekGoals";
 import { WeightChart } from "@/components/WeightChart";
 import { GARMENT_FIT_LABEL, GARMENT_FITS } from "@/domain/progress";
-import { isoWeekday, weekStart } from "@/domain/time";
+import { FEELING_LABEL } from "@/domain/feeling";
+import { loadFeeling } from "@/server/services/feeling";
+import { addDays, isoWeekday, weekStart } from "@/domain/time";
 import { weekReview } from "@/domain/weeklySummary";
 import { readFlash } from "@/server/flash";
 import { localNow } from "@/server/guard";
@@ -46,6 +48,7 @@ export default async function ProgressPage() {
   const { summary } = loadWeeklySummary(db, now);
   const review = weekReview(summary);
   const range = summaryRange(now.date);
+  const feeling = loadFeeling(db, now.date);
   const flash = await readFlash();
   const measured = p.series.some((x) => x.weightKg !== null);
   // Équivalent tableau de la courbe : poids moyen à la fin de chaque semaine.
@@ -100,6 +103,27 @@ export default async function ProgressPage() {
             <p>{review.adjust}</p>
           </div>
         )}
+      </Card>
+
+      <Card>
+        <h2 className="font-semibold">Faim et énergie</h2>
+        <p className="text-xs text-zinc-500">7 derniers jours</p>
+        <ul className="mt-2 grid grid-cols-7 gap-1 text-center text-xs">
+          {Array.from({ length: 7 }, (_, i) => addDays(now.date, i - 6)).map((d) => {
+            const f = feeling.answers.find((x) => x.date === d)?.feeling;
+            return (
+              <li key={d} className="rounded-lg bg-zinc-50 py-1 dark:bg-zinc-800" aria-label={`${day(d)} : ${f ? FEELING_LABEL[f] : "pas de réponse"}`}>
+                <span className="block text-zinc-500">{Number(d.slice(8))}</span>
+                <span className="block text-lg leading-6">{f ? FEELING_LABEL[f].split(" ")[0] : "·"}</span>
+              </li>
+            );
+          })}
+        </ul>
+        <p className="mt-2 text-sm text-zinc-600 dark:text-zinc-400">
+          {goal.reasons.includes("faim_energie")
+            ? "Ton déficit est en pause : tu as signalé de la faim ou de la fatigue 3 jours sur 7."
+            : "3 jours difficiles sur 7 mettent ton déficit en pause une semaine."}
+        </p>
       </Card>
 
       <Card>

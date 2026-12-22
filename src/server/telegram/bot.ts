@@ -19,10 +19,13 @@ import { notificationsSent } from "../db/schema";
 import { setTaste } from "../services/tastes";
 import { unzapWithAlerts, zapWithAlerts } from "./alerts";
 import { loadContext } from "./context";
-import { splitMessage, truncate, type InlineKeyboard, type OutgoingMessage } from "./format";
+import { FEELING_LABEL, type Feeling } from "@/domain/feeling";
+import { loadFeeling, saveFeeling } from "../services/feeling";
+import { vacationFor } from "../vacations";
+import { esc, splitMessage, truncate, type InlineKeyboard, type OutgoingMessage } from "./format";
 import { CHECK_RE, refreshChecks, skippedKeyboard } from "./checkKeyboard";
 import { readyFoods } from "../services/cooked";
-import { bagMessage, briefFrom, checklistMessage, conjointMessage, dayDetails, HELP_TEXT, offPlanDoneMessage, offPlanPickMessage, offPlanSizeMessage, sosMessage, tasteDoneMessage, tasteMessage, zappable } from "./messages";
+import { bagMessage, briefFrom, checklistMessage, conjointMessage, dayDetails, HELP_TEXT, offPlanDoneMessage, offPlanPickMessage, offPlanSizeMessage, sosMessage, tasteDoneMessage, tasteMessage, vacationMessage, zappable } from "./messages";
 import type { Notifier, Transport } from "./notifier";
 
 type Role = "athlete" | "conjoint";
@@ -119,6 +122,8 @@ export function createBot(token: string, deps: BotDeps, botInfo?: UserFromGetMe,
   bot.command("today", async (ctx) => {
     if (ctx.role !== "athlete") return reply(ctx, { text: "Le brief du jour est réservé au profil Athlète. Essaie /conjoint." });
     const c = context();
+    const vacation = vacationFor(deps.getDb(), c.now.date);
+    if (vacation) return reply(ctx, vacationMessage(vacation, c.plan.sessions));
     return reply(ctx, briefFrom(c, shortMotivationLines(deps.getDb(), c.plan, c.now, "matin")));
   });
 
@@ -151,6 +156,7 @@ export function createBot(token: string, deps: BotDeps, botInfo?: UserFromGetMe,
 
   bot.command("conjoint", (ctx) => {
     const c = context();
+    if (vacationFor(deps.getDb(), c.now.date)) return reply(ctx, { text: "🏖 Vacances : pas de dîner planifié ce soir." });
     return reply(ctx, conjointMessage(c.card, c.now.date));
   });
 
@@ -284,6 +290,19 @@ export function createBot(token: string, deps: BotDeps, botInfo?: UserFromGetMe,
     const log = offPlanLogs(db, date).filter((l) => (key === EXTRA_KEY ? isExtraKey(l.key) : l.key === key)).at(-1)!;
     const msg = offPlanDoneMessage(mealLabel(key), size, date === now.date ? adviceAfter(db, log, now) : null);
     return void (await ctx.editMessageText(msg.text, opts()).catch(() => reply(ctx, msg)));
+  });
+
+  bot.callbackQuery(/^feel:(ok|faim|fatigue|les_deux):(\d{4}-\d{2}-\d{2})$/, async (ctx) => {
+    const [, feeling, date] = ctx.match as unknown as [string, Feeling, string];
+    const now = deps.now();
+    if (date !== now.date && date !== addDays(now.date, -1)) return stale(ctx);
+    saveFeeling(deps.getDb(), date, feeling);
+    await ctx.answerCallbackQuery({ text: "Noté, merci" });
+    // La question disparaît du message, les cases à cocher restent.
+    const rows = ctx.callbackQuery.message?.reply_markup?.inline_keyboard ?? [];
+    const rest = rows.filter((r) => !r.some((b) => "callback_data" in b && b.callback_data?.startsWith("feel:")));
+    await ctx.editMessageReplyMarkup({ reply_markup: { inline_keyboard: rest } }).catch(() => undefined);
+    return reply(ctx, { text: [`<b>${FEELING_LABEL[feeling]}</b>`, ...loadFeeling(deps.getDb(), date).advice.map(esc)].join("\n") });
   });
 
   bot.callbackQuery(/^taste:(adore|correct|bof|jamais):(\d+)$/, async (ctx) => {

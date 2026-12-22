@@ -11,6 +11,8 @@ import { loadEaTrend } from "./ea";
 import { getWeek } from "./menu";
 import { loadWeekGoals } from "./motivation";
 import { getRecipe } from "./recipes";
+import { loadVacations } from "../vacations";
+import { vacationOn } from "@/domain/vacation";
 
 /** Jours clos résumés : du lundi de la semaine à la veille (lundi → semaine précédente complète). */
 export function summaryRange(today: IsoDate): { from: IsoDate; to: IsoDate } {
@@ -19,11 +21,13 @@ export function summaryRange(today: IsoDate): { from: IsoDate; to: IsoDate } {
 }
 
 /** Bilan de la semaine pour Telegram (prises validées + plans recalculés), et menu S+1 prêt ? */
-export function loadWeeklySummary(db: Db, now: LocalNow): { summary: WeeklySummary; nextWeekMenuReady: boolean } {
+export function loadWeeklySummary(db: Db, now: LocalNow): { summary: WeeklySummary; nextWeekMenuReady: boolean | "vacances" } {
   const { from, to } = summaryRange(now.date);
   const logs = db.select().from(mealLogs).where(and(gte(mealLogs.date, from), lte(mealLogs.date, to))).all();
+  const vacations = loadVacations(db);
   const days: SummaryDay[] = [];
   for (let date = from; date <= to; date = addDays(date, 1)) {
+    if (vacationOn(vacations, date)) continue;
     const dayLogs = logs.filter((l) => l.date === date);
     const logged = new Set(dayLogs.map((l) => l.slot));
     const mealProteinG = dayLogs
@@ -45,8 +49,12 @@ export function loadWeeklySummary(db: Db, now: LocalNow): { summary: WeeklySumma
     });
   }
   const ea = loadEaTrend(db, now.date);
+  const next = addDays(weekStart(now.date), 7);
   return {
-    summary: weeklySummary(days, { status: ea.status, average: ea.average, previousAverage: ea.previousAverage }, loadWeekGoals(db, from, to)),
-    nextWeekMenuReady: getWeek(db, addDays(weekStart(now.date), 7)) !== null,
+    summary: {
+      ...weeklySummary(days, { status: ea.status, average: ea.average, previousAverage: ea.previousAverage }, loadWeekGoals(db, from, to)),
+      ...(days.length === 0 ? { vacation: true } : {}),
+    },
+    nextWeekMenuReady: Array.from({ length: 7 }, (_, i) => addDays(next, i)).every((d) => vacationOn(vacations, d)) ? "vacances" : getWeek(db, next) !== null,
   };
 }
