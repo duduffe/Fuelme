@@ -10,6 +10,12 @@ import { formatQuantity } from "@/domain/shopping";
 import { weekStart } from "@/domain/time";
 import { localNow } from "@/server/guard";
 import { liveWeek, menuDays } from "@/server/services/menu";
+import { FlashBanner } from "@/components/FlashBanner";
+import { readFlash } from "@/server/flash";
+import { CookedList } from "@/components/CookedList";
+import { eatNowDishes, isDish, readyBases, readyFoods } from "@/server/services/cooked";
+import { fridgeMatches } from "@/domain/fridge";
+import { listRecipes } from "@/server/services/recipes";
 import { sosPantry } from "@/server/services/purchases";
 
 export const dynamic = "force-dynamic";
@@ -21,6 +27,9 @@ const KIND_LABEL = {
   secours_bureau: "Secours bureau — boîte oubliée",
 } as const;
 
+/** Plats d'assemblage proposés avec une base déjà cuite. */
+const SHOWN_ASSEMBLIES = 4;
+
 export default async function SosPage() {
   if (!(await currentRole())) redirect("/login");
   const recipes = listSosRecipes(getDb()).sort(
@@ -31,6 +40,13 @@ export default async function SosPage() {
   const week = weekStart(now.date);
   const pantry = sosPantry(getDb(), week, liveWeek(getDb(), week, now)?.menu ?? null, menuDays(getDb(), week, now));
   const inPantry = new Set(pantry.map((p) => p.cut.id));
+  // Déjà cuisiné : le repas le plus rapide. Une base cuite donne un plat d'assemblage.
+  const role = await currentRole();
+  const flash = await readFlash();
+  const ready = readyFoods(getDb(), now).filter((f) => !f.expired);
+  const dishes = ready.filter(isDish);
+  const assemblies = fridgeMatches(readyBases(ready), listRecipes(getDb())).filter((m) => m.recipe.slots.includes("diner") || m.recipe.slots.includes("dejeuner"))
+    .sort((a, b) => a.minutes - b.minutes).slice(0, SHOWN_ASSEMBLIES);
   const round = (g: number) => formatQuantity(Math.round(g / 10) * 10, "g");
   return (
     <div className="flex flex-col gap-4 pb-8">
@@ -38,6 +54,29 @@ export default async function SosPage() {
         <Link href="/" className="flex min-h-11 min-w-11 items-center justify-center text-2xl" aria-label="Retour">‹</Link>
         <h1 className="text-2xl font-bold">SOS Imprévu</h1>
       </header>
+      {flash && <FlashBanner key={Date.now()} message={flash} />}
+      {dishes.length > 0 && (
+        <Card className="border-2 border-emerald-400">
+          <h2 className="mb-2 font-semibold">Déjà cuisiné, à réchauffer</h2>
+          <CookedList foods={dishes} now={now} eatNow={role === "athlete" ? eatNowDishes(getDb(), dishes, now) : new Set()} />
+        </Card>
+      )}
+      {assemblies.length > 0 && (
+        <Card>
+          <h2 className="font-semibold">Avec une base déjà cuite</h2>
+          <ul className="mt-2 flex flex-col gap-2">
+            {assemblies.map((m) => (
+              <li key={m.recipe.id}>
+                <Link href={`/recettes/${m.recipe.id}`} className="block rounded-xl bg-zinc-100 px-3 py-2 text-sm dark:bg-zinc-800">
+                  <span className="flex justify-between gap-2 font-medium"><span>{m.recipe.title}</span><span className="shrink-0 tabular-nums font-normal text-zinc-500">{m.minutes} min</span></span>
+                  <span className="mt-0.5 block text-xs text-emerald-700 dark:text-emerald-300">Prêt : {m.uses.join(", ").toLowerCase()}</span>
+                  {m.missing.length > 0 && <span className="block text-xs text-zinc-500">Vérifie que tu as : {m.missing.join(", ")}</span>}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
       <Link href={`/frigo?w=${week}`} className="flex min-h-11 items-center justify-between gap-2 rounded-2xl border border-zinc-200 bg-white px-4 py-2 text-sm dark:border-zinc-800 dark:bg-zinc-900">
         <span><span className="font-semibold">🧊 Mon frigo</span> <span className="text-zinc-500">toutes les recettes possibles avec ce que tu as</span></span>
         <span aria-hidden className="text-zinc-400">›</span>
@@ -87,9 +126,9 @@ export default async function SosPage() {
             <h2 className="text-sm font-semibold">Ingrédients</h2>
             <ul className="mt-1 text-sm">
               {r.ingredients.map((i, k) => (
-                <li key={k} className="flex justify-between gap-2 py-0.5">
+                <li key={k} className="flex justify-between gap-3 py-0.5">
                   <span>{i.name}{i.scope === "athlete" && <span className="text-zinc-500"> (part athlète)</span>}{inPantry.has(cutOfName(i.name)?.id ?? "") && <span className="text-emerald-700 dark:text-emerald-300"> ✓ déjà acheté</span>}</span>
-                  <span className="shrink-0 tabular-nums text-zinc-500">
+                  <span className="max-w-[55%] shrink-0 text-right tabular-nums text-zinc-500">
                     {i.quantity} {i.unit === "piece" ? "pc" : i.unit} · {STORE_LABELS[i.store]}
                   </span>
                 </li>

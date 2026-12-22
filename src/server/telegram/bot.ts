@@ -15,6 +15,7 @@ import { unzapWithAlerts, zapWithAlerts } from "./alerts";
 import { loadContext } from "./context";
 import { splitMessage, truncate, type InlineKeyboard, type OutgoingMessage } from "./format";
 import { CHECK_RE, refreshChecks, skippedKeyboard } from "./checkKeyboard";
+import { readyFoods } from "../services/cooked";
 import { bagMessage, briefFrom, checklistMessage, conjointMessage, dayDetails, HELP_TEXT, sosMessage, zappable } from "./messages";
 import type { Notifier, Transport } from "./notifier";
 
@@ -130,7 +131,7 @@ export function createBot(token: string, deps: BotDeps, botInfo?: UserFromGetMe,
     return reply(ctx, conjointMessage(c.card, c.now.date));
   });
 
-  bot.command("sos", (ctx) => reply(ctx, sosMessage(listSosRecipes(deps.getDb()))));
+  bot.command("sos", (ctx) => reply(ctx, sosMessage(listSosRecipes(deps.getDb()), readyFoods(deps.getDb(), deps.now()))));
 
   // --- Boutons inline (profil Athlète uniquement) ---
   bot.on("callback_query:data", async (ctx, next) => {

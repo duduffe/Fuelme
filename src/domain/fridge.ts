@@ -222,6 +222,8 @@ export interface Available {
   quantity: number | null;
   unit: FridgeUnit | null;
   cut?: CutId;
+  /** Base du batch déjà cuite (identifiant de sa fiche) : sert les plats qui l'utilisent, rien d'autre. */
+  base?: string;
 }
 
 type FridgeRecipe = Pick<Recipe, "slug" | "title" | "kind" | "base_type" | "slots" | "ingredients" | "is_sos" | "starch_included" | "lego" | "prep_active_min" | "temps_cuisson_autonome_min"> & { id: number; retired?: string | null };
@@ -242,6 +244,8 @@ const MINOR_RE = /^(ail|echalotes?|oignons?|persil|basilic|ciboulette|thym|menth
 /** En dessous de ce poids pour toute la recette, un ingrédient est secondaire (g ou ml). */
 const MINOR_MAX_G = 40;
 const DESSERT_RE = /\(dessert de l'athlete\)/;
+/** Ligne ajoutée au moment de servir (dessert de l'Athlète) : jamais cuite avec le plat. */
+export const servedFresh = (name: string) => DESSERT_RE.test(normalizeText(name));
 const DESSERT_OK_RE = /^(skyr|yaourts?|fromage blanc|petits? suisses?|emmental|gruyere|comte)\b/;
 
 /**
@@ -250,7 +254,7 @@ const DESSERT_OK_RE = /^(skyr|yaourts?|fromage blanc|petits? suisses?|emmental|g
  * féculents secs sont supposés à la maison. Un plat d'assemblage demande sa viande déjà cuite.
  */
 export function fridgeMatches<T extends FridgeRecipe>(available: readonly Available[], recipes: readonly T[]): FridgeMatch<T>[] {
-  const stock = available.map((a) => ({ ...a, food: a.cut ? { ...identify(a.label), cuts: [a.cut], cooked: null, veg: null, starch: null } : identify(a.label) }));
+  const stock = available.map((a) => ({ ...a, food: a.base ? identify("") : a.cut ? { ...identify(a.label), cuts: [a.cut], cooked: null, veg: null, starch: null } : identify(a.label) }));
   const bases = basesBySlug(recipes);
   const out: (FridgeMatch<T> & { share: number })[] = [];
   for (const recipe of recipes) {
@@ -273,7 +277,7 @@ export function fridgeMatches<T extends FridgeRecipe>(available: readonly Availa
     for (const l of lines.values()) {
       const n = normalizeText(l.name);
       if (DESSERT_RE.test(n)) {
-        const dairy = stock.find((s) => DESSERT_OK_RE.test(normalizeText(s.label)));
+        const dairy = stock.find((s) => !s.base && DESSERT_OK_RE.test(normalizeText(s.label)));
         if (dairy) uses.add(dairy.label);
         else minor.push("skyr ou yaourt (dessert)");
         continue;
@@ -282,7 +286,7 @@ export function fridgeMatches<T extends FridgeRecipe>(available: readonly Availa
       const base = l.base ? bases.get(l.base) : undefined;
       const proteinBase = base?.base_type === "proteine";
       const found = stock.filter((s) =>
-        proteinBase
+        s.base ? s.base === l.base : proteinBase
           ? s.food.cooked !== null && s.food.cooked === SPECIES_RE.exec(normalizeText(`${l.name} ${base.title}`))?.[1]
           : l.base
             // Base de légumes ou sauce : seulement si elle est là toute prête (« ratatouille », « légumes rôtis »).

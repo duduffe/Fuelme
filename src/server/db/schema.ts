@@ -291,6 +291,13 @@ export const fridgeItems = sqliteTable("fridge_items", {
   /** Article coché « Dans le chariot » : semaine et clé de la liste de courses (`null` : noté à la main). */
   cartWeek: text("cart_week"),
   cartKey: text("cart_key"),
+  /**
+   * Plat ou base « Cuisiné » au batch : `quantity` = repas prêts (plat, `piece`) ou grammes cuits (base, `g`), `addedOn` =
+   * jour de cuisson. Semaine du menu, recette, et cuisson (`batch`, `midweek`, ou `freezer` : part congelée d'une base).
+   */
+  cookedWeek: text("cooked_week"),
+  cookedRecipe: integer("cooked_recipe"),
+  cookedPart: text("cooked_part", { enum: ["batch", "midweek", "freezer"] }),
   ...timestamps,
 });
 

@@ -1,11 +1,13 @@
 import { describe, expect, it } from "vitest";
+import { fridgeName, goesToFridge } from "@/domain/fridge";
 import { MEAL_SLOTS } from "@/domain/types";
 import { clearMealLog, logMeal } from "./day";
-import { toggleCart } from "./fridgeSync";
+import { adjustCooked, cookedDays, eatCookedNow, eatNowDishes, readyBases, readyFoods } from "./cooked";
+import { markCooked, setCookedDay, toggleCart, toggleSkipped, unmarkCooked } from "./fridgeSync";
 import { openDb, runMigrations } from "../db/client";
 import { loadSeedIfEmpty } from "../db/seed";
-import { addFoods, clearFridge, deleteFood, fridgeView, listFridge, weighMeat } from "./fridge";
-import { generateWeek, getWeek, liveWeek, menuDays, placeMeal, placementOptions, startManualWeek, weekProgress } from "./menu";
+import { addFoods, clearFridge, deleteFood, fridgeView, listFridge, setCartFood, weighMeat } from "./fridge";
+import { generateWeek, getWeek, liveWeek, menuDays, placeMeal, placementOptions, startManualWeek, toggleShoppingItem, weekProgress } from "./menu";
 import { addPurchase, listPurchases, purchaseOverview } from "./purchases";
 import { listRecipes } from "./recipes";
 
@@ -187,4 +189,134 @@ describe("Mon frigo : tenu à jour par les courses et les repas", () => {
     logMeal(db, date, "diner", "valide", NOW);
     expect(inFridge(db, /poulet/)).toMatchObject({ maybeGone: false });
   });
+});
+
+describe("Mon frigo : plats « Cuisiné » au batch", () => {
+  const SUNDAY = { date: "2026-12-20", time: "18:00" };
+  /** Menu généré, courses faites. */
+  const shopped = () => {
+    const db = fresh();
+    generateWeek(db, WEEK, SUNDAY);
+    // Même effet que `toggleCart` sur chaque article, sans recalculer la semaine à chaque fois.
+    for (const i of liveWeek(db, WEEK, SUNDAY)!.shopping.groups.flatMap((g) => g.items)) {
+      toggleShoppingItem(db, WEEK, i.key);
+      if (goesToFridge(i)) setCartFood(db, WEEK, i.key, { name: fridgeName(i.name), quantity: i.quantity, unit: i.unit }, { today: SUNDAY.date, addedBy: "athlete" });
+    }
+    return db;
+  };
+  const raw = (db: Db) => new Map(listFridge(db).filter((f) => !f.cooked).map((f) => [f.name, Math.round(f.quantity ?? 0)]));
+  const list = (db: Db) => liveWeek(db, WEEK, SUNDAY)!.shopping.groups.flatMap((g) => g.items).map((i) => [i.name, i.quantity]);
+  const total = (m: Map<string, number>) => [...m.values()].reduce((a, b) => a + b, 0);
+
+  it("tout cuisiné : le cru sort, les repas prêts entrent ; la liste de courses ne bouge pas ; annulé, tout revient", () => {
+    const db = shopped();
+    const [before, shopping] = [raw(db), list(db)];
+    const n = markCooked(db, WEEK, "all", SUNDAY);
+    expect(n).toBeGreaterThan(1);
+    expect(markCooked(db, WEEK, "all", SUNDAY)).toBe(0);
+    expect(total(raw(db))).toBeLessThan(total(before));
+    expect(list(db)).toEqual(shopping);
+    const plan = liveWeek(db, WEEK, SUNDAY)!.batch;
+    const foods = readyFoods(db, SUNDAY);
+    for (const d of plan.dishes!.filter((x) => x.batch !== false && !x.base)) {
+      const f = foods.find((x) => x.recipe.slug === d.slug)!;
+      expect(f.left).toBe(d.meals);
+      expect(f.planned).toHaveLength(f.left);
+    }
+    for (const key of cookedDays(db, WEEK).keys()) unmarkCooked(db, WEEK, { recipeId: Number(key.split(":")[0]), part: "batch" }, SUNDAY);
+    expect(raw(db)).toEqual(before);
+    expect(readyFoods(db, SUNDAY)).toEqual([]);
+  }, 20_000);
+
+  it("plat cuisiné mangé : un repas de moins, pas ses ingrédients crus ; même compte si « Cuisiné » est coché après", () => {
+    const db = shopped();
+    markCooked(db, WEEK, "all", SUNDAY);
+    const dish = readyFoods(db, SUNDAY).find((f) => f.recipe.kind !== "base" && f.planned.length > 0)!;
+    const meal = dish.planned[0]!;
+    const crude = raw(db);
+    const now = { date: meal.date, time: "23:00" };
+    expect(logMeal(db, meal.date, meal.slot, "valide", now)).toEqual({ ok: true });
+    const left = () => listFridge(db).find((f) => f.cooked?.recipeId === dish.recipe.id)?.quantity ?? 0;
+    expect(left()).toBe(dish.left - 1);
+    const meat = [...crude].filter(([name]) => /poulet|dinde|porc|b[oœ]e?uf/.test(name));
+    for (const [name, g] of meat) expect(raw(db).get(name)).toBe(g);
+    const after = raw(db);
+    const task = { recipeId: dish.recipe.id, part: "batch" as const };
+    unmarkCooked(db, WEEK, task, now);
+    expect(left()).toBe(0);
+    markCooked(db, WEEK, [task], now);
+    expect(left()).toBe(dish.left - 1);
+    expect(raw(db)).toEqual(after);
+    clearMealLog(db, meal.date, meal.slot);
+    expect(left()).toBe(dish.left);
+  }, 20_000);
+
+  it("base cuite : un repas d'assemblage prend ses grammes ; elle rend ces plats possibles", () => {
+    const db = shopped();
+    markCooked(db, WEEK, "all", SUNDAY);
+    const foods = readyFoods(db, SUNDAY);
+    const base = foods.find((f) => f.recipe.kind === "base" && f.recipe.base_type === "proteine" && f.planned.length > 0)!;
+    const meal = base.planned[0]!;
+    logMeal(db, meal.date, meal.slot, "valide", { date: meal.date, time: "23:00" });
+    expect(cookedLeft(db, base.recipe.id)).toBeLessThan(foods.filter((f) => f.recipe.id === base.recipe.id).reduce((n, f) => n + f.left, 0));
+    const matches = fridgeView(db, purchaseOverview(db, WEEK, null, []), listRecipes(db), readyBases(foods)).main;
+    expect(matches.some((m) => m.recipe.ingredients.some((i) => i.base === base.recipe.slug))).toBe(true);
+  }, 20_000);
+  const cookedLeft = (db: Db, id: number) => listFridge(db).filter((f) => f.cooked?.recipeId === id).reduce((n, f) => n + f.quantity!, 0);
+
+  it("« Pas cuisiné » annule « Cuisiné » ; jour corrigé ; compte ajusté ; plat jeté toujours marqué cuisiné", () => {
+    const db = shopped();
+    markCooked(db, WEEK, "all", SUNDAY);
+    const dish = readyFoods(db, SUNDAY).find((f) => f.recipe.kind !== "base")!;
+    const task = { recipeId: dish.recipe.id, part: "batch" as const };
+    expect(setCookedDay(db, WEEK, task, "2026-12-21", SUNDAY)).toBe(false);
+    expect(setCookedDay(db, WEEK, task, "2026-12-19", SUNDAY)).toBe(true);
+    expect(cookedDays(db, WEEK).get(`${dish.recipe.id}:batch`)).toBe("2026-12-19");
+    adjustCooked(db, dish.id, 1);
+    expect(cookedLeft(db, dish.recipe.id)).toBe(dish.left + 1);
+    for (let i = 0; i <= dish.left; i++) adjustCooked(db, dish.id, -1);
+    expect(cookedLeft(db, dish.recipe.id)).toBe(0);
+    expect(adjustCooked(db, dish.id, -1)).toBe(false);
+    expect(cookedDays(db, WEEK).has(`${dish.recipe.id}:batch`)).toBe(true);
+    toggleSkipped(db, WEEK, dish.recipe.id, SUNDAY);
+    expect(cookedDays(db, WEEK).has(`${dish.recipe.id}:batch`)).toBe(false);
+    expect(liveWeek(db, WEEK, SUNDAY)!.shopping.notCooked).toEqual([dish.recipe.id]);
+    markCooked(db, WEEK, [task], SUNDAY);
+    expect(liveWeek(db, WEEK, SUNDAY)!.shopping.notCooked).toEqual([]);
+  }, 20_000);
+
+  it("aliment noté après un repas : jamais pris pour ce repas quand on coche « Cuisiné » ensuite", () => {
+    const db = shopped();
+    const id = liveWeek(db, WEEK, SUNDAY)!.batch.dishes!.find((d) => d.batch !== false && !d.base)!.slug;
+    const recipe = listRecipes(db).find((r) => r.slug === id)!;
+    const week = getWeek(db, WEEK)!;
+    const [date, slot] = Object.entries(week.menu).flatMap(([d, day]) => MEAL_SLOTS.filter((s) => day[s].recipeId === recipe.id).map((s) => [d, s] as const)).sort()[0]!;
+    clearFridge(db);
+    logMeal(db, date, slot, "valide", { date, time: "23:00" });
+    const later = { date: "2026-12-27", time: "10:00" };
+    addFoods(db, "900 g de courgettes, 900 g de carottes, 900 g de tomates", { ...CTX, today: later.date });
+    const before = raw(db);
+    markCooked(db, WEEK, [{ recipeId: recipe.id, part: "batch" }], later);
+    unmarkCooked(db, WEEK, { recipeId: recipe.id, part: "batch" }, later);
+    expect(raw(db)).toEqual(before);
+  }, 20_000);
+
+  it("« Manger ce soir » : échange avec le repas où il était prévu, jamais un plat non cuisiné", () => {
+    const db = shopped();
+    const dishes = liveWeek(db, WEEK, SUNDAY)!.batch.dishes!.filter((d) => d.batch !== false && !d.base).map((d) => listRecipes(db).find((r) => r.slug === d.slug)!.id);
+    expect(dishes.every((id) => eatCookedNow(db, id, { date: WEEK, time: "17:00" }) === null)).toBe(true);
+    markCooked(db, WEEK, "all", SUNDAY);
+    // Premier soir de la semaine où un plat cuisiné, prévu plus tard, peut être avancé.
+    const found = [0, 1, 2, 3].map((i) => ({ date: `2026-12-${21 + i}`, time: "17:00" })).flatMap((now) => [...eatNowDishes(db, readyFoods(db, now), now)].map((id) => ({ now, id })))
+      .find(({ now, id }) => readyFoods(db, now).find((f) => f.recipe.id === id)!.planned.length > 0)!;
+    expect(found).toBeDefined();
+    const count = (id: number) => Object.values(getWeek(db, WEEK)!.menu).flatMap((d) => MEAL_SLOTS.filter((s) => d[s].recipeId === id)).length;
+    const n = count(found.id);
+    const old = getWeek(db, WEEK)!.menu[found.now.date]!.diner.recipeId!;
+    const res = eatCookedNow(db, found.id, found.now)!;
+    const menu = getWeek(db, WEEK)!.menu;
+    expect(menu[found.now.date]!.diner.recipeId).toBe(found.id);
+    expect(count(found.id)).toBe(n);
+    expect(menu[res.from!.date]![res.from!.slot].recipeId).toBe(res.moved ? old : null);
+  }, 20_000);
 });

@@ -16,6 +16,7 @@ import type { IntakeReminder, SessionReminder } from "@/domain/motivation";
 import { isoWeekday, toMinutes, type LocalNow } from "@/domain/time";
 import type { MealSlot } from "@/domain/types";
 import { checkButton, checkRows } from "./checkKeyboard";
+import { isDish, type ReadyFood } from "../services/cooked";
 import type { PackedItem } from "../services/bag";
 import type { loadContext } from "./context";
 import { COLOR_EMOJI, COLOR_NAME, esc, type InlineButton, type InlineKeyboard, type OutgoingMessage } from "./format";
@@ -390,12 +391,16 @@ export function zapAlert(
 
 const EGG_MARK: Record<string, string> = { athlete_seule: " 🥚 sans conjoint (plat avec œufs)" };
 
-export function sosMessage(recipes: readonly (Pick<Recipe, "title" | "sos_kind" | "steps_md" | "prep_active_min" | "temps_cuisson_autonome_min"> & { egg_status?: Recipe["egg_status"] })[]): OutgoingMessage {
+export function sosMessage(recipes: readonly (Pick<Recipe, "title" | "sos_kind" | "steps_md" | "prep_active_min" | "temps_cuisson_autonome_min"> & { egg_status?: Recipe["egg_status"] })[], ready: readonly ReadyFood[] = []): OutgoingMessage {
+  // Déjà cuisiné d'abord : rien à préparer.
+  const cooked = ready.filter((f) => isDish(f) && !f.expired).map((f) =>
+    `• <b>${esc(f.recipe.title)}</b> : ${f.left} repas, ${f.place === "congelateur" ? "au congélateur" : `au frigo jusqu'au ${dayLabel(f.until!)}`}${EGG_MARK[f.recipe.egg_status ?? ""] ?? ""}`);
+  const head = cooked.length ? `✅ <b>Déjà cuisiné, à réchauffer</b>\n${cooked.join("\n")}\n\n` : "";
   const order = ["placard_5min", "batch_express_35min", "secours_bureau"];
   const sorted = [...recipes].sort((a, b) => order.indexOf(a.sos_kind ?? "") - order.indexOf(b.sos_kind ?? ""));
-  if (!sorted.length) return { text: "Aucune fiche SOS dans le catalogue." };
+  if (!sorted.length) return { text: `${head}Aucune fiche SOS dans le catalogue.` };
   return {
-    text: sorted
+    text: head + sorted
       .map((r) => `🆘 <b>${esc(r.title)}</b> (${r.prep_active_min + r.temps_cuisson_autonome_min} min)${EGG_MARK[r.egg_status ?? ""] ?? ""}\n${esc(r.steps_md)}`)
       .join("\n\n"),
   };

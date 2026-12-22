@@ -15,6 +15,8 @@ import { weekName } from "@/domain/weekNav";
 import { readFlash } from "@/server/flash";
 import { localNow } from "@/server/guard";
 import { getDb } from "@/server/runtime";
+import { CookedList } from "@/components/CookedList";
+import { eatNowDishes, readyBases, readyFoods } from "@/server/services/cooked";
 import { fridgeView } from "@/server/services/fridge";
 import { defaultMenuWeek, liveWeek, menuDays, placementOptions, slotOver } from "@/server/services/menu";
 import { purchaseOverview } from "@/server/services/purchases";
@@ -53,14 +55,15 @@ export default async function FridgePage({ searchParams }: { searchParams: Promi
   const stored = liveWeek(db, week, now);
   const recipes = listRecipes(db);
   const meat = purchaseOverview(db, week, stored?.menu ?? null, menuDays(db, week, now));
-  const view = fridgeView(db, meat, recipes);
+  const cooked = readyFoods(db, now);
+  const view = fridgeView(db, meat, recipes, readyBases(cooked));
   const canEdit = role === "athlete";
   const flash = await readFlash();
   const weeks = [...new Set([weekStart(now.date), addDays(weekStart(now.date), 7), week])].sort();
   const unplanned = meat.cuts.filter((c) => c.recipes > 0 && c.meals.length === 0);
   const toWeigh = view.items.filter((i) => i.cuts.length > 0 && !i.cart);
   const foods = view.items.filter((i) => i.cuts.length === 0 || i.cart);
-  const empty = view.items.length === 0 && meat.cuts.length === 0;
+  const empty = view.items.length === 0 && meat.cuts.length === 0 && cooked.length === 0;
 
   const matches = (small ? view.small : view.main).slice(0, MAX_SHOWN);
   const ready = matches.filter((m) => m.missing.length === 0);
@@ -76,6 +79,8 @@ export default async function FridgePage({ searchParams }: { searchParams: Promi
       return r && !slotOver(d, slot, now) ? [{ id: r.id, when: `${formatDay(d, isoWeekday(d))}, ${SLOT_LABEL[slot].toLowerCase()}`, cuts: recipeCuts(r, bases).map((c) => c.id) }] : [];
     }));
   const reservedFor = (m: FridgeMatch<RecipeWithId>) => {
+    const base = cooked.find((c) => c.planned.length > 0 && m.recipe.ingredients.some((i) => i.base === c.recipe.slug));
+    if (base) return base.planned.map((p) => `${formatDay(p.date, isoWeekday(p.date))}, ${SLOT_LABEL[p.slot].toLowerCase()}`)[0];
     const cuts = view.items.filter((i) => i.cart && m.uses.includes(i.name)).flatMap((i) => i.cuts);
     return cuts.length ? upcoming.find((u) => u.id !== m.recipe.id && u.cuts.some((c) => cuts.includes(c)))?.when : undefined;
   };
@@ -93,7 +98,7 @@ export default async function FridgePage({ searchParams }: { searchParams: Promi
         <p className="mt-1 text-xs text-emerald-700 dark:text-emerald-300">Avec : {m.uses.join(", ").toLowerCase()}</p>
         {m.missing.length > 0 && <p className="mt-0.5 text-sm font-medium text-amber-800 dark:text-amber-200">Il manque : {m.missing.join(", ")}</p>}
         {m.minor.length > 0 && <p className="mt-0.5 text-xs text-zinc-500">À vérifier : {m.minor.join(", ")}</p>}
-        {reserved && !planned && <p className="mt-0.5 text-xs text-amber-800 dark:text-amber-200">⚠ Cette viande est prévue au menu : {reserved}</p>}
+        {reserved && !planned && <p className="mt-0.5 text-xs text-amber-800 dark:text-amber-200">⚠ Déjà prévu au menu pour un autre repas : {reserved}</p>}
         {m.recipe.egg_status === "athlete_seule" && <p className="mt-1"><Badge tone="warn">🥚 Sans conjoint</Badge></p>}
         {canEdit && (planned ? (
           <p className="mt-2 text-sm font-medium text-sky-700 dark:text-sky-300">✓ Au menu : {formatDay(planned.date, isoWeekday(planned.date))}, {SLOT_LABEL[planned.slot].toLowerCase()}</p>
@@ -156,7 +161,14 @@ export default async function FridgePage({ searchParams }: { searchParams: Promi
         </details>
       </Card>
 
-      {!empty && (
+      {cooked.length > 0 && (
+        <Card>
+          <h2 className="mb-2 font-semibold">Déjà cuisiné</h2>
+          <CookedList foods={cooked} now={now} eatNow={canEdit ? eatNowDishes(db, cooked, now) : new Set()} />
+        </Card>
+      )}
+
+      {(view.items.length > 0 || meat.cuts.length > 0) && (
         <Card>
           <h2 className="font-semibold">Ce que j&apos;ai</h2>
           <ul className="mt-1">
@@ -239,11 +251,11 @@ export default async function FridgePage({ searchParams }: { searchParams: Promi
               ))}
             </ul>
           )}
-          <p className="mt-2 text-xs text-zinc-500">Un article coché dans Courses arrive ici ; un repas marqué comme mangé retire ses ingrédients. Touche un aliment pour l&apos;enlever.</p>
+          <p className="mt-2 text-xs text-zinc-500">Un article coché dans Courses arrive ici ; un repas marqué comme mangé retire ses ingrédients, un plat marqué « Cuisiné » dans Batch aussi. Touche un aliment pour l&apos;enlever.</p>
           {foods.some((i) => i.unused) && <p className="mt-2 text-xs text-zinc-500">Sans recette au catalogue : {foods.filter((i) => i.unused).map((i) => i.name).join(", ")}.</p>}
           {view.items.length > 1 && (
             <form action={clearFridgeAction} className="mt-2">
-              <ConfirmSubmit message="Retirer tous les aliments ? La viande pesée est gardée." className="min-h-11 w-full text-sm text-zinc-500">Vider le frigo</ConfirmSubmit>
+              <ConfirmSubmit message="Retirer tous les aliments, plats déjà cuisinés compris ? La viande pesée est gardée." className="min-h-11 w-full text-sm text-zinc-500">Vider le frigo</ConfirmSubmit>
             </form>
           )}
         </Card>

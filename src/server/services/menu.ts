@@ -22,7 +22,7 @@ import { oilMargin } from "@/domain/fatBudget";
 import { getSetting } from "../db/settings";
 import { listRecipes, type RecipeWithId } from "./recipes";
 import { weekStock, weekStockFrom } from "./purchases";
-import { subtractFridge } from "@/domain/fridge";
+import { servedFresh, subtractFridge } from "@/domain/fridge";
 import { cartMeat, fridgeForWeek } from "./fridge";
 
 export interface ShoppingState {
@@ -250,14 +250,31 @@ function preparationsFor(db: Db, menu: WeekMenu, recipes: readonly RecipeWithId[
   });
 }
 
-/** Ingrédients crus d'un seul repas, bases et féculents compris, sans arrondi d'achat (« Mon frigo »). */
-export function mealNeeds(db: Db, date: IsoDate, slot: MealSlot, recipeId: number, now: LocalNow) {
+/** Ce qu'un repas trouve déjà cuisiné : le plat entier, ou des grammes d'une base (`useDate` : jour où elle sert). */
+export interface CookedCover {
+  dish: boolean;
+  base: (recipeId: number, grams: number, useDate: IsoDate) => number;
+}
+
+/**
+ * Ingrédients crus d'un seul repas, bases et féculents compris, sans arrondi d'achat (« Mon frigo »).
+ * `cooked` : ce qui est déjà cuisiné n'est plus à prendre cru (reste le féculent et le dessert frais).
+ */
+export function mealNeeds(db: Db, date: IsoDate, slot: MealSlot, recipeId: number, now: LocalNow, cooked?: CookedCover) {
   const recipes = listRecipes(db);
   const day = Object.fromEntries(MEAL_SLOTS.map((s) => [s, { recipeId: s === slot ? recipeId : null, relaxed: [] }])) as unknown as WeekMenu[IsoDate];
   const menu: WeekMenu = { [date]: day };
   // Supplément Athlète d'une fiche : pour tous ses repas ; ce repas n'en prend que sa part.
   const preparations = preparationsFor(db, menu, recipes).map((p) => ({ ...p, athletePreparations: p.meals?.length ? 1 / Math.max(1, p.recipe.yield_athlete_meals) : 0 }));
-  return buildShoppingList({ preparations, starchCookedG: weekStarch(db, menu, recipes, now), bases: baseNeeds(preparations, recipes, mondayOf(date)), exact: true }).flatMap((g) => g.items);
+  const useDate = preparations[0]?.meals?.[0]?.useDate ?? date;
+  const bases = baseNeeds(preparations, recipes, mondayOf(date)).flatMap((n) => {
+    const rest = n.cookedG - (cooked?.base(n.base.id, n.cookedG, useDate) ?? 0);
+    return rest > 0 ? [{ ...n, factor: (n.factor * rest) / n.cookedG, cookedG: rest }] : [];
+  });
+  const raw = cooked?.dish
+    ? preparations.map((p) => ({ ...p, recipe: { ...p.recipe, ingredients: p.recipe.ingredients.filter((i) => servedFresh(i.name)) } }))
+    : preparations;
+  return buildShoppingList({ preparations: raw, starchCookedG: weekStarch(db, menu, recipes, now), bases, exact: true }).flatMap((g) => g.items);
 }
 
 function derive(db: Db, menu: WeekMenu, recipes: readonly RecipeWithId[], now: LocalNow, marks: ShoppingMarks) {
@@ -484,6 +501,35 @@ export function placeMeal(db: Db, weekStart: IsoDate, date: IsoDate, slot: MealS
   return chooseMeal(db, weekStart, date, slot, recipeId, now) ?? "incompatible";
 }
 
+/** Prochain déjeuner ou dîner d'aujourd'hui encore à venir, `null` le soir une fois le dîner passé. */
+export const nextMainSlot = (now: LocalNow): "dejeuner" | "diner" | null => (["dejeuner", "diner"] as const).find((s) => !slotOver(now.date, s, now)) ?? null;
+
+/**
+ * SOS : avance un plat déjà cuisiné au prochain repas d'aujourd'hui. S'il était prévu plus tard dans la semaine, les
+ * deux repas s'échangent ; si le plat remplacé ne convient pas à l'autre repas, celui-ci devient libre. Mêmes
+ * contraintes que « Choisir un plat » (allergie comprise) : `null` si le plat ne convient pas aujourd'hui.
+ */
+export function eatNowPlan(db: Db, recipeId: number, now: LocalNow, logged: (date: IsoDate, slot: MealSlot) => boolean) {
+  const slot = nextMainSlot(now);
+  if (!slot || logged(now.date, slot)) return null;
+  const weekStart = mondayOf(now.date);
+  const menu = readWeek(db, weekStart)?.menu ?? {};
+  const replaced = menu[now.date]?.[slot]?.recipeId ?? null;
+  if (replaced === recipeId) return null;
+  const days = menuDays(db, weekStart, now);
+  const recipes = listRecipes(db);
+  const history = menuHistory(db, weekStart);
+  const from = Object.keys(menu).sort().flatMap((date) => (["dejeuner", "diner"] as const).map((s) => ({ date, slot: s })))
+    .find((m) => menu[m.date]?.[m.slot]?.recipeId === recipeId && !slotOver(m.date, m.slot, now) && !logged(m.date, m.slot)) ?? null;
+  const free = (m: WeekMenu, date: IsoDate, s: MealSlot): WeekMenu => (m[date] ? { ...m, [date]: { ...m[date], [s]: { recipeId: null, relaxed: [] } } } : m);
+  let base = free(menu, now.date, slot);
+  if (from) base = free(base, from.date, from.slot);
+  const placed = choosePick({ menu: base, day: days.find((d) => d.date === now.date)!, recipes, history, slot, recipeId });
+  if (!placed) return null;
+  const moved = from && replaced !== null ? choosePick({ menu: placed, day: days.find((d) => d.date === from.date)!, recipes, history, slot: from.slot, recipeId: replaced }) : null;
+  return { weekStart, slot, replaced, from, moved: moved !== null, menu: moved ?? placed };
+}
+
 /** Recalcule courses + batch (ex. après une synchro qui change les couleurs, ou une recette modifiée). */
 export function refreshWeek(db: Db, weekStart: IsoDate, now: LocalNow): StoredWeek | null {
   const week = readWeek(db, weekStart);
@@ -568,4 +614,13 @@ export function toggleNotCooked(db: Db, weekStart: IsoDate, recipeId: number): b
 /** Repas à venir touchés par un « Pas trouvé » ou un « Pas cuisiné » de la semaine. */
 export function weekAffectedMeals(db: Db, week: StoredWeek, now: LocalNow): AffectedMeal[] {
   return affectedMeals(week.menu, listRecipes(db), weekMarks(week.shopping), now.date);
+}
+
+/** Enregistre l'échange de `eatNowPlan`. */
+export function eatNow(db: Db, recipeId: number, now: LocalNow, logged: (date: IsoDate, slot: MealSlot) => boolean) {
+  const plan = eatNowPlan(db, recipeId, now, logged);
+  if (!plan) return null;
+  const week = startManualWeek(db, plan.weekStart, now);
+  writeWeek(db, plan.weekStart, { ...week.menu, ...plan.menu }, now, week.shopping);
+  return plan;
 }

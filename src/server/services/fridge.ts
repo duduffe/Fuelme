@@ -3,6 +3,7 @@ import { fridgeMatches, meatCutsOf, parseFridgeText, unusedFoods, type Available
 import { cutById, type CutId } from "@/domain/purchases";
 import { normalizeText } from "@/domain/text";
 import { addDays, weekStart as mondayOf, type IsoDate } from "@/domain/time";
+import type { CookedPart } from "@/domain/cooked";
 import type { Db } from "../db/client";
 import { fridgeItems, fridgeUses } from "../db/schema";
 import { addPurchase, PURCHASE_MAX_G, type PurchaseOverview } from "./purchases";
@@ -18,6 +19,8 @@ export interface StoredFood extends FridgeItem {
   maybeGone: boolean;
   /** Article coché dans la liste de courses de cette semaine-là. */
   cart: { week: IsoDate; key: string } | null;
+  /** Plat ou base déjà cuisiné (voir `cooked.ts`) : jamais un ingrédient cru. */
+  cooked: { week: IsoDate; recipeId: number; part: CookedPart } | null;
 }
 
 /** En dessous de 3 % de la quantité de départ (arrondis), l'aliment est considéré comme fini. */
@@ -39,6 +42,7 @@ function allFoods(db: Db, creditWeek?: IsoDate): StoredFood[] {
       left: rest === null ? null : rest > r.quantity! * EMPTY_SHARE ? rest : 0,
       maybeGone: u?.unknown ?? false,
       cart: r.cartWeek && r.cartKey ? { week: r.cartWeek, key: r.cartKey } : null,
+      cooked: r.cookedWeek && r.cookedRecipe && r.cookedPart ? { week: r.cookedWeek, recipeId: r.cookedRecipe, part: r.cookedPart } : null,
     };
   });
 }
@@ -52,7 +56,7 @@ export const listFridge = (db: Db): StoredFood[] => allFoods(db).filter((f) => f
  */
 export function fridgeForWeek(db: Db, week: IsoDate, checked: readonly string[]): (FridgeItem & { fromCart: boolean })[] {
   return allFoods(db, week)
-    .filter((f) => f.left !== 0 && !(f.cart?.week === week && checked.includes(f.cart.key)))
+    .filter((f) => f.left !== 0 && !f.cooked && !(f.cart?.week === week && checked.includes(f.cart.key)))
     .map((f) => ({ ...f, quantity: f.left, fromCart: f.cart !== null }));
 }
 
@@ -66,8 +70,8 @@ export function cartMeat(db: Db, week: IsoDate): Map<CutId, number> {
   return out;
 }
 
-/** Aliments qu'un repas de cette date peut utiliser : pas ceux achetés pour une semaine à venir. */
-export const foodsForMeal = (db: Db, date: IsoDate) => listFridge(db).filter((f) => !f.cart || f.cart.week <= mondayOf(date));
+/** Aliments crus qu'un repas de cette date peut utiliser : pas ceux achetés pour une semaine à venir. */
+export const foodsForMeal = (db: Db, date: IsoDate) => listFridge(db).filter((f) => !f.cooked && (!f.cart || f.cart.week <= mondayOf(date)));
 
 /** Article coché (`item`) ou décoché (`null`) : une seule ligne de frigo par article et par semaine. */
 export function setCartFood(db: Db, week: IsoDate, key: string, item: { name: string; quantity: number; unit: "g" | "ml" | "piece" } | null, ctx: { today: IsoDate; addedBy: AddedBy }): void {
@@ -90,7 +94,7 @@ type AddedBy = "athlete" | "conjoint";
 export function addFoods(db: Db, text: string, ctx: { weekStart: IsoDate; today: IsoDate; addedBy: AddedBy }): { added: string[]; meat: string[] } {
   const added: string[] = [];
   const meat: string[] = [];
-  const known = new Map(listFridge(db).filter((i) => !i.cart).map((i) => [normalizeText(i.name), i.id]));
+  const known = new Map(listFridge(db).filter((i) => !i.cart && !i.cooked).map((i) => [normalizeText(i.name), i.id]));
   for (const f of parseFridgeText(text).slice(0, FRIDGE_TEXT_MAX_ITEMS)) {
     const cuts = meatCutsOf(f.name);
     if (cuts.length === 1 && f.unit === "g" && f.quantity !== null && addPurchase(db, { cut: cuts[0]!, grams: f.quantity, weekStart: ctx.weekStart, boughtOn: ctx.today, addedBy: ctx.addedBy })) {
@@ -122,7 +126,9 @@ export function addFoods(db: Db, text: string, ctx: { weekStart: IsoDate; today:
  */
 export function deleteFood(db: Db, id: number): boolean {
   const eaten = db.select().from(fridgeUses).where(eq(fridgeUses.itemId, id)).all().reduce((n, u) => n + (u.quantity ?? 0), 0);
-  if (eaten > 0) return db.update(fridgeItems).set({ quantity: eaten }).where(eq(fridgeItems.id, id)).run().changes > 0;
+  // Plat cuisiné jeté ou donné : la ligne reste, le batch le montre toujours « Cuisiné ».
+  const cooked = db.select().from(fridgeItems).where(eq(fridgeItems.id, id)).get()?.cookedRecipe != null;
+  if (eaten > 0 || cooked) return db.update(fridgeItems).set({ quantity: eaten }).where(eq(fridgeItems.id, id)).run().changes > 0;
   return db.delete(fridgeItems).where(eq(fridgeItems.id, id)).run().changes > 0;
 }
 export const clearFridge = (db: Db): number => listFridge(db).filter((f) => deleteFood(db, f.id)).length;
@@ -147,10 +153,11 @@ export interface FridgeView {
   small: FridgeMatch<RecipeWithId>[];
 }
 
-/** Aliments et recettes possibles : la viande déjà prévue au menu n'est plus proposée pour un autre plat. */
-export function fridgeView(db: Db, purchases: PurchaseOverview, recipes: readonly RecipeWithId[]): FridgeView {
-  const items = listFridge(db);
+/** Aliments et recettes possibles : la viande déjà prévue au menu n'est plus proposée pour un autre plat ; `cooked` : bases déjà cuites. */
+export function fridgeView(db: Db, purchases: PurchaseOverview, recipes: readonly RecipeWithId[], cooked: readonly Available[] = []): FridgeView {
+  const items = listFridge(db).filter((i) => !i.cooked);
   const available: Available[] = [
+    ...cooked,
     ...items.map((i) => ({ label: i.name, quantity: i.quantity, unit: i.unit })),
     ...purchases.cuts.filter((c) => c.left >= MEAT_MIN_LEFT_G).map((c) => ({ label: c.cut.label, quantity: c.left, unit: "g" as const, cut: c.cut.id })),
   ];

@@ -687,8 +687,15 @@ Source : document « Nutrition sportive femme 40+ : avis d'une équipe de nutrit
   - **Repas marqué comme mangé** (appli ou Telegram) → ses ingrédients crus sortent du frigo : part de la famille et des invités, supplément Athlète du repas, féculent, et ingrédients des bases. « Autre chose » ne retire rien ; annuler le repas rend tout. Quantité inconnue : l'aliment reste avec « encore là ? ».
   - Les prises sont gardées à part (`fridge_uses`), et la liste de courses compte ce que les repas de la semaine ont déjà mangé : elle ne regonfle pas après un repas.
   - **Viande cochée** : elle guide « Régénérer » et « Changer » comme un achat noté. Dans Mon frigo, une recette qui prendrait une viande prévue pour un autre repas le signale.
-  - **Limites** : un plat du batch sort du frigo repas par repas, pas le jour de la cuisson ; les articles cochés avant cette version n'y entrent pas ; quantités estimées d'après les fiches.
-- Tests : `fridge.test.ts` (domaine et serveur).
+  - **Limites** : les articles cochés avant cette version n'y entrent pas ; quantités estimées d'après les fiches.
+- **« Cuisiné » au batch** (Athlète, 22 décembre 2026 : « Faudrait qu'on sache quand je le cuisine, pour SOS Imprévu » ; `src/domain/cooked.ts`, `src/server/services/cooked.ts`, migration 0025) :
+  - Page Batch : « Cuisiné » sur chaque plat ou base (mini-batch du mercredi à part), ou « Tout est cuisiné » (dimanche, hors « Pas cuisiné »). Exclusif de « Pas cuisiné », annulable. Le jour de cuisson se corrige (jusqu'à 4 jours en arrière).
+  - Les ingrédients crus de toute la préparation sortent du frigo d'un coup (sauf le dessert frais) ; les **repas prêts** (plat) ou les **grammes cuits** (base) y entrent. Un repas mangé retire ensuite un repas ou ses grammes, plus les ingrédients crus. Sans « Cuisiné », la règle précédente reste : retrait repas par repas.
+  - **Date limite** : jour de cuisson + durée de la fiche plafonnée par le cadre Riché (`keepDays`) ; 3 jours si la fiche n'en donne pas ; part congelée d'une base sans date. Dépassée : signalée dans Mon frigo, plus proposée en SOS.
+  - **SOS Imprévu** (et `/sos` sur Telegram) : plats déjà cuisinés en premier, le plus urgent d'abord, congélateur à la fin ; puis plats d'assemblage faisables avec une base cuite (page seulement).
+  - **« Manger ce soir / ce midi »** : le plat passe au prochain repas du jour et échange sa place avec le repas où il était prévu ; si le plat remplacé n'y convient pas, ce repas devient libre. Mêmes contraintes que « Choisir un plat », allergie comprise.
+  - **Limites** : seulement ce qui passe par le batch, pas les cuissons du jour ; un repas passé jamais coché compte encore comme prêt (l'écran pose la question, « −1 » corrige).
+- Tests : `fridge.test.ts` (domaine et serveur), `cooked.test.ts`.
 
 ## Invités (décembre 2026, validé par l'Athlète)
 Deux cas distincts (`src/domain/guests.ts`, page **Invités** depuis le Menu ou Réglages → Foyer) :
