@@ -1,7 +1,7 @@
 import { and, eq, gte, like, lte } from "drizzle-orm";
 import type { DayPlan } from "@/domain/dayPlan";
 import {
-  isComeback, JOKER_POINTS, mealStreak, pickMantra, remainingToday, sessionPointLine, sportStreak, stakeFor, stakeLines,
+  isComeback, JOKER_POINTS, mealStreak, pickMantra, remainingToday, sessionPointLine, sportBreak, sportMissing, sportStreak, stakeFor, stakeLines,
   type Mantra, type MantraMoment, type MealStreak, type Reward, type SportDay, type Stake, type Streak, type StreakDay,
 } from "@/domain/motivation";
 import { recoveryStatus } from "@/domain/recovery";
@@ -35,6 +35,10 @@ export interface Motivation {
   meals: MealStreak;
   /** Série « Sport » : séances prévues faites et mouvement du jour. */
   sport: Streak;
+  /** Ce qui manque aujourd'hui pour que la journée compte dans la série « Sport ». */
+  sportToday: string[];
+  /** Série « Sport » à zéro : les derniers jours manqués et ce qui manquait. */
+  sportBreak: { date: IsoDate; missing: string[] }[];
   rewards: Reward[];
   /** Enjeu du jour sur la série « Repas ». */
   stake: Stake;
@@ -79,6 +83,7 @@ function loadSportDays(db: Db, now: LocalNow, from: IsoDate, to: IsoDate, todayP
       date,
       sessionsPlanned: sessions.length,
       sessionsDone: sessions.filter((e) => isSession(e.category) && e.workout.status === "completed").length,
+      sessionsSkipped: sessions.filter((e) => e.category === "skipped").length,
       movementDone: plan.movement.status === "done",
       ...(recoveryStatus(health, date).maintenance ? { restJustified: true } : {}),
       ...(vacationOn(vacations, date) ? { off: true } : {}),
@@ -87,7 +92,7 @@ function loadSportDays(db: Db, now: LocalNow, from: IsoDate, to: IsoDate, todayP
   return days;
 }
 
-function loadSportStreak(db: Db, now: LocalNow, todayPlan?: DayPlan): Streak {
+function loadSportStreak(db: Db, now: LocalNow, todayPlan?: DayPlan): Pick<Motivation, "sport" | "sportToday" | "sportBreak"> {
   let from = weekStart(addDays(now.date, -SPORT_WINDOW_DAYS));
   const oldest = addDays(from, SPORT_WINDOW_DAYS - SPORT_MAX_DAYS);
   let days = loadSportDays(db, now, from, now.date, todayPlan);
@@ -98,7 +103,7 @@ function loadSportStreak(db: Db, now: LocalNow, todayPlan?: DayPlan): Streak {
     from = before;
     streak = sportStreak(days, now.date);
   }
-  return streak;
+  return { sport: streak, sportToday: sportMissing(days.at(-1)!), sportBreak: sportBreak(days, now.date) };
 }
 
 /** Objectifs de la semaine de `from`, ramenés aux jours hors vacances (aucun pour une semaine entière de vacances). */
@@ -126,7 +131,7 @@ export function loadMotivation(db: Db, now: LocalNow, todayPlan?: DayPlan): Moti
   const meals = mealStreak(days, now.date, rewards, sessionDates(db, now.date));
   return {
     meals, rewards,
-    sport: loadSportStreak(db, now, todayPlan),
+    ...loadSportStreak(db, now, todayPlan),
     stake: stakeFor(meals, rewards),
     remaining: remainingToday(days.at(-1)!),
     comeback: isComeback(days, now.date),

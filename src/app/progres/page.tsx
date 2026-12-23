@@ -169,7 +169,7 @@ export default async function ProgressPage() {
           ))}
         </ul>
         <EarnedJokersLine e={meals.earned} />
-        <p className="mt-2 text-xs text-zinc-500">La série « Repas » fait gagner tes plaisirs. Un joker par semaine et par série : un jour manqué ne casse rien, le deuxième remet à zéro. Une séance faite rapporte 1 point ; 3 points donnent un joker de plus pour tes repas (2 en réserve au plus).</p>
+        <p className="mt-2 text-xs text-zinc-500">La série « Repas » fait gagner tes plaisirs. Dans chaque série, un jour manqué par semaine est pardonné ; le deuxième remet à zéro. Les jokers ne protègent que tes repas : 3 séances faites en donnent un, 2 en réserve au plus.</p>
       </Card>
 
       <div id="mesures" className="scroll-mt-4">

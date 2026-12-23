@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   congratulation, DEFAULT_REWARDS, formatRewards, intakeReminders, intakeRemindersToSend, isComeback, isSessionIntake, MANTRAS, mantraThemes, mealStreak,
-  nextReward, parseCustomMantras, parseRewards, pickMantra, remainingToday, remindersToSend, rewardAt, sessionReminders, sportStreak, stakeFor, stakeLines,
+  nextReward, parseCustomMantras, parseRewards, pickMantra, remainingToday, remindersToSend, rewardAt, sessionReminders, sportBreak, sportMissing, sportStreak, stakeFor, stakeLines,
   sessionPointLine, type SportDay, type StreakDay,
 } from "./motivation";
 import { computeDayPlan } from "./dayPlan";
@@ -109,6 +109,28 @@ describe("série « Sport » (à part)", () => {
 
   it("repos justifié (récupération basse) : la séance pas faite ne casse rien et n'utilise pas le joker", () => {
     expect(sportStreak([sport(-2), sport(-1, { sessionsDone: 0, restJustified: true }), sport(0)], TODAY)).toMatchObject({ current: 3, jokerDate: null });
+  });
+});
+
+describe("série « Sport » expliquée", () => {
+  const sport = (offset: number, p: Partial<SportDay> = {}): SportDay => ({ date: addDays(TODAY, offset), sessionsPlanned: 1, sessionsDone: 1, movementDone: true, ...p });
+
+  it("dit ce qui manque à la journée", () => {
+    expect(sportMissing(sport(0))).toEqual([]);
+    expect(sportMissing(sport(0, { sessionsDone: 0 }))).toEqual(["1 séance"]);
+    expect(sportMissing(sport(0, { sessionsPlanned: 3, movementDone: false }))).toEqual(["2 séances", "le mouvement du jour"]);
+    expect(sportMissing(sport(0, { sessionsDone: 0, sessionsSkipped: 1 }))).toEqual(["1 séance zappée"]);
+    expect(sportMissing(sport(0, { sessionsDone: 0, restJustified: true, movementDone: false }))).toEqual(["le mouvement du jour"]);
+    expect(sportMissing(sport(0, { sessionsDone: 0, off: true }))).toEqual([]);
+  });
+
+  it("série à zéro : les deux derniers jours manqués ; rien tant qu'elle court", () => {
+    const missed = [sport(-3), sport(-2, { movementDone: false }), sport(-1, { sessionsDone: 0 }), sport(0, { sessionsDone: 0 })];
+    expect(sportBreak(missed, TODAY)).toEqual([
+      { date: addDays(TODAY, -2), missing: ["le mouvement du jour"] },
+      { date: addDays(TODAY, -1), missing: ["1 séance"] },
+    ]);
+    expect(sportBreak([sport(-2), sport(-1, { movementDone: false }), sport(0)], TODAY)).toEqual([]);
   });
 });
 

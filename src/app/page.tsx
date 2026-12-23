@@ -48,7 +48,7 @@ import { loadFeeling } from "@/server/services/feeling";
 import { isVacation, isVacationWeek, vacationFor } from "@/server/vacations";
 import { ExtrasCard, OffPlanNext } from "@/components/OffPlan";
 import { isExtraKey } from "@/domain/offPlan";
-import { EarnedJokersLine, ProgressLink, WeekGoalList } from "@/components/WeekGoals";
+import { EarnedJokersLine, ProgressLink, SportStreakBlock, WeekGoalList } from "@/components/WeekGoals";
 import { recentMeasures } from "@/server/services/body";
 import { loadCheckpoint } from "@/server/services/checkpoint";
 import { setViewAction } from "./actions";
@@ -458,9 +458,8 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
                   ? "4 prises validées ✓ Bravo."
                   : <>Aujourd&apos;hui, il reste : {motivation.remaining.join(", ")}.{motivation.stake.today && <strong> Fais-le et tu gagnes ton plaisir ce soir.</strong>}</>}
             </p>
-            {joker && <p className="mt-1 text-sm">🃏 {formatDay(joker, isoWeekday(joker))} manqué : joker de la semaine utilisé, ta série continue.</p>}
+            {joker && <p className="mt-1 text-sm">🃏 {formatDay(joker, isoWeekday(joker))} manqué : pardonné, ta série continue.</p>}
             {meals.earned.usedOn.map((d) => <p key={d} className="mt-1 text-sm">🃏 {formatDay(d, isoWeekday(d))} manqué : un joker gagné au sport a protégé ta série.</p>)}
-            <EarnedJokersLine e={meals.earned} />
             {earned.map((e) => (
               <div key={`${e.date}-${e.at}`} className="mt-1 text-sm font-medium text-green-800 dark:text-green-300">
                 <p>🏅 Gagné le {formatDay(e.date, isoWeekday(e.date))} ({e.at} jours) : {e.reward}</p>
@@ -472,12 +471,9 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
                 )}
               </div>
             ))}
-            <p className="mt-2 text-sm">
-              <span className="font-semibold">{motivation.sport.current > 0 ? "🔥 " : ""}Série sport : {motivation.sport.current} jour{motivation.sport.current > 1 ? "s" : ""}</span>
-              {motivation.sport.best > motivation.sport.current && <span className="text-zinc-500"> · record {motivation.sport.best}</span>}
-              {motivation.sport.todayDone && <span className="text-zinc-600 dark:text-zinc-400"> · fait aujourd&apos;hui ✓</span>}
-            </p>
+            <EarnedJokersLine e={meals.earned} />
           </div>
+          <SportStreakBlock m={motivation} />
           {progressTodo && <ProgressLink>📏 {progressTodo}</ProgressLink>}
         </Card>
       )}

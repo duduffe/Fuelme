@@ -283,7 +283,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
           </label>
           <p className="mt-1 text-xs text-zinc-500">
             Gagnés avec la série « Repas » : les 4 prises validées chaque jour. La série « Sport » est comptée à part.
-            Un joker par semaine : un jour manqué ne casse pas la série. Trois séances faites en donnent un de plus (2 en réserve au plus).
+            Un jour manqué par semaine est pardonné. Trois séances faites donnent un joker, qui en pardonne un de plus côté repas (2 en réserve au plus).
             Telegram t&apos;annonce le matin ce qui est en jeu et te félicite une fois le palier atteint.
           </p>
           <label className="mt-3 flex flex-col gap-1 text-sm">

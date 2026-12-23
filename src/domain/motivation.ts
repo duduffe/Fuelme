@@ -164,6 +164,8 @@ export interface SportDay {
   /** Séances cardio / musculation prévues ou réalisées ce jour (hors vélotaf et mouvement). */
   sessionsPlanned: number;
   sessionsDone: number;
+  /** Séances zappées, comprises dans `sessionsPlanned`. */
+  sessionsSkipped?: number;
   /** Mouvement du jour fait. Une séance CAP / Brick ne le couvre qu'une fois réalisée. */
   movementDone: boolean;
   /** Garde-fou récupération déclenché (2 signaux dégradés sur 3) : la séance pas faite est un repos justifié. */
@@ -334,6 +336,31 @@ export function sessionPointLine(e: EarnedJokers): string | null {
 /** Série « Sport » : à part, sans effet sur les plaisirs ni sur la série « Repas ». */
 export const sportStreak = (days: readonly SportDay[], today: IsoDate): Streak =>
   computeStreak(days, today, sportDone, (n) => SPORT_MILESTONES.includes(n));
+
+/** Ce qui manque à une journée pour compter dans la série « Sport », `[]` si elle compte (ou en vacances). */
+export function sportMissing(d: SportDay): string[] {
+  if (d.off || sportDone(d)) return [];
+  const out: string[] = [];
+  if (!d.restJustified) {
+    const skipped = d.sessionsSkipped ?? 0;
+    const left = d.sessionsPlanned - d.sessionsDone - skipped;
+    if (left > 0) out.push(left > 1 ? `${left} séances` : "1 séance");
+    if (skipped > 0) out.push(skipped > 1 ? `${skipped} séances zappées` : "1 séance zappée");
+  }
+  if (!d.movementDone) out.push("le mouvement du jour");
+  return out;
+}
+
+/** Pourquoi la série « Sport » est à zéro : les jours manqués des 7 derniers jours (2 au plus, du plus ancien au plus récent). */
+export function sportBreak(days: readonly SportDay[], today: IsoDate): { date: IsoDate; missing: string[] }[] {
+  if (sportStreak(days, today).current > 0) return [];
+  return days
+    .filter((d) => d.date < today && d.date >= addDays(today, -7))
+    .map((d) => ({ date: d.date, missing: sportMissing(d) }))
+    .filter((d) => d.missing.length > 0)
+    .sort((a, b) => a.date.localeCompare(b.date))
+    .slice(-2);
+}
 
 /** Ce qui est en jeu aujourd'hui sur la série « Repas ». */
 export interface Stake {
