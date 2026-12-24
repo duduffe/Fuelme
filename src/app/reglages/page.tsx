@@ -157,7 +157,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
           </div>
           <h3 className="mt-4 text-sm font-semibold">Depuis mon agenda (facultatif)</h3>
           <p className="text-xs text-zinc-500">
-            Événement journée entière contenant le mot-clé, ou événement dont le titre est exactement le mot-clé. Plusieurs le même jour : Télétravail, puis Déplacement, puis Bureau.
+            Événement journée entière contenant le mot-clé, ou événement dont le titre est exactement le mot-clé. Plusieurs le même jour : Télétravail, puis Déplacement, puis Bureau. « Congés », « RTT » ou « Vacances » s&apos;affichent 🏖 Congés et comptent comme un jour à la maison.
           </p>
           <label className="mt-2 flex flex-col gap-1 text-sm">
             Télétravail / Maison

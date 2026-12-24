@@ -14,6 +14,7 @@ import { keepDays } from "@/domain/riche";
 import { MEAL_SLOTS } from "@/domain/types";
 import { localNow } from "@/server/guard";
 import { getSetting } from "@/server/db/settings";
+import { officeDayInfo } from "@/server/plan";
 import { getDb } from "@/server/runtime";
 import { allergyConflicts, defaultMenuWeek, liveWeek, menuDays, menuHistory, staleSlots, weekProgress } from "@/server/services/menu";
 import { listRecipes } from "@/server/services/recipes";
@@ -61,6 +62,7 @@ export default async function MenuPage({ searchParams }: { searchParams: Promise
   const canEdit = role === "athlete";
   // Toute la semaine en vacances : rien à générer.
   const away = days.every((d) => d.vacation);
+  const leave = new Set(days.filter((d) => officeDayInfo(db, d.date).leave).map((d) => d.date));
   const flash = await readFlash();
   const guests = loadGuests(db);
   const weekEnd = addDays(week, 6);
@@ -269,7 +271,7 @@ export default async function MenuPage({ searchParams }: { searchParams: Promise
               {day.eveningMin !== undefined && (
                 <span title="Temps de cuisine ce soir (agenda, séances, Bureau)" className="text-xs tabular-nums text-zinc-500">⏱ {day.eveningMin} min</span>
               )}
-              <span title={day.travel ? "Déplacement" : day.isOffice ? "Bureau" : "Maison"}>{day.travel ? "🧳" : day.isOffice ? "🏢" : "🏠"}</span>
+              <span title={day.travel ? "Déplacement" : day.isOffice ? "Bureau" : leave.has(day.date) ? "Congés" : "Maison"}>{day.travel ? "🧳" : day.isOffice ? "🏢" : leave.has(day.date) ? "🏖" : "🏠"}</span>
             </div>
           </div>
           <ul className="flex flex-col divide-y divide-zinc-100 dark:divide-zinc-800">

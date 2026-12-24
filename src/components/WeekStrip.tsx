@@ -9,6 +9,8 @@ export interface WeekDay {
   isOffice: boolean;
   isTravel?: boolean;
   isVacation?: boolean;
+  /** Congés à la maison, notés dans l'agenda. */
+  isLeave?: boolean;
   /** Transport d'un jour de Bureau. */
   commute?: "velotaf" | "voiture" | null;
 }
@@ -17,6 +19,7 @@ const MODE = {
   office: { icon: "🏢", label: "Bureau" },
   remote: { icon: "🏠", label: "Télétravail" },
   travel: { icon: "🧳", label: "Déplacement" },
+  leave: { icon: "🏖", label: "Congés" },
   vacation: { icon: "🏖", label: "Vacances" },
 } as const;
 
@@ -28,7 +31,7 @@ const arrow = "flex min-h-11 w-7 items-center justify-center text-xl text-zinc-5
  * du jour. Le lieu et le transport se changent dans le bandeau du jour choisi (pastilles), plus ici.
  */
 export function WeekStrip({ days, selected, today, prev, next }: { days: WeekDay[]; selected: string; today: string; prev: string; next: string }) {
-  const mode = (d: WeekDay) => MODE[d.isVacation ? "vacation" : d.isTravel ? "travel" : d.isOffice ? "office" : "remote"];
+  const mode = (d: WeekDay) => MODE[d.isVacation ? "vacation" : d.isTravel ? "travel" : d.isOffice ? "office" : d.isLeave ? "leave" : "remote"];
   return (
     <nav className="flex items-center gap-0.5" aria-label="Semaine">
       <Link href={prev} className={arrow} aria-label="Semaine précédente" title="Semaine précédente">‹</Link>

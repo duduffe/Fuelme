@@ -10,10 +10,13 @@ export type WorkMode = "office" | "remote" | "travel";
 
 export const WORK_MODE_RULES = {
   remoteKeywords: ["télétravail", "teletravail", "tt", "wfh", "congé", "congés", "conges", "rtt", "vacances"],
+  /** Parmi les titres ci-dessus, ceux qui s'affichent « Congés » (sauf si le titre dit aussi qu'on travaille). */
+  leaveKeywords: ["congé", "congés", "rtt", "vacances"],
+  workingKeywords: ["télétravail", "tt", "wfh"],
   travelKeywords: ["déplacement", "déplacements", "voyage"],
   officeKeywords: ["bureau", "présentiel", "presentiel", "site"],
   /** Titre annulé / reporté : jamais pris en compte. */
-  cancelledRe: /\b(annule|annulee|reporte|reportee)\b/,
+  cancelledRe: /\b(annulee?s?|reportee?s?)\b/,
 } as const;
 
 const clean = (s: string) => normalizeText(s).replace(/[-_–—/]/g, " ").replace(/\s+/g, " ").trim();
@@ -35,6 +38,10 @@ export function isTravelTitle(summary: string, travelKeywords: readonly string[]
   return !!t && !WORK_MODE_RULES.cancelledRe.test(t) && !!matcher(travelKeywords).prefix?.test(t);
 }
 
+const LEAVE = matcher(WORK_MODE_RULES.leaveKeywords).word!;
+const WORKING = matcher(WORK_MODE_RULES.workingKeywords).word!;
+const isLeaveTitle = (cleaned: string) => LEAVE.test(cleaned) && !WORKING.test(cleaned);
+
 /** Un événement minuté couvre `date` s'il la touche (fin à 00:00 exclue : rien le jour de fin). */
 function timedCovers(e: CalendarEvent, date: IsoDate): boolean {
   if (e.start.date > date || e.end.date < date) return false;
@@ -45,6 +52,8 @@ export interface WorkModeSignal {
   mode: WorkMode;
   office: boolean;
   reason: string;
+  /** Congés à la maison : journée identique au Télétravail, seule l'étiquette change. */
+  leave?: true;
 }
 
 /**
@@ -65,6 +74,7 @@ export function workModeFromAgenda(
   const office = matcher(officeKeywords);
   const travel = matcher(travelKeywords);
   let remoteHit: string | null = null;
+  let leaveHit: string | null = null;
   let officeHit: string | null = null;
   let travelHit: string | null = null;
   for (const e of events) {
@@ -76,11 +86,15 @@ export function workModeFromAgenda(
     if (allDay ? !(e.start.date <= date && e.end.date > date) : e.start.date !== date) continue;
     // Télétravail : mot entier sur une journée entière. Bureau : TOUJOURS le titre entier (« Bureau de
     // vote », « Pas de bureau », « Visite site client » ne doivent jamais retirer le conjoint du déjeuner).
-    if (!remoteHit && (allDay ? !!remote.word?.test(t) : remote.exact.has(t))) remoteHit = e.summary;
+    if (allDay ? !!remote.word?.test(t) : remote.exact.has(t)) {
+      remoteHit ??= e.summary;
+      if (isLeaveTitle(t)) leaveHit ??= e.summary;
+    }
     if (!travelHit && (allDay ? !!travel.word?.test(t) : travel.exact.has(t))) travelHit = e.summary;
     if (!officeHit && office.exact.has(t)) officeHit = e.summary;
   }
   // Télétravail > Déplacement > Bureau (dans le doute, à la maison).
+  if (leaveHit) return { mode: "remote", office: false, reason: `« ${leaveHit} »`, leave: true };
   if (remoteHit) return { mode: "remote", office: false, reason: `« ${remoteHit} »` };
   if (travelHit) return { mode: "travel", office: false, reason: `« ${travelHit} »` };
   if (officeHit) return { mode: "office", office: true, reason: `« ${officeHit} »` };
