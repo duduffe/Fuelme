@@ -1,5 +1,5 @@
 import { EA_RULES, STARCH_INFO } from "./constants";
-import { fuelingBlocks } from "./dayPlan";
+import { fuelingBlocks, sessionKcalPerMin } from "./dayPlan";
 import type { OffPlanSize } from "./offPlan";
 import { evaluateSessions } from "./sessions";
 import type { Starch } from "./shopping";
@@ -49,7 +49,7 @@ export interface EaDayInput {
   date: IsoDate;
   logged: readonly LoggedIntake[];
   /** Dépense des activités réalisées (vélotaf, musculation et mouvement compris). */
-  exercise: readonly { kcal: number | null; durationMin: number }[];
+  exercise: readonly { kcal: number | null; durationMin: number; discipline?: Workout["discipline"]; title?: string }[];
   /** Fueling intra-effort estimé des séances réalisées (voir `estimatedFueling`). */
   fueling?: readonly FuelingEstimate[];
 }
@@ -110,7 +110,7 @@ export function eaForDay(d: EaDayInput, ffmKg: number): EaDay {
   const fueling = fuelingKcal(d.fueling ?? [], d.logged);
   const oil = d.logged.reduce((s, i) => s + oilKcal(i), 0);
   const intake = d.logged.reduce((s, i) => s + intakeKcal(i).kcal, 0) + fueling + oil;
-  const exercise = Math.round(d.exercise.reduce((s, e) => s + (e.kcal ?? e.durationMin * EA_RULES.kcalPerMinFallback), 0));
+  const exercise = Math.round(d.exercise.reduce((s, e) => s + (e.kcal ?? e.durationMin * (e.discipline ? sessionKcalPerMin({ discipline: e.discipline, title: e.title ?? "" }) : EA_RULES.kcalPerMinFallback)), 0));
   const mains = new Set(d.logged.map((l) => l.kind).filter((k) => MAIN.includes(k as MealSlot)));
   const complete = mains.size >= EA_RULES.minLoggedMeals;
   return { date: d.date, intakeKcal: intake, fuelingKcal: fueling, oilKcal: oil, exerciseKcal: exercise, ea: complete ? Math.round(((intake - exercise) / ffmKg) * 10) / 10 : null };

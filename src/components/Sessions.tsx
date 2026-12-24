@@ -19,7 +19,7 @@ const TIMING_LABEL = { matin: "Matin", midi: "Midi", soir: "Soir" } as const;
  */
 export function SessionRow({ e, canEdit, canZap, timeline = false, fueling = null }: {
   e: SessionEval; canEdit: boolean; canZap: boolean; timeline?: boolean;
-  fueling?: { carbs: string; sodium: string; sodiumHelp: string } | null;
+  fueling?: { carbs: string; sodium: string; sodiumHelp: string; energy: string | null } | null;
 }) {
   const w = e.workout;
   const skipped = w.status === "skipped";
@@ -70,6 +70,7 @@ export function SessionRow({ e, canEdit, canZap, timeline = false, fueling = nul
               </details>
             </div>
           )}
+          {fueling?.energy && !skipped && <p className="mt-1 text-sm">{fueling.energy}</p>}
         </div>
         {canEdit && canZap && w.status !== "completed" && (
           <form action={zapAction} className="shrink-0">

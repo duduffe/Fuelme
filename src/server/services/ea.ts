@@ -64,7 +64,7 @@ export function loadEaTrend(db: Db, today: IsoDate): EaTrend {
           };
         }),
       fueling: estimatedFueling(done.filter((w) => w.date === date), isOfficeDay(db, date) && commuteFor(db, date).mode === "velotaf"),
-      exercise: acts.filter((a) => a.date === date).map((a) => ({ kcal: a.kcalActive, durationMin: a.durationMin })),
+      exercise: acts.filter((a) => a.date === date).map((a) => ({ kcal: a.kcalActive, durationMin: a.durationMin, discipline: a.discipline, title: a.title })),
     };
   });
   return eaTrend(days, end, getSetting(db, "athlete_ffm_kg"));
