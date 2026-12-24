@@ -60,4 +60,8 @@ describe("dishName", () => {
     expect(dishName("Colin au citron")).toBe("Colin au citron");
     expect(dishName("SOS Kit placard 5 min : semoule express & crevettes poêlées")).toBe("Semoule express et crevettes poêlées");
   });
+  it("ni « (base) », ni parenthèse dans une parenthèse", () => {
+    expect(dishName("Poulet rôti nature (base)")).toBe("Poulet rôti nature");
+    expect(dishName("Crevettes al ajillo : ail, paprika fumé et poivrons (Espagne)")).toBe("Crevettes al ajillo (ail, paprika fumé et poivrons, Espagne)");
+  });
 });

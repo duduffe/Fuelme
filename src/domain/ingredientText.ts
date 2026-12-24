@@ -1,11 +1,16 @@
-import { de, oneWay } from "./text";
+import { canonicalLine } from "./ingredientCanon";
+import { de, normalizeText, oneWay } from "./text";
 
-/** « 1 pièce » d'ail ou de persil se lit « 1 gousse », « 1 bouquet ». */
-const PACKS = [
-  { re: /^ail\b/i, one: "gousse" },
-  { re: /^thym\b/i, one: "branche" },
-  { re: /^(persil|menthe|basilic|coriandre|ciboulette|aneth)\b/i, one: "bouquet" },
-  { re: /^levure\b/i, one: "sachet" },
+/** « 1 pièce » de levure se lit « 1 sachet ». */
+const PACKS = [{ re: /^levure\b/i, one: "sachet" }];
+/** Épices, miel, moutarde : personne ne pèse 3 g. Grammes d'une cuillère à café. */
+const SPOONFULS = [
+  { re: /^(herbes de provence|origan)\b/, g: 1 },
+  { re: /^(paprika|cannelle|cumin|curcuma|melange cinq-epices|cacao|zaatar)\b/, g: 2.5 },
+  { re: /^(fecule|graines de sesame|capres)\b/, g: 3 },
+  { re: /^sucre\b/, g: 4 },
+  { re: /^(moutarde|concentre de tomate)\b/, g: 5 },
+  { re: /^(miel|miso)\b/, g: 7 },
 ];
 
 /** Le dessert de l'Athlète est écrit dans la fiche, mais se sert à part. */
@@ -31,18 +36,29 @@ function inNumber(name: string, many: boolean): string {
   }).join(" ");
 }
 
-/** « 305 g de skyr 0 % », « 1 pomme », « 2 gousses d'ail » : ce qu'il faut sortir, même produit additionné, sans le dessert. */
-export function ingredientTexts(list: readonly { name: string; quantity: number; unit: string }[]): string[] {
+/** « 1 pincée », « 2 c. à café » ; `null` : ça se pèse, ou il en faut plus que quelques cuillères. */
+function spoonfuls(name: string, g: number): string | null {
+  const one = SPOONFULS.find((s) => s.re.test(normalizeText(name)));
+  if (!one) return null;
+  return g < one.g / 2 ? "1 pincée" : spoons((g / one.g) * 5);
+}
+
+/**
+ * « 305 g de skyr 0 % », « 1 pomme », « 10 g d'ail coupé surgelé » : ce qu'il faut sortir, sous la forme achetée, même
+ * produit additionné, sans le dessert.
+ */
+export function ingredientTexts(list: readonly { name: string; quantity: number; unit: "g" | "ml" | "piece" }[]): string[] {
   const all = new Map<string, { name: string; quantity: number; unit: string }>();
-  for (const i of list) {
-    if (isAthleteDessert(i.name)) continue;
+  for (const raw of list) {
+    if (isAthleteDessert(raw.name)) continue;
+    const i = canonicalLine(raw.name, raw.quantity, raw.unit, true);
     const same = all.get(`${i.name}|${i.unit}`);
     if (same) same.quantity += i.quantity;
-    else all.set(`${i.name}|${i.unit}`, { name: oneWay(i.name), quantity: i.quantity, unit: i.unit });
+    else all.set(`${i.name}|${i.unit}`, { ...i, name: oneWay(i.name).replace(" environ", "") });
   }
   const fr = (n: number) => n.toLocaleString("fr-FR", { maximumFractionDigits: 1 });
   return [...all.values()].map((i) => {
-    if (i.unit !== "piece") return `${(i.unit === "ml" && spoons(i.quantity)) || `${fr(i.quantity)} ${i.unit}`} ${de(i.name)}`;
+    if (i.unit !== "piece") return `${(i.unit === "ml" ? spoons(i.quantity) : spoonfuls(i.name, i.quantity)) ?? `${fr(i.quantity)} ${i.unit}`} ${de(i.name)}`;
     const many = i.quantity > 1;
     const pack = PACKS.find((p) => p.re.test(i.name));
     if (pack) return `${fr(i.quantity)} ${pack.one}${many ? "s" : ""} ${de(i.name)}`;

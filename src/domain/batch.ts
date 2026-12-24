@@ -1,7 +1,7 @@
 import { STARCH_INFO } from "./constants";
 import { canonicalLine } from "./ingredientCanon";
 import { PHASE_BY_APPLIANCE, type Appliance, type Recipe } from "./recipe.schema";
-import { formatQuantity, preparationIngredients, roundUp, type Preparation, type Starch } from "./shopping";
+import { formatQuantity, kitchenUp, preparationIngredients, type Preparation, type Starch } from "./shopping";
 import { batchG, cookingRounds, withCookingRounds, type BaseNeed } from "./bases";
 import { baseBoxes, dishBoxes, starchBoxes, type Box, type StarchMeal } from "./batchBoxes";
 import { isoWeekday, type IsoDate } from "./time";
@@ -110,6 +110,8 @@ export interface BatchPlan {
     activeMin: number;
     items: {
       slug: string; title: string; cookedG: number; dates: string[]; activeMin: number; autonomousMin: number;
+      /** Un sachet par jour, en grammes (absent : plan enregistré avant). */
+      byDate?: Record<string, number>;
       /** Cuissons à la suite quand la quantité dépasse la capacité de l'appareil (absent : 1). */
       rounds?: number;
       appliance: BatchAppliance; protein: boolean; vacuum: boolean;
@@ -327,6 +329,20 @@ export function batchLoad(recipes: readonly BatchRecipe[], starches: readonly St
   return { activeMin, launchedMin, totalMin };
 }
 
+/** Temps en cuisine : travail cumulé, ou moment où tout est lancé si c'est plus tard. */
+const busyMin = (plan: { activeMin: number; launchedMin?: number }): number => Math.max(plan.activeMin, plan.launchedMin ?? 0);
+/** Face à l'objectif, des cuissons qui finissent au-delà de 5 h (longs mijotés en file sur la même cocotte) comptent comme un dépassement. */
+export const batchWork = (plan: { activeMin: number; launchedMin?: number; totalMin: number }, maxWorkMin: number): number =>
+  Math.max(busyMin(plan), plan.totalMin > BATCH_END_MAX_MIN ? maxWorkMin + plan.totalMin - BATCH_END_MAX_MIN : 0);
+
+/** Temps que le mini-batch du mercredi doit au moins retirer au dimanche : pour moins, il ne vaut pas une séance de plus. */
+export const MIDWEEK_RELIEF_MIN = 15;
+/** Le batch du dimanche ; allégé par le mercredi (`lighter`) seulement s'il dépasse l'objectif sans lui, et s'il y gagne vraiment. */
+export function withMidweek(alone: BatchPlan, lighter: () => BatchPlan | undefined, maxWorkMin: number): BatchPlan {
+  const shared = busyMin(alone) > maxWorkMin ? lighter() : undefined;
+  return shared && busyMin(alone) - busyMin(shared) >= MIDWEEK_RELIEF_MIN ? shared : alone;
+}
+
 /** Le batch tient-il dans l'objectif : travail cumulé ET dernier lancement avant la limite ? */
 export const batchFits = (load: { activeMin: number; launchedMin: number }, maxWorkMin: number) => load.activeMin <= maxWorkMin && load.launchedMin <= maxWorkMin;
 
@@ -384,7 +400,7 @@ export function scheduleBatch(input: {
   const rawFor = (n: BaseNeed, cookedG: number) =>
     n.base.ingredients.map((ing) => {
       const l = canonicalLine(ing.name, ing.quantity, ing.unit, true);
-      return { name: l.name, unit: l.unit, scope: ing.scope, quantity: roundUp((l.quantity * cookedG) / n.base.base_yield_g!, l.unit) };
+      return { name: l.name, unit: l.unit, scope: ing.scope, quantity: kitchenUp((l.quantity * cookedG) / n.base.base_yield_g!, l.unit) };
     });
   const dishes: PlanDish[] = [
     ...input.preparations.map(withBowlRounds),
@@ -440,7 +456,7 @@ export function scheduleBatch(input: {
             date: input.midweekDate,
             activeMin: mids.reduce((s, n) => s + n.base.prep_active_min * cookingRounds(n.base, n.midweekG), 0),
             items: mids.map((n) => ({
-              slug: n.base.slug, title: n.base.title, cookedG: n.midweekG, dates: n.midweekDates,
+              slug: n.base.slug, title: n.base.title, cookedG: n.midweekG, dates: n.midweekDates, byDate: n.midweekByDate,
               activeMin: n.base.prep_active_min * cookingRounds(n.base, n.midweekG),
               autonomousMin: n.base.temps_cuisson_autonome_min * cookingRounds(n.base, n.midweekG),
               ...(cookingRounds(n.base, n.midweekG) > 1 ? { rounds: cookingRounds(n.base, n.midweekG) } : {}),
@@ -452,4 +468,18 @@ export function scheduleBatch(input: {
         }
       : {}),
   };
+}
+
+/** Le mini-batch du mercredi, comme un batch à part : ses cuissons dans l'ordre, puis un sachet par jour. */
+export function midweekPlan(mid: NonNullable<BatchPlan["midweek"]>, recipes: ReadonlyMap<string, BaseNeed["base"]>): BatchPlan {
+  const bases = mid.items.flatMap((m): BaseNeed[] => {
+    const base = recipes.get(m.slug);
+    return base?.base_yield_g
+      ? [{
+          base, cookedG: m.cookedG, factor: m.cookedG / base.base_yield_g, fridgeG: m.cookedG, fridgeByDate: m.byDate ?? {},
+          freezerG: 0, frozenDates: [], frozenByDate: {}, midweekG: 0, midweekDates: [], midweekByDate: {}, users: [],
+        }]
+      : [];
+  });
+  return scheduleBatch({ preparations: [], starchCookedG: new Map(), bases, batchDay: mid.date });
 }

@@ -147,13 +147,14 @@ export function BatchNow({ week, live, hour, recipeIds, canSkip, notified }: {
 }
 
 /** Avant de commencer : ce qui l'attend, et un bouton. */
-export function BatchStart({ week, title, lines, dishes, today }: { week: string; title: string; lines: readonly string[]; dishes: readonly string[]; today: boolean }) {
+export function BatchStart({ week, part, title, lines, dishes, today }: { week: string; part: "batch" | "midweek"; title: string; lines: readonly string[]; dishes: readonly string[]; today: boolean }) {
   return (
     <section className={`${box} border-2 border-zinc-900 dark:border-zinc-100`}>
       <h2 className="text-2xl font-bold leading-tight">{unbroken(title)}</h2>
       <div className="mt-2"><Lines lines={lines.map((text) => ({ text }))} /></div>
       <form action={startBatchAction} className="mt-4">
         <input type="hidden" name="week" value={week} />
+        <input type="hidden" name="part" value={part} />
         <TapButton className={`${big} ${today ? MAIN : QUIET}`}>{today ? "Je commence" : "Je commence maintenant"}</TapButton>
       </form>
       <details className="mt-1">

@@ -102,10 +102,10 @@ export const isAssembly = (r: MenuRecipe): boolean => r.kind !== "base" && r.bat
 
 /**
  * Minutes de cuisine qu'un plat demande le soir où il est préparé : cuisson du jour ou finition
- * d'un assemblage = travail + cuisson ; plat du batch (à réchauffer) : 0.
+ * d'un assemblage = travail + cuisson, ou l'accompagnement quand il cuit plus longtemps ; plat du batch (à réchauffer) : 0.
  */
-export const eveningWorkMin = (r: MenuRecipe): number =>
-  r.batch_cooking === false ? (r.prep_active_min ?? 0) + (r.temps_cuisson_autonome_min ?? 0) : 0;
+export const eveningWorkMin = (r: Pick<MenuRecipe, "batch_cooking" | "prep_active_min" | "temps_cuisson_autonome_min" | "extra_tasks">): number =>
+  r.batch_cooking !== false ? 0 : Math.max(0, ...[r, ...(r.extra_tasks ?? [])].map((t) => (t.prep_active_min ?? 0) + (t.temps_cuisson_autonome_min ?? 0)));
 
 /** Poser un plat d'assemblage dans la boîte du bureau, la veille au soir : tout est déjà cuit, rien à réchauffer. */
 export const BOX_ASSEMBLY_MIN = 3;

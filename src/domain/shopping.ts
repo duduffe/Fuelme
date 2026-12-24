@@ -250,6 +250,9 @@ export function roundUp(q: number, unit: ShoppingItem["unit"]): number {
   return unit === "piece" ? Math.ceil(q - 1e-9) : Math.ceil(q / 10 - 1e-9) * 10;
 }
 
+/** Quantité à peser en cuisine : celle de l'achat, sauf les petites (épices, miel, huile), au gramme. */
+export const kitchenUp = (q: number, unit: ShoppingItem["unit"]): number => (unit !== "piece" && q < 20 ? Math.ceil(q - 1e-9) : roundUp(q, unit));
+
 /** Multiplicateur d'un ingrédient : part famille × facteur foyer, supplément athlète × préparations Athlète. */
 export function ingredientFactor(p: Preparation, scope: "famille" | "athlete", protein = false): number {
   if (scope === "athlete") return p.athletePreparations ?? p.preparations;
@@ -259,13 +262,13 @@ export function ingredientFactor(p: Preparation, scope: "famille" | "athlete", p
 /** Multiplicateur d'une ligne de la fiche (la viande de la part famille suit les portions de viande des présents). */
 export const lineFactor = (p: Preparation, ing: Recipe["ingredients"][number]) => ingredientFactor(p, ing.scope, isProteinLine(p.recipe, ing));
 
-/** Quantités à cuire d'un plat (batch) : les mêmes que celles de la liste de courses, arrondies à l'achat. */
+/** Quantités à cuire d'un plat (batch) : les mêmes que celles de la liste de courses. */
 export function preparationIngredients(p: Preparation): { name: string; quantity: number; unit: ShoppingItem["unit"]; scope: "famille" | "athlete" }[] {
   return p.recipe.ingredients
     .map((ing) => {
       // Ligne tirée d'une base : grammes cuits à prélever sur la base préparée au batch.
       const l = ing.base ? { name: `${ing.name} (base cuite)`, quantity: ing.quantity, unit: ing.unit } : canonicalLine(ing.name, ing.quantity, ing.unit, true);
-      return { name: l.name, unit: l.unit, scope: ing.scope, quantity: roundUp(l.quantity * lineFactor(p, ing), l.unit) };
+      return { name: l.name, unit: l.unit, scope: ing.scope, quantity: kitchenUp(l.quantity * lineFactor(p, ing), l.unit) };
     })
     .filter((i) => i.quantity > 0);
 }

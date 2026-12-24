@@ -22,7 +22,7 @@ describe("tâches du soir", () => {
     ]);
     // L'ordre, tel qu'il est écrit dans les consignes de la journée : sans « si », sans « environ ».
     expect(r.tasks.map((t) => t.order)).toEqual([
-      "Sors 450 g de « Poulet rôti nature » du congélateur et mets-les au frigo.", undefined,
+      "Sors du congélateur et mets au frigo : 450 g de « Poulet rôti nature ».", undefined,
       "Assemble ta boîte de demain : « Bowl poulet-légumes » avec « Poulet rôti nature », « Légumes vapeur », 3 min.",
     ]);
     expect(r.totalMin).toBe(13);
@@ -41,14 +41,14 @@ describe("tâches du soir", () => {
     });
   });
 
-  it("mini-batch : cuisson des bases ce soir (minutes actives) ; la veille, viande crue au frigo", () => {
+  it("mini-batch : cuisson des bases ce soir (minutes actives), sa consigne est à part ; la veille, viande crue au frigo", () => {
     const r = eveningTasks({
       dinner: batchDish, tomorrowLunch: null, tomorrowOffice: false, frozenBases: [], baseTitles: titles,
       midweekTonight: [{ title: "Poulet rôti nature", grams: 900, activeMin: 10, autonomousMin: 25 }, { title: "Légumes wok", grams: 600, activeMin: 15, autonomousMin: 0 }],
     });
     expect(r.tasks.filter((t) => t.kind === "minibatch")).toEqual([
-      { kind: "minibatch", text: "Mini-batch : cuire 900 g de « Poulet rôti nature » pour jeudi → dimanche (≈ 10 min, puis 25 min de cuisson seule), puis peser et mettre sous vide", order: "« Poulet rôti nature » : 900 g, 10 min de travail puis 25 min de cuisson. Pèse, puis mets sous vide pour jeudi à dimanche.", min: 10 },
-      { kind: "minibatch", text: "Mini-batch : cuire 600 g de « Légumes wok » pour jeudi → dimanche (≈ 15 min), puis peser et mettre sous vide", order: "« Légumes wok » : 600 g, 15 min de travail. Pèse, puis mets sous vide pour jeudi à dimanche.", min: 15 },
+      { kind: "minibatch", text: "Mini-batch : cuire 900 g de « Poulet rôti nature » pour jeudi → dimanche (≈ 10 min, puis 25 min de cuisson seule), puis peser et mettre sous vide", min: 10 },
+      { kind: "minibatch", text: "Mini-batch : cuire 600 g de « Légumes wok » pour jeudi → dimanche (≈ 15 min), puis peser et mettre sous vide", min: 15 },
     ]);
     expect(r.totalMin).toBe(25);
     expect(eveningTasks({ dinner: null, tomorrowLunch: null, tomorrowOffice: false, frozenBases: [], baseTitles: titles, midweekTomorrowProteins: ["Poulet rôti nature"] }).tasks).toEqual([

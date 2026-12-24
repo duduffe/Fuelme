@@ -1,8 +1,8 @@
 import { EVENING_RULES } from "@/domain/evening";
 import { officeBagItems } from "@/domain/daySummary";
 import { LAUNCH_CHECKS, launchDay } from "@/domain/season";
-import { batchTime, daySteps, tripTime, vacationSteps, type Step } from "@/domain/steps";
-import { addDays, isoWeekday, type IsoDate, type LocalNow } from "@/domain/time";
+import { batchTime, daySteps, MIDWEEK_STEP, tripTime, vacationSteps, type Step } from "@/domain/steps";
+import { addDays, isoWeekday, weekStart, type IsoDate, type LocalNow } from "@/domain/time";
 import { weekToPrepare } from "@/domain/weekNav";
 import type { Db } from "../db/client";
 import { getSetting, setSetting } from "../db/settings";
@@ -10,8 +10,8 @@ import { loadContext } from "../telegram/context";
 import { isVacation } from "../vacations";
 import { logMeal, mealLogsFor, setMovementStatus } from "./day";
 import { athleteRecipesForDate, buyOnTheWay, starchSources } from "./menu";
-import { cartAll, finishBatch } from "./fridgeSync";
-import { loadWeekTasks } from "./weekTasks";
+import { cartAll, finishBatch, markMidweek } from "./fridgeSync";
+import { loadMidweek, loadWeekTasks } from "./weekTasks";
 
 /** Pesées du plan : lundi, mercredi et vendredi au réveil. */
 const WEIGH_IN_WEEKDAYS: readonly number[] = [1, 3, 5];
@@ -20,6 +20,9 @@ export const DAY_DONE = "soir";
 
 export type DayContext = ReturnType<typeof loadContext>;
 export interface DaySteps { date: IsoDate; steps: Step[]; done: Set<string>; closed: boolean }
+
+/** La suite du mercredi, et non le batch du dimanche. */
+const isMidweek = (s: Pick<Step, "id">) => s.id.startsWith(MIDWEEK_STEP);
 
 /** Consignes d'une journée et ce qui est déjà fait. En vacances : seulement les départs en séance. */
 export function loadSteps(db: Db, date: IsoDate, now: LocalNow, ctx: DayContext = loadContext(db, date, now)): DaySteps {
@@ -35,6 +38,7 @@ export function loadSteps(db: Db, date: IsoDate, now: LocalNow, ctx: DayContext 
   const homeAt = { ...EVENING_RULES, ...getSetting(db, "evening_kitchen") }.officeHomeAt;
   // En déplacement, ni courses ni batch : les courses reviennent le lendemain.
   const tasks = ctx.plan.isTravelDay ? null : loadWeekTasks(db, date, now);
+  const midweek = ctx.plan.isTravelDay ? null : loadMidweek(db, date, now);
   const next = off || ctx.tomorrowPlan.isTravelDay ? null : loadWeekTasks(db, tomorrow, now);
   const nextTripAt = next?.trip && !next.done.courses ? tripTime(ctx.tomorrowPlan, homeAt) : null;
   const all = daySteps({
@@ -56,6 +60,7 @@ export function loadSteps(db: Db, date: IsoDate, now: LocalNow, ctx: DayContext 
     later: date > now.date,
     trip: tasks?.trip ?? null,
     batch: tasks?.batch ?? null,
+    midweek,
     tomorrow: {
       dishes: tomorrowDishes, bag: off ? [] : officeBagItems(ctx.tomorrowPlan, tomorrowDishes), untimed: ctx.tomorrowPlan.untimed?.today ?? [], vacation: off,
       tripAt: nextTripAt,
@@ -67,7 +72,7 @@ export function loadSteps(db: Db, date: IsoDate, now: LocalNow, ctx: DayContext 
   const done = new Set(marks);
   for (const s of steps) {
     const session = s.kind === "seance" ? ctx.plan.sessions.find((e) => `seance:${e.workout.id}` === s.id) : undefined;
-    if ((s.logKeys.length > 0 && s.logKeys.every((k) => logs.has(k))) || session?.workout.status === "completed" || (s.kind === "marche" && ctx.plan.movement.status === "done") || (s.kind === "courses" && tasks?.done.courses) || (s.kind === "batch" && tasks?.done.batch)) done.add(s.id);
+    if ((s.logKeys.length > 0 && s.logKeys.every((k) => logs.has(k))) || session?.workout.status === "completed" || (s.kind === "marche" && ctx.plan.movement.status === "done") || (s.kind === "courses" && tasks?.done.courses) || (s.kind === "batch" && (isMidweek(s) ? midweek?.done : tasks?.done.batch))) done.add(s.id);
   }
   return { date, steps, done, closed };
 }
@@ -98,7 +103,8 @@ export function markStep(db: Db, date: IsoDate, id: string, now: LocalNow): bool
 /** Courses ou batch faits : la semaine qui vient le sait aussi. */
 function finishTask(db: Db, step: Step, date: IsoDate, now: LocalNow) {
   if (step.kind === "courses") cartAll(db, weekToPrepare(date), now, true);
-  if (step.kind === "batch") finishBatch(db, weekToPrepare(date), now);
+  if (step.kind === "batch" && isMidweek(step)) markMidweek(db, weekStart(date), now);
+  else if (step.kind === "batch") finishBatch(db, weekToPrepare(date), now);
 }
 
 /**

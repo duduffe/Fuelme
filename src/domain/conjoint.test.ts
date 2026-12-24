@@ -140,6 +140,8 @@ describe("plat complet hors-Lego sur la carte Conjoint", () => {
     const card = buildConjointCard({ plan: computeDayPlan(planInput()), dinner: fresh, tomorrow: {} });
     expect(card.familyBase).toEqual({ dish: "Bœuf sauté au wok", reheat: null, cook: { by: "athlete", at: "19:10", min: 20, steps: ["Émincer.", "Saisir 2 min.", "Servir."], fromBatch: false } });
     expect(cookLine(card.familyBase.cook!)).toBe("🍳 L'Athlète s'occupe du dîner (20 min) : rien à faire.");
+    // Un féculent encore à cuire (batch pas fait) prend plus longtemps que le plat : c'est lui qui donne l'heure de départ.
+    expect(buildConjointCard({ plan: computeDayPlan(planInput()), dinner: fresh, tomorrow: {}, starchFrom: new Map([["2026-12-01:diner", "a_cuire"]]) }).familyBase.cook).toMatchObject({ at: "19:05", min: 25 });
     // Plat du batch : rien à cuisiner, seulement le réchauffage.
     expect(buildConjointCard({ plan: computeDayPlan(planInput()), dinner: { ...dinner, batch_cooking: true }, tomorrow: {} }).familyBase.cook).toBeNull();
   });

@@ -196,7 +196,7 @@
    "sos_kind": "placard_5min",
    "protein_main": "crevettes",
    "appliance": "poele_fonte",
-   "prep_active_min": 5,
+   "prep_active_min": 8,
    "temps_cuisson_autonome_min": 0,
    "batch_cooking": false,
    "servings_famille": 4,
@@ -249,7 +249,7 @@
     "carbs_g": 4,
     "fat_g": 6
    },
-   "steps_md": "1. Semoule + eau bouillante, couvrir 5 min.\n2. Crevettes 3 min à la poêle fonte avec la sauce soja.\n3. Tomates cerises à côté."
+   "steps_md": "1. Semoule dans un saladier, eau bouillante salée jusqu'à 1 cm au-dessus, couvrir 5 min.\n2. Crevettes encore surgelées, 6 min à la poêle fonte à feu vif, avec la sauce soja.\n3. Tomates cerises à côté."
   },
   {
    "slug": "sos-batch-express-35min",
@@ -592,7 +592,7 @@
     "fat_g": 9,
     "leucine_g": 3.4
    },
-   "steps_md": "1. Émincer poivrons et oignons.\n2. Saisir le bœuf 2 min à feu vif dans le wok, réserver.\n3. Sauter les légumes 5 min, remettre le bœuf, sauce soja.\n4. Servir aussitôt ; boîtes pour le lendemain.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
+   "steps_md": "1. Saisir le bœuf 2 min à feu vif dans le wok, réserver.\n2. Poivrons et oignons encore surgelés, 8 min à feu vif.\n3. Remettre le bœuf, sauce soja.\n4. Servir aussitôt.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
    "kids_task": "Équeuter les poivrons",
    "storage": {
     "mode": "frigo",
@@ -687,16 +687,9 @@
     "fat_g": 8,
     "leucine_g": 3.5
    },
-   "steps_md": "1. Dorer la dinde émincée à la poêle fonte, 6 min.\n2. Ajouter les champignons, 5 min.\n3. Moutarde + crème, laisser épaissir 3 min.\n4. Haricots verts au Varoma 20 min.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
+   "steps_md": "1. Haricots verts encore surgelés : 13 min au micro-ondes, couverts, avec 3 cuillères à soupe d'eau.\n2. Dorer la dinde émincée à la poêle fonte, 6 min.\n3. Ajouter les champignons encore surgelés, 8 min, jusqu'à évaporation.\n4. Moutarde + crème, laisser épaissir 3 min.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
    "kids_task": "Essuyer et couper les champignons",
-   "extra_tasks": [
-    {
-     "label": "Haricots verts vapeur (Varoma)",
-     "appliance": "monsieur_cuisine",
-     "prep_active_min": 5,
-     "temps_cuisson_autonome_min": 30
-    }
-   ],
+   "extra_tasks": [],
    "storage": {
     "mode": "frigo",
     "keeps_days": 3,
@@ -791,7 +784,7 @@
     "fat_g": 7,
     "leucine_g": 3.4
    },
-   "steps_md": "1. Décongeler les crevettes la veille au réfrigérateur.\n2. Sauter les courgettes en demi-lunes 6 min, réserver.\n3. Crevettes 3 min à feu vif avec l'ail, persil haché.\n4. Mélanger et servir.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
+   "steps_md": "1. Décongeler les crevettes la veille au réfrigérateur.\n2. Sauter les courgettes en demi-lunes 6 min, réserver.\n3. Crevettes, ail et persil, 3 min à feu vif.\n4. Mélanger et servir.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
    "kids_task": "Effeuiller le persil",
    "storage": {
     "mode": "frigo",
@@ -1206,9 +1199,9 @@
    "office_friendly": false,
    "eaten_cold": false,
    "protein_main": "moules",
-   "appliance": "monsieur_cuisine",
+   "appliance": "cocotte_doufeu",
    "prep_active_min": 20,
-   "temps_cuisson_autonome_min": 12,
+   "temps_cuisson_autonome_min": 6,
    "batch_cooking": false,
    "servings_famille": 4,
    "yield_athlete_meals": 1,
@@ -1262,7 +1255,7 @@
     "fat_g": 5,
     "leucine_g": 3.3
    },
-   "steps_md": "1. Gratter et rincer les moules.\n2. Échalotes + vin blanc au Monsieur Cuisine, puis moules au Varoma 12 min.\n3. Persil haché, servir aussitôt.\n4. Ta part : environ 900 g de moules avec leurs coquilles, soit 240 g de chair cuite (la chair fait un quart à un tiers du poids).\n5. Ne se garde pas : dîner du jour uniquement.",
+   "steps_md": "1. Gratter et rincer les moules.\n2. Échalotes et vin blanc dans la cocotte, 3 min à feu vif.\n3. Moules, à couvert, 6 min à feu vif : elles sont prêtes quand elles s'ouvrent (jeter celles restées fermées).\n4. Persil, servir aussitôt.\n5. Ta part : environ 900 g de moules avec leurs coquilles, soit 240 g de chair cuite (la chair fait un quart à un tiers du poids).\n6. Ne se garde pas : dîner du jour uniquement.",
    "cooked_veg_swap": "Courgettes vapeur (Varoma)",
    "kids_task": "Trier les moules ouvertes"
   },
@@ -1444,7 +1437,7 @@
     "fat_g": 10,
     "leucine_g": 3.2
    },
-   "steps_md": "1. Émincer le porc, tailler les carottes en bâtonnets.\n2. Saisir le porc 3 min, réserver.\n3. Carottes et pois gourmands 6 min, gingembre râpé.\n4. Remettre le porc, sauce soja.",
+   "steps_md": "1. Émincer le porc.\n2. Saisir le porc 3 min, réserver.\n3. Carottes et pois gourmands encore surgelés, 8 min à couvert, gingembre râpé.\n4. Remettre le porc, sauce soja.",
    "kids_task": "Écosser les pois gourmands",
    "storage": {
     "mode": "frigo",
@@ -1540,7 +1533,7 @@
     "fat_g": 12,
     "leucine_g": 3.5
    },
-   "steps_md": "1. Cuire les steaks à la poêle fonte, 3 min par face.\n2. Dresser les bols : salade, tomates, cornichons.\n3. Émietter le steak chaud, emmental.\n4. Sauce : skyr + moutarde (facultatif).\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
+   "steps_md": "1. Cuire les steaks à la poêle fonte, 3 min par face.\n2. Dresser les bols : salade, tomates, cornichons.\n3. Émietter le steak chaud, emmental.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
    "cooked_veg_swap": "Courgettes poêlées à la place des crudités",
    "kids_task": "Dresser son bol",
    "storage": {
@@ -2908,7 +2901,7 @@
     "leucine_g": 3.6
    },
    "reheat_steps": "3 min à l'Air Fry à 180 °C",
-   "steps_md": "1. Pétrir farine, skyr, levure, sel (KitchenAid, 3 min) : pâte sans repos.\n2. Étaler 2 pizzas, coulis, jambon, champignons, mozzarella.\n3. Four 220 °C, 12 min (deux niveaux Dual Cook).\n4. Part Athlète : 1/5 des pizzas + jambon supplémentaire.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
+   "steps_md": "1. Allumer le four à 220 °C. Pétrir farine, skyr, levure, sel (KitchenAid, 3 min) : pâte sans repos.\n2. Étaler 2 pizzas, coulis, jambon, champignons, mozzarella.\n3. Four 220 °C, 12 min (deux niveaux Dual Cook).\n4. Part Athlète : 1/5 des pizzas + jambon supplémentaire.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
    "oven_temp_c": 220,
    "starch_included": true,
    "kids_task": "Étaler la pâte et garnir sa pizza"
@@ -3295,7 +3288,7 @@
     "keeps_days": 4,
     "thaw_lead_h": 0
    },
-   "steps_md": "1. Brocoli en petites fleurettes, poivrons et oignons en lanières.\n2. 1 L d'eau chaude (bouilloire) dans le bol, légumes dans le Varoma. Vapeur 16 min, montée en vapeur comprise : les légumes restent croquants. Une fournée = 900 g de légumes au plus (panier profond + plateau).\n3. Refroidir aussitôt à l'eau froide, bien égoutter.\n4. Sous vide par repas (4 jours) ; le soir, 3 min au wok avec la sauce.",
+   "steps_md": "1. 1 L d'eau chaude (bouilloire) dans le bol, légumes encore surgelés dans le Varoma. Vapeur 16 min, montée en vapeur comprise : les légumes restent croquants. Une fournée = 900 g de légumes au plus (panier profond + plateau).\n2. Refroidir aussitôt à l'eau froide, bien égoutter.\n3. Sous vide par repas (4 jours) ; le soir, 3 min au wok avec la sauce.",
    "kids_task": "Détacher les fleurettes de brocoli"
   },
   {
@@ -4175,7 +4168,7 @@
     "fat_g": 4,
     "leucine_g": 3.1
    },
-   "steps_md": "1. Wok très chaud, légumes précuits 3 min.\n2. Poulet tranché et sauce teriyaki, 2 min en remuant.\n3. Graines de sésame (facultatif).\n4. Boîte bureau : assembler la veille au soir.",
+   "steps_md": "1. Wok très chaud, légumes précuits 3 min.\n2. Poulet tranché et sauce teriyaki, 2 min en remuant.\n3. Boîte bureau : assembler la veille au soir.",
    "kids_task": "Verser la sauce et remuer",
    "storage": {
     "mode": "frigo",
@@ -4825,7 +4818,7 @@
     "fat_g": 9,
     "leucine_g": 3.5
    },
-   "steps_md": "1. Skyr dans une boîte.\n2. Flocons d'avoine, fruits rouges, amandes.\n3. Se prépare la veille pour le bureau."
+   "steps_md": "1. Fruits rouges encore surgelés, 1 min au micro-ondes ; puis skyr, flocons d'avoine, fruits rouges et amandes dans un bol.\n2. Au bureau : skyr, flocons d'avoine et fruits rouges encore surgelés dans une boîte, amandes dans un petit pot. Tout décongèle dans la nuit."
   },
   {
    "slug": "fromage-blanc-pomme-avoine-amandes",
@@ -4883,7 +4876,7 @@
     "fat_g": 8,
     "leucine_g": 3.6
    },
-   "steps_md": "1. Fromage blanc dans un bol ou une boîte.\n2. Pomme en dés, flocons d'avoine, amandes concassées.\n3. Prêt en 5 minutes, se transporte au bureau."
+   "steps_md": "1. Fromage blanc dans un bol, flocons d'avoine, pomme en dés, amandes concassées.\n2. Au bureau : fromage blanc et flocons d'avoine dans une boîte, amandes dans un petit pot, pomme dans le sac."
   },
   {
    "slug": "overnight-oats-cacao",
@@ -4949,7 +4942,7 @@
     "fat_g": 6,
     "leucine_g": 3.6
    },
-   "steps_md": "1. La veille : mélanger tous les ingrédients dans un bocal (whey nature : le cacao la parfume).\n2. Une nuit au réfrigérateur.\n3. À emporter tel quel."
+   "steps_md": "1. La veille : mélanger tous les ingrédients dans un bocal (whey nature : le cacao la parfume).\n2. Une nuit au réfrigérateur."
   },
   {
    "slug": "pancakes-proteines-avoine-skyr",
@@ -5078,7 +5071,7 @@
     "fat_g": 5,
     "leucine_g": 3.2
    },
-   "steps_md": "1. Tartiner le pain de fromage blanc, poser le jambon.\n2. Pomme en quartiers.\n3. Version bureau : pain et garniture séparés."
+   "steps_md": "1. Tartiner le pain de fromage blanc, poser le jambon ; pomme en quartiers.\n2. Au bureau : pain et jambon dans une boîte, fromage blanc dans un petit pot, pomme dans le sac. Tu tartines sur place."
   },
   {
    "slug": "porridge-proteine-banane",
@@ -5144,7 +5137,7 @@
     "fat_g": 8,
     "leucine_g": 4.0
    },
-   "steps_md": "1. Avoine + lait, 2 min 30 au micro-ondes.\n2. Hors du feu, incorporer la whey nature (jamais avant : elle coagule) ; cannelle ou arôme au choix.\n3. Banane en rondelles, miel."
+   "steps_md": "1. Avoine et lait, 2 min 30 au micro-ondes ; puis la whey nature (jamais avant : elle coagule), une pincée de cannelle, la banane en rondelles et le miel.\n2. Au bureau : flocons d'avoine et lait dans un bocal, whey et miel dans deux petits pots, banane dans le sac. Sur place, 2 min 30 au micro-ondes, puis le reste."
   },
   {
    "slug": "smoothie-bowl-banane-granola",
@@ -5209,7 +5202,7 @@
     "fat_g": 4,
     "leucine_g": 3.7
    },
-   "steps_md": "1. Mixer skyr, whey, banane et fruits rouges au blender.\n2. Verser dans un bol, muesli par-dessus.\n3. Jour de Bureau : muesli dans un pot à part."
+   "steps_md": "1. Mixer skyr, whey, banane et fruits rouges au blender.\n2. Verser dans un bol, muesli par-dessus.\n3. Au bureau : dans un bocal au frais, muesli dans un petit pot."
   },
   {
    "slug": "skyr-compote-amandes",
@@ -5260,7 +5253,7 @@
     "fat_g": 9,
     "leucine_g": 3.6
    },
-   "steps_md": "1. Skyr et compote dans une boîte.\n2. Amandes à part pour le croquant."
+   "steps_md": "1. Skyr et compote dans un bol, amandes par-dessus.\n2. Au bureau : skyr et compote dans une boîte, amandes dans un petit pot."
   },
   {
    "slug": "galettes-riz-cottage-jambon",
@@ -5311,7 +5304,7 @@
     "fat_g": 11,
     "leucine_g": 3.5
    },
-   "steps_md": "1. Tartiner les galettes de cottage cheese.\n2. Ajouter le jambon.\n3. Au bureau : assembler au dernier moment."
+   "steps_md": "1. Tartiner les galettes de cottage cheese, poser le jambon.\n2. Au bureau : cottage cheese et jambon dans une boîte, galettes de riz à part. Tu tartines sur place."
   },
   {
    "slug": "wrap-dinde-fromage-frais",
@@ -5370,7 +5363,7 @@
     "fat_g": 8,
     "leucine_g": 3.2
    },
-   "steps_md": "1. Tartiner le wrap de fromage frais.\n2. Dinde, bâtonnets de concombre, rouler serré.\n3. Tient 24 h au frais."
+   "steps_md": "1. Tartiner le wrap de fromage frais.\n2. Dinde, bâtonnets de concombre, rouler serré."
   },
   {
    "slug": "fromage-blanc-banane-granola",
@@ -5421,7 +5414,7 @@
     "fat_g": 3,
     "leucine_g": 3.6
    },
-   "steps_md": "1. Fromage blanc dans une boîte.\n2. Banane en rondelles, muesli à part.\n3. Goûter des jours de grosse séance."
+   "steps_md": "1. Fromage blanc dans un bol, banane en rondelles, muesli par-dessus.\n2. Au bureau : fromage blanc dans une boîte, muesli dans un petit pot, banane dans le sac."
   },
   {
    "slug": "shake-recup-lait-banane",
@@ -5472,7 +5465,7 @@
     "fat_g": 5,
     "leucine_g": 4.1
    },
-   "steps_md": "1. Mixer lait, whey nature et banane au blender (arôme au choix : cacao, cannelle, vanille).\n2. Boire frais ; au bureau, shaker avec la banane à croquer à côté."
+   "steps_md": "1. Mixer lait, whey nature et banane au blender (arôme au choix : cacao, cannelle, vanille) ; boire frais.\n2. Au bureau : whey dans le shaker, à sec, lait dans une petite bouteille au frais, banane dans le sac. À secouer au moment de boire."
   },
   {
    "slug": "cottage-poire-noix",
@@ -5523,7 +5516,7 @@
     "fat_g": 19,
     "leucine_g": 3.7
    },
-   "steps_md": "1. Cottage cheese dans une boîte.\n2. Poire en dés, noix concassées (oméga-3).\n3. Se transporte au bureau."
+   "steps_md": "1. Cottage cheese dans un bol, poire en dés, noix concassées (oméga-3).\n2. Au bureau : cottage cheese et noix dans une boîte, poire dans le sac."
   },
   {
    "slug": "fromage-blanc-cacao-whey-poire",
@@ -5583,7 +5576,7 @@
     "fat_g": 2,
     "leucine_g": 3.8
    },
-   "steps_md": "1. Mélanger le fromage blanc, la whey nature et le cacao.\n2. Poire en dés par-dessus, ou à croquer à côté.\n3. Se prépare la veille pour le bureau."
+   "steps_md": "1. Mélanger le fromage blanc, la whey nature et le cacao.\n2. Poire en dés par-dessus.\n3. Au bureau : dans une boîte, poire dans le sac."
   },
   {
    "slug": "skyr-barre-proteinee",
@@ -5627,7 +5620,7 @@
     "fat_g": 9,
     "leucine_g": 3.5
    },
-   "steps_md": "1. Skyr dans une boîte, barre dans le sac.\n2. Rien à préparer : la collation des jours pressés.\n3. Barre bio Nutripure de 40 g (8,5 g de protéines seulement) : ajouter 60 g de skyr."
+   "steps_md": "1. Skyr dans un bol, barre à côté (ou barre bio Nutripure de 40 g, 8,5 g de protéines seulement, avec 60 g de skyr en plus).\n2. Au bureau : skyr dans une boîte, barre dans le sac."
   },
   {
    "slug": "fromage-blanc-barre-proteinee-pomme",
@@ -5678,7 +5671,7 @@
     "fat_g": 9,
     "leucine_g": 3.4
    },
-   "steps_md": "1. Fromage blanc dans une boîte, pomme et barre dans le sac.\n2. Pomme en dés dans le fromage blanc, ou à croquer.\n3. Barre bio Nutripure de 40 g (8,5 g de protéines seulement) : ajouter 60 g de skyr."
+   "steps_md": "1. Fromage blanc dans un bol, pomme en dés, barre à côté (ou barre bio Nutripure de 40 g, 8,5 g de protéines seulement, avec 60 g de skyr en plus).\n2. Au bureau : fromage blanc dans une boîte, pomme et barre dans le sac."
   },
   {
    "slug": "shaker-barre-proteinee-banane",
@@ -5729,7 +5722,7 @@
     "fat_g": 9,
     "leucine_g": 3.8
    },
-   "steps_md": "1. Whey dans le shaker, à sec ; ajouter 300 ml d'eau au moment de boire.\n2. Barre et banane dans le sac : rien à garder au frais.\n3. Barre bio Nutripure de 40 g (8,5 g de protéines seulement) : ajouter 8 g de whey."
+   "steps_md": "1. Whey et 300 ml d'eau dans le shaker, banane et barre à côté (ou barre bio Nutripure de 40 g, 8,5 g de protéines seulement, avec 8 g de whey en plus).\n2. Au bureau : whey dans le shaker, à sec, banane et barre dans le sac. 300 ml d'eau au moment de boire."
   },
   {
    "slug": "barres-maison-avoine-cacao-skyr",
@@ -6078,7 +6071,7 @@
     "fat_g": 13,
     "leucine_g": 3.4
    },
-   "steps_md": "1. Œufs durs : 10 min dans l'eau bouillante, eau froide, écaler (se cuisent par 6, 4 jours au frais).\n2. Dans la boîte : œufs durs coupés en deux, pain complet ; skyr dans un pot.\n3. Pomme à côté. Se mange froid au bureau.",
+   "steps_md": "1. Œufs durs : 10 min dans l'eau bouillante, eau froide, écaler (se cuisent par 6, 4 jours au frais).\n2. Œufs durs coupés en deux, pain complet, skyr et pomme.\n3. Au bureau : œufs durs et pain complet dans une boîte, skyr dans un petit pot, pomme dans le sac.",
    "egg_status": "athlete_seule"
   },
   {
@@ -6151,7 +6144,7 @@
     "fat_g": 13,
     "leucine_g": 3.5
    },
-   "steps_md": "1. La veille : battre l'œuf, cuire en omelette fine 2 min par face à la poêle, laisser refroidir.\n2. Tartiner le wrap de cottage cheese, poser l'omelette et les rondelles de tomate, rouler serré dans du papier.\n3. Une nuit au frais ; se mange froid au bureau, avec le skyr et le kiwi.",
+   "steps_md": "1. La veille : battre l'œuf, cuire en omelette fine 2 min par face à la poêle, laisser refroidir.\n2. Tartiner le wrap de cottage cheese, poser l'omelette et les rondelles de tomate, rouler serré dans du papier ; une nuit au frais.\n3. Le matin : skyr et kiwi à côté.\n4. Au bureau : wrap dans une boîte, skyr dans un petit pot, kiwi dans le sac.",
    "egg_status": "athlete_seule"
   },
   {
@@ -6356,7 +6349,7 @@
     "fat_g": 14,
     "leucine_g": 3.2
    },
-   "steps_md": "1. Œufs durs cuits d'avance (10 min, 4 jours au frais).\n2. Dans la boîte : œufs durs, dinde roulée, tomates cerises.\n3. Galettes de riz à part. Sans gluten ni lait de vache.",
+   "steps_md": "1. Œufs durs cuits d'avance (10 min, 4 jours au frais).\n2. Œufs durs, dinde roulée, tomates cerises et galettes de riz.\n3. Au bureau : œufs durs, dinde roulée et tomates cerises dans une boîte, galettes de riz à part.\n4. Sans gluten ni lait de vache.",
    "egg_status": "athlete_seule"
   },
   {
@@ -6415,7 +6408,7 @@
     "fat_g": 12,
     "leucine_g": 3.5
    },
-   "steps_md": "1. Œufs durs cuits d'avance (10 min, 4 jours au frais).\n2. Skyr salé, poivré, herbes (ciboulette ou herbes de Provence) : il sert de sauce.\n3. Dans la boîte : œufs durs, tomates cerises, skyr aux herbes ; galettes de riz à part.",
+   "steps_md": "1. Œufs durs cuits d'avance (10 min, 4 jours au frais).\n2. Skyr salé, poivré, herbes de Provence : il sert de sauce.\n3. Œufs durs, tomates cerises et galettes de riz à côté.\n4. Au bureau : œufs durs et tomates cerises dans une boîte, skyr aux herbes dans un petit pot, galettes de riz à part.",
    "egg_status": "athlete_seule"
   },
   {
@@ -6467,7 +6460,7 @@
     "fat_g": 4,
     "leucine_g": 3.2
    },
-   "steps_md": "1. Rouler les tranches de dinde.\n2. Banane mûre et galettes de riz à côté.\n3. Sans gluten ni lait de vache : la collation d'avant compétition."
+   "steps_md": "1. Rouler les tranches de dinde ; banane mûre et galettes de riz à côté.\n2. Au bureau : dinde roulée dans une boîte, banane et galettes de riz dans le sac.\n3. Sans gluten ni lait de vache : la collation d'avant compétition."
   },
   {
    "slug": "base-boulettes-dinde-four",
@@ -6529,7 +6522,7 @@
     "keeps_days": 5,
     "thaw_lead_h": 0
    },
-   "steps_md": "1. Mixer les flocons d'avoine ; mélanger avec la dinde hachée, les oignons décongelés et pressés, les herbes, sel : l'avoine sert de liant.\n2. Former de petites boulettes, serrées sur une plaque.\n3. Four 180 °C, 18 min.\n4. Refroidir, peser par repas, sous vide ; au-delà de J+3, congélateur (se réchauffent dans la sauce).",
+   "steps_md": "1. Oignons encore surgelés : 1 min au micro-ondes, puis les presser. Mixer les flocons d'avoine ; mélanger avec la dinde hachée, les oignons, les herbes, sel : l'avoine sert de liant.\n2. Former de petites boulettes, serrées sur une plaque.\n3. Four 180 °C, 18 min.\n4. Refroidir, peser par repas, sous vide ; au-delà de J+3, congélateur (se réchauffent dans la sauce).",
    "oven_temp_c": 180,
    "kids_task": "Rouler les boulettes"
   },
@@ -9584,7 +9577,7 @@
     "fat_g": 9,
     "leucine_g": 3.5
    },
-   "steps_md": "1. Émincer oignons et champignons.\n2. Saisir le bœuf 2 min à feu vif, réserver.\n3. Oignons 3 min, champignons 5 min, paprika.\n4. Crème et moutarde, 2 min ; remettre le bœuf hors du feu.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
+   "steps_md": "1. Saisir le bœuf 2 min à feu vif, réserver.\n2. Oignons encore surgelés 3 min, champignons encore surgelés 8 min, paprika.\n3. Crème et moutarde, 2 min ; remettre le bœuf hors du feu.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
    "kids_task": "Essuyer les champignons",
    "storage": {
     "mode": "frigo",
@@ -10277,16 +10270,9 @@
     "fat_g": 7,
     "leucine_g": 3.3
    },
-   "steps_md": "1. Haricots verts au Varoma 20 min.\n2. Filets ouverts en escalopes fines, à la poêle fonte, 3 min par face.\n3. Déglacer au jus de citron, câpres, 1 min.\n4. Napper et servir.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
+   "steps_md": "1. Haricots verts encore surgelés : 14 min au micro-ondes, couverts, avec 3 cuillères à soupe d'eau.\n2. Filets ouverts en escalopes fines, à la poêle fonte, 3 min par face.\n3. Déglacer au jus de citron, câpres, 1 min.\n4. Napper et servir.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
    "kids_task": "Presser les citrons",
-   "extra_tasks": [
-    {
-     "label": "Haricots verts vapeur (Varoma)",
-     "appliance": "monsieur_cuisine",
-     "prep_active_min": 5,
-     "temps_cuisson_autonome_min": 30
-    }
-   ],
+   "extra_tasks": [],
    "storage": {
     "mode": "frigo",
     "keeps_days": 3,
@@ -10383,17 +10369,10 @@
     "fat_g": 7,
     "leucine_g": 3.3
    },
-   "steps_md": "1. Mélanger miel, moutarde et huile ; enrober les aiguillettes.\n2. Air Fry 190 °C, 10 min, retourner à mi-cuisson.\n3. Brocoli au Varoma 15 min.\n4. Servir aussitôt.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
+   "steps_md": "1. Brocoli encore surgelé : 16 min au micro-ondes, couvert, avec 3 cuillères à soupe d'eau.\n2. Mélanger miel, moutarde et huile ; enrober les aiguillettes.\n3. Air Fry 190 °C, 10 min, retourner à mi-cuisson.\n4. Servir aussitôt.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
    "oven_temp_c": 190,
    "kids_task": "Enrober le poulet de sauce",
-   "extra_tasks": [
-    {
-     "label": "Brocoli vapeur (Varoma)",
-     "appliance": "monsieur_cuisine",
-     "prep_active_min": 5,
-     "temps_cuisson_autonome_min": 30
-    }
-   ],
+   "extra_tasks": [],
    "storage": {
     "mode": "frigo",
     "keeps_days": 3,
@@ -10600,7 +10579,7 @@
     "fat_g": 3,
     "leucine_g": 3.1
    },
-   "steps_md": "1. Former 5 steaks de dinde hachée, saler.\n2. Poêle fonte, 4 min par face (bien cuits à cœur).\n3. Sauce : skyr et moutarde.\n4. Bol : salade, tomates, cornichons, steak émietté, sauce.",
+   "steps_md": "1. Dinde hachée en steaks larges comme la paume, salés.\n2. Poêle fonte, 4 min par face (bien cuits à cœur).\n3. Sauce : skyr et moutarde.\n4. Bol : salade, tomates, cornichons, steak émietté, sauce.",
    "cooked_veg_swap": "Haricots verts vapeur à la place de la salade et des tomates",
    "kids_task": "Mélanger la sauce",
    "storage": {
@@ -11226,7 +11205,7 @@
     "fat_g": 20,
     "leucine_g": 3.2
    },
-   "steps_md": "1. Lentilles : 25 min au Monsieur Cuisine (ou reste du batch).\n2. Champignons encore surgelés à la poêle fonte jusqu'à évaporation, 8 min.\n3. Œufs battus par-dessus, 3 min, plier.\n4. Persil ; lentilles tièdes à côté.",
+   "steps_md": "1. Lentilles rincées et 1 L d'eau chaude au Monsieur Cuisine : 30 min à 100 °C, sens inverse, vitesse 1 (ou reste du batch).\n2. Quand il reste 12 min : champignons encore surgelés à la poêle fonte jusqu'à évaporation, 8 min.\n3. Œufs battus par-dessus, 3 min, plier.\n4. Persil ; lentilles égouttées, tièdes, à côté.",
    "starch_included": true,
    "kids_task": "Battre les œufs",
    "extra_tasks": [
@@ -11340,7 +11319,7 @@
     "fat_g": 5,
     "leucine_g": 3.5
    },
-   "steps_md": "1. Courgettes en rondelles au fond d'un plat, filets de colin encore surgelés par-dessus.\n2. Couvrir de tomates concassées, olives, câpres, herbes.\n3. Four 180 °C, 25 min : le colin cuit dans la sauce et en prend le goût.\n4. Servir bien nappé.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
+   "steps_md": "1. Allumer le four à 180 °C. Courgettes en rondelles au fond d'un plat, filets de colin encore surgelés par-dessus.\n2. Couvrir de tomates concassées, olives, câpres, herbes.\n3. Four 180 °C, 25 min : le colin cuit dans la sauce et en prend le goût.\n4. Servir bien nappé.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
    "oven_temp_c": 180,
    "kids_task": "Répartir les olives",
    "storage": {
@@ -11443,17 +11422,10 @@
     "fat_g": 12,
     "leucine_g": 3.5
    },
-   "steps_md": "1. Champignons encore surgelés au fond du plat, filets de colin par-dessus.\n2. Crème et moutarde mélangées, emmental.\n3. Four 180 °C, 25 min, jusqu'à ce que le dessus soit doré.\n4. Haricots verts au Varoma 20 min.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
+   "steps_md": "1. Allumer le four à 180 °C.\n2. Champignons encore surgelés, 8 min à la poêle à feu vif, jusqu'à évaporation ; les étaler au fond d'un plat, filets de colin encore surgelés par-dessus.\n3. Crème et moutarde mélangées, emmental.\n4. Four 180 °C, 25 min, jusqu'à ce que le dessus soit doré.\n5. Haricots verts encore surgelés : 13 min au micro-ondes, couverts, avec 3 cuillères à soupe d'eau.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
    "oven_temp_c": 180,
    "kids_task": "Parsemer l'emmental",
-   "extra_tasks": [
-    {
-     "label": "Haricots verts vapeur (Varoma)",
-     "appliance": "monsieur_cuisine",
-     "prep_active_min": 5,
-     "temps_cuisson_autonome_min": 30
-    }
-   ],
+   "extra_tasks": [],
    "storage": {
     "mode": "frigo",
     "keeps_days": 2,
@@ -11547,16 +11519,9 @@
     "fat_g": 9,
     "leucine_g": 3.5
    },
-   "steps_md": "1. Haricots verts au Varoma 20 min.\n2. Filets de colin décongelés et bien séchés, 3 min par face à la poêle fonte.\n3. Beurre, jus de citron et persil : arroser 1 min (beurre mousseux).\n4. Napper et servir aussitôt.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
+   "steps_md": "1. Haricots verts encore surgelés : 14 min au micro-ondes, couverts, avec 3 cuillères à soupe d'eau.\n2. Filets de colin décongelés et bien séchés, 3 min par face à la poêle fonte.\n3. Beurre, jus de citron et persil : arroser 1 min (beurre mousseux).\n4. Napper et servir aussitôt.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
    "kids_task": "Presser les citrons",
-   "extra_tasks": [
-    {
-     "label": "Haricots verts vapeur (Varoma)",
-     "appliance": "monsieur_cuisine",
-     "prep_active_min": 5,
-     "temps_cuisson_autonome_min": 30
-    }
-   ],
+   "extra_tasks": [],
    "storage": {
     "mode": "frigo",
     "keeps_days": 2,
@@ -12729,7 +12694,7 @@
      "scope": "athlete"
     },
     {
-     "name": "soupe de légumes variés en brique",
+     "name": "soupe en brique 100 % légumes",
      "quantity": 1000,
      "unit": "ml",
      "store": "gms",
@@ -12780,7 +12745,7 @@
     "fat_g": 10,
     "leucine_g": 3.5
    },
-   "steps_md": "1. Soupe réchauffée à la casserole : choisir une brique sans crème ni fromage, la liste d'ingrédients la plus courte.\n2. Haricots verts 4 min au micro-ondes.\n3. Escalopes 3 min par face à la poêle fonte, jus de citron.\n4. La soupe en entrée, l'escalope, les haricots verts et le féculent ensuite. Prêt en 15 min.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
+   "steps_md": "1. Haricots verts encore surgelés : 13 min au micro-ondes, couverts, avec 3 cuillères à soupe d'eau.\n2. Soupe à la casserole, 8 min à feu doux.\n3. Escalopes 3 min par face à la poêle fonte, jus de citron.\n4. La soupe en entrée, l'escalope, les haricots verts et le féculent ensuite.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
    "kids_task": "Presser le citron",
    "storage": {
     "mode": "frigo",
@@ -12980,7 +12945,7 @@
    "storage": {
     "mode": "frigo",
     "keeps_days": 2,
-    "thaw_lead_h": 0
+    "thaw_lead_h": 12
    },
    "reheat_steps": "2 min 30 au micro-ondes, couvert"
   },
@@ -15242,7 +15207,7 @@
     "fat_g": 9,
     "leucine_g": 3.5
    },
-   "steps_md": "1. Marinade : poire râpée, soja, miel, ail, huile de sésame ; y laisser le bœuf le temps de cuire les légumes (ou depuis le matin).\n2. Carottes 5 min au wok avec un fond d'eau, puis pousses de soja 2 min ; réserver.\n3. Wok très chaud, bœuf 3 min en deux fois.\n4. Tout réunir, graines de sésame.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
+   "steps_md": "1. Marinade : poire râpée, soja, miel, ail, huile de sésame ; y laisser le bœuf le temps de cuire les légumes (ou depuis le matin).\n2. Carottes encore surgelées 6 min au wok, à couvert, avec un fond d'eau, puis pousses de soja 2 min ; réserver.\n3. Wok très chaud, bœuf 3 min en deux fois.\n4. Tout réunir, graines de sésame.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
    "kids_task": "Râper la poire",
    "storage": {
     "mode": "frigo",
@@ -15495,7 +15460,7 @@
     "fat_g": 9,
     "leucine_g": 3.3
    },
-   "steps_md": "1. Sauce : soja, vinaigre, miel, fécule, trois cuillères d'eau.\n2. Poulet en dés 5 min au wok très chaud ; réserver.\n3. Poivrons encore surgelés, ail et gingembre, 5 min.\n4. Remettre le poulet, la sauce 1 min, les cacahuètes. Piment à table.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
+   "steps_md": "1. Sauce : soja, vinaigre, miel, fécule, trois cuillères d'eau.\n2. Poulet en dés 5 min au wok très chaud ; réserver.\n3. Poivrons encore surgelés, ail et gingembre, 5 min.\n4. Remettre le poulet, la sauce 1 min, les cacahuètes.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
    "kids_task": "Mélanger la sauce",
    "storage": {
     "mode": "frigo",
@@ -15748,7 +15713,7 @@
    "storage": {
     "mode": "frigo",
     "keeps_days": 2,
-    "thaw_lead_h": 0
+    "thaw_lead_h": 12
    },
    "reheat_steps": "2 min 30 au micro-ondes, couvert"
   },
@@ -15963,7 +15928,7 @@
    "storage": {
     "mode": "frigo",
     "keeps_days": 2,
-    "thaw_lead_h": 0
+    "thaw_lead_h": 12
    },
    "reheat_steps": "2 min 30 au micro-ondes, couvert"
   },
@@ -16078,7 +16043,7 @@
     "fat_g": 5,
     "leucine_g": 3.3
    },
-   "steps_md": "1. Brocoli 5 min au wok avec un fond d'eau, à couvert ; réserver.\n2. Sucre et une cuillère d'eau à sec dans le wok : dès qu'il est ambré, échalotes, gingembre, puis soja et trois cuillères d'eau.\n3. Poulet en morceaux, 7 min : la sauce devient brillante.\n4. Brocoli, jus de citron vert.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
+   "steps_md": "1. Brocoli encore surgelé 6 min au wok, à couvert, avec 3 c. à s. d'eau ; réserver.\n2. Sucre et une cuillère d'eau à sec dans le wok : dès qu'il est ambré, échalotes, gingembre, puis soja et trois cuillères d'eau.\n3. Poulet en morceaux, 7 min : la sauce devient brillante.\n4. Brocoli, jus de citron vert.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
    "kids_task": "Râper le gingembre",
    "storage": {
     "mode": "frigo",
@@ -16204,13 +16169,13 @@
     "fat_g": 8,
     "leucine_g": 3.1
    },
-   "steps_md": "1. Crevettes décongelées, 3 min à la poêle ; laisser tiédir.\n2. Sauce : jus des citrons verts, soja, huile.\n3. Mangue, concombre en demi-rondelles, salade, herbes.\n4. Mélanger, cacahuètes concassées. Se mange tiède.",
+   "steps_md": "1. Mangue encore surgelée : 2 min au micro-ondes, juste dégelée. Crevettes décongelées, 3 min à la poêle ; laisser tiédir.\n2. Sauce : jus des citrons verts, soja, huile.\n3. Mangue, concombre en demi-rondelles, salade, herbes.\n4. Mélanger, cacahuètes concassées. Se mange tiède.",
    "cooked_veg_swap": "Haricots verts vapeur à la place du concombre et de la salade",
    "kids_task": "Concasser les cacahuètes",
    "storage": {
     "mode": "frigo",
     "keeps_days": 2,
-    "thaw_lead_h": 0
+    "thaw_lead_h": 12
    }
   },
   {
@@ -16315,17 +16280,10 @@
     "fat_g": 5,
     "leucine_g": 3.4
    },
-   "steps_md": "1. Laque : miso, miel, soja, gingembre râpé.\n2. Colin décongelé et bien séché dans un plat, badigeonné de laque.\n3. Four 200 °C, 12 min : la laque caramélise. Brocoli au Varoma 20 min.\n4. Graines de sésame. Le miso (pâte de soja fermentée) est salé : pas de sel ajouté.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
+   "steps_md": "1. Allumer le four à 200 °C.\n2. Brocoli encore surgelé : 17 min au micro-ondes, couvert, avec 3 cuillères à soupe d'eau.\n3. Laque : miso, miel, soja, gingembre râpé.\n4. Colin décongelé et bien séché dans un plat, badigeonné de laque.\n5. Four 200 °C, 12 min : la laque caramélise.\n6. Graines de sésame. Le miso (pâte de soja fermentée) est salé : pas de sel ajouté.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
    "oven_temp_c": 200,
    "kids_task": "Badigeonner la laque au pinceau",
-   "extra_tasks": [
-    {
-     "label": "Brocoli vapeur (Varoma)",
-     "appliance": "monsieur_cuisine",
-     "prep_active_min": 5,
-     "temps_cuisson_autonome_min": 30
-    }
-   ],
+   "extra_tasks": [],
    "storage": {
     "mode": "frigo",
     "keeps_days": 2,
@@ -16738,7 +16696,7 @@
     "fat_g": 13,
     "leucine_g": 3.4
    },
-   "steps_md": "1. Œufs durs : 10 min dans l'eau bouillante (se cuisent par 6, 4 jours au frais).\n2. Skyr, un filet de citron, sel : à étaler sur le pain.\n3. Œufs durs et tomate en rondelles, zaatar (thym, sésame, sumac).\n4. Au bureau : tout à part, on monte les tartines sur place.",
+   "steps_md": "1. Œufs durs : 10 min dans l'eau bouillante (se cuisent par 6, 4 jours au frais).\n2. Mélanger le skyr, un filet de citron et du sel.\n3. L'étaler sur le pain ; œufs durs et tomate en rondelles, zaatar (thym, sésame, sumac).\n4. Au bureau : skyr au citron dans un petit pot ; pain, œufs durs, tomate et zaatar dans une boîte. Tu tartines sur place.",
    "egg_status": "athlete_seule"
   },
   {
@@ -16805,7 +16763,7 @@
     "fat_g": 9,
     "leucine_g": 3.5
    },
-   "steps_md": "1. La veille : skyr, avoine, pomme râpée avec la peau, cannelle, un trait d'eau.\n2. Une nuit au réfrigérateur : l'avoine gonfle, la pomme sucre.\n3. Noisettes concassées le matin."
+   "steps_md": "1. La veille : skyr, avoine, pomme râpée avec la peau, cannelle, un trait d'eau.\n2. Une nuit au réfrigérateur : l'avoine gonfle, la pomme sucre.\n3. Le matin : noisettes concassées."
   },
   {
    "slug": "skyr-mangue-coco-citron-vert",
@@ -16870,7 +16828,7 @@
     "fat_g": 9,
     "leucine_g": 3.5
    },
-   "steps_md": "1. Mangue surgelée sur le skyr la veille : elle décongèle et parfume.\n2. Le matin : avoine, coco, zeste et jus de citron vert.\n3. Se transporte au bureau."
+   "steps_md": "1. La veille : mangue encore surgelée sur le skyr, elle décongèle dans la nuit et parfume.\n2. Le matin : avoine, coco, zeste et jus de citron vert."
   },
   {
    "slug": "semoule-lait-fleur-oranger-pistaches",
@@ -16950,7 +16908,7 @@
     "fat_g": 10,
     "leucine_g": 3.6
    },
-   "steps_md": "1. Lait et semoule 4 min à feu doux en remuant (ou 2 min 30 au micro-ondes, remuer à mi-temps).\n2. Hors du feu : whey nature, miel, fleur d'oranger.\n3. Orange en morceaux et pistaches. Se mange froid au bureau."
+   "steps_md": "1. Lait et semoule 4 min à feu doux en remuant (ou 2 min 30 au micro-ondes, remuer à mi-temps).\n2. Hors du feu : whey nature, miel, fleur d'oranger.\n3. Orange en morceaux et pistaches.\n4. Au bureau : dans une boîte, avec l'orange en morceaux et les pistaches ; ça se mange froid."
   },
   {
    "slug": "cottage-ananas-menthe",
@@ -16989,8 +16947,8 @@
     },
     {
      "name": "menthe",
-     "quantity": 1,
-     "unit": "piece",
+     "quantity": 5,
+     "unit": "g",
      "store": "grand_frais",
      "scope": "athlete"
     }
@@ -17001,7 +16959,7 @@
     "fat_g": 12,
     "leucine_g": 3.7
    },
-   "steps_md": "1. Cottage cheese dans une boîte.\n2. Ananas égoutté, menthe, un tour de poivre si tu aimes.\n3. Se transporte au bureau."
+   "steps_md": "1. Cottage cheese dans un bol, ananas égoutté, menthe.\n2. Au bureau : cottage cheese, ananas égoutté et menthe dans une boîte."
   },
   {
    "slug": "skyr-dattes-beurre-cacahuete",
@@ -17052,7 +17010,7 @@
     "fat_g": 8,
     "leucine_g": 3.6
    },
-   "steps_md": "1. Skyr dans une boîte.\n2. Dattes en morceaux, beurre de cacahuète en filet.\n3. Une pincée de sel : goût caramel."
+   "steps_md": "1. Skyr dans un bol, dattes en morceaux, beurre de cacahuète en filet, une pincée de sel : goût caramel.\n2. Au bureau : le tout dans une boîte."
   },
   {
    "slug": "skyr-orange-cannelle-pistaches",
@@ -17112,7 +17070,7 @@
     "fat_g": 7,
     "leucine_g": 3.7
    },
-   "steps_md": "1. Orange pelée en rondelles, cannelle (le dessert marocain).\n2. Sur le skyr, avec les pistaches.\n3. Se transporte au bureau."
+   "steps_md": "1. Orange pelée en rondelles sur le skyr, cannelle, pistaches (le dessert marocain).\n2. Au bureau : skyr, orange et cannelle dans une boîte, pistaches dans un petit pot."
   }
  ]
 }

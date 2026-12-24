@@ -9,7 +9,7 @@ import { batchStartsToday, batchUnsure, moveBatch, pendingBatch, weekHeader } fr
 import { loadBatch } from "./batchRun";
 import { batchDay } from "./batchState";
 import { cartAll, finishBatch } from "./fridgeSync";
-import { generateWeek, getWeek, liveWeek, menuDays, recipesForDate, starchSources } from "./menu";
+import { generateWeek, getWeek, liveWeek, menuDays, recipesForDate, refreshWeek, starchSources } from "./menu";
 import { listRecipes } from "./recipes";
 import { loadSteps } from "./steps";
 import { answerSurprise } from "../surprise";
@@ -92,14 +92,19 @@ describe("batch pas fait", () => {
     expect(eve.at(-1)).toMatch(/^Demain à 19 h 10 : le batch, /);
   });
 
-  it("à partir du mercredi, il fait aussi le mini-batch, avec sa viande congelée depuis samedi", () => {
-    const midweek = getWeek(db, WEEK)!.batch.midweek?.items.map((i) => i.slug) ?? [];
+  it("à partir du mercredi, il fait aussi ce qui attendait ce soir-là", () => {
+    // Aux courses, le poulet du jeudi a été laissé au mercredi.
+    setSetting(db, "midweek_decided", { [WEEK]: ["base-poulet-roti-nature"] });
+    refreshWeek(db, WEEK, at(WEEK, "06:00"));
+    const batch = () => liveWeek(db, WEEK, at(WEEK, "06:00"))!.batch;
+    const wednesday = () => loadSteps(db, "2027-01-06", at("2027-01-06", "08:00")).steps.map((s) => s.id);
+    expect(batch().midweek!.items.map((i) => i.slug)).toEqual(["base-poulet-roti-nature"]);
+    expect(wednesday()).toContain("batch:mercredi");
     move(at(WEEK, "07:00"), "2027-01-06");
-    const { batch } = liveWeek(db, WEEK, at(WEEK, "12:00"))!;
-    expect(batch.midweek?.items ?? []).toEqual([]);
-    const cooked = new Set(batch.dishes!.map((d) => d.slug));
-    expect(midweek.filter((s) => !cooked.has(s))).toEqual([]);
-    expect(loadSteps(db, "2027-01-06", at("2027-01-06", "08:00")).steps.map((s) => s.id)).not.toContain("cuisine:minibatch");
+    expect(batch().midweek).toBeUndefined();
+    expect(batch().dishes!.map((d) => d.slug)).toContain("base-poulet-roti-nature");
+    expect(getSetting(db, "batch_moved")!.frozen.map((f) => f.name)).toContain("filets de poulet");
+    expect(wednesday()).not.toContain("batch:mercredi");
   });
 
   it("la réponse dit jusqu'à quand, ce qu'on mange d'ici là, un repas par ligne, et ce qui se congèle", async () => {

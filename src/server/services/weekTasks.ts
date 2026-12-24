@@ -1,14 +1,15 @@
 import { thawing, type Frozen } from "@/domain/batchMove";
 import { itemLine, leftToBuy, toFreeze, type ShoppingGroup } from "@/domain/shopping";
-import type { BatchDay, ShoppingTrip } from "@/domain/steps";
+import type { BatchDay, MidweekBatch, ShoppingTrip } from "@/domain/steps";
 import { oneWay } from "@/domain/text";
-import { isoWeekday, weekStart as mondayOf, type IsoDate, type LocalNow } from "@/domain/time";
+import { isoWeekday, weekdayName, weekStart as mondayOf, type IsoDate, type LocalNow } from "@/domain/time";
 import { weekToPrepare } from "@/domain/weekNav";
 import type { Db } from "../db/client";
 import { isVacationWeek } from "../vacations";
-import { batchSession } from "./batchRun";
+import { batchSession, type BatchSession } from "./batchRun";
 import { backOn, batchDay, batchDone, movedBatch, shoppingClosed, shoppingDay } from "./batchState";
 import { cookedDays, cookedKey } from "./cooked";
+import { midweekDone } from "./fridgeSync";
 import { liveWeek, weekProgress, type StoredWeek } from "./menu";
 import { listRecipes } from "./recipes";
 
@@ -71,11 +72,32 @@ function tripOf({ weekStart, shopping }: StoredWeek, closed: boolean, later: rea
   };
 }
 
-function batchOf(db: Db, week: StoredWeek): { batch: BatchDay | null; cooked: boolean } {
-  const { weekStart, shopping, batch } = week;
-  const { plan, span, run } = batchSession(db, week, 0);
+/** Combien d'étapes sont faites, sur combien ; `null` : pas commencé, ou fini. */
+function progress({ plan, run }: Pick<BatchSession, "plan" | "run">): BatchDay["running"] {
   const tasks = plan.phases.flatMap((p) => p.tasks);
   const steps = run ? tasks.filter((t) => run.done.some((d) => d.id === t.id)).length : 0;
+  return run && steps < tasks.length ? { n: steps + 1, total: tasks.length } : null;
+}
+
+const WEDNESDAY = 3;
+/** La suite du batch, le mercredi : les bases des repas de jeudi à dimanche, cuites ce soir-là. */
+export function loadMidweek(db: Db, date: IsoDate, now: LocalNow): MidweekBatch | null {
+  const stored = isoWeekday(date) === WEDNESDAY ? liveWeek(db, mondayOf(date), now) : null;
+  const items = stored?.batch.midweek?.items ?? [];
+  if (!stored || items.length === 0) return null;
+  const session = batchSession(db, stored, 0, "midweek");
+  return {
+    href: `/batch?w=${stored.weekStart}`, min: session.span.totalMin, span: session.span, running: progress(session), done: midweekDone(db, stored),
+    names: [...session.orders].filter(([id]) => id.endsWith("#assemblage")).map(([, o]) => o.title),
+    days: [...new Set(items.flatMap((m) => m.dates))].sort().map(weekdayName),
+  };
+}
+
+function batchOf(db: Db, week: StoredWeek): { batch: BatchDay | null; cooked: boolean } {
+  const { weekStart, shopping, batch } = week;
+  const session = batchSession(db, week, 0);
+  const { plan, span } = session;
+  const tasks = plan.phases.flatMap((p) => p.tasks);
   const dishes = (batch.dishes ?? []).filter((d) => d.batch !== false && (!d.base || d.base.cookedG > 0));
   const idBySlug = new Map(listRecipes(db).map((r) => [r.slug, r.id]));
   const marked = cookedDays(db, weekStart);
@@ -88,7 +110,7 @@ function batchOf(db: Db, week: StoredWeek): { batch: BatchDay | null; cooked: bo
     batch: tasks.length
       ? {
           href: `/batch?w=${weekStart}`, min: span.totalMin, span, dishes: dishes.length - dishes.filter((d) => skipped.has(idBySlug.get(d.slug) ?? -1)).length,
-          starches: tasks.filter((t) => t.kind === "feculent").length, running: run && steps < tasks.length ? { n: steps + 1, total: tasks.length } : null,
+          starches: tasks.filter((t) => t.kind === "feculent").length, running: progress(session),
           done: cooked, ...(move ? { moved: { time: move.time, thaw: thawing(move).microwave }, takeOut: thawing(move).fridge } : {}),
         }
       : null,

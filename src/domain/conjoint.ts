@@ -1,6 +1,7 @@
 import { COMPLETE_DISH } from "./bread";
 import { plateOf, reheatText } from "./plate";
 import { asideText, shareText, type Serving } from "./servings";
+import { eveningWorkMin } from "./menu";
 import { stepsNow, withNeeds } from "./steps";
 import { starchPortionG } from "./starchPortion";
 import { STARCH_INFO } from "./constants";
@@ -14,7 +15,7 @@ import type { MealSlot } from "./types";
 type R = { id?: number } & Pick<Recipe, "title" | "reheat_steps" | "lego" | "cooked_veg_swap" | "crudites" | "storage"> & {
   egg_status?: Recipe["egg_status"];
   starch_included?: boolean;
-} & Partial<Pick<Recipe, "sos_kind" | "eaten_cold" | "batch_cooking" | "prep_active_min" | "temps_cuisson_autonome_min" | "steps_md" | "kind" | "ingredients" | "yield_athlete_meals">>;
+} & Partial<Pick<Recipe, "sos_kind" | "eaten_cold" | "batch_cooking" | "appliance" | "oven_temp_c" | "prep_active_min" | "temps_cuisson_autonome_min" | "extra_tasks" | "steps_md" | "kind" | "ingredients" | "yield_athlete_meals">>;
 
 /** Carte Conjoint (17h30) en 3 blocs fixes — affichée sur le tableau de bord et envoyée par Telegram. */
 export interface ConjointCard {
@@ -101,7 +102,7 @@ export function buildConjointCard(input: {
   }
 
   const late = input.plan.lateDinner && !input.plan.isTravelDay ? input.plan.lateDinner : null;
-  const cookMin = (input.dinner?.prep_active_min ?? 0) + (input.dinner?.temps_cuisson_autonome_min ?? 0);
+  const cookMin = Math.max(input.dinner ? eveningWorkMin(input.dinner) : 0, starchFrom === "a_cuire" ? STARCH_INFO[starch ?? "riz_basmati"].cookMin : 0);
   const athleteAway = input.dinnerOut === "seule" ? "resto" : input.plan.isTravelDay ? "deplacement" : null;
   // Une seule personne : le conjoint les soirs de Bureau (s'il est là) et de déplacement, sinon l'Athlète.
   const partnerCooks = athleteAway !== null || (input.plan.isOfficeDay && input.partnerAtDinner !== false);

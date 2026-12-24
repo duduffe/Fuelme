@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { baseChangeIssues, baseNeeds, baseReferenceIssues, catalogEntry, cookingRounds, dependentsOf } from "./bases";
-import { baseStorageLabel, scheduleBatch } from "./batch";
+import { baseStorageLabel, midweekPlan, scheduleBatch } from "./batch";
 import { buildShoppingList, preparationIngredients, type Preparation } from "./shopping";
 import { previewRecipeImport, emptyCatalog } from "./recipeImport";
 import { RecipeSchema, type RecipeInput } from "./recipe.schema";
@@ -256,6 +256,14 @@ describe("étape 4 bis : mini-batch du mercredi", () => {
     expect(mid(60)).toEqual(["base-legumes", "base-poulet-roti-nature"]);
   });
 
+  it("décidé aux courses : le partage ne dépend plus du temps libre, et une base ajoutée depuis se cuit le dimanche", () => {
+    const mid = (decided: string[], availableMin = 0) => baseNeeds([prepTriple], all, WEEK, { availableMin, decided }).filter((n) => n.midweekG > 0).map((n) => n.base.slug);
+    expect(mid([base.slug])).toEqual([base.slug]);
+    expect(mid([], 60)).toEqual([]);
+    // Un plat retiré du menu : sa base n'y est plus.
+    expect(baseNeeds([{ ...prep, recipe: { ...plat, ingredients: plat.ingredients.filter((i) => !i.base) } }], [base, plat], WEEK, { availableMin: 0, decided: [base.slug] })).toEqual([]);
+  });
+
   it("seules les portions qui se gardent depuis mercredi ; cuisson longue ou base congélateur : jamais", () => {
     const court = { ...base, storage: { mode: "frigo" as const, keeps_days: 2, thaw_lead_h: 0 } };
     const late: Preparation = { ...prep, meals: [{ date: "2026-12-10", slot: "diner", weight: 1 }, { date: "2026-12-13", slot: "diner", weight: 1 }] };
@@ -297,7 +305,8 @@ describe("étape 4 bis : mini-batch du mercredi", () => {
     expect(plan.midweek).toEqual({
       date: "2026-12-09", activeMin: 5,
       items: [{
-        slug: "base-poulet-roti-nature", title: "Poulet rôti nature (base)", cookedG: 900, dates: ["2026-12-10", "2026-12-12"], activeMin: 5, autonomousMin: 35,
+        slug: "base-poulet-roti-nature", title: "Poulet rôti nature (base)", cookedG: 900, dates: ["2026-12-10", "2026-12-12"], byDate: { "2026-12-10": 450, "2026-12-12": 450 },
+        activeMin: 5, autonomousMin: 35,
         appliance: "four_180", protein: true, vacuum: true, ingredients: [{ name: "filets de poulet", unit: "g", scope: "famille", quantity: 1200 }],
       }],
     });
@@ -308,6 +317,17 @@ describe("étape 4 bis : mini-batch du mercredi", () => {
     const p2 = scheduleBatch({ preparations: [thuOnly], starchCookedG: new Map(), bases: baseNeeds([thuOnly], [base, plat], WEEK, { availableMin: 15 }), midweekDate: "2026-12-09" });
     expect(p2.phases.flatMap((ph) => ph.tasks).some((t) => t.recipeSlug === "base-poulet-roti-nature")).toBe(false);
     expect(p2.midweek?.items.map((i) => i.cookedG)).toEqual([450]);
+  });
+
+  it("le mercredi se déroule comme un batch : ses cuissons, puis un sachet par jour", () => {
+    const { midweek } = scheduleBatch({ preparations: [prep], starchCookedG: new Map(), bases: baseNeeds([prep], [base, plat], WEEK, { availableMin: 15 }), midweekDate: "2026-12-09" });
+    const plan = midweekPlan(midweek!, new Map([[base.slug, base]]));
+    const tasks = plan.phases.flatMap((ph) => ph.tasks);
+    expect(tasks.map((t) => [t.kind, t.recipeSlug])).toEqual([["cuisson", base.slug], ["assemblage", base.slug]]);
+    expect(plan.dishes!.map((d) => d.ingredients)).toEqual([[{ name: "filets de poulet", unit: "g", scope: "famille", quantity: 1200 }]]);
+    expect(plan.dishes![0]!.boxes).toEqual([{ label: "Pour jeudi", amount: "450 g", day: "jeudi", freezer: false }, { label: "Pour samedi", amount: "le reste", day: "samedi", freezer: false }]);
+    // Fiche supprimée depuis : rien à cuire, rien ne casse.
+    expect(midweekPlan(midweek!, new Map()).phases.flatMap((ph) => ph.tasks)).toEqual([]);
   });
 
   it("fournées : une base au-delà d'une fournée (+25 % tolérés) demande une cuisson de plus, au batch comme au mini-batch", () => {

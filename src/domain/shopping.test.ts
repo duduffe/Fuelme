@@ -282,7 +282,8 @@ describe("ail et échalotes : surgelés, en grammes", () => {
     const groups = buildShoppingList({ preparations: [mk(1, 3), mk(2, 2)], starchCookedG: new Map() });
     expect(groups.map((g) => g.store)).toEqual(["picard"]);
     expect(groups[0]!.items).toMatchObject([{ name: "ail coupé surgelé", quantity: 30, unit: "g", key: shoppingKey("ail", "piece") }]);
-    expect(preparationIngredients(mk(1, 3))).toMatchObject([{ name: "ail coupé surgelé", quantity: 20, unit: "g" }]);
+    // À peser en cuisine : les petites quantités au gramme, pas à la dizaine de la liste de courses.
+    expect(preparationIngredients(mk(1, 3))).toMatchObject([{ name: "ail coupé surgelé", quantity: 15, unit: "g" }]);
   });
 });
 

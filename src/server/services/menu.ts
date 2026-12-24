@@ -1,6 +1,6 @@
 import { and, eq, gte, lte } from "drizzle-orm";
 import { starchPortionG } from "@/domain/starchPortion";
-import { BATCH_END_MAX_MIN, BOWL_ROUND_LABEL, scheduleBatch, type BatchPlan } from "@/domain/batch";
+import { batchWork, BOWL_ROUND_LABEL, scheduleBatch, withMidweek, type BatchPlan } from "@/domain/batch";
 import { baseNeeds, type MidweekInput } from "@/domain/bases";
 import { eveningTasks } from "@/domain/eveningTasks";
 import { COOKED_STARCH_CARB_RATIO } from "@/domain/constants";
@@ -237,7 +237,7 @@ export function saveStarchBags(db: Db, week: IsoDate, now: LocalNow): void {
 /** Les repas que le batch de ce jour-là peut encore servir : toute la semaine le dimanche, la suite s'il a été déplacé. */
 const afterBatch = (menu: WeekMenu, day: IsoDate): WeekMenu => Object.fromEntries(Object.entries(menu).filter(([date]) => date > day));
 
-/** Repas dont le féculent n'attend pas au frigo : sachet congelé, ou à cuire sans batch, ou tant qu'il n'est pas fait. */
+/** Où attend le féculent de chaque repas : au frigo ou au congélateur après le batch ; sans batch, ou avant, il est à cuire. */
 export function starchSources(db: Db): Map<string, StarchSource> {
   const out = new Map<string, StarchSource>();
   const toCook = (from: IsoDate, to: IsoDate) => {
@@ -277,6 +277,28 @@ function midweekFor(db: Db, menu: WeekMenu, recipes: readonly RecipeWithId[], we
   });
   const minutes = eveningKitchenFor(db, wed, loadDayPlan(db, wed, now)).minutes;
   return { availableMin: Math.max(0, minutes - totalMin) };
+}
+
+/** Bases que ce batch laisse au mercredi soir. */
+const leftToWednesday = (batch: BatchPlan | undefined): string[] => (batch?.midweek?.items ?? []).map((m) => m.slug);
+
+/**
+ * Courses faites, ou batch commencé : ce que le dimanche laisse au mercredi ne change plus, sa viande est au congélateur.
+ * Le plan enregistré suit : chaque soir, les sachets à sortir sont ceux de ce batch.
+ */
+export function decideMidweek(db: Db, weekStart: IsoDate, now: LocalNow): void {
+  const all = getSetting(db, "midweek_decided");
+  if (!all[weekStart]) {
+    const recent = Object.entries(all).filter(([week]) => week >= addDays(weekStart, -7));
+    setSetting(db, "midweek_decided", { ...Object.fromEntries(recent), [weekStart]: leftToWednesday(liveWeek(db, weekStart, now)?.batch) });
+  }
+  if (!batchDone(db, weekStart)) refreshWeek(db, weekStart, now);
+}
+
+/** Courses rouvertes, ou batch commencé par erreur : rien n'est encore décidé pour le mercredi. */
+export function undecideMidweek(db: Db, weekStart: IsoDate): void {
+  const { [weekStart]: was, ...others } = getSetting(db, "midweek_decided");
+  if (was) setSetting(db, "midweek_decided", others);
 }
 
 /** Préparations d'un menu : part famille selon les présents et les invités. */
@@ -367,7 +389,13 @@ function derive(db: Db, menu: WeekMenu, recipes: readonly RecipeWithId[], now: L
   const dates = Object.keys(menu).sort();
   const monday = dates.length ? mondayOf(dates[0]!) : null;
   const toShop = monday ? mealsToShopFor(db, menu, monday, now) : menu;
-  const bases = monday ? baseNeeds(preparations, recipes, monday, midweekFor(db, menu, recipes, monday, now)) : [];
+  const plan = (midweek?: MidweekInput) => monday && batchDay(db, monday) >= monday
+    ? lateBatch(db, menu, recipes, now, monday, midweek)
+    : scheduleBatch({ preparations, starchCookedG, starchMeals, bases: monday ? baseNeeds(preparations, recipes, monday, midweek) : [], ...(monday ? { midweekDate: addDays(monday, 2) } : {}) });
+  const decided = monday ? getSetting(db, "midweek_decided")[monday] : undefined;
+  const lighter = () => { const midweek = monday && midweekFor(db, menu, recipes, monday, now); return midweek ? plan(midweek) : undefined; };
+  const batch = decided ? plan({ availableMin: 0, decided }) : withMidweek(plan(), lighter, getSetting(db, "batch_work_max_min"));
+  const bases = monday ? baseNeeds(preparations, recipes, monday, { availableMin: 0, decided: leftToWednesday(batch) }) : [];
   // Hors fiches : entrées de crudités, huile à cru, Clear Whey et compotes des tampons, d'après le plan de chaque jour.
   const byRecipeId = new Map(recipes.map((r) => [r.id, r]));
   const extras = weekExtras(Object.keys(toShop).sort().filter((date) => !isVacation(db, date)).map((date) => ({
@@ -386,20 +414,18 @@ function derive(db: Db, menu: WeekMenu, recipes: readonly RecipeWithId[], now: L
       // Gardés tels quels : un plat remplacé fait sortir l'article de la liste, il reste introuvable cette semaine.
       missing: marks.missing ?? [], notCooked: marks.notCooked ?? [], restock: (marks.restock ?? []).filter((k) => keys.has(k)), fridge: covered,
     },
-    batch: monday && batchDay(db, monday) >= monday
-      ? lateBatch(db, menu, recipes, now, monday)
-      : scheduleBatch({ preparations, starchCookedG, starchMeals, bases, ...(monday ? { midweekDate: addDays(monday, 2) } : {}) }),
+    batch,
   };
 }
 
 /** Batch déplacé en semaine : seulement les repas qui suivent. À partir du mercredi, il remplace aussi le mini-batch. */
-function lateBatch(db: Db, menu: WeekMenu, recipes: readonly RecipeWithId[], now: LocalNow, monday: IsoDate): BatchPlan {
+function lateBatch(db: Db, menu: WeekMenu, recipes: readonly RecipeWithId[], now: LocalNow, monday: IsoDate, midweek?: MidweekInput): BatchPlan {
   const day = batchDay(db, monday);
   const midweekDate = addDays(monday, 2);
   const left = afterBatch(menu, day);
   const preparations = preparationsFor(db, left, recipes);
   const starchMeals = weekStarch(db, left, recipes, now);
-  const bases = baseNeeds(preparations, recipes, monday, day < midweekDate ? midweekFor(db, menu, recipes, monday, now) : undefined, day);
+  const bases = baseNeeds(preparations, recipes, monday, day < midweekDate ? midweek : undefined, day);
   return scheduleBatch({ preparations, starchCookedG: starchNeeds(starchMeals), starchMeals, bases, midweekDate, batchDay: day });
 }
 
@@ -469,9 +495,7 @@ export function generateWeek(db: Db, weekStart: IsoDate, now: LocalNow): StoredW
   // Batch réel (quantités, fournées, mini-batch) au-delà de l'objectif : un second essai avec un budget
   // réduit du dépassement, gardé s'il allège vraiment le batch sans laisser de repas vide.
   const realPlan = (menu: WeekMenu) => derive(db, menu, recipes, now, NO_MARKS).batch;
-  // Fin des cuissons au-delà de 5 h (longs mijotés en file sur la même cocotte) : compté comme un dépassement de l'objectif.
-  const work = (plan: BatchPlan) =>
-    Math.max(plan.activeMin, plan.launchedMin ?? 0, plan.totalMin > BATCH_END_MAX_MIN ? budget.maxWorkMin + plan.totalMin - BATCH_END_MAX_MIN : 0);
+  const work = (plan: BatchPlan) => batchWork(plan, budget.maxWorkMin);
   const filled = (menu: WeekMenu) => Object.values(menu).reduce((n, slots) => n + MEAL_SLOTS.filter((s) => slots[s]).length, 0);
   // L'estimation du générateur ignore les quantités : on retire le dépassement réel de la charge estimée.
   let plan = realPlan(generated);

@@ -24,11 +24,12 @@ function refresh() {
   revalidatePath("/", "layout");
 }
 
-/** « Je commence ». */
+/** « Je commence » : le batch, ou sa suite du mercredi. */
 export async function startBatchAction(fd: FormData) {
   await requireRole(["athlete", "conjoint"]);
-  batchStartsToday(getDb(), weekOf(fd), localNow());
-  startBatch(getDb(), weekOf(fd), localNow(), Date.now());
+  const part = z.enum(["batch", "midweek"]).parse(fd.get("part"));
+  if (part === "batch") batchStartsToday(getDb(), weekOf(fd), localNow());
+  startBatch(getDb(), weekOf(fd), localNow(), Date.now(), part);
   refresh();
 }
 

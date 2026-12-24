@@ -12,17 +12,21 @@ import type { Db } from "../db/client";
 import { fridgeItems, fridgeUses, mealLogs } from "../db/schema";
 import { getSetting, setSetting } from "../db/settings";
 import { loadDayPlan } from "../plan";
+import { batchDone } from "./batchState";
 import { cookedDays, cookedKey, cookedRows, type CookingPart } from "./cooked";
 import { foodsForMeal, setCartFood, setMealUses, type StoredFood } from "./fridge";
-import { getWeek, liveWeek, mealNeeds, menuDays, saveStarchBags, toggleNotCooked, toggleShoppingItem, type ShoppingMark } from "./menu";
+import { decideMidweek, getWeek, liveWeek, mealNeeds, menuDays, saveStarchBags, toggleNotCooked, toggleShoppingItem, undecideMidweek, type ShoppingMark, type StoredWeek } from "./menu";
 import { listPurchases } from "./purchases";
 import { listRecipes } from "./recipes";
 
 /** Courses de la semaine faites, ou plus : l'accueil et les réparations du menu s'y fient. */
-function closeShopping(db: Db, week: IsoDate, done: boolean): void {
+function closeShopping(db: Db, week: IsoDate, done: boolean, now: LocalNow): void {
   const last = getSetting(db, "shopping_done_week");
   if (done && (last ?? "") < week) setSetting(db, "shopping_done_week", week);
   if (!done && last === week) setSetting(db, "shopping_done_week", null);
+  if (batchDone(db, week) || getSetting(db, "batch_run")?.week === week) return;
+  if (done) decideMidweek(db, week, now);
+  else undecideMidweek(db, week);
 }
 
 /**
@@ -37,7 +41,7 @@ export function toggleCart(db: Db, week: IsoDate, key: string, now: LocalNow, li
     if (!toggleShoppingItem(tx, week, key, list)) return false;
     const marks = getWeek(tx, week)!.shopping;
     if (list === "cart") setCartFood(tx, week, key, marks.checked.includes(key) && item && goesToFridge(item) ? { name: fridgeName(item.name), quantity: item.quantity, unit: item.unit } : null, { today: now.date, addedBy: "athlete" });
-    closeShopping(tx, week, leftToBuy(groups, marks).length === 0);
+    closeShopping(tx, week, leftToBuy(groups, marks).length === 0, now);
     return true;
   });
 }
@@ -57,7 +61,7 @@ export function cartAll(db: Db, week: IsoDate, now: LocalNow, on: boolean): void
       toggleShoppingItem(tx, week, i.key);
       setCartFood(tx, week, i.key, on && goesToFridge(i) ? { name: fridgeName(i.name), quantity: i.quantity, unit: i.unit } : null, { today: now.date, addedBy: "athlete" });
     }
-    closeShopping(tx, week, on);
+    closeShopping(tx, week, on, now);
   });
 }
 
@@ -203,9 +207,28 @@ const cookingRows = (week: IsoDate, { recipeId, part }: CookingTask) =>
 
 /** « Tout est cuisiné » : plats et bases du dimanche entrent dans « Mon frigo » ; le déroulé est refermé. */
 export function finishBatch(db: Db, week: IsoDate, now: LocalNow): number {
+  decideMidweek(db, week, now);
   if ((getSetting(db, "batch_done_week") ?? "") < week) setSetting(db, "batch_done_week", week);
   saveStarchBags(db, week, now);
   return markCooked(db, week, "all", now);
+}
+
+/** La suite du mercredi : ses bases, avec leur recette. */
+const midweekTasks = (db: Db, { batch }: Pick<StoredWeek, "batch">): CookingTask[] => {
+  const idBySlug = new Map(listRecipes(db).map((r) => [r.slug, r.id]));
+  return (batch.midweek?.items ?? []).flatMap((m) => { const recipeId = idBySlug.get(m.slug); return recipeId === undefined ? [] : [{ recipeId, part: "midweek" as const }]; });
+};
+/** Tout ce que le mercredi devait cuire est noté : cuisiné, ou pas cuisiné. */
+export function midweekDone(db: Db, stored: StoredWeek): boolean {
+  const [cooked, skipped] = [cookedDays(db, stored.weekStart), new Set(stored.shopping.notCooked ?? [])];
+  return midweekTasks(db, stored).every((t) => cooked.has(cookedKey(t.recipeId, t.part)) || skipped.has(t.recipeId));
+}
+/** « Tout est cuisiné », le mercredi ; `on` faux : la dernière étape se rouvre. */
+export function markMidweek(db: Db, week: IsoDate, now: LocalNow, on = true): void {
+  const stored = liveWeek(db, week, now);
+  if (!stored) return;
+  if (on) markCooked(db, week, midweekTasks(db, stored), now);
+  else for (const t of midweekTasks(db, stored)) unmarkCooked(db, week, t, now);
 }
 
 /** « Cuisiné » annulé : les ingrédients reviennent, les repas prêts disparaissent. */

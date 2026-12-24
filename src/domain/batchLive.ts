@@ -5,8 +5,8 @@ import { STARCH_INFO } from "./constants";
 import { ingredientTexts } from "./ingredientText";
 import { dishName } from "./plate";
 import type { Recipe } from "./recipe.schema";
-import { rawStarchG, roundUp, type Starch } from "./shopping";
-import { normalizeText } from "./text";
+import { kitchenUp, rawStarchG, roundUp, type Starch } from "./shopping";
+import { listed, normalizeText } from "./text";
 import { clock, fromMinutes, type IsoDate } from "./time";
 
 /**
@@ -16,6 +16,8 @@ import { clock, fromMinutes, type IsoDate } from "./time";
 export interface BatchRun {
   week: IsoDate;
   startedAt: number;
+  /** La suite, le mercredi ; absent : le batch du dimanche. */
+  part?: "midweek";
   /** Étapes et rappels faits, avec leur heure : `<tâche>`, `<tâche>!<n>` (ajout), `<tâche>!fin`, `<tâche>!plus` (5 min de plus). */
   done: readonly { id: string; at: number }[];
 }
@@ -97,7 +99,7 @@ export function batchOrders(plan: BatchPlan, recipes: ReadonlyMap<string, LiveRe
     const rounds = cookings.length - extras.length;
     // Accompagnements d'abord : les lentilles d'un gratin se pèsent avec leur cuisson, pas avec le plat.
     const sorted = sortIngredients(d.ingredients, [...extras.map(cookingLines), cookingLines(main!), text.finish.join(" "), text.serving.join(" ")], extras.length);
-    const share = (list: typeof d.ingredients) => ingredientTexts(rounds > 1 ? list.map((i) => ({ ...i, quantity: roundUp(i.quantity / rounds, i.unit) })) : list);
+    const share = (list: typeof d.ingredients) => ingredientTexts(rounds > 1 ? list.map((i) => ({ ...i, quantity: kitchenUp(i.quantity / rounds, i.unit) })) : list);
     const eggs = r.egg_status === "athlete_seule";
     // « Effilocher le poulet », « écaler les œufs » : une fois le plat cuit.
     const kids = r.kids_task ?? null;
@@ -185,7 +187,6 @@ const lower = (t: string) => t.charAt(0).toLowerCase() + t.slice(1);
 const isOven = (t: Pick<BatchTask, "resource">) => t.resource === "four";
 const isPacking = (t: Pick<BatchTask, "kind">) => t.kind === "assemblage";
 
-const listed = (names: readonly string[]) => (names.length > 1 ? `${names.slice(0, -1).join(", ")} et ${names.at(-1)}` : (names[0] ?? ""));
 /** « « Rôti de porc » : lundi et mardi au frigo, jeudi au congélateur. » */
 function putAwayText(o: BatchOrder): string {
   if (o.portions) return `les féculents : ${o.portions.some((p) => p.sub) ? "les boîtes au frigo, les sachets au congélateur" : "au frigo"}.`;
@@ -263,6 +264,8 @@ export function batchLive(plan: BatchPlan, orders: ReadonlyMap<string, BatchOrde
   // Les dernières boîtes tiédissent ; la mise en boîtes suivante les range, sinon un rappel.
   const lastPacked = [...run.done].reverse().find((d) => tasks.some((t) => t.id === d.id && isPacking(t)));
   const lastOrder = lastPacked && orders.get(lastPacked.id);
+  // La première boîte et le premier sachet rappellent d'écrire le jour.
+  const alreadyWritten = (vacuum: boolean) => run.done.some((d) => tasks.some((t) => t.id === d.id && isPacking(t)) && orders.get(d.id)?.vacuum === vacuum);
   const open: LiveEvent | null = lastPacked && lastOrder && !lastOrder.vacuum && !isDone(`${lastPacked.id}!ranger`)
     ? { id: `${lastPacked.id}!ranger`, at: lastPacked.at + COOL_MIN * MIN, title: "Range les boîtes", lines: [capital(putAwayText(lastOrder))] } : null;
 
@@ -275,7 +278,7 @@ export function batchLive(plan: BatchPlan, orders: ReadonlyMap<string, BatchOrde
   return {
     n: tasks.length - todo.length + 1,
     total: tasks.length,
-    step: current ? stepOf(running!, orders.get(current.id), { split: isOven(current) && (plateIn || overlaps(running!)), plateIn, merged: merged.flatMap((e) => e.lines), open: open && lastOrder ? [`Range ${putAwayText(lastOrder)}`] : [], firstBox: !lastPacked }) : null,
+    step: current ? stepOf(running!, orders.get(current.id), { split: isOven(current) && (plateIn || overlaps(running!)), plateIn, merged: merged.flatMap((e) => e.lines), open: open && lastOrder ? [`Range ${putAwayText(lastOrder)}`] : [], write: !alreadyWritten(!!orders.get(current.id)?.vacuum) }) : null,
     waitUntil: waiting ? ms(current.start) : null,
     next: rest[0] ? stepTitle(rest[0], orders.get(rest[0].id)) : null,
     due: reminders.filter((e) => e.at <= nowMs),
@@ -291,7 +294,7 @@ function stepTitle(t: BatchTask, o: BatchOrder | undefined): string {
   return isPacking(t) ? `${o.vacuum ? "Mets sous vide" : t.id === "starch#pesee" ? "Pèse et range" : "Mets en boîtes"} : ${lower(o.title)}` : o.title;
 }
 
-function stepOf(t: BatchTask, o: BatchOrder | undefined, ctx: { split: boolean; plateIn: boolean; merged: string[]; open: string[]; firstBox: boolean }): LiveStep {
+function stepOf(t: BatchTask, o: BatchOrder | undefined, ctx: { split: boolean; plateIn: boolean; merged: string[]; open: string[]; write: boolean }): LiveStep {
   const half = ctx.split ? (t.unit === 0 ? "haut" as const : "bas" as const) : null;
   const eggs = o?.eggs ? ["Contient des œufs : rien pour ton conjoint."] : [];
   const oven = !isOven(t) ? [] : [
@@ -300,7 +303,7 @@ function stepOf(t: BatchTask, o: BatchOrder | undefined, ctx: { split: boolean; 
   ];
   const plainLines = (list: readonly string[]): LiveLine[] => list.map((text) => ({ text }));
   const lines: LiveLine[] = !o ? [] : isPacking(t)
-    ? [...plainLines([...ctx.merged, ...o.finish, ...o.boxes.map((b) => boxLine(b, o.vacuum))]), ...(o.portions ?? []), ...plainLines([...eggs, ...(ctx.firstBox ? ["Écris le jour sur chaque boîte."] : []), ...ctx.open])]
+    ? [...plainLines([...ctx.merged, ...o.finish, ...o.boxes.map((b) => boxLine(b, o.vacuum))]), ...(o.portions ?? []), ...plainLines([...eggs, ...(ctx.write ? [`Écris le jour sur chaque ${o.vacuum ? "sachet" : o.portions?.some((p) => p.sub) ? "boîte et chaque sachet" : "boîte"}.`] : []), ...ctx.open])]
     : plainLines([...oven, ...(o.cooking?.launch ?? []), ...(t.autonomousMin > 0 ? [] : (o.cooking?.closing ?? [])), ...eggs]);
   return {
     id: t.id, title: stepTitle(t, o), forDish: o?.forDish ?? null, recipeSlug: t.recipeSlug, kind: t.kind, appliance: t.appliance, ovenTempC: t.ovenTempC, half,

@@ -128,7 +128,7 @@ export const SETTINGS_SCHEMA = {
       officeHomeAt: EVENING_RULES.officeHomeAt,
       noCookWeekdays: [...EVENING_RULES.noCookWeekdays],
     }),
-  /** Mini-batch du mercredi soir (bases du jeudi au dimanche) quand le temps du soir le permet. */
+  /** Mini-batch du mercredi soir (bases du jeudi au dimanche) quand le dimanche dépasserait l'objectif sans lui. */
   midweek_batch: z.boolean().default(true),
   /** Motivation : mantras sur l'accueil et avec le départ en séance. */
   mantras_enabled: z.boolean().default(true),
@@ -149,8 +149,8 @@ export const SETTINGS_SCHEMA = {
   cook_timers: z.array(z.object({ key: z.string().max(80), label: z.string().max(300), endsAt: z.number().int(), title: z.string().max(200).optional() })).max(20).default([]),
   /** Batch pas fait le dimanche : la semaine à cuisiner, le soir où il passe, et la viande congelée ce jour-là en attendant. */
   batch_moved: z.object({ week: isoDate, date: isoDate, time: hhmm, frozen: z.array(z.object({ name: z.string().max(120), on: isoDate })).max(60) }).nullable().default(null),
-  /** Batch commencé : heure de départ, étapes et rappels faits, chacun à son heure (ms). */
-  batch_run: z.object({ week: isoDate, startedAt: z.number().int(), done: z.array(z.object({ id: z.string().max(160), at: z.number().int() })).max(300) }).nullable().default(null),
+  /** Batch commencé (`midweek` : sa suite du mercredi) : heure de départ, étapes et rappels faits, chacun à son heure (ms). */
+  batch_run: z.object({ week: isoDate, part: z.literal("midweek").optional(), startedAt: z.number().int(), done: z.array(z.object({ id: z.string().max(160), at: z.number().int() })).max(300) }).nullable().default(null),
   /** Nom du raccourci iPhone (app Raccourcis) qui lance le minuteur de l'Horloge ; vide = désactivé. */
   iphone_timer_shortcut: z.string().trim().max(60).default(""),
   /** Dernier imprévu : la réponse reste une heure sur l'accueil. */
@@ -224,6 +224,8 @@ export const SETTINGS_SCHEMA = {
   /** Dernière semaine (son lundi) dont les courses, puis le batch, sont faits. */
   shopping_done_week: isoDate.nullable().default(null),
   batch_done_week: isoDate.nullable().default(null),
+  /** Bases laissées au mercredi, par semaine : décidé une fois les courses faites, leur viande part au congélateur. */
+  midweek_decided: z.record(isoDate, z.array(z.string().max(120)).max(20)).default({}),
   /** Féculent mis en boîte au batch pour chaque repas (« 2027-01-07:diner ») : il reste le sien si le plat change. */
   starch_bags: z.record(z.string().regex(/^\d{4}-\d{2}-\d{2}:(dejeuner|diner)$/), z.enum(STARCHES)).default({}),
   /** Repas (« 2027-01-05:diner ») avancés après les courses : la viande de leur plat est déjà au congélateur. */

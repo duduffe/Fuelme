@@ -668,6 +668,9 @@ describe("étape 4 : temps du soir, plats d'assemblage, bases dans le batch", ()
     expect(rank([poulet, a, f], day(1), "dejeuner")).toEqual(["poulet-tomate"]);
     expect(eveningWorkMin(a)).toBe(10);
     expect(eveningWorkMin(batchDish("x"))).toBe(0);
+    // Des lentilles de 5 + 30 min à côté d'une omelette de 20 min : 35 min.
+    const lentils = { label: "Lentilles", appliance: "monsieur_cuisine" as const, prep_active_min: 5, temps_cuisson_autonome_min: 30, oven_temp_c: null };
+    expect(eveningWorkMin(fresh("omelette", { prep_active_min: 15, temps_cuisson_autonome_min: 5, extra_tasks: [lentils] }))).toBe(35);
   });
 
   it("soir chargé (15 min) : un plat d'assemblage ou du batch passe avant une cuisson du jour de 25 min", () => {

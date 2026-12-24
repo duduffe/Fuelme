@@ -14,8 +14,8 @@ import { thawing } from "@/domain/batchMove";
 import { spanText } from "@/domain/batchLive";
 import { formatDuration } from "@/domain/fuelingText";
 import { formatQuantity } from "@/domain/shopping";
-import { unbroken } from "@/domain/text";
-import { dinnerBreak } from "@/domain/steps";
+import { listed, unbroken } from "@/domain/text";
+import { dinnerBreak, MIDWEEK_STEP } from "@/domain/steps";
 import { clock, isoWeekday, toMinutes, weekdayName, weekStart } from "@/domain/time";
 import { WEEK_RHYTHM } from "@/domain/weekNav";
 import { toLocalNow } from "@/server/clock";
@@ -25,7 +25,7 @@ import { readFlash } from "@/server/flash";
 import { localNow } from "@/server/guard";
 import { getDb } from "@/server/runtime";
 import { batchUnsure, pendingBatch, weekHeader } from "@/server/services/batchMove";
-import { loadBatch } from "@/server/services/batchRun";
+import { loadBatch, partNow } from "@/server/services/batchRun";
 import { batchDay, batchDone, movedBatch, shoppingClosed } from "@/server/services/batchState";
 import { cookedDays, cookedKey } from "@/server/services/cooked";
 import { defaultMenuWeek, weekAffectedMeals } from "@/server/services/menu";
@@ -50,7 +50,7 @@ export default async function BatchPage({ searchParams }: { searchParams: Promis
   const now = localNow();
   const nowMs = Date.now();
   const week = parseWeek((await searchParams).w, defaultMenuWeek(now.date), weekStart);
-  const session = loadBatch(db, week, now, nowMs);
+  const session = loadBatch(db, week, now, nowMs, partNow(db, week, now));
   const plan = session?.plan;
   const flash = await readFlash();
   const canEdit = role === "athlete";
@@ -89,23 +89,24 @@ export default async function BatchPage({ searchParams }: { searchParams: Promis
 
 type Session = NonNullable<ReturnType<typeof loadBatch>>;
 
-/** Avant de commencer : le jour, l'heure, la durée, et ce qui se cuisine. Pas fait à temps : il se replace. */
-function Before({ session: { plan, orders, span, stored }, week, canEdit }: { session: Session; week: string; canEdit: boolean }) {
+/** Avant de commencer : le jour, l'heure, la durée, et ce qui se cuisine. Pas fait à temps : il se replace ; sa suite attend. */
+function Before({ session: { plan, orders, span, stored, part }, week, canEdit }: { session: Session; week: string; canEdit: boolean }) {
   const db = getDb();
   const now = localNow();
+  const midweek = part === "midweek" ? stored.batch.midweek! : null;
   const tasks = plan.phases.flatMap((p) => p.tasks);
   if (tasks.length === 0) return <Card><p>Rien à cuisiner d&apos;avance cette semaine-là.</p></Card>;
-  if (batchDone(db, week)) return <Card><h2 className="text-xl font-bold">Le batch est fini ✓</h2></Card>;
-  const day = batchDay(db, week);
-  if (now.date > day) return canEdit && batchUnsure(db, week, now) ? <Missed week={week} day={weekdayName(day)} /> : null;
+  if (!midweek && batchDone(db, week)) return <Card><h2 className="text-xl font-bold">Le batch est fini ✓</h2></Card>;
+  const day = midweek ? midweek.date : batchDay(db, week);
+  if (!midweek && now.date > day) return canEdit && batchUnsure(db, week, now) ? <Missed week={week} day={weekdayName(day)} /> : null;
   const today = now.date === day;
-  const pending = canEdit ? pendingBatch(db, now) : null;
+  const pending = canEdit && !midweek ? pendingBatch(db, now) : null;
   const movable = pending?.week === week && pending.slots.length > 0;
   const moved = movedBatch(db, week);
   const ctx = loadContext(db, day, now);
   const { steps } = loadSteps(db, day, now, ctx);
-  const planned = steps.find((s) => s.id === "batch")?.time ?? moved?.time ?? WEEK_RHYTHM.batch.time;
-  const start = today && now.time > planned ? now.time : planned;
+  const planned = steps.find((s) => s.id === (midweek ? MIDWEEK_STEP : "batch"))?.time ?? moved?.time ?? WEEK_RHYTHM.batch.time;
+  const start = now.date > day || (today && now.time > planned) ? now.time : planned;
   const pause = ctx.dinnerOut ? null : dinnerBreak(ctx.plan, start, span.totalMin, steps.find((s) => s.id === "cuisine:diner")?.time);
   const thaw = moved ? thawing(moved).microwave : [];
   const starches = tasks.filter((t) => t.kind === "feculent").length;
@@ -113,11 +114,12 @@ function Before({ session: { plan, orders, span, stored }, week, canEdit }: { se
   return (
     <>
       <BatchStart
-        week={stored.weekStart} today={today}
-        title={`Le batch, ${today ? "" : `${weekdayName(day)} `}à ${clock(planned)}`}
+        week={stored.weekStart} part={part} today={now.date >= day}
+        title={now.date > day ? "La suite du batch t'attend" : `${midweek ? "La suite du batch" : "Le batch"}, ${today ? "" : `${weekdayName(day)} `}à ${clock(planned)}`}
         lines={[
           ...(thaw.length ? [`D'abord, décongèle au micro-ondes : ${thaw.join(", ")}.`] : []),
-          `${[dishes.length ? plural(dishes.length, "plat") : null, starches ? plural(starches, "féculent") : null].filter(Boolean).join(" et ")}, ${plural(tasks.length, "étape")}, ${formatDuration(span.untilMin)} en cuisine.`,
+          ...(midweek ? [`Pour ${listed([...new Set(midweek.items.flatMap((m) => m.dates))].sort().map(weekdayName))}.`] : []),
+          `${[dishes.length ? plural(dishes.length, midweek ? "cuisson" : "plat") : null, starches ? plural(starches, "féculent") : null].filter(Boolean).join(" et ")}, ${plural(tasks.length, "étape")}, ${formatDuration(span.untilMin)} en cuisine.`,
           spanText(span, toMinutes(start), pause),
         ]}
         dishes={[...dishes, ...tasks.filter((t) => t.kind === "feculent")].map((t) => orders.get(t.id)?.title ?? t.label)}

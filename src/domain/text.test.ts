@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { de, normalizeText } from "./text";
+import { de, listed, normalizeText } from "./text";
 
 describe("normalizeText", () => {
   it("éclate les ligatures (sécurité allergie œufs)", () => {
@@ -9,6 +9,12 @@ describe("normalizeText", () => {
   });
   it("retire les accents", () => {
     expect(normalizeText("Épinards Crème Brûlée")).toBe("epinards creme brulee");
+  });
+});
+
+describe("listed", () => {
+  it("des virgules, puis « et »", () => {
+    expect([[], ["lundi"], ["lundi", "mardi"], ["lundi", "mardi", "jeudi"]].map(listed)).toEqual(["", "lundi", "lundi et mardi", "lundi, mardi et jeudi"]);
   });
 });
 

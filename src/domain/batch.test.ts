@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BATCH_WORK_MAX_MIN, batchFits, batchLoad, ovenHalvesAgree, schedule, scheduleBatch, type BatchTask } from "./batch";
+import { BATCH_WORK_MAX_MIN, batchFits, batchLoad, batchWork, ovenHalvesAgree, schedule, scheduleBatch, withMidweek, type BatchPlan, type BatchTask } from "./batch";
 import { RecipeSchema, type RecipeInput } from "./recipe.schema";
 import type { Preparation, Starch } from "./shopping";
 
@@ -149,6 +149,25 @@ describe("ordonnanceur de batch-cooking en 4 phases", () => {
     const two = batchLoad([doufeu.recipe, second.recipe], []);
     expect(two.activeMin).toBeLessThan(BATCH_WORK_MAX_MIN);
     expect(batchFits(two, BATCH_WORK_MAX_MIN)).toBe(false);
+  });
+
+  it("ce qu'un batch demande : son travail, ou l'heure du dernier lancement ; une fin de cuisson après 5 h dépasse aussi l'objectif", () => {
+    expect(batchWork({ activeMin: 125, launchedMin: 95, totalMin: 160 }, 135)).toBe(125);
+    expect(batchWork({ activeMin: 125, launchedMin: 160, totalMin: 235 }, 135)).toBe(160);
+    expect(batchWork({ activeMin: 100, totalMin: 300 }, 135)).toBe(100);
+    expect(batchWork({ activeMin: 100, totalMin: 320 }, 135)).toBe(155);
+  });
+
+  it("une suite le mercredi : seulement si le dimanche dépasse l'objectif sans elle, et s'il y gagne au moins un quart d'heure", () => {
+    const sunday = (activeMin: number, launchedMin = 0, totalMin = 200): BatchPlan => ({ phases: [], activeMin, launchedMin, totalMin });
+    const pick = (alone: BatchPlan, shared: BatchPlan | undefined) => withMidweek(alone, () => shared, 135) === shared;
+    expect(pick(sunday(145, 160), sunday(135, 105))).toBe(true);
+    expect(pick(sunday(145), sunday(131))).toBe(false);
+    expect(pick(sunday(135, 95), sunday(90))).toBe(false);
+    // Une cuisson qui finit seule après 5 h n'est pas une raison d'y revenir le mercredi.
+    expect(pick(sunday(120, 120, 320), sunday(100, 100, 290))).toBe(false);
+    // Mercredi pris : tout reste au dimanche.
+    expect(withMidweek(sunday(160), () => undefined, 135)).toMatchObject({ activeMin: 160 });
   });
 
   it("déterministe", () => {

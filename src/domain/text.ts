@@ -22,6 +22,9 @@ export const unbroken = (text: string): string =>
     .replace(/(\d) (?=(?:g|kg|ml|L|cm|min|h|s|%|°C)(?![\p{L}\d]))/gu, "$1\u00a0")
     .replace(/(\d\u00a0h) (?=\d)/g, "$1\u00a0");
 
+/** « lundi, mardi et jeudi ». */
+export const listed = (names: readonly string[]): string => (names.length > 1 ? `${names.slice(0, -1).join(", ")} et ${names.at(-1)}` : (names[0] ?? ""));
+
 /** « de skyr », « d'œufs », « de haricots » : la préposition devant un aliment, h aspiré compris. */
 export const de = (name: string): string => (/^(?:[aeiouàâéèêëîïôûœ]|h(?!aricot|arissa|ach|oumous|areng|omard))/i.test(name) ? `d'${name}` : `de ${name}`);
 

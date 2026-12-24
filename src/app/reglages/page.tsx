@@ -443,8 +443,8 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
             <span>
               Mini-batch du mercredi soir
               <span className="block text-xs text-zinc-500">
-                Quand le temps du mercredi soir le permet, les bases (protéines, légumes) des repas du jeudi au dimanche sont cuites ce soir-là
-                plutôt que dimanche : plus fraîches, moins de congélateur.
+                Seulement les semaines où le batch du dimanche dépasserait ton objectif : les protéines et les légumes des repas de jeudi à
+                dimanche sont alors cuits mercredi soir.
               </span>
             </span>
           </label>

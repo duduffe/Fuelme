@@ -31,13 +31,13 @@ export interface Plate {
 
 const RESCUE_RE = /^SOS\b[^:]*:\s*(.)/i;
 /**
- * « Bircher suisse : avoine, pomme » se lit « Bircher suisse (avoine, pomme) » au milieu d'une phrase ; une fiche de
- * secours, « SOS Kit placard 5 min : semoule & crevettes », par ce qu'on mange.
+ * « Bircher suisse : avoine, pomme » se lit « Bircher suisse (avoine, pomme) » au milieu d'une phrase, une parenthèse à la
+ * fois ; une fiche de secours, « SOS Kit placard 5 min : semoule & crevettes », par ce qu'on mange ; une base, sans « (base) ».
  */
 export const dishName = (title: string): string =>
   RESCUE_RE.test(title)
     ? title.replace(RESCUE_RE, (_, first: string) => first.toUpperCase()).replace(/\s*&\s*/g, " et ")
-    : title.replace(/^(.+?) : (.+)$/, "$1 ($2)");
+    : title.replace(/ \(base\)$/i, "").replace(/^(.+?) : (.+)$/, (_, name: string, more: string) => `${name} (${more.replace(/\s*\(([^)]*)\)/g, ", $1")})`);
 
 type PlateIntake = Pick<Intake, "kind" | "starter" | "starch" | "fat">;
 

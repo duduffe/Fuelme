@@ -1,6 +1,7 @@
 import { fractionText, mealShares } from "./servings";
 import type { Preparation, Starch } from "./shopping";
 import { needsThaw, starchFrozenOn } from "./storage";
+import { listed } from "./text";
 import { weekdayName, type IsoDate } from "./time";
 import type { MealSlot } from "./types";
 
@@ -55,7 +56,7 @@ export function baseBoxes(b: { fridgeByDate: Record<IsoDate, number>; frozenByDa
   const days = fridge.map(([d]) => weekdayName(d));
   return [
     ...(fridge.length > 1 && !b.vacuum
-      ? [{ label: `Un seul pot pour ${days.slice(0, -1).join(", ")} et ${days.at(-1)}`, amount: grams(b.fridgeG), day: days[0]!, freezer: false }]
+      ? [{ label: `Un seul pot pour ${listed(days)}`, amount: grams(b.fridgeG), day: days[0]!, freezer: false }]
       : fridge.map(([d, g], i) => ({ label: `Pour ${weekdayName(d)}`, amount: i > 0 && i === fridge.length - 1 ? "le reste" : grams(fridge.length === 1 ? b.fridgeG : g), day: weekdayName(d), freezer: false }))),
     ...Object.entries(b.frozenByDate).sort(([x], [y]) => x.localeCompare(y)).map(([d, g]) => ({ label: `Pour ${weekdayName(d)}`, amount: grams(g), day: weekdayName(d), freezer: true })),
   ];
@@ -69,7 +70,7 @@ export function starchBoxes(meals: readonly StarchMeal[], batchDay?: IsoDate): B
   const fridge = sorted.filter(inFridge);
   const names = fridge.map(at);
   return [
-    ...(fridge.length ? [{ label: names.length > 1 ? `${names.slice(0, -1).join(", ")} et ${names.at(-1)}` : names[0]!, amount: `${fridge.reduce((s, m) => s + m.cookedG, 0).toLocaleString("fr-FR")} g`, day: weekdayName(fridge[0]!.date), freezer: false }] : []),
+    ...(fridge.length ? [{ label: listed(names), amount: `${fridge.reduce((s, m) => s + m.cookedG, 0).toLocaleString("fr-FR")} g`, day: weekdayName(fridge[0]!.date), freezer: false }] : []),
     ...sorted.filter((m) => !inFridge(m)).map((m) => ({ label: at(m), amount: `${m.cookedG.toLocaleString("fr-FR")} g`, day: weekdayName(m.date), freezer: true })),
   ];
 }

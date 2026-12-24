@@ -1,4 +1,5 @@
 import { BOX_ASSEMBLY_MIN, eveningWorkMin, isAssembly, type MenuRecipe } from "./menu";
+import { dishName } from "./plate";
 import { formatQuantity } from "./shopping";
 
 /**
@@ -48,10 +49,10 @@ export function eveningTasks(input: {
 }): { tasks: EveningTask[]; totalMin: number } {
   const tasks: EveningTask[] = [];
   for (const b of input.frozenBases)
-    if (b.grams > 0) tasks.push({ kind: "decongeler", text: `Sortir ${formatQuantity(b.grams, "g")} de « ${b.title} » du congélateur (pour demain)`, order: `Sors ${formatQuantity(b.grams, "g")} de « ${b.title} » du congélateur et mets-les au frigo.`, min: 0 });
+    if (b.grams > 0) tasks.push({ kind: "decongeler", text: `Sortir ${formatQuantity(b.grams, "g")} de « ${b.title} » du congélateur (pour demain)`, order: `Sors du congélateur et mets au frigo : ${formatQuantity(b.grams, "g")} de « ${dishName(b.title)} ».`, min: 0 });
 
   for (const t of input.tomorrowFrozenMeat ?? [])
-    tasks.push({ kind: "decongeler", text: `Sortir du congélateur la viande de « ${t} » (demain), si tu l'as congelée à l'achat`, order: `Sors la viande de « ${t} » du congélateur et mets-la au frigo.`, min: 0 });
+    tasks.push({ kind: "decongeler", text: `Sortir du congélateur la viande de « ${t} » (demain), si tu l'as congelée à l'achat`, order: `Sors la viande de « ${dishName(t)} » du congélateur et mets-la au frigo.`, min: 0 });
 
   const d = input.dinner;
   if (d) {
@@ -65,14 +66,13 @@ export function eveningTasks(input: {
     tasks.push({
       kind: "minibatch",
       text: `Mini-batch : cuire ${formatQuantity(m.grams, "g")} de « ${m.title} » pour jeudi → dimanche (≈ ${m.activeMin} min${m.autonomousMin > 0 ? `, puis ${m.autonomousMin} min de cuisson seule` : ""}${(m.rounds ?? 1) > 1 ? `, en ${m.rounds} fournées` : ""}), puis peser et mettre sous vide`,
-      order: `« ${m.title} » : ${formatQuantity(m.grams, "g")}, ${m.activeMin} min de travail${m.autonomousMin > 0 ? ` puis ${m.autonomousMin} min de cuisson` : ""}${(m.rounds ?? 1) > 1 ? `, en ${m.rounds} fournées` : ""}. Pèse, puis mets sous vide pour jeudi à dimanche.`,
       min: m.activeMin,
     });
   if (input.midweekTomorrowProteins?.length)
     tasks.push({
       kind: "minibatch",
       text: `Mini-batch demain (${input.midweekTomorrowProteins.map((t) => `« ${t} »`).join(", ")}) : viande crue au frigo ce soir (la sortir du congélateur si tu l'as congelée)`,
-      order: `Sors la viande de ${input.midweekTomorrowProteins.map((t) => `« ${t} »`).join(", ")} du congélateur et mets-la au frigo.`,
+      order: `Sors la viande de ${input.midweekTomorrowProteins.map((t) => `« ${dishName(t)} »`).join(", ")} du congélateur et mets-la au frigo.`,
       min: 0,
     });
 
@@ -82,7 +82,7 @@ export function eveningTasks(input: {
     if (d && l.id === d.id) { if (d.batch_cooking === false) tasks.push({ kind: "boite", text: `Boîte de demain : mettre une portion de « ${l.title} » de côté ce soir`, min: 0 }); }
     else if (isAssembly(l as MenuRecipe)) {
       const min = BOX_ASSEMBLY_MIN;
-      tasks.push({ kind: "boite", text: `Assembler la boîte de demain : « ${l.title} »${basesLine(l, input.baseTitles)} (≈ ${min} min)`, order: `Assemble ta boîte de demain : « ${l.title} »${basesLine(l, input.baseTitles)}, ${min} min.`, min, recipeId: l.id });
+      tasks.push({ kind: "boite", text: `Assembler la boîte de demain : « ${l.title} »${basesLine(l, input.baseTitles)} (≈ ${min} min)`, order: `Assemble ta boîte de demain : « ${dishName(l.title)} »${basesLine(l, input.baseTitles)}, ${min} min.`, min, recipeId: l.id });
     }
   }
   const eggs = hardBoiledEggs(input.tomorrowMeals ?? []);

@@ -114,6 +114,8 @@ export interface BaseNeed extends BaseNeedLike {
   midweekG: number;
   /** Jours d'utilisation servis par le mini-batch (après le mercredi). */
   midweekDates: IsoDate[];
+  /** Grammes du mini-batch, par jour d'utilisation (un sachet chacun, même arrondi). */
+  midweekByDate: Record<IsoDate, number>;
   /** Plats de la semaine qui utilisent la base. */
   users: string[];
 }
@@ -159,6 +161,8 @@ export const MIDWEEK_MAX_AUTONOMOUS_MIN = 120;
 export interface MidweekInput {
   /** Minutes de cuisine libres le mercredi soir, une fois le dîner et la boîte de jeudi comptés. */
   availableMin: number;
+  /** Bases laissées au mercredi, décidé aux courses : le partage ne dépend plus du temps libre. */
+  decided?: readonly string[];
 }
 
 /** Base éligible au mini-batch : protéine ou légumes (les sauces se gardent), cuisson autonome courte, pas « congélateur ». */
@@ -208,7 +212,7 @@ export function baseNeeds(
 
   // Mini-batch : jours du jeudi au dimanche qui se gardent depuis le mercredi, puis choix glouton dans le temps libre.
   const midweekDays = new Map<string, IsoDate[]>();
-  if (midweek && midweek.availableMin > 0) {
+  if (midweek && (midweek.decided || midweek.availableMin > 0)) {
     const candidates = [...acc.entries()]
       .map(([slug, a]) => {
         const base = bySlug.get(slug)!;
@@ -219,7 +223,7 @@ export function baseNeeds(
         const rounds = cookingRounds(base, days.reduce((s, d) => s + (a.portions.get(d) ?? 0), 0));
         return { slug, base, days, avoidsFreezer, rounds };
       })
-      .filter((c) => c.days.length > 0 && midweekEligible(c.base) && c.base.temps_cuisson_autonome_min * c.rounds <= MIDWEEK_MAX_AUTONOMOUS_MIN)
+      .filter((c) => c.days.length > 0 && (midweek.decided ? midweek.decided.includes(c.slug) : midweekEligible(c.base) && c.base.temps_cuisson_autonome_min * c.rounds <= MIDWEEK_MAX_AUTONOMOUS_MIN))
       .sort(
         (x, y) =>
           Number(y.base.base_type === "proteine") - Number(x.base.base_type === "proteine") ||
@@ -228,7 +232,7 @@ export function baseNeeds(
       );
     let left = midweek.availableMin;
     for (const c of candidates)
-      if (c.base.prep_active_min * c.rounds <= left) {
+      if (midweek.decided || c.base.prep_active_min * c.rounds <= left) {
         left -= c.base.prep_active_min * c.rounds;
         midweekDays.set(c.slug, c.days);
       }
@@ -240,11 +244,11 @@ export function baseNeeds(
       const mid = new Set(midweekDays.get(slug) ?? []);
       let fridge = 0;
       let freezer = 0;
-      let midG = 0;
+      const later = new Map<IsoDate, number>();
       const frozen = new Map<IsoDate, number>();
       const fresh = new Map<IsoDate, number>();
       for (const [date, g] of a.portions) {
-        if (mid.has(date)) midG += g;
+        if (mid.has(date)) later.set(date, g);
         // Utilisée le jour du batch (boîte du lundi assemblée dimanche) : jamais congelée.
         else if (date > batchDay && (base.storage?.mode === "congelateur" || daysBetween(batchDay, date) > (keepDays(base) ?? Infinity))) {
           freezer += g;
@@ -256,13 +260,13 @@ export function baseNeeds(
       }
       const fridgeG = up10(fridge);
       const freezerG = up10(freezer);
-      const midweekG = up10(midG);
+      const midweekG = up10([...later.values()].reduce((s, g) => s + g, 0));
       const cookedG = fridgeG + freezerG + midweekG;
       const byDate = (m: ReadonlyMap<IsoDate, number>) => Object.fromEntries([...m.entries()].sort(([x], [y]) => x.localeCompare(y)).map(([d, g]) => [d, up10(g)]));
       const frozenByDate = byDate(frozen);
       return {
         base, cookedG, factor: cookedG / base.base_yield_g!, fridgeG, freezerG, frozenDates: Object.keys(frozenByDate), frozenByDate, fridgeByDate: byDate(fresh),
-        midweekG, midweekDates: [...mid].sort(), users: [...a.users].sort((x, y) => x.localeCompare(y, "fr")),
+        midweekG, midweekDates: [...mid].sort(), midweekByDate: byDate(later), users: [...a.users].sort((x, y) => x.localeCompare(y, "fr")),
       };
     })
     .filter((n) => n.cookedG > 0)
