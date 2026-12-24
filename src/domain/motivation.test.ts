@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   congratulation, DEFAULT_REWARDS, formatRewards, intakeReminders, intakeRemindersToSend, isComeback, isSessionIntake, MANTRAS, mantraThemes, mealStreak,
-  nextReward, parseCustomMantras, parseRewards, pickMantra, remainingToday, remindersToSend, rewardAt, sessionReminders, sportStreak, stakeFor, stakeLines,
-  sessionPointLine, type SportDay, type StreakDay,
+  nextReward, parseCustomMantras, parseRewards, pickMantra, remainingToday, remindersToSend, rewardAt, sessionReminders, sportWeeks, stakeFor, stakeLines,
+  type SportDay, type StreakDay,
 } from "./motivation";
 import { computeDayPlan } from "./dayPlan";
 import { planInput } from "./fixtures.test-utils";
@@ -97,46 +97,27 @@ describe("série « Repas » (4 prises validées)", () => {
   });
 });
 
-describe("série « Sport » (à part)", () => {
-  const sport = (offset: number, p: Partial<SportDay> = {}): SportDay => ({ date: addDays(TODAY, offset), sessionsPlanned: 1, sessionsDone: 1, movementDone: true, ...p });
+describe("série « Sport » (à part, en semaines)", () => {
+  // Trois semaines à partir du lundi 23 novembre ; aujourd'hui : jeudi 10 décembre.
+  const run = (active: number[], target = 4, off: number[] = []) => {
+    const days: SportDay[] = Array.from({ length: 21 }, (_, i) => ({ date: addDays("2026-11-23", i), active: active.includes(i), ...(off.includes(i) ? { off: true } : {}) }));
+    return sportWeeks(days, TODAY, () => target);
+  };
+  const two = [0, 1, 2, 3, 7, 8, 9, 10];
 
-  it("séances prévues faites et mouvement ; un jour sans séance compte avec le mouvement ; joker comme les repas", () => {
-    const days = [sport(-3, { sessionsPlanned: 0, sessionsDone: 0 }), sport(-2), sport(-1, { movementDone: false }), sport(0)];
-    expect(sportStreak(days, TODAY)).toMatchObject({ current: 3, milestone: 3, jokerDate: addDays(TODAY, -1), openEnded: true });
-    const twice = [sport(-3), sport(-2, { sessionsPlanned: 2 }), sport(-1, { movementDone: false }), sport(0)];
-    expect(sportStreak(twice, TODAY)).toMatchObject({ current: 1, openEnded: false });
+  it("objectif atteint chaque semaine : la semaine en cours ne casse rien, et compte dès qu'elle est réussie", () => {
+    expect(run([...two, 14])).toMatchObject({ current: 2, best: 2, milestone: null, week: { done: 1, target: 4, reached: false } });
+    expect(run([...two, 14, 15, 16, 17])).toMatchObject({ current: 3, todayDone: true, week: { done: 4, reached: true } });
+    expect(run([...two.slice(0, 7), 14])).toMatchObject({ current: 0, best: 1 });
   });
-
-  it("repos justifié (récupération basse) : la séance pas faite ne casse rien et n'utilise pas le joker", () => {
-    expect(sportStreak([sport(-2), sport(-1, { sessionsDone: 0, restJustified: true }), sport(0)], TODAY)).toMatchObject({ current: 3, jokerDate: null });
+  it("palier félicité le jour où la semaine est réussie, pas les jours suivants", () => {
+    expect(run([7, 8, 9, 10, 14, 15, 16, 17])).toMatchObject({ current: 2, milestone: 2 });
+    expect(run([7, 8, 9, 14, 15, 16, 17], 3)).toMatchObject({ current: 2, milestone: null });
   });
-});
-
-describe("jokers gagnés au sport", () => {
-  // Semaine du lundi 21 décembre (début des points) ; aujourd'hui : dimanche 27.
-  const SUN = "2026-12-27";
-  const week = (missed: number[]) => Array.from({ length: 14 }, (_, i) => ({ date: addDays("2026-12-14", i), mealsOnPlan: missed.includes(i - 7) ? 2 : 4 }));
-  const at = (...offsets: number[]) => offsets.map((o) => addDays("2026-12-21", o));
-  const run = (missed: number[], sessions: string[]) => mealStreak(week(missed), SUN, DEFAULT_REWARDS, sessions);
-
-  it("3 séances faites = 1 joker, qui couvre le 2e jour manqué de la semaine", () => {
-    expect(run([1, 4], at(0, 2, 3))).toMatchObject({ current: 12, jokerDate: at(1)[0], earned: { available: 0, points: 0, usedOn: at(4) } });
-    // Deux séances seulement : pas de joker en plus, la série repart et les points restent.
-    expect(run([1, 4], at(0, 2))).toMatchObject({ current: 2, earned: { available: 0, points: 2, usedOn: [] } });
-    // Une séance faite après le jour manqué ne le rattrape pas.
-    expect(run([1, 4], at(0, 2, 5))).toMatchObject({ current: 2, earned: { available: 1 } });
-  });
-
-  it("le joker de la semaine sert d'abord ; 2 jokers en réserve au plus ; rien avant le 21 décembre", () => {
-    expect(run([5], at(0, 1, 2))).toMatchObject({ jokerDate: at(5)[0], earned: { available: 1, usedOn: [] } });
-    expect(run([], at(0, 0, 1, 1, 2, 2, 3, 3)).earned).toEqual({ available: 2, points: 0, usedOn: [] });
-    expect(run([], at(-3, -2, -1)).earned).toEqual({ available: 0, points: 0, usedOn: [] });
-  });
-
-  it("annonce avant une séance", () => {
-    expect(sessionPointLine({ available: 0, points: 0, usedOn: [] })).toBe("🃏 Séance faite = 1 point (1/3 vers un joker)");
-    expect(sessionPointLine({ available: 1, points: 2, usedOn: [] })).toBe("🃏 Séance faite = 1 joker gagné");
-    expect(sessionPointLine({ available: 2, points: 0, usedOn: [] })).toBeNull();
+  it("jours à venir ignorés ; vacances : objectif allégé, semaine entière ignorée", () => {
+    expect(run([18, 19]).week.done).toBe(0);
+    expect(run([0, 1, 2, 3], 4, [7, 8, 9, 10, 11, 12, 13]).current).toBe(1);
+    expect(run([14, 15], 4, [16, 17, 18, 19]).week).toEqual({ done: 2, target: 2, reached: true });
   });
 });
 

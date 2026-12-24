@@ -60,6 +60,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
   const household = getSetting(db, "household");
   const evening = getSetting(db, "evening_kitchen");
   const goal = getSetting(db, "body_goal");
+  const season = getSetting(db, "season_plan");
   const creatine = getSetting(db, "creatine_reminder");
   // Conversation inconnue proposée seulement tant qu'elle n'est pas déjà enregistrée.
   const cfg = getConfig(db);
@@ -283,7 +284,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
           </label>
           <p className="mt-1 text-xs text-zinc-500">
             Gagnés avec la série « Repas » : les 4 prises validées chaque jour. La série « Sport » est comptée à part.
-            Un joker par semaine : un jour manqué ne casse pas la série. Trois séances faites en donnent un de plus (2 en réserve au plus).
+            Un jour manqué par semaine est pardonné, et les repas libres du plan comptent comme des prises validées.
             Telegram t&apos;annonce le matin ce qui est en jeu et te félicite une fois le palier atteint.
           </p>
           <label className="mt-3 flex flex-col gap-1 text-sm">
@@ -314,6 +315,22 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
             {goal.mode === "affiner" && <> Pause automatique : compétition dans les 7 jours, garde-fou récupération, énergie disponible basse sur 7 jours,
             perte de plus de 0,5 % par semaine ; semaine d&apos;entretien le {nextMaintenanceWeek(goal.since, today).split("-").reverse().join("/")}, puis toutes les 8 semaines.</>}
           </p>
+          <div className="mt-4 border-t border-zinc-100 pt-3 dark:border-zinc-800">
+            <label className="flex min-h-11 items-center justify-between gap-3 text-sm font-semibold">
+              Plan jusqu&apos;à la course
+              <input type="checkbox" name="season_enabled" defaultChecked={season.enabled} className="h-6 w-6" />
+            </label>
+            {([["start", "Début du plan"], ["launch", "Début du lancement (14 jours)"], ["lossUntil", "Dernier jour de perte de poids"], ["race", "Jour de la course"]] as const).map(([k, label]) => (
+              <label key={k} className="flex min-h-11 items-center justify-between gap-3 text-sm">
+                {label}
+                <input type="date" name={`season_${k}`} defaultValue={season[k]} required className={`${input} w-40`} />
+              </label>
+            ))}
+            <p className="mt-1 text-xs text-zinc-500">
+              Pendant la perte : un peu moins de féculents les jours faciles, 2 repas libres par semaine dont 1 copieux (1 pendant le lancement).
+              Du lendemain de la perte jusqu&apos;à 15 jours après la course : aucun déficit.
+            </p>
+          </div>
           <label className="mt-3 flex min-h-11 items-center justify-between gap-3 text-sm">
             Rappel quotidien de créatine
             <input type="checkbox" name="creatine_enabled" defaultChecked={creatine.enabled} className="h-6 w-6" />

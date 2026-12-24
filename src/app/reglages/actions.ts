@@ -1,5 +1,6 @@
 "use server";
 
+import { validateSeason } from "@/domain/season";
 import { parseCustomMantras, parseRewards } from "@/domain/motivation";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -92,6 +93,12 @@ export async function saveSettingsAction(fd: FormData) {
         mode: goalMode,
         since: goalMode === "affiner" && goalBefore.mode === "entretien" ? addDays(now, 1 - isoWeekday(now)) : goalBefore.since,
       });
+      const seasonBefore = getSetting(db, "season_plan");
+      const seasonDate = (k: "start" | "launch" | "lossUntil" | "race") => String(fd.get(`season_${k}`) ?? seasonBefore[k]);
+      const season = { enabled: fd.get("season_enabled") === "on", start: seasonDate("start"), launch: seasonDate("launch"), lossUntil: seasonDate("lossUntil"), race: seasonDate("race") };
+      const seasonError = season.enabled ? validateSeason(season) : null;
+      if (seasonError) throw { issues: [{ message: seasonError }] };
+      setSetting(db, "season_plan", season);
       setSetting(db, "creatine_reminder", { enabled: fd.get("creatine_enabled") === "on", doseG: Number(fd.get("creatine_dose_g") ?? 3) });
       setSetting(db, "mantras_enabled", fd.get("mantras_enabled") === "on");
       setSetting(db, "session_reminder_min", Number(fd.get("session_reminder_min") ?? 60));

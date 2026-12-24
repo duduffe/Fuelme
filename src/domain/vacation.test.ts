@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { feelingAdvice, feelingPauseUntil, type Feeling } from "./feeling";
-import { isComeback, mealStreak, sportStreak } from "./motivation";
+import { isComeback, mealStreak } from "./motivation";
 import { addDays } from "./time";
 import { addVacation, endVacation, scaledTarget, vacationOn, validateVacation } from "./vacation";
 
@@ -40,10 +40,8 @@ describe("séries en pause pendant les vacances", () => {
     expect(s.jokerDate).toBeNull();
     expect(isComeback(days, "2027-01-15")).toBe(false);
   });
-  it("un jour de vacances réussi compte quand même ; même règle pour le sport", () => {
+  it("un jour de vacances réussi compte quand même", () => {
     expect(mealStreak(days.map((d, i) => (i === 5 ? { ...d, mealsOnPlan: 4 } : d)), "2027-01-17").current).toBe(7);
-    const sport = days.map((d) => ({ date: d.date, off: !!d.off, sessionsPlanned: 1, sessionsDone: d.mealsOnPlan ? 1 : 0, movementDone: !!d.mealsOnPlan }));
-    expect(sportStreak(sport, "2027-01-17").current).toBe(6);
   });
 });
 

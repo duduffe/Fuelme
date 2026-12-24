@@ -4,7 +4,7 @@ import { allergyConflicts, getWeek, weekProgress } from "../services/menu";
 import { esc } from "./format";
 import { conjointSignature, type DayPlan } from "@/domain/dayPlan";
 import { congratulation, intakeReminders, intakeRemindersToSend, remindersToSend, sessionReminders } from "@/domain/motivation";
-import { loadMotivation, shortMotivationLines, STREAK_SENT_PREFIX, streakAlreadySent } from "../services/motivation";
+import { loadLaunch, loadMotivation, shortMotivationLines, STREAK_SENT_PREFIX, streakAlreadySent } from "../services/motivation";
 import { mealLogsFor } from "../services/day";
 import { loadFeeling } from "../services/feeling";
 import { isVacation, vacationFor } from "../vacations";
@@ -81,7 +81,7 @@ async function runOnce(db: Db, notifier: Notifier | null, now: LocalNow): Promis
             : n.type === "weekly_summary"
               ? (() => {
                   const w = loadWeeklySummary(db, now);
-                  return weeklySummaryMessage(w.summary, w.nextWeekMenuReady, shortMotivationLines(db, ctx.plan, now, "matin"), [...bodyTrendLines(recentMeasures(db, now.date), now.date), ...loadCheckpoint(db, now.date).lines]);
+                  return weeklySummaryMessage(w.summary, w.nextWeekMenuReady, shortMotivationLines(db, ctx.plan, now, "matin"), [...bodyTrendLines(recentMeasures(db, now.date), now.date), ...loadCheckpoint(db, now.date).lines, ...(loadLaunch(db, now.date)?.review ?? []).map((l) => `Lancement · ${l}`)]);
                 })()
               : eveningBrief(ctx.plan, ctx.tomorrowPlan, ctx.card, ctx.tomorrowRecipes, shortMotivationLines(db, ctx.plan, now, "soir"), ctx.tonight, ctx.checks, { tomorrowVacation: isVacation(db, addDays(now.date, 1)), askFeeling: loadFeeling(db, now.date).today === null });
     if (!(await notify(notifier, n.role, msg))) continue;
@@ -98,7 +98,7 @@ async function runOnce(db: Db, notifier: Notifier | null, now: LocalNow): Promis
   await alertAllergyIfNeeded(db, notifier, now);
   await remindIntakes(db, notifier, now, ctx.plan, ctx.recipes);
   await remindSessions(db, notifier, now, ctx.plan);
-  await congratulate(db, notifier, now, ctx.plan);
+  await congratulate(db, notifier, now);
   return sent;
 }
 
@@ -115,13 +115,13 @@ async function runVacation(db: Db, notifier: Notifier | null, now: LocalNow, pla
   for (const n of toSend(due, now.date, now, sentToday(db, now.date))) {
     const msg = n.type === "athlete_morning"
       ? vacationMessage(v, plan.sessions)
-      : vacationEndMessage(weekProgress(getWeek(db, weekStart(v.back))).hasMenu, loadMotivation(db, now, plan).meals.current);
+      : vacationEndMessage(weekProgress(getWeek(db, weekStart(v.back))).hasMenu, loadMotivation(db, now).meals.current);
     if (!(await notify(notifier, n.role, msg))) continue;
     remember(db, now.date, n.type, "vacances");
     sent.push(n.type);
   }
   await remindSessions(db, notifier, now, plan);
-  await congratulate(db, notifier, now, plan);
+  await congratulate(db, notifier, now);
   return sent;
 }
 
@@ -171,13 +171,13 @@ export async function remindIntakes(db: Db, notifier: Notifier | null, now: Loca
  * réussite du jour), jamais à l'avance. Pour la série « Repas », le plaisir gagné est noté
  * (il s'affiche ensuite sur le tableau de bord).
  */
-export async function congratulate(db: Db, notifier: Notifier | null, now: LocalNow, plan: DayPlan): Promise<string[]> {
+export async function congratulate(db: Db, notifier: Notifier | null, now: LocalNow): Promise<string[]> {
   if (!notifier) return [];
-  const m = loadMotivation(db, now, plan);
+  const m = loadMotivation(db, now);
   const items: { type: string; c: NonNullable<ReturnType<typeof congratulation>> }[] = [];
   const meals = congratulation(m.meals, m.rewards);
   if (meals) items.push({ type: `${STREAK_SENT_PREFIX}journee:${m.meals.milestone}`, c: meals });
-  if (m.sport.milestone !== null) items.push({ type: `${STREAK_SENT_PREFIX}sport:${m.sport.milestone}`, c: { title: `Sport : ${m.sport.milestone} jours !`, reward: null, next: null } });
+  if (m.sport.milestone !== null) items.push({ type: `${STREAK_SENT_PREFIX}sport:${m.sport.milestone}`, c: { title: `Sport : ${m.sport.milestone} semaines !`, reward: null, next: null } });
   const due = items.filter((x) => !streakAlreadySent(db, now.date, x.type));
   if (due.length > 0) {
     if (!(await notify(notifier, "athlete", congratulationMessage(due.map((x) => x.c))))) return [];

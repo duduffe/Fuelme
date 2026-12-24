@@ -1,4 +1,5 @@
 import { DEFAULT_REWARDS } from "@/domain/motivation";
+import { DEFAULT_SEASON, LAUNCH_CHECKS } from "@/domain/season";
 import { GARMENT_FITS } from "@/domain/progress";
 import { WEEK_TARGETS } from "@/domain/weekGoals";
 import { eq } from "drizzle-orm";
@@ -200,6 +201,10 @@ export const SETTINGS_SCHEMA = {
     .default([]),
   /** Mode vacances (`domain/vacation.ts`) : périodes sans menu, séries en pause. */
   vacations: z.array(z.object({ id: z.string().max(40), from: isoDate, to: isoDate })).max(200).default([]),
+  /** Plan de saison (`domain/season.ts`) : étapes calculées à partir de quatre dates. */
+  season_plan: z.object({ enabled: z.boolean(), start: isoDate, launch: isoDate, lossUntil: isoDate, race: isoDate }).default({ ...DEFAULT_SEASON }),
+  /** Règles du lancement cochées, par jour. */
+  launch_checks: z.record(isoDate, z.array(z.enum(LAUNCH_CHECKS))).default({}),
   /** Rappel quotidien de créatine (3 à 5 g), facultatif. */
   creatine_reminder: z.object({ enabled: z.boolean(), doseG: z.number().min(3).max(5) }).default({ enabled: false, doseG: 3 }),
 } as const;

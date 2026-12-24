@@ -126,7 +126,7 @@ describe("effet d'un cran sur le plan du jour", () => {
     expect([starch(p0), starch(p1), starch(p2)]).toEqual([[110, 110], [70, 70], [60, 60]]);
     expect(p1.targets.energy.deficitKcal).toEqual([p0.targets.energy.deficitKcal[0] + 90, p0.targets.energy.deficitKcal[1] + 90]);
     expect(p1.targets.plateCarbsG).toEqual([p0.targets.plateCarbsG[0] - 22, p0.targets.plateCarbsG[1] - 22]);
-    expect(p1.intakes.some((i) => i.notes.some((n) => n.includes("point des 4 semaines")))).toBe(true);
+    expect(p1.intakes.some((i) => i.notes.some((n) => n.includes("de déficit")))).toBe(true);
   });
   it("jour de musculation : 200 g → 160 g → 120 g ; jour d'endurance : inchangé", () => {
     expect([starch(plan(0, [gym])), starch(plan(1, [gym])), starch(plan(2, [gym]))]).toEqual([[200, 200], [160, 160], [120, 120]]);

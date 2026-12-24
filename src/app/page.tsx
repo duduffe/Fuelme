@@ -25,7 +25,7 @@ import { getDb } from "@/server/runtime";
 import { adviceAfter, mealLogsFor, mealLogTimesFor, offPlanLogs } from "@/server/services/day";
 import { treatFor } from "@/domain/treats";
 import { treatPlannedOn } from "@/server/services/treats";
-import { earnedRewards, loadMotivation, mantraFor } from "@/server/services/motivation";
+import { earnedRewards, loadLaunch, loadMotivation, mantraFor } from "@/server/services/motivation";
 import { allergyConflicts, athleteRecipesForDate, defaultMenuWeek, getWeek, oilAdviceFor, recipesForDate, weekProgress } from "@/server/services/menu";
 import { dayName, weekName, weekSteps } from "@/domain/weekNav";
 import { loadPresence } from "@/server/partner";
@@ -48,7 +48,9 @@ import { loadFeeling } from "@/server/services/feeling";
 import { isVacation, isVacationWeek, vacationFor } from "@/server/vacations";
 import { ExtrasCard, OffPlanNext } from "@/components/OffPlan";
 import { isExtraKey } from "@/domain/offPlan";
-import { EarnedJokersLine, ProgressLink, WeekGoalList } from "@/components/WeekGoals";
+import { LaunchCard } from "@/components/LaunchCard";
+import { seasonPhaseOn } from "@/domain/season";
+import { FreeMealsLine, ProgressLink, SportStreakBlock, WeekGoalList } from "@/components/WeekGoals";
 import { recentMeasures } from "@/server/services/body";
 import { loadCheckpoint } from "@/server/services/checkpoint";
 import { setViewAction } from "./actions";
@@ -232,8 +234,10 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
   const tonight = evening ? eveningTasksFor(db, date) : { tasks: [], totalMin: 0 };
   // Motivation : mantra du jour affiché, séries de réussites sur la journée en cours.
   const mantra = mantraFor(db, plan, "matin");
-  const motivation = date === now.date ? loadMotivation(db, now, plan) : null;
+  const motivation = date === now.date ? loadMotivation(db, now) : null;
   const meals = motivation?.meals ?? null;
+  const launch = date === now.date ? loadLaunch(db, date) : null;
+  const phase = seasonPhaseOn(getSetting(db, "season_plan"), date);
   // Objectif affiché : le plaisir en jeu aujourd'hui, sinon le prochain.
   const goal = motivation ? (!motivation.stake.todayDone && motivation.stake.today) || motivation.stake.next : null;
   const earned = (motivation ? earnedRewards(db, now.date) : []).map((e) => {
@@ -429,12 +433,15 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
 
       {view === "athlete" && canEdit && date === now.date && <FeelingCard date={date} today={feeling.today} advice={feeling.advice} />}
 
+      {view === "athlete" && launch && <LaunchCard launch={launch} date={date} canEdit={canEdit} />}
+
       {view === "athlete" && motivation && meals && (
         <Card>
           <div className="flex items-center justify-between gap-2">
             <h2 className="font-semibold">Ma semaine</h2>
             <Link href="/progres" className="-my-2 flex min-h-11 items-center text-sm font-medium text-sky-700 dark:text-sky-400">Voir mes progrès ›</Link>
           </div>
+          {phase && <p className="text-sm text-zinc-600 dark:text-zinc-400">Étape : {phase.label}{phase.to && `, jusqu'au ${formatDay(phase.to, isoWeekday(phase.to))}`}</p>}
           <WeekGoalList goals={motivation.week} />
           <div className="mt-3 border-t border-zinc-100 pt-3 dark:border-zinc-800">
             <p className="text-sm font-semibold">
@@ -458,9 +465,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
                   ? "4 prises validées ✓ Bravo."
                   : <>Aujourd&apos;hui, il reste : {motivation.remaining.join(", ")}.{motivation.stake.today && <strong> Fais-le et tu gagnes ton plaisir ce soir.</strong>}</>}
             </p>
-            {joker && <p className="mt-1 text-sm">🃏 {formatDay(joker, isoWeekday(joker))} manqué : joker de la semaine utilisé, ta série continue.</p>}
-            {meals.earned.usedOn.map((d) => <p key={d} className="mt-1 text-sm">🃏 {formatDay(d, isoWeekday(d))} manqué : un joker gagné au sport a protégé ta série.</p>)}
-            <EarnedJokersLine e={meals.earned} />
+            {joker && <p className="mt-1 text-sm">🃏 {formatDay(joker, isoWeekday(joker))} manqué : pardonné, ta série continue.</p>}
             {earned.map((e) => (
               <div key={`${e.date}-${e.at}`} className="mt-1 text-sm font-medium text-green-800 dark:text-green-300">
                 <p>🏅 Gagné le {formatDay(e.date, isoWeekday(e.date))} ({e.at} jours) : {e.reward}</p>
@@ -472,12 +477,9 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
                 )}
               </div>
             ))}
-            <p className="mt-2 text-sm">
-              <span className="font-semibold">{motivation.sport.current > 0 ? "🔥 " : ""}Série sport : {motivation.sport.current} jour{motivation.sport.current > 1 ? "s" : ""}</span>
-              {motivation.sport.best > motivation.sport.current && <span className="text-zinc-500"> · record {motivation.sport.best}</span>}
-              {motivation.sport.todayDone && <span className="text-zinc-600 dark:text-zinc-400"> · fait aujourd&apos;hui ✓</span>}
-            </p>
+            {motivation.freeMeals && <FreeMealsLine f={motivation.freeMeals} />}
           </div>
+          <SportStreakBlock s={motivation.sport} />
           {progressTodo && <ProgressLink>📏 {progressTodo}</ProgressLink>}
         </Card>
       )}
