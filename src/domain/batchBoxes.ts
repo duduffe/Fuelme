@@ -1,4 +1,5 @@
-import { isProteinLine, lineFactor, type Preparation, type Starch } from "./shopping";
+import { fractionText, mealShares } from "./servings";
+import type { Preparation, Starch } from "./shopping";
 import { needsThaw, starchFrozenOn } from "./storage";
 import { weekdayName, type IsoDate } from "./time";
 import type { MealSlot } from "./types";
@@ -24,32 +25,7 @@ export interface StarchMeal {
 
 const WHEN: Record<MealSlot, string> = { petit_dejeuner: "matin", dejeuner: "midi", collation: "après-midi", diner: "soir" };
 
-const FRACTIONS: readonly (readonly [value: number, text: string])[] = [
-  [1 / 8, "un huitième"], [1 / 6, "un sixième"], [1 / 5, "un cinquième"], [1 / 4, "un quart"], [1 / 3, "un tiers"],
-  [2 / 5, "deux cinquièmes"], [1 / 2, "la moitié"], [3 / 5, "trois cinquièmes"], [2 / 3, "deux tiers"], [3 / 4, "trois quarts"], [4 / 5, "quatre cinquièmes"],
-];
-/** La fraction simple la plus proche, celle qu'on sait couper à l'œil. */
-export const fractionText = (share: number): string => FRACTIONS.reduce((a, b) => (Math.abs(b[0] - share) < Math.abs(a[0] - share) ? b : a))[1];
-
 type Meal = NonNullable<Preparation["meals"]>[number];
-
-/** Part de chaque repas dans le plat : la viande suit les portions de viande, le reste l'assiette de chacun. */
-export function mealShares(p: Preparation): number[] {
-  const meals = p.meals ?? [];
-  const sum = (f: (m: Meal) => number) => meals.reduce((s, m) => s + f(m), 0);
-  const parts = { all: sum((m) => m.weight), meat: sum((m) => m.meat ?? m.weight), athlete: sum((m) => Number(m.athlete ?? true)) };
-  const got = meals.map(() => 0);
-  for (const ing of p.recipe.ingredients) {
-    if (ing.unit === "piece") continue; // Au poids seulement : les pièces suivent le reste du plat.
-    const q = ing.quantity * lineFactor(p, ing);
-    meals.forEach((m, i) => {
-      const part = ing.scope === "athlete" ? Number(m.athlete ?? true) / (parts.athlete || 1) : isProteinLine(p.recipe, ing) ? (m.meat ?? m.weight) / (parts.meat || 1) : m.weight / (parts.all || 1);
-      got[i]! += q * part;
-    });
-  }
-  const total = got.reduce((s, g) => s + g, 0);
-  return total > 0 ? got.map((g) => g / total) : meals.map((m) => m.weight / (parts.all || 1));
-}
 
 const isAlone = (m: Meal) => (m.athlete ?? true) && m.weight <= 1 + 1e-9;
 function labelOf(m: Meal): string {

@@ -238,7 +238,7 @@ describe("à congeler en rentrant des courses", () => {
     const menu: WeekMenu = { "2026-12-07": day({ diner: 901 }), "2026-12-10": day({ diner: 902 }), "2026-12-13": day({ diner: 903 }) };
     const recipes = [meat(901), meat(902), meat(903)];
     expect(freeze(menu, recipes)).toEqual([
-      "410 g de filets de poulet (jeudi)", "410 g de filets de poulet (dimanche)",
+      "410 g de filets de poulet (jeudi)", "410 g de filets de poulet (dimanche 13)",
     ]);
   });
   it("un plat du batch reste au frigo : il est cuit le dimanche", () => {

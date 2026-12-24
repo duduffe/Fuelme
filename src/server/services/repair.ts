@@ -13,7 +13,7 @@ import { mealLogs } from "../db/schema";
 import { getSetting, setSetting } from "../db/settings";
 import { isOfficeDay } from "../plan";
 import { backOn, frozenFrom, movedBatch, shoppingClosed } from "./batchState";
-import { batchBudget, eatNowPlan, emptyMenuDay, fixExclusions, getWeek, liveWeek, meatStock, menuDays, menuHistory, slotOver, staleSlots, startManualWeek, weekMarks, writeWeek, type StoredWeek } from "./menu";
+import { batchBudget, eatNowPlan, emptyMenuDay, feeds, fixExclusions, getWeek, liveWeek, meatStock, menuDays, menuHistory, slotOver, staleSlots, startManualWeek, weekMarks, writeWeek, type StoredWeek } from "./menu";
 import { weekStockFrom } from "./purchases";
 import { listRecipes } from "./recipes";
 
@@ -131,8 +131,9 @@ export function repairWeek(db: Db, weekStart: IsoDate, now: LocalNow, from: IsoD
   const cookedAhead = recipes.filter(needsBatch).map((r) => r.id);
 
   /**
-   * Le plat d'un jour à venir, qui prend celui-ci en échange : rien à racheter, et la journée en cours ne bouge pas. Le
-   * mieux assorti d'abord, puis le plus proche.
+   * Le plat d'un jour à venir, qui prend celui-ci en échange : rien à racheter, et la journée en cours ne bouge pas.
+   * Seulement entre repas du même nombre de convives : sa boîte du midi ne nourrit pas toute la famille le soir. Le mieux
+   * assorti d'abord, puis le plus proche.
    */
   const exchange = (menu: WeekMenu, date: IsoDate, slot: MealSlot): WeekMenu | null => {
     const mine = menu[date]![slot].recipeId!;
@@ -141,6 +142,7 @@ export function repairWeek(db: Db, weekStart: IsoDate, now: LocalNow, from: IsoD
     const options = days.flatMap((d) => MEAL_SLOTS.map((s) => ({ date: d.date, slot: s, id: menu[d.date]?.[s]?.recipeId ?? null })))
       .filter((o) => isMain(o.slot) === isMain(slot) && o.date !== date && o.date > now.date && o.id !== null && o.id !== mine && open(o.date, o.slot))
       .filter((o) => byId.get(o.id!)?.slots.includes(slot) && byId.get(mine)?.slots.includes(o.slot))
+      .filter((o) => feeds(dayOf.get(o.date)!, o.slot, dayOf.get(date)!, slot) && feeds(dayOf.get(date)!, slot, dayOf.get(o.date)!, o.slot))
       .map((o) => ({ ...o, menu: putMeal(putMeal(menu, date, slot, o.id!), o.date, o.slot, mine) }))
       .filter((o) => wrong(o.menu).length < badBefore && eveningOverflow(o.menu, days, recipes) <= lateBefore && !twiceADay(o.menu, date) && !twiceADay(o.menu, o.date))
       .map((o) => ({ ...o, stale: staleSlots(o.menu, days, recipes, history).size }));
@@ -222,8 +224,9 @@ export function postponeDinner(db: Db, now: LocalNow): { dish: number | null; mo
   const byId = new Map(recipes.map((r) => [r.id, r]));
   const history = menuHistory(db, weekStart);
   const base = freeSlot(week.menu, now.date, "diner");
-  const later = menuDays(db, weekStart, now).filter((d) => d.date > now.date).reverse();
-  for (const day of later) {
+  const days = menuDays(db, weekStart, now);
+  const tonight = days.find((d) => d.date === now.date)!;
+  for (const day of days.filter((d) => d.date > now.date && feeds(tonight, "diner", d, "diner")).reverse()) {
     const replaced = base[day.date]?.diner?.recipeId ?? null;
     if (replaced !== null && byId.get(replaced)?.batch_cooking !== false) continue;
     const moved = choosePick({ menu: base, day, recipes, history, slot: "diner", recipeId: dish });
@@ -261,9 +264,9 @@ export function eatNow(db: Db, recipeId: number, now: LocalNow, logged: (date: I
   let later = plan.moved ? plan.replaced : null;
   if (plan.from && !plan.moved) {
     const { date, slot } = plan.from;
-    const day = menuDays(db, plan.weekStart, now).find((d) => d.date === date)!;
+    const [today, day] = [now.date, date].map((x) => menuDays(db, plan.weekStart, now).find((d) => d.date === x)!) as [MenuDay, MenuDay];
     const dish = listRecipes(db).find((r) => r.id === plan.replaced);
-    const fits = dish?.slots.includes(slot) && mealBlocked(dish, day, slot, menuUsages(menu)) === null;
+    const fits = dish?.slots.includes(slot) && feeds(today, plan.slot, day, slot) && mealBlocked(dish, day, slot, menuUsages(menu)) === null;
     later = fits ? dish!.id : (rescueDish(db, slot === "dejeuner" && isOfficeDay(db, date))?.id ?? null);
     if (later !== null) menu = putMeal(menu, date, slot, later);
   }

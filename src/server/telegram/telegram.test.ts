@@ -287,13 +287,13 @@ describe("carte du conjoint : qui finit le dîner", () => {
     const { planInput } = await import("@/domain/fixtures.test-utils");
     const plat = {
       title: "Poulet sauce tomate", reheat_steps: null, crudites: false, cooked_veg_swap: null, storage: null, batch_cooking: false, steps_md: "1. Réchauffer la sauce.",
-      prep_active_min: 10, temps_cuisson_autonome_min: 0, lego: { starch_options: ["riz_basmati" as const], instructions: "" }, ingredients: [{ base: "b" }],
+      prep_active_min: 10, temps_cuisson_autonome_min: 0, lego: { starch_options: ["riz_basmati" as const], instructions: "" }, ingredients: [{ name: "poulet rôti", quantity: 380, unit: "g" as const, store: "ferme_collonges" as const, scope: "famille" as const, pantry: false, base: "b" }],
     };
     const text = (office: boolean) => {
       const plan = computeDayPlan(planInput({ office: { yesterday: false, today: office, tomorrow: false } }));
       return conjointMessage(buildConjointCard({ plan, dinner: plat, tomorrow: {}, baseTitles: new Map([["b", "Poulet rôti nature"]]) }), plan.date).text;
     };
-    expect(text(true)).toContain("🍳 À 19 h 20, finis le dîner : 10 min, avec « Poulet rôti nature » préparé au batch.\n1. Réchauffer la sauce.");
+    expect(text(true)).toContain("🍳 À 19 h 20, finis le dîner : 10 min, avec « Poulet rôti nature » préparé au batch.\nIl te faut : 380 g de poulet rôti.\nRéchauffer la sauce.");
     expect(text(false)).toContain("🍳 L'Athlète s'occupe du dîner (10 min) : rien à faire.");
     expect(text(false)).not.toContain("Réchauffer la sauce");
   });

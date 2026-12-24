@@ -54,7 +54,7 @@ describe("repas en deux temps au moins : entrée, dessert ou fromage (Athlète, 
 
   it("cuisson du jour servie à partir du mercredi : viande à congeler à l'achat", () => {
     const meals = (date: string) => [{ date, slot: "diner" as const, weight: 1 }];
-    expect(freezeDay({ recipe: { batch_cooking: false }, meals: meals("2026-12-20") })).toBe("dimanche");
+    expect(freezeDay({ recipe: { batch_cooking: false }, meals: meals("2026-12-20") })).toBe("dimanche 20");
     expect(freezeDay({ recipe: { batch_cooking: false }, meals: meals("2026-12-16") })).toBe("mercredi");
     expect(freezeDay({ recipe: { batch_cooking: false }, meals: meals("2026-12-15") })).toBeNull();
     expect(freezeDay({ recipe: { batch_cooking: true }, meals: meals("2026-12-20") })).toBeNull();

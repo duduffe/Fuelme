@@ -78,7 +78,8 @@ export function eveningTasks(input: {
 
   const l = input.tomorrowLunch;
   if (input.tomorrowOffice && l) {
-    if (d && l.id === d.id) tasks.push({ kind: "boite", text: `Boîte de demain : mettre une portion de « ${l.title} » de côté ce soir`, order: "Avant de servir, mets une portion de côté pour ta boîte de demain.", min: 0 });
+    // Un plat du batch a déjà sa boîte ; la part à garder d'un plat de ce soir est dite au moment de servir.
+    if (d && l.id === d.id) { if (d.batch_cooking === false) tasks.push({ kind: "boite", text: `Boîte de demain : mettre une portion de « ${l.title} » de côté ce soir`, min: 0 }); }
     else if (isAssembly(l as MenuRecipe)) {
       const min = eveningWorkMin(l as MenuRecipe);
       tasks.push({ kind: "boite", text: `Assembler la boîte de demain : « ${l.title} »${basesLine(l, input.baseTitles)} (≈ ${min} min)`, order: `Assemble ta boîte de demain : « ${l.title} »${basesLine(l, input.baseTitles)}, ${min} min.`, min, recipeId: l.id });

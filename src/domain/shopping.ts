@@ -281,12 +281,14 @@ export const usesFreshMeat = (r: Pick<Recipe, "batch_cooking" | "kind" | "ingred
 /**
  * Cuisson du jour servie trop tard pour que sa viande fraîche attende au réfrigérateur → « à congeler » en rentrant des
  * courses (`toFreeze`), et rappel de sortie du congélateur la veille au soir (`eveningTasks`). `from` : voir
- * `freezeFrom`, le mercredi par défaut. Renvoie le jour (« jeudi »), ou `null`.
+ * `freezeFrom`, le mercredi par défaut. Renvoie le jour à écrire sur le sachet, ou `null` : « jeudi », mais « dimanche 10 »,
+ * parce que le samedi des courses, « dimanche » serait demain.
  */
 export function freezeDay(p: Pick<Preparation, "meals"> & { recipe: Pick<Recipe, "batch_cooking"> }, from?: IsoDate): string | null {
   if (p.recipe.batch_cooking !== false || !p.meals?.length) return null;
   const first = p.meals.map((m) => m.date).sort()[0]!;
-  return first >= (from ?? freezeFrom(addDays(weekStart(first), -2))) ? WEEKDAYS[isoWeekday(first)]! : null;
+  const day = isoWeekday(first);
+  return first >= (from ?? freezeFrom(addDays(weekStart(first), -2))) ? `${WEEKDAYS[day]}${day >= 6 ? ` ${Number(first.slice(8))}` : ""}` : null;
 }
 
 /** Besoin d'une base du batch sur la semaine (voir `baseNeeds` dans `bases.ts`). */
@@ -427,7 +429,7 @@ export const shoppingExport = (groups: readonly ShoppingGroup[], marks: ListMark
 /** « filets de poulet : 970 g », « citron : 4 ». */
 export const itemLine = (i: Pick<ShoppingItem, "name" | "quantity" | "unit">): string => `${i.name} : ${i.unit === "piece" ? i.quantity : formatQuantity(i.quantity, i.unit)}`;
 
-/** À congeler en rentrant des courses : la viande cuite plus tard dans la semaine, par jour (« 400 g de filets de poulet (dimanche) »). */
+/** À congeler en rentrant des courses : la viande cuite plus tard dans la semaine, par jour (« 400 g de filets de poulet (dimanche 10) »). */
 export const toFreeze = (groups: readonly ShoppingGroup[]): string[] =>
   groups.flatMap((g) => g.items.flatMap((i) => (i.freeze ?? []).map((f) => `${formatQuantity(f.quantity, i.unit)} ${de(i.name)} (${f.day})`)));
 export const freezeText = (freeze: readonly string[]): string => `En rentrant, mets au congélateur${freeze.length > 1 ? ", un sachet par jour" : ""} : ${freeze.join(", ")}.`;

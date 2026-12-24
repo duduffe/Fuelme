@@ -25,6 +25,7 @@ import { officeDayInfo } from "@/server/plan";
 import { getDb } from "@/server/runtime";
 import { adviceAfter, mealLogsFor, mealLogTimesFor, offPlanLogs } from "@/server/services/day";
 import { athleteRecipesForDate } from "@/server/services/menu";
+import { shareText } from "@/domain/servings";
 import { loadContext } from "@/server/telegram/context";
 import { vacationFor } from "@/server/vacations";
 import { BottomNav } from "./BottomNav";
@@ -72,17 +73,15 @@ function ConjointCardView({ card }: { card: ConjointCard }) {
             <ul className="mt-1 text-zinc-600 dark:text-zinc-300">{card.familyBase.cook.steps.map((l) => <li key={l}>{l}</li>)}</ul>
           </div>
         )}
+        {card.keepBox && <p className="mt-2 font-medium">{card.keepBox}</p>}
       </Card>
       <Card>
         <h2 className="text-sm font-semibold uppercase tracking-wide text-zinc-500">2 · Assiette Athlète (Lego)</h2>
         {card.athleteAway ? (
-          <>
-            <p className="mt-1 text-sm">{card.athleteAway === "resto" ? "Athlète au resto ce soir" : "🧳 Athlète en déplacement ce soir"} : pas d&apos;assiette à préparer.</p>
-            {card.keepBox && <p className="mt-1 font-medium">{card.keepBox}</p>}
-          </>
+          <p className="mt-1 text-sm">{card.athleteAway === "resto" ? "Athlète au resto ce soir" : "🧳 Athlète en déplacement ce soir"} : pas d&apos;assiette à préparer.</p>
         ) : (<>
         <p className="mt-1">
-          <strong>{a.proteinG} g</strong> de protéines
+          {a.share ? <><strong>{a.share.charAt(0).toUpperCase() + a.share.slice(1)}</strong> ({a.proteinG} g de protéines)</> : <><strong>{a.proteinG} g</strong> de protéines</>}
           {a.starchG !== null && <> · <strong>{a.starchG} g</strong> de {a.starchLabel ?? "féculents cuits"}{a.starchFrom ? ` (${a.starchFrom})` : ", pesés à part"}</>}
         </p>
         {a.completeDish && <p className="mt-1 text-sm font-medium">{a.completeDish}</p>}
@@ -170,7 +169,7 @@ export async function DayDetail({ role, view, date, base }: { role: Role; view: 
   const tomorrow = addDays(date, 1);
 
   // Les mêmes données que les messages Telegram : la carte du dîner dit partout la même chose (resto, déplacement, féculents).
-  const { plan, tomorrowPlan, recipes: recipesToday, presence, oil, card, tonight, allergy } = loadContext(db, date, now);
+  const { plan, tomorrowPlan, recipes: recipesToday, presence, oil, card, tonight, allergy, servings } = loadContext(db, date, now);
   const vacation = vacationFor(db, date);
   const office = officeDayInfo(db, date);
   const monday = weekStart(date);
@@ -364,6 +363,7 @@ export async function DayDetail({ role, view, date, base }: { role: Role; view: 
                 <IntakeRow key={logKeys[t.k]} i={plan.intakes[t.k]!} logKey={logKeys[t.k]!} date={date} log={logs.get(logKeys[t.k]!)} loggedAt={logTimes.get(logKeys[t.k]!)} canEdit={canEdit} next={t.k === nextIndex} offPlan={offPlanFor(logKeys[t.k]!)}
                   changeHref={plan.intakes[t.k]!.kind in recipesToday && recipesToday[plan.intakes[t.k]!.kind as keyof typeof recipesToday] ? `/menu/choisir?w=${monday}&d=${date}&slot=${plan.intakes[t.k]!.kind}` : undefined}
                   recipe={plan.intakes[t.k]!.kind in recipesToday ? recipesToday[plan.intakes[t.k]!.kind as keyof typeof recipesToday] : undefined}
+                  share={shareText(servings.get(`${date}:${plan.intakes[t.k]!.kind}`))}
                   presence={plan.intakes[t.k]!.kind in presence ? presence[plan.intakes[t.k]!.kind as keyof typeof presence] : undefined} />
               ),
             ])}

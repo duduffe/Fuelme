@@ -15,6 +15,7 @@ import { isDish, type ReadyFood } from "../services/cooked";
 import type { PackedItem } from "../services/bag";
 import { esc, type InlineButton, type OutgoingMessage } from "./format";
 
+const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const DAYS = ["", "lun.", "mar.", "mer.", "jeu.", "ven.", "sam.", "dim."];
 export const dayLabel = (date: string) => `${DAYS[isoWeekday(date)]} ${Number(date.slice(8))}/${date.slice(5, 7)}`;
 
@@ -67,12 +68,13 @@ export function conjointMessage(card: ConjointCard, date: string, title = "🍽 
     `<b>${esc(dish ?? "Pas de plat planifié")}</b>`,
     ...(reheat ? [`♨️ ${esc(reheat)}`] : []),
     ...(cook ? [esc(cookLine(cook)), ...(cook.by === "conjoint" ? cook.steps.map((l) => esc(l)) : [])] : []),
+    ...(card.keepBox ? [`<b>${esc(card.keepBox)}</b>`] : []),
     "",
     "<b>Assiette de l'Athlète</b>",
     ...(card.athleteAway
-      ? [card.athleteAway === "resto" ? "Au resto ce soir : rien à préparer" : "🧳 En déplacement ce soir : rien à préparer", ...(card.keepBox ? [`<b>${esc(card.keepBox)}</b>`] : [])]
+      ? [card.athleteAway === "resto" ? "Au resto ce soir : rien à préparer" : "🧳 En déplacement ce soir : rien à préparer"]
       : [
-          `${a.starchG !== null ? `${a.starchG} g de ${esc(a.starchLabel ?? "féculents cuits")}${a.starchFrom ? ` (${a.starchFrom})` : ""} · ` : ""}${a.proteinG} g de protéines`,
+          [a.share ? capital(a.share) : `${a.proteinG} g de protéines`, ...(a.starchG !== null ? [`${a.starchG} g de ${esc(a.starchLabel ?? "féculents cuits")}${a.starchFrom ? ` (${a.starchFrom})` : ""}`] : [])].join(" · "),
           ...(a.completeDish ? [esc(a.completeDish)] : []),
           ...(a.vegetables ? [esc(a.vegetables)] : []),
           ...(a.sides.length ? [`En plus : ${a.sides.map(esc).join(", ")}`] : []),

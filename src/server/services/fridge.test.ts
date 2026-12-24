@@ -340,6 +340,9 @@ describe("Mon frigo : plats « Cuisiné » au batch", () => {
     expect(menu[res.from!.date]![res.from!.slot].recipeId).toBe(res.later);
     if (res.moved) expect(res.later).toBe(old);
     expect(res.later).not.toBeNull();
+    // Une boîte prévue pour une personne ne fait pas le dîner de la famille.
+    const plates = new Map(menuDays(db, WEEK, found.now).map((d) => [d.date, d.meatPlates!]));
+    expect(plates.get(res.from!.date)![res.from!.slot]! + 0.5).toBeGreaterThanOrEqual(plates.get(found.now.date)!.diner!);
   }, 20_000);
 
   it("« Reste à cuisiner » : la viande cochée ou pesée baisse quand on cuisine ou qu'on mange", () => {

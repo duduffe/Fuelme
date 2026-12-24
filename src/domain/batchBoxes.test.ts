@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { baseBoxes, boxLine, dishBoxes, fractionText, mealShares, starchBoxes, type StarchMeal } from "./batchBoxes";
+import { baseBoxes, boxLine, dishBoxes, starchBoxes, type StarchMeal } from "./batchBoxes";
 import { RecipeSchema, type RecipeInput } from "./recipe.schema";
 import type { Preparation } from "./shopping";
 
@@ -38,15 +38,6 @@ describe("une boîte par repas, au bon endroit", () => {
   });
   it("un plat qui ne se congèle pas reste au frigo", () => {
     expect(lines(dish([{ date: THU, slot: "diner", weight: 3 }], { storage: { mode: "sous_vide", keeps_days: 5, thaw_lead_h: 0 } }))).toEqual(["Le dîner de jeudi : tout le plat, au frigo."]);
-  });
-  it("la viande suit les portions de viande, le supplément ne va qu'à l'Athlète", () => {
-    const shares = mealShares(dish([{ date: MON, slot: "diner", weight: 3, meat: 2, athlete: false }, { date: TUE, slot: "dejeuner", weight: 1, meat: 2 }]));
-    expect(shares.reduce((a, b) => a + b, 0)).toBeCloseTo(1);
-    // 600 g de viande à moitié, 600 g de sauce pour un quart : 450 g sur 1 200 g.
-    expect(shares[1]).toBeCloseTo(0.375);
-  });
-  it("la fraction la plus proche, facile à couper", () => {
-    expect([0.26, 0.31, 0.5, 0.19, 0.7].map(fractionText)).toEqual(["un quart", "un tiers", "la moitié", "un cinquième", "deux tiers"]);
   });
 });
 

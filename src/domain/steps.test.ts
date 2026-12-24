@@ -42,7 +42,7 @@ describe("un lundi de bureau, muscu à 12 h 30", () => {
   const tomorrow = { petit_dejeuner: BIRCHER, dejeuner: POULET, collation: COTTAGE, diner: PORC };
   const input = base(planOf("2027-01-04", true, [MUSCU]), {
     dishes: { petit_dejeuner: FROMAGE_BLANC, dejeuner: CHILI, collation: COTTAGE, diner: POULET }, weighIn: true, tape: true,
-    tasks: [{ kind: "boite", text: "…", order: "Avant de servir, mets une portion de côté pour ta boîte de demain.", min: 0 }],
+    servings: new Map([["2027-01-04:diner", { ingredients: [], aside: 0.24, mine: 0.4, count: null }]]),
     tomorrow: { dishes: tomorrow, bag: officeBagItems(tomorrowPlan, tomorrow) },
   });
   const steps = daySteps(input);
@@ -60,9 +60,19 @@ describe("un lundi de bureau, muscu à 12 h 30", () => {
     expect(lines(at(steps, "13:10"))[1]).toMatch(/^Ta boîte : Chili doux de dinde, avec \d+ g de patate douce rôtie\.$/);
     expect(lines(at(steps, "13:10"))).toContain("Pour réchauffer : 2 min 30 au micro-ondes, couvert.");
   });
-  it("le conjoint finit le dîner ; la portion de demain se met de côté avant de servir", () => {
+  it("le conjoint finit le dîner et garde sa boîte de demain ; seule, c'est elle, avant de servir", () => {
+    const dinner = (over: Partial<StepsInput> = {}) => lines(at(daySteps({ ...input, ...over }), "19:30"));
     expect(lines(at(steps, "18:45"))).toEqual(["Ton conjoint finit le dîner (8 min)."]);
-    expect(lines(at(steps, "19:30"))[0]).toBe("Avant de servir, mets une portion de côté pour ta boîte de demain.");
+    expect(dinner().filter((l) => /de côté/.test(l))).toEqual([]);
+    expect(dinner({ partnerHome: false })[0]).toBe("Avant de servir, mets un quart du plat de côté : c'est ta boîte de demain.");
+    expect(dinner().find((l) => /^Poulet/.test(l))).toMatch(/^Poulet miel-moutarde et légumes rôtis : un gros tiers du reste, avec \d+ g de patate douce rôtie\.$/);
+  });
+  it("à la maison le lendemain : ce qui est gardé est le déjeuner", () => {
+    const servings = new Map([["2027-01-10:diner", { ingredients: [{ name: "colin", quantity: 330, unit: "g" as const }], aside: 0.5, mine: null, count: null }]]);
+    const steps = daySteps(base(planOf("2027-01-10", false), { dishes: { diner: COLIN }, servings }));
+    expect(lines(at(steps, "19:30"))[0]).toBe("Avant de servir, mets la moitié du plat de côté : c'est le déjeuner de demain.");
+    // Les quantités de ce repas, pas celles de la fiche.
+    expect(at(steps, "19:05")!.lines[0]!.how![0]).toBe("Il te faut : 330 g de colin.");
   });
   it("le soir : le sac, avec les minutes, les quantités et la recette de ce qui se prépare ; pas les électrolytes, toujours dans le sac", () => {
     const soir = steps.at(-1)!;
@@ -340,7 +350,7 @@ describe("samedi : les courses", () => {
   const TRIP: ShoppingTrip = {
     href: "/courses?w=2027-01-11", started: false, pantry: ["huile d'olive"],
     stores: [{ label: "Grand Frais", items: ["brocoli : 600 g", "citron : 4"] }, { label: "Picard", items: ["crevettes : 700 g"] }],
-    freeze: ["400 g de filets de poulet (dimanche)", "700 g de rumsteck (jeudi)"],
+    freeze: ["400 g de filets de poulet (dimanche 17)", "700 g de rumsteck (jeudi)"],
   };
   const steps = daySteps(base(planOf(SATURDAY, false), { trip: TRIP }));
   it("à 10 h : le placard, puis un magasin par ligne, la liste repliée, et un seul bouton", () => {
@@ -354,7 +364,7 @@ describe("samedi : les courses", () => {
   });
   it("au retour : ce qui va au congélateur, un sachet par jour ; rien à congeler, pas de consigne", () => {
     expect(at(steps, "12:00")).toMatchObject({ id: "rangement", title: "Range les courses" });
-    expect(lines(at(steps, "12:00"))).toEqual(["Mets au congélateur, un sachet par jour : 400 g de filets de poulet (dimanche), 700 g de rumsteck (jeudi).", "Le reste va au frigo et au placard."]);
+    expect(lines(at(steps, "12:00"))).toEqual(["Mets au congélateur, un sachet par jour : 400 g de filets de poulet (dimanche 17), 700 g de rumsteck (jeudi).", "Le reste va au frigo et au placard."]);
     expect(daySteps(base(planOf(SATURDAY, false), { trip: { ...TRIP, freeze: [] } })).some((s) => s.id === "rangement")).toBe(false);
   });
   it("la marche attend le retour des courses ; avec le batch le même jour, elle saute", () => {

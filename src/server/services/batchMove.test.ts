@@ -9,7 +9,7 @@ import { batchStartsToday, batchUnsure, moveBatch, pendingBatch, weekHeader } fr
 import { loadBatch } from "./batchRun";
 import { batchDay } from "./batchState";
 import { cartAll, finishBatch } from "./fridgeSync";
-import { generateWeek, getWeek, liveWeek, recipesForDate, starchSources } from "./menu";
+import { generateWeek, getWeek, liveWeek, menuDays, recipesForDate, starchSources } from "./menu";
 import { listRecipes } from "./recipes";
 import { loadSteps } from "./steps";
 import { answerSurprise } from "../surprise";
@@ -59,6 +59,12 @@ describe("batch pas fait", () => {
     if (before.some((m) => m.date === "2027-01-05" && m.slot === "diner" && needsBatch(m.r))) expect(after.find((m) => m.date === "2027-01-05" && m.slot === "diner")!.r.sos_kind).toBe("placard_5min");
     const known = new Set(before.map((m) => m.r.id));
     expect(after.every((m) => known.has(m.r.id) || m.r.sos_kind)).toBe(true);
+    // Ce qui est acheté pour une personne n'en nourrit pas quatre : l'échange se fait entre repas du même nombre de convives.
+    const plates = new Map(menuDays(db, WEEK, at(SUNDAY, "20:30")).map((d) => [d.date, d.meatPlates!]));
+    const swapped = repairs.filter((r) => !byId.get(r.after)!.sos_kind);
+    expect(swapped.length).toBeGreaterThan(0);
+    for (const r of swapped)
+      expect(before.some((m) => m.r.id === r.after && Math.abs(plates.get(m.date)![m.slot]! - plates.get(r.date)![r.slot]!) <= 0.5), JSON.stringify(r)).toBe(true);
   });
 
   it("il ne cuisine que la suite : les plats, les boîtes et les féculents d'avant ce soir-là n'y sont plus", () => {

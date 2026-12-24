@@ -11,7 +11,7 @@ import { tasteOf, type Retired } from "@/domain/recipeFeedback";
 import { TasteAsk } from "./TasteAsk";
 import { TapButton } from "./TapButton";
 import { Badge } from "./ui";
-import { breadLine, completeDishLine } from "@/domain/bread";
+import { breadLine, COMPLETE_DISH } from "@/domain/bread";
 import { STARCH_INFO } from "@/domain/constants";
 import { isAdjustedStarch, starchPortionG, type StarchKind } from "@/domain/starchPortion";
 
@@ -23,7 +23,7 @@ export function logLabel(status: MealLogStatus, isMeal: boolean, at?: string, si
   return at ? `${what} à ${at.replace(/^0/, "").replace(":", " h ")}` : what;
 }
 
-export function IntakeRow({ i, logKey, date, log, loggedAt, canEdit, changeHref, recipe, presence, next = false, offPlan }: {
+export function IntakeRow({ i, logKey, date, log, loggedAt, canEdit, changeHref, recipe, share, presence, next = false, offPlan }: {
   i: Intake;
   /** Clé de journal de cette prise (voir `intakeLogKeys`). */
   logKey: string;
@@ -35,6 +35,8 @@ export function IntakeRow({ i, logKey, date, log, loggedAt, canEdit, changeHref,
   /** Lien « Changer ce repas » : liste des plats possibles pour ce créneau (Menu → Choisir). */
   changeHref?: string;
   recipe?: { id: number; title: string; rating?: number | null; retired?: Retired | null; cooked_veg_swap: string | null; starch_included?: boolean; ingredients?: readonly { name: string; quantity: number }[]; yield_athlete_meals?: number; lego?: { instructions: string; starch_options?: readonly StarchKind[] } };
+  /** « un tiers du plat » : sa part d'un repas partagé. */
+  share?: string | null;
   presence?: PartnerPresence;
   /** Prochaine prise à venir aujourd'hui : mise en avant. */
   next?: boolean;
@@ -57,11 +59,12 @@ export function IntakeRow({ i, logKey, date, log, loggedAt, canEdit, changeHref,
       {recipe && (
         <Link href={`/recettes/${recipe.id}`} className="mt-1 block font-medium text-sky-700 dark:text-sky-400">{recipe.title}</Link>
       )}
+      {share && <p className="mt-1 text-sm">Ta part : <strong className="text-base">{share}</strong></p>}
       {recipe && i.cookedVegInsteadOfRaw && recipe.cooked_veg_swap && (
         <p className="text-sm">Légumes cuits : {recipe.cooked_veg_swap}</p>
       )}
       {i.starch && recipe?.starch_included ? (
-        <p className="mt-1 text-sm font-medium">{completeDishLine(recipe.lego?.instructions)}</p>
+        <p className="mt-1 text-sm font-medium">{COMPLETE_DISH}</p>
       ) : i.starch ? (
         <>
           <p className="mt-1 text-sm">

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { breadEquivalent, breadLine, completeDishLine } from "./bread";
+import { breadEquivalent, breadLine } from "./bread";
 
 describe("équivalence pain", () => {
   it("valeurs validées Vert / Jaune / Rouge", () => {
@@ -10,10 +10,5 @@ describe("équivalence pain", () => {
   it("autre grammage (Vert entretien 140 g) : même base glucidique", () => {
     // 140 g cuits ≈ 39 g de glucides → 80 g de pain seul ; 80 g de féculents + 35 g de pain.
     expect(breadEquivalent(140)).toEqual({ starchG: 80, breadG: 35, breadOnlyG: 80 });
-  });
-  it("plat complet", () => {
-    expect(completeDishLine("2 parts de pizza")).toBe("Plat complet (féculent inclus) — 2 parts de pizza");
-    expect(completeDishLine("")).toBe("Plat complet (féculent inclus)");
-    expect(completeDishLine("Féculent pesé à part selon la couleur du jour")).toBe("Plat complet (féculent inclus)");
   });
 });

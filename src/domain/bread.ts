@@ -35,8 +35,5 @@ export function breadLine(cookedStarchG: number, kind?: StarchKind | null): stri
   return `ou ${starchPortionG(e.starchG, kind)} g féculents + ${e.breadG} g pain (ou ${e.breadOnlyG} g pain seul)`;
 }
 
-/** Libellé d'un plat complet hors-Lego (féculent inclus). « Féculent pesé à part », consigne par défaut des fiches, n'y a pas sa place. */
-export function completeDishLine(instructions: string | null | undefined): string {
-  const own = instructions?.trim();
-  return `Plat complet (féculent inclus)${own && !/^féculent pesé à part/i.test(own) ? ` — ${own}` : ""}`;
-}
+/** Un plat qui contient déjà son féculent. Sa part se dit à côté (`shareText`) : le reste de la journée s'ajuste autour. */
+export const COMPLETE_DISH = "Plat complet (féculent inclus)";

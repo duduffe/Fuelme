@@ -12,6 +12,7 @@ import { shoppingExport, buildShoppingList, familyLunchDay, occurrenceMeatWeight
 import { addDays, isoWeekday, weekStart as mondayOf, type IsoDate, type LocalNow } from "@/domain/time";
 import { MEAL_SLOTS, type MealSlot } from "@/domain/types";
 import type { WeekProgress } from "@/domain/weekNav";
+import { weekServings, type Serving } from "@/domain/servings";
 import { mealKey, starchFrozenOn, storedFor, withBag, type StarchSource } from "@/domain/storage";
 import { affectedMeals, replacementExclusions, type AffectedMeal, type WeekMarks } from "@/domain/weekFixes";
 import type { Db } from "../db/client";
@@ -298,6 +299,12 @@ function preparationsFor(db: Db, menu: WeekMenu, recipes: readonly RecipeWithId[
     // Invités (séjour, repas invités) : leur part s'ajoute, avec la mention du repas dans la liste.
     guests: guestsLookup(db),
   });
+}
+
+/** Quantités, part à garder et part de l'Athlète à chaque repas des semaines de ces jours-là (voir `weekServings`). */
+export function servingsOn(db: Db, dates: readonly IsoDate[]): Map<string, Serving> {
+  const recipes = listRecipes(db);
+  return weekServings([...new Set(dates.map(mondayOf))].flatMap((week) => preparationsFor(db, readWeek(db, week)?.menu ?? {}, recipes)));
 }
 
 /** Ce qu'un repas trouve déjà cuisiné : le plat entier, ou des grammes d'une base (`useDate` : jour où elle sert). */
@@ -618,6 +625,9 @@ export function placeMeal(db: Db, weekStart: IsoDate, date: IsoDate, slot: MealS
   return chooseMeal(db, weekStart, date, slot, recipeId, now) ?? "incompatible";
 }
 
+/** Le plat prévu pour ce premier repas suffit-il aux convives du second ? À une demi-portion près (un enfant). */
+export const feeds = (from: MenuDay, fromSlot: MealSlot, to: MenuDay, toSlot: MealSlot): boolean => (from.meatPlates?.[fromSlot] ?? 1) + 0.5 >= (to.meatPlates?.[toSlot] ?? 1);
+
 /** Prochain déjeuner ou dîner d'aujourd'hui encore à venir, `null` le soir une fois le dîner passé. */
 export const nextMainSlot = (now: LocalNow): "dejeuner" | "diner" | null => (["dejeuner", "diner"] as const).find((s) => !slotOver(now.date, s, now)) ?? null;
 
@@ -639,11 +649,14 @@ export function eatNowPlan(db: Db, recipeId: number, now: LocalNow, logged: (dat
   const from = Object.keys(menu).sort().flatMap((date) => (["dejeuner", "diner"] as const).map((s) => ({ date, slot: s })))
     .find((m) => menu[m.date]?.[m.slot]?.recipeId === recipeId && !slotOver(m.date, m.slot, now) && !logged(m.date, m.slot)) ?? null;
   const free = (m: WeekMenu, date: IsoDate, s: MealSlot): WeekMenu => (m[date] ? { ...m, [date]: { ...m[date], [s]: { recipeId: null, relaxed: [] } } } : m);
+  const dayOf = (date: IsoDate) => days.find((d) => d.date === date)!;
+  // Sa boîte de vendredi midi ne fait pas le dîner de la famille.
+  if (from && !feeds(dayOf(from.date), from.slot, dayOf(now.date), slot)) return null;
   let base = free(menu, now.date, slot);
   if (from) base = free(base, from.date, from.slot);
-  const placed = choosePick({ menu: base, day: days.find((d) => d.date === now.date)!, recipes, history, slot, recipeId });
+  const placed = choosePick({ menu: base, day: dayOf(now.date), recipes, history, slot, recipeId });
   if (!placed) return null;
-  const moved = from && replaced !== null ? choosePick({ menu: placed, day: days.find((d) => d.date === from.date)!, recipes, history, slot: from.slot, recipeId: replaced }) : null;
+  const moved = from && replaced !== null && feeds(dayOf(now.date), slot, dayOf(from.date), from.slot) ? choosePick({ menu: placed, day: dayOf(from.date), recipes, history, slot: from.slot, recipeId: replaced }) : null;
   return { weekStart, slot, replaced, from, moved: moved !== null, menu: moved ?? placed };
 }
 

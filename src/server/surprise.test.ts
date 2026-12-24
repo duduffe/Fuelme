@@ -35,9 +35,9 @@ function setup() {
   return { db, id, ids, answer: (choice: string, time = "11:00") => answerSurprise(db, null, at(time), choice) };
 }
 
-/** Un plat du batch au dîner de ce soir. */
-function dinnerTonight(db: ReturnType<typeof setup>["db"]) {
-  putRescue(db, D, "diner", listRecipes(db).find((r) => r.slug === "filet-mignon-basse-temp-moutarde")!.id, at("08:00"));
+/** Au dîner de ce soir : un plat du batch, ou un autre. */
+function dinnerTonight(db: ReturnType<typeof setup>["db"], slug = "filet-mignon-basse-temp-moutarde") {
+  putRescue(db, D, "diner", listRecipes(db).find((r) => r.slug === slug)!.id, at("08:00"));
   return recipesForDate(db, D).diner!;
 }
 
@@ -137,21 +137,23 @@ describe("un imprévu ?", () => {
     expect(menu()).toBe(before);
     expect(mealLogsFor(db, D).size).toBe(0);
   });
-  it("resto sans la famille : le dîner de la maison reste, le conjoint s'en occupe", async () => {
-    const { db, answer } = setup();
-    const dish = dinnerTonight(db);
-    expect(await answer("out:seule", "17:00")).toMatchObject({ ok: true });
-    expect(recipesForDate(db, D).diner?.id).toBe(dish.id);
-    expect(loadContext(db, D, at("17:00")).card).toMatchObject({ athleteAway: "resto", familyOut: false, keepBox: null });
-  });
-  it("resto sans la famille, et le plat de ce soir est sa boîte de demain : le conjoint en garde une portion", async () => {
+  it("resto sans la famille : le dîner de la maison reste, le conjoint s'en occupe ; la boîte de demain est faite depuis le batch", async () => {
     const { db, answer } = setup();
     const dish = dinnerTonight(db);
     setWorkMode(db, addDays(D, 1), "office");
     putRescue(db, addDays(D, 1), "dejeuner", dish.id, at("08:00"));
+    expect(await answer("out:seule", "17:00")).toMatchObject({ ok: true });
+    expect(recipesForDate(db, D).diner?.id).toBe(dish.id);
+    expect(loadContext(db, D, at("17:00")).card).toMatchObject({ athleteAway: "resto", familyOut: false, keepBox: null });
+  });
+  it("resto sans la famille, et le plat cuisiné ce soir est sa boîte de demain : le conjoint en garde sa part", async () => {
+    const { db, answer } = setup();
+    const dish = dinnerTonight(db, "sos-kit-placard-5min");
+    setWorkMode(db, addDays(D, 1), "office");
+    putRescue(db, addDays(D, 1), "dejeuner", dish.id, at("08:00"));
     const res = await answer("out:seule", "17:00");
     expect(res.ok && res.lines.at(-1)).toBe("Ton conjoint te garde une portion pour ta boîte de demain.");
-    expect(conjointMessage(loadContext(db, D, at("17:00")).card, D).text).toContain("mets une portion de côté");
+    expect(conjointMessage(loadContext(db, D, at("17:00")).card, D).text).toMatch(/Avant de servir, mets .+ du plat de côté : c'est sa boîte de demain\./);
   });
   it("très mauvaise nuit : la version facile, un dîner plus copieux ; la séance complète reste possible", async () => {
     const { db, id, answer } = setup();
