@@ -79,7 +79,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
       {note && <SurpriseNote note={note} />}
       {current && (
         <NowStep step={current} date={now.date} evening={isEvening(current)} canEdit={canEdit}
-          note={isEvening(current) && home.launch ? `Le soir, ${closingText(db, now.date)}` : null} />
+          note={isEvening(current) && home.launch ? `Touche ${closingText(db, now.date)}` : null} />
       )}
       {!current && next && !vacation && <p className="px-1 font-medium">{next.tomorrow ? "Ta journée est finie. Repose-toi." : `Rien à faire avant ${clock(next.step.time)}.`}</p>}
       {next && <NextStep step={next.step} tomorrow={next.tomorrow} main={!current} />}

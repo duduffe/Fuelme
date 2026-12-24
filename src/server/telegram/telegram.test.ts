@@ -10,6 +10,7 @@ import { closeDay, loadSteps, markStep } from "../services/steps";
 import { unzapWithAlerts, zapWithAlerts } from "./alerts";
 import type { OutgoingMessage } from "./format";
 import { zappable } from "@/domain/surprise";
+import { fromMinutes, toMinutes } from "@/domain/time";
 import { conjointMessage, sosMessage } from "./messages";
 import { dayStepsMessage, stepMessage, surpriseMessage, thenNextLines } from "./stepMessages";
 import { loadContext } from "./context";
@@ -40,15 +41,16 @@ describe("un message par consigne", () => {
   it("la journée entière, à l'heure dite, une seule fois chacune", async () => {
     const { db, outbox, notifier } = setup();
     const id = muscu(db);
-    const got: string[] = [];
-    for (let min = 6 * 60; min < 21 * 60; min += 5) {
-      const time = `${String(Math.floor(min / 60)).padStart(2, "0")}:${String(min % 60).padStart(2, "0")}`;
-      for (let twice = 0; twice < 2; twice++) got.push(...(await runNotifications(db, notifier, at(time))).map((x) => `${time} ${x}`));
-    }
-    expect(got).toEqual([
+    const expected = [
       "07:15 step:trajet:aller", "08:20 step:prise:petit_dejeuner", "11:35 step:prise:tampon_seance", `12:10 step:seance:${id}`, "13:00 step:prise:dejeuner",
       "16:30 step:prise:collation", "17:30 conjoint_evening", "18:45 step:trajet:retour", "19:30 step:prise:diner", "20:00 step:soir",
-    ]);
+    ];
+    // Toutes les demi-heures, et la minute d'avant, l'heure dite et la minute d'après de chaque message.
+    const minutes = new Set([...Array.from({ length: 30 }, (_, k) => 6 * 60 + 30 * k), ...expected.flatMap((e) => [-1, 0, 1].map((d) => toMinutes(e.slice(0, 5)) + d))]);
+    const got: string[] = [];
+    for (const time of [...minutes].sort((a, b) => a - b).map(fromMinutes))
+      for (let twice = 0; twice < 2; twice++) got.push(...(await runNotifications(db, notifier, at(time))).map((x) => `${time} ${x}`));
+    expect(got).toEqual(expected);
     const lunch = outbox.find((o) => o.msg.text.includes("Déjeuner"))!;
     expect(lunch.chatId).toBe("111");
     expect(lunch.msg.text).toMatch(/^<b>13 h · Déjeuner<\/b>\n100 g de carottes râpées avec 1 c\. à soupe d'huile de colza\.\nTa boîte : Filet mignon basse température, .*, avec \d+ g de patate douce rôtie\.\nPour réchauffer : Tranches couvertes, 2 min au micro-ondes\.$/);

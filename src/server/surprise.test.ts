@@ -15,7 +15,7 @@ function setup() {
   const h = openDb(":memory:");
   runMigrations(h, "./drizzle");
   const { db } = h;
-  loadSeedIfEmpty(db, "seed_recipes.json");
+  loadSeedIfEmpty(db, "./src/test-fixtures/seed-minimal.json");
   generateWeek(db, "2026-12-07", { date: "2026-12-01", time: "10:00" });
   const id = db.insert(workouts).values({ eventId: "m", date: D, startTime: "12:30", title: "Muscu", discipline: "strength", durationMin: 40 }).returning().get().id;
   const ids = (time: string) => {

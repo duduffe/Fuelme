@@ -96,7 +96,7 @@ export function closeDay(db: Db, date: IsoDate, now: LocalNow): boolean {
 
 /** Le seul geste du soir. Pendant le lancement, il vaut aussi pour ses règles. */
 export const closingText = (db: Db, date: IsoDate): string =>
-  `touche « Journée suivie »${launchDay(getSetting(db, "season_plan"), date) === null ? "" : ", si tu as mangé les portions du plan, sans alcool"}.`;
+  `« Journée suivie »${launchDay(getSetting(db, "season_plan"), date) === null ? "" : ", si tu as mangé les portions du plan, sans alcool"}.`;
 
 /** Il reste des prises à valider ce jour-là, et « Journée suivie » n'a pas été touché. */
 export function toClose(db: Db, date: IsoDate, now: LocalNow): boolean {

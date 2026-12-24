@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   congratulation, DEFAULT_REWARDS, formatRewards, isComeback, MANTRAS, mantraThemes, mealStreak,
-  nextReward, parseCustomMantras, parseRewards, pickMantra, remainingToday, rewardAt, sportWeeks, stakeFor,
+  nextReward, parseCustomMantras, parseRewards, pickMantra, remainingToday, rewardAt, sportWeeks, stakeFor, streakLine,
   type SportDay, type StreakDay,
 } from "./motivation";
 import { addDays } from "./time";
@@ -156,5 +156,17 @@ describe("plaisirs à gagner (série « Repas »)", () => {
     // Journée déjà complète : plus rien à annoncer.
     expect(stakeFor(meals(...week, day(0)), DEFAULT_REWARDS).todayDone).toBe(true);
     expect(remainingToday(day(0))).toEqual([]);
+  });
+});
+
+describe("la motivation de l'accueil, en une ligne", () => {
+  const rewards = [{ at: 3, reward: "Un bain chaud, avec un livre" }, { at: 7, reward: "Gambas ou bœuf au menu (au choix)" }];
+  const line = (current: number, todayDone: boolean) => streakLine({ current }, stakeFor({ current, todayDone }, rewards));
+  it("où en est la série, et le plaisir le plus proche ; du plaisir, la première idée seulement", () => {
+    expect(line(0, false)).toBe("Dans 3 jours suivis, tu gagnes : un bain chaud.");
+    expect(line(1, true)).toBe("Série repas : 1 jour. Encore 2 et tu gagnes : un bain chaud.");
+    expect(line(2, false)).toBe("Encore aujourd'hui et tu gagnes : un bain chaud.");
+    expect(line(3, true)).toBe("Série repas : 3 jours. Tu as gagné : un bain chaud.");
+    expect(line(4, true)).toBe("Série repas : 4 jours. Encore 3 et tu gagnes : gambas.");
   });
 });
