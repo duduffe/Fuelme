@@ -5,6 +5,7 @@ import { getSetting, setSetting } from "./db/settings";
 import { loadPresence } from "./partner";
 import { isOfficeDay, loadDayPlan, officeDayInfo } from "./plan";
 import { setOfficeDay } from "./services/day";
+import { modeLabel } from "./telegram/messages";
 
 const TZ = "Europe/Paris";
 const fresh = () => {
@@ -45,6 +46,21 @@ describe("Bureau / Télétravail depuis ATHLETE_ICAL_URL", () => {
     expect(plan.intakes.find((i) => i.kind === "dejeuner")?.officeFriendlyRequired).toBe(false);
     expect(loadPresence(db, "2026-12-07").dejeuner).toMatchObject({ present: true, source: "defaut" });
     expect(loadPresence(db, "2026-12-08").dejeuner).toMatchObject({ present: false, source: "bureau" });
+  });
+
+  it("Congés : étiquette « Congés », même journée qu'en Télétravail ; une bascule manuelle l'emporte", async () => {
+    const dayPlan = async (title: string) => {
+      const db = fresh();
+      await syncAthleteCalendar(db, "https://cal/secret.ics", "2026-12-07", TZ, fakeFetch(feed(`UID:v\nDTSTART;VALUE=DATE:20261207\nDTEND;VALUE=DATE:20261212\nSUMMARY:${title}`)));
+      return { db, plan: loadDayPlan(db, "2026-12-08", { date: "2026-12-07", time: "05:00" }) };
+    };
+    const { db, plan } = await dayPlan("Congés");
+    const { isLeaveDay, ...rest } = plan;
+    expect(isLeaveDay).toBe(true);
+    expect(rest).toEqual((await dayPlan("Télétravail")).plan);
+    expect(modeLabel(plan)).toBe("Congés 🏖");
+    setOfficeDay(db, "2026-12-08", false);
+    expect(modeLabel(loadDayPlan(db, "2026-12-08", { date: "2026-12-07", time: "05:00" }))).toBe("Télétravail 🏠");
   });
 
   it("bascule manuelle prioritaire ; « Auto » rend la main à l'agenda", async () => {

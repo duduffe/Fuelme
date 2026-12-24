@@ -195,7 +195,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
   const week: WeekDay[] = Array.from({ length: 7 }, (_, i) => {
     const day = addDays(monday, i);
     const p = day === date ? plan : day === tomorrow ? tomorrowPlan : loadDayPlan(db, day, now);
-    return { date: day, weekday: isoWeekday(day), color: p.classification.color, isOffice: p.isOfficeDay, isTravel: p.isTravelDay, isVacation: isVacation(db, day), commute: p.commute };
+    return { date: day, weekday: isoWeekday(day), color: p.classification.color, isOffice: p.isOfficeDay, isTravel: p.isTravelDay, isVacation: isVacation(db, day), isLeave: p.isLeaveDay, commute: p.commute };
   });
   const logs = mealLogsFor(db, date);
   const logTimes = mealLogTimesFor(db, date, env.APP_TIMEZONE);
@@ -345,11 +345,11 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
             <form action={officeAction}>
               <input type="hidden" name="date" value={date} />
               <button name="value" value={plan.isTravelDay ? "bureau" : plan.isOfficeDay ? "teletravail" : "deplacement"} className="min-h-9 rounded-full bg-black/15 px-3 text-xs" aria-label="Changer de lieu de travail">
-                {plan.isTravelDay ? "🧳 Déplacement" : plan.isOfficeDay ? "🏢 Bureau" : "🏠 Télétravail"}
+                {plan.isTravelDay ? "🧳 Déplacement" : plan.isOfficeDay ? "🏢 Bureau" : plan.isLeaveDay ? "🏖 Congés" : "🏠 Télétravail"}
               </button>
             </form>
           ) : (
-            <span className="opacity-80">· {plan.isTravelDay ? "Déplacement" : plan.isOfficeDay ? "Bureau" : "Télétravail"}</span>
+            <span className="opacity-80">· {plan.isTravelDay ? "Déplacement" : plan.isOfficeDay ? "Bureau" : plan.isLeaveDay ? "Congés" : "Télétravail"}</span>
           )}
           {plan.commute && (canEdit ? (
             <form action={commuteAction}>

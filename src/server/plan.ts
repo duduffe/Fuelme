@@ -27,6 +27,8 @@ export interface OfficeDayInfo {
   mode: WorkMode;
   office: boolean;
   travel: boolean;
+  /** Congés notés dans l'agenda : traités comme un jour à la maison, affichés « Congés ». */
+  leave?: true;
   source: "manuel" | "agenda" | "defaut" | "vacances";
   reason: string | null;
   /**
@@ -55,7 +57,7 @@ export function officeDayInfo(db: Db, date: IsoDate): OfficeDayInfo {
       getSetting(db, "athlete_office_keywords"),
       getSetting(db, "athlete_travel_keywords"),
     );
-    if (s) return info(s.mode, "agenda", s.reason);
+    if (s) return { ...info(s.mode, "agenda", s.reason), ...(s.leave ? { leave: true } : {}) };
   }
   // Statut présent = ATHLETE_ICAL_URL configuré (effacé quand le lien est retiré).
   const configured = getSetting(db, "athlete_sync_status") !== null;
@@ -152,6 +154,7 @@ export function loadDayPlan(db: Db, date: IsoDate, now: LocalNow): DayPlan {
       tomorrow: all.filter((w) => w.date === t),
     },
     office: { yesterday: isOfficeDay(db, y), today: today.office, tomorrow: tomorrow.office },
+    ...(today.leave ? { leave: true } : {}),
     travel: { today: today.travel, tomorrow: tomorrow.travel },
     commute: commuteFor(db, date).mode,
     commuteAround: { yesterday: commuteFor(db, y).mode, tomorrow: commuteFor(db, t).mode },

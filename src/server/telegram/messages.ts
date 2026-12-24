@@ -73,10 +73,10 @@ export function zappable(today: DayPlan, tomorrow: DayPlan): SessionEval[] {
   ];
 }
 
-/** « Bureau 🏢 · 🚲 Vélotaf », « Télétravail 🏠 », « Déplacement 🧳 ». */
+/** « Bureau 🏢 · 🚲 Vélotaf », « Télétravail 🏠 », « Congés 🏖 », « Déplacement 🧳 ». */
 export function modeLabel(plan: DayPlan): string {
   if (plan.isTravelDay) return "Déplacement 🧳";
-  if (!plan.isOfficeDay) return "Télétravail 🏠";
+  if (!plan.isOfficeDay) return plan.isLeaveDay ? "Congés 🏖" : "Télétravail 🏠";
   return `Bureau 🏢 · ${plan.commute === "voiture" ? "🚗 Voiture" : "🚲 Vélotaf"}`;
 }
 
