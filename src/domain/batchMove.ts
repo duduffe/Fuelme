@@ -4,7 +4,7 @@ import type { Recipe } from "./recipe.schema";
 import { dinnerBreak, freeSlot, ownSessions, STEP_RULES } from "./steps";
 import { normalizeText } from "./text";
 import { addDays, compareLocal, daysBetween, fromMinutes, isoWeekday, toMinutes, type HHMM, type IsoDate, type LocalNow } from "./time";
-import { BATCH_TIMES, SHOPPING_MIN, SHOPPING_TIMES } from "./weekNav";
+import { BATCH_TIMES, shoppingMin, shoppingTimes } from "./weekNav";
 
 /**
  * Batch pas fait le dimanche (« Un imprévu ? ») : il passe à un autre soir, la semaine ne change pas. D'ici là, seuls les
@@ -91,9 +91,9 @@ function soonest(plan: DayPlan, time: HHMM): HHMM {
 /** Courses pas faites : ce qu'il faut attendre avant de cuisiner. Le week-end, leur retour ; en semaine, elles prennent la soirée. */
 export function afterShopping(now: LocalNow): LocalNow {
   const weekend = (d: IsoDate) => isoWeekday(d) >= 6;
-  const inTime = now.time <= (weekend(now.date) ? SHOPPING_TIMES.at(-1)! : BATCH_MOVE_RULES.homeAt);
+  const inTime = now.time <= (weekend(now.date) ? [...shoppingTimes(now.date)].sort().at(-1)! : BATCH_MOVE_RULES.homeAt);
   const date = inTime ? now.date : addDays(now.date, 1);
-  return { date, time: weekend(date) ? fromMinutes(toMinutes(inTime ? now.time : SHOPPING_TIMES[0]!) + SHOPPING_MIN) : "23:59" };
+  return { date, time: weekend(date) ? fromMinutes(toMinutes(inTime ? now.time : shoppingTimes(date)[0]!) + shoppingMin(date)) : "23:59" };
 }
 
 /**

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { WeekMenu } from "./menu";
 import { shoppingKey } from "./shopping";
-import { affectedMeals, batchDone, replacementExclusions } from "./weekFixes";
+import { affectedMeals, batchDayReached, replacementExclusions } from "./weekFixes";
 import type { MealSlot } from "./types";
 
 type Ing = { name: string; unit: "g" | "ml" | "piece"; base: string | null };
@@ -79,14 +79,14 @@ describe("repas touchés", () => {
 
 describe("remplaçants écartés", () => {
   it("avant le batch : seuls les plats qui ont le même problème", () => {
-    const ex = replacementExclusions(menu, recipes, { missing: [shoppingKey("Paleron", "g")], notCooked: [] }, WEEK, "2026-12-04");
+    const ex = replacementExclusions(menu, recipes, { missing: [shoppingKey("Paleron", "g")], notCooked: [] }, false);
     expect([...ex]).toEqual([mijote.id]);
   });
 
   it("batch passé : ni nouveau plat du batch, ni assemblage sur une base non cuite", () => {
-    expect(batchDone(WEEK, "2026-12-06")).toBe(true);
-    expect(batchDone(WEEK, "2026-12-05")).toBe(false);
-    const ex = replacementExclusions(menu, recipes, { missing: [], notCooked: [mijote.id] }, WEEK, "2026-12-08");
+    expect(batchDayReached(WEEK, "2026-12-06")).toBe(true);
+    expect(batchDayReached(WEEK, "2026-12-05")).toBe(false);
+    const ex = replacementExclusions(menu, recipes, { missing: [], notCooked: [mijote.id] }, true);
     // mijoté pas cuisiné, rôti jamais prévu, salade de lentilles sur une base non cuite.
     expect([...ex].sort()).toEqual([mijote.id, autreBatch.id, assemblageLentilles.id].sort());
     // Restent : le wok sur la base de poulet cuite et la cuisson du jour.
@@ -95,7 +95,7 @@ describe("remplaçants écartés", () => {
   });
 
   it("base pas cuisinée : ses plats d'assemblage sont écartés", () => {
-    const ex = replacementExclusions(menu, recipes, { missing: [], notCooked: [poulet.id] }, WEEK, "2026-12-08");
+    const ex = replacementExclusions(menu, recipes, { missing: [], notCooked: [poulet.id] }, true);
     expect(ex.has(wok.id)).toBe(true);
     expect(ex.has(mijote.id)).toBe(false);
   });

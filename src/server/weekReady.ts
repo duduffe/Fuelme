@@ -7,6 +7,7 @@ import { weekMomentPassed } from "@/domain/weekNav";
 import type { Db } from "./db/client";
 import { getSetting, setSetting } from "./db/settings";
 import { loadDayPlan, officeDayInfo } from "./plan";
+import { backOn } from "./services/batchState";
 import { generateWeek, getWeek, menuDays } from "./services/menu";
 import { listRecipes } from "./services/recipes";
 import { repairWeek, type Repair } from "./services/repair";
@@ -27,6 +28,15 @@ export function keepWeekReady(db: Db, now: LocalNow): Repair[] {
     if (Object.values(emptySlots(getWeek(db, next)?.menu ?? {}, menuDays(db, next, now))).some((n) => n > 0)) generateWeek(db, next, now);
     setSetting(db, "menu_ready_week", next);
   }
+  // Première installation, ou vacances écourtées : la semaine en cours n'a pas de menu.
+  if (!isVacation(db, now.date) && !getWeek(db, week)) generateWeek(db, week, now);
+  // Vacances posées, prolongées ou retirées une fois le menu fait : la semaine du retour se refait, sans rien annoncer.
+  for (const w of [week, next]) {
+    const back = backOn(db, w);
+    const ready = getSetting(db, "return_ready").find((d) => weekStart(d) === w) ?? null;
+    const changed = back === ready ? null : (back ?? ready);
+    if (changed && changed >= now.date && getWeek(db, w)) generateWeek(db, w, now);
+  }
   // Pendant une séance, rien ne bouge pour aujourd'hui : son message ne pourrait pas partir.
   const today = !inSession(loadDayPlan(db, now.date, now), now.time);
   return [...repairWeek(db, week, now, today ? now.date : addDays(now.date, 1)), ...repairWeek(db, next, now)];
@@ -38,7 +48,7 @@ const WHY: Record<Repair["why"], ((title: string) => string) | null> = {
   bureau: (t) => `« ${t} » n'est pas prêt à emporter.`,
   trop_tard: (t) => `« ${t} » ne se garde pas jusque-là.`,
   manque: (t) => `Il n'y a pas de quoi faire « ${t} ».`,
-  batch: (t) => `« ${t} » attend le batch.`,
+  batch: (t) => `« ${t} » se cuisine au batch.`,
   menu: null,
 };
 

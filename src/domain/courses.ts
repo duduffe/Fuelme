@@ -1,7 +1,7 @@
 import { clearWheyPowderG, DAIRY_DESSERT_PREFIX, PRE_EFFORT_BUFFER, PRE_SESSION_BUFFER, RIDE_SWIM_CHAIN } from "./constants";
 import { cruditeFor } from "./crudites";
 import type { DayPlan, Intake } from "./dayPlan";
-import { FAT_BUDGET, withFats, type FatRecipe } from "./fatBudget";
+import { FAT_BUDGET, isReadyLunch, withFats, type FatRecipe } from "./fatBudget";
 import { bottleOf, SYRUP } from "./fuelingText";
 import type { ShoppingItem, Store } from "./shopping";
 import type { IsoDate } from "./time";
@@ -17,7 +17,7 @@ import type { MealSlot } from "./types";
  */
 const MAIN: readonly string[] = ["dejeuner", "diner"];
 
-type CourseRecipe = { ingredients?: readonly { name: string; quantity: number }[]; yield_athlete_meals?: number } | null | undefined;
+type CourseRecipe = { ingredients?: readonly { name: string; quantity: number }[]; yield_athlete_meals?: number; sos_kind?: string | null } | null | undefined;
 
 /** Laitage en dessert de l'Athlète (complément de leucine du catalogue) : grammes par repas, 0 s'il n'y en a pas. */
 export function dairyDessertG(r: CourseRecipe): number {
@@ -26,7 +26,7 @@ export function dairyDessertG(r: CourseRecipe): number {
 }
 
 export function mealCourses(intake: Pick<Intake, "kind" | "starter">, recipe: CourseRecipe): { entree: boolean; dessert: string | null } {
-  if (!MAIN.includes(intake.kind)) return { entree: false, dessert: null };
+  if (!MAIN.includes(intake.kind) || isReadyLunch(recipe)) return { entree: false, dessert: null };
   const entree = intake.starter !== undefined;
   const dairy = dairyDessertG(recipe);
   if (dairy > 0) return { entree, dessert: `${dairy} g de skyr` };
@@ -44,9 +44,9 @@ export function intakeExtras(date: IsoDate, i: Pick<Intake, "kind" | "starter"> 
   const out: IntakeExtra[] = [];
   const compotes = (quantity: number) => { if (quantity > 0) out.push({ name: COMPOTE, quantity, unit: "piece" }); };
   if (i.kind === "dejeuner" || i.kind === "diner") {
-    const crudite = i.starter ? cruditeFor(date, i.kind) : null;
+    const { entree, dessert } = mealCourses(i, recipe);
+    const crudite = entree ? cruditeFor(date, i.kind) : null;
     if (crudite) out.push({ name: crudite.buy, quantity: crudite.grams, unit: "g" });
-    const { dessert } = mealCourses(i, recipe);
     compotes(dessert && !dessert.includes("skyr") ? 1 : 0);
   } else if ((i.kind === "tampon" || i.kind === "tampon_seance") && i.carbsG) {
     // Avant une séance à jeun : ½ banane et 1 compote ; avant du cardio dans la journée : 1 compote (2 en phase lutéale).

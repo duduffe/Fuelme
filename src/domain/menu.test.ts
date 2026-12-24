@@ -470,6 +470,18 @@ describe("batch-cooking : le menu tient dans l'objectif de travail (2 h par déf
     // Sans âge du batch (appel historique) : pas de contrôle.
     expect(hardCandidates([frigo], { ...all[5]!, batchAgeDays: undefined }, "diner")).toHaveLength(1);
   });
+  it("semaine sans batch (retour de vacances) : que des plats du jour, et rien à décongeler le jour du retour", () => {
+    const colin = fresh("colin", { storage: { mode: "congelateur", keeps_days: null, thaw_lead_h: 24 } } as never);
+    const assemblage = fresh("assemblage", { ingredients: [{ name: "poulet cuit", quantity: 300, unit: "g", store: "gms", scope: "famille", pantry: false, base: "base-poulet" }] } as never);
+    const all = [catalog[0]!, assemblage, colin, catalog[8]!];
+    const slugs = (more: Partial<MenuDay>) => hardCandidates(all, { ...days()[2]!, ...more }, "diner").map((r) => r.slug);
+    expect(slugs({})).toEqual(["batch-0", "assemblage", "colin", "minute-0"]);
+    expect(slugs({ noBatch: true })).toEqual(["colin", "minute-0"]);
+    expect(slugs({ noBatch: true, justBack: true })).toEqual(["minute-0"]);
+    // Un plat du batch resté au menu y laisse sa place ; un plat de placard non.
+    const blocked = (r: MenuRecipe) => mealBlocked(r, { ...days()[2]!, noBatch: true }, "diner", []);
+    expect([blocked(catalog[0]!), blocked(assemblage), blocked(colin), blocked({ ...catalog[0]!, is_sos: true })]).toEqual(["batch", "batch", null, null]);
+  });
 
   it("le batch ne dépasse pas l'objectif : plats du batch en semaine, cuisson du jour quand le temps est épuisé et le week-end", () => {
     // 25 min + 5 min de boîte par plat, 10 min pour le riz : 4 plats = 130 min. Un plat sert 2 repas au plus : il en faut 4 pour les boîtes bureau,

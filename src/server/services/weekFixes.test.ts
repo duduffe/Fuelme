@@ -4,6 +4,7 @@ import { MEAL_SLOTS } from "@/domain/types";
 import { addTestCatalog } from "../test-catalog.test-utils";
 import { openDb, runMigrations } from "../db/client";
 import { loadSeedIfEmpty } from "../db/seed";
+import { setSetting } from "../db/settings";
 import { generateWeek, getWeek, liveWeek, mealCandidates, swapMeal, toggleNotCooked, toggleShoppingItem, weekAffectedMeals } from "./menu";
 import { shoppingLines } from "./shoppingExport";
 import { listRecipes } from "./recipes";
@@ -39,11 +40,11 @@ describe("« Pas trouvé » et « Pas cuisiné » (SQLite)", () => {
     expect(affected.every((a) => a.date >= AFTER.date)).toBe(true);
 
     // Candidats « Choisir » venus de la carte : aucun n'utilise l'article.
-    const cands = mealCandidates(db, WEEK, meal.date, meal.slot, AFTER, true)!.candidates;
+    const cands = mealCandidates(db, WEEK, meal.date, meal.slot, AFTER)!.candidates;
     for (const c of cands) expect(byId.get(c.recipe.id)!.ingredients.some((i) => !i.base && shoppingKey(i.name, i.unit) === key)).toBe(false);
 
     // « Remplacer » : le repas n'est plus touché (ou reste tel quel faute de remplaçant).
-    const res = swapMeal(db, WEEK, meal.date, meal.slot, AFTER, true)!;
+    const res = swapMeal(db, WEEK, meal.date, meal.slot, AFTER)!;
     const now = res.menu[meal.date]![meal.slot]!.recipeId;
     if (now !== meal.id) expect(weekAffectedMeals(db, liveWeek(db, WEEK, AFTER)!, AFTER).some((a) => a.date === meal.date && a.slot === meal.slot)).toBe(false);
     // La marque reste, même si l'article est sorti de la liste.
@@ -64,11 +65,12 @@ describe("« Pas trouvé » et « Pas cuisiné » (SQLite)", () => {
       .find((m) => m.id !== null && byId.get(m.id)!.batch_cooking)!;
     expect(batchMeal).toBeTruthy();
     toggleNotCooked(db, WEEK, batchMeal.id!);
+    setSetting(db, "batch_done_week", WEEK);
     const affected = weekAffectedMeals(db, liveWeek(db, WEEK, AFTER)!, AFTER);
     expect(affected.some((a) => a.recipeId === batchMeal.id && a.notCooked.length > 0)).toBe(true);
 
     const inMenu = new Set(Object.values(week.menu).flatMap((d) => MEAL_SLOTS.map((s) => d[s]?.recipeId)).filter((x): x is number => x != null));
-    for (const c of mealCandidates(db, WEEK, batchMeal.date, batchMeal.slot, AFTER, true)!.candidates) {
+    for (const c of mealCandidates(db, WEEK, batchMeal.date, batchMeal.slot, AFTER)!.candidates) {
       expect(c.recipe.id).not.toBe(batchMeal.id);
       if (byId.get(c.recipe.id)!.batch_cooking) expect(inMenu.has(c.recipe.id)).toBe(true);
     }

@@ -85,8 +85,10 @@ describe("les autres moments du batch", () => {
     expect(slots({ plans: WEEKDAYS.slice(3), from: { date: "2027-01-06", time: "08:00" } })).toEqual([]);
   });
   it("courses pas faites : le week-end, il attend leur retour ; en semaine, elles prennent la soirée", () => {
-    expect(afterShopping({ date: SUNDAY, time: "09:00" })).toEqual({ date: SUNDAY, time: "11:00" });
-    expect(afterShopping({ date: "2027-01-02", time: "19:00" })).toEqual({ date: SUNDAY, time: "12:00" });
+    expect(afterShopping({ date: SUNDAY, time: "09:00" })).toEqual({ date: SUNDAY, time: "10:15" });
+    expect(afterShopping({ date: "2027-01-02", time: "19:00" })).toEqual({ date: SUNDAY, time: "11:15" });
+    // Dimanche après-midi, les magasins sont fermés.
+    expect(afterShopping({ date: SUNDAY, time: "14:00" })).toEqual({ date: WEEK, time: "23:59" });
     expect(afterShopping({ date: SUNDAY, time: "20:00" })).toEqual({ date: WEEK, time: "23:59" });
     expect(afterShopping({ date: WEEK, time: "12:00" })).toEqual({ date: WEEK, time: "23:59" });
     expect(afterShopping({ date: WEEK, time: "20:00" })).toEqual({ date: "2027-01-05", time: "23:59" });

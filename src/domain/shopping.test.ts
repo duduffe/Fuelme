@@ -270,6 +270,10 @@ describe("jamais le même produit sous deux formes", () => {
       ["en_ligne", "whey nature", 30],
     ]);
   });
+  it("courses d'un autre jour que le samedi : tout au supermarché, sauf ce qui se commande", () => {
+    const one = buildShoppingList({ preparations: weekPreparations(menu, [a, b]), starchCookedG: new Map(), oneStore: true });
+    expect(one.map((g) => [g.store, g.items.length])).toEqual([["gms", 2], ["en_ligne", 1]]);
+  });
 });
 
 describe("ail et échalotes : surgelés, en grammes", () => {

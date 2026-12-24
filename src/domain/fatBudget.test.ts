@@ -86,6 +86,8 @@ describe("huile et noix par repas (figées à la validation)", () => {
     const plan = { intakes: [meal("petit_dejeuner"), meal("dejeuner"), meal("collation", ["Avancée avant « Vélo » (prévue à 16:30)"]), meal("diner"), meal("shaker")] };
     const recipes = { petit_dejeuner: dish(8), dejeuner: dish(8), collation: dish(12), diner: dish(10) };
     expect(withFats(plan, recipes).intakes.map((i) => (i as { fat?: { oilTbsp: number; nutsG: number } | null }).fat)).toMatchObject([{ nutsG: 25 }, { oilTbsp: 1 }, null, { oilTbsp: 1 }, undefined].map((x) => x as never));
+    // Déjeuner acheté tout prêt : complet, son huile passe au dîner.
+    expect(dayFats(plan, { ...recipes, dejeuner: { ...dish(8), sos_kind: "secours_bureau" } })!.parts.filter((p) => p.oilTbsp > 0)).toMatchObject([{ slot: "diner", oilTbsp: 2 }]);
     expect(dayFats(plan, { dejeuner: dish(8) })).toBeNull();
     expect(withFats(plan, { dejeuner: dish(8) })).toBe(plan);
   });

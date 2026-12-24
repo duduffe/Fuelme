@@ -24,7 +24,6 @@ function closeShopping(db: Db, week: IsoDate, done: boolean): void {
   if (done && (last ?? "") < week) setSetting(db, "shopping_done_week", week);
   if (!done && last === week) setSetting(db, "shopping_done_week", null);
 }
-export const shoppingClosed = (db: Db, week: IsoDate): boolean => (getSetting(db, "shopping_done_week") ?? "") >= week;
 
 /**
  * Coche ou décoche un article de la liste. « Dans le chariot », il entre dans « Mon frigo » ou en ressort. Le dernier

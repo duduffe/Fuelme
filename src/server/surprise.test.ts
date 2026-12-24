@@ -4,7 +4,7 @@ import { openDb, runMigrations } from "./db/client";
 import { loadSeedIfEmpty } from "./db/seed";
 import { wellness, workouts } from "./db/schema";
 import { dishName } from "@/domain/plate";
-import { mealLogsFor } from "./services/day";
+import { mealLogsFor, setWorkMode } from "./services/day";
 import { loadEaTrend } from "./services/ea";
 import { generateWeek, getWeek, recipesForDate } from "./services/menu";
 import { putRescue } from "./services/repair";
@@ -14,6 +14,7 @@ import { closeDay, loadSteps } from "./services/steps";
 import { answerSurprise, easeIfTired } from "./surprise";
 import { loadSurpriseNote, saveSurpriseNote } from "./surpriseNote";
 import { loadContext } from "./telegram/context";
+import { conjointMessage } from "./telegram/messages";
 import type { Notifier } from "./telegram/notifier";
 import { addDays } from "@/domain/time";
 
@@ -141,7 +142,16 @@ describe("un imprévu ?", () => {
     const dish = dinnerTonight(db);
     expect(await answer("out:seule", "17:00")).toMatchObject({ ok: true });
     expect(recipesForDate(db, D).diner?.id).toBe(dish.id);
-    expect(loadContext(db, D, at("17:00")).card).toMatchObject({ athleteAway: "resto", familyOut: false });
+    expect(loadContext(db, D, at("17:00")).card).toMatchObject({ athleteAway: "resto", familyOut: false, keepBox: null });
+  });
+  it("resto sans la famille, et le plat de ce soir est sa boîte de demain : le conjoint en garde une portion", async () => {
+    const { db, answer } = setup();
+    const dish = dinnerTonight(db);
+    setWorkMode(db, addDays(D, 1), "office");
+    putRescue(db, addDays(D, 1), "dejeuner", dish.id, at("08:00"));
+    const res = await answer("out:seule", "17:00");
+    expect(res.ok && res.lines.at(-1)).toBe("Ton conjoint te garde une portion pour ta boîte de demain.");
+    expect(conjointMessage(loadContext(db, D, at("17:00")).card, D).text).toContain("mets une portion de côté");
   });
   it("très mauvaise nuit : la version facile, un dîner plus copieux ; la séance complète reste possible", async () => {
     const { db, id, answer } = setup();

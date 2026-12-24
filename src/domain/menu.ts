@@ -8,6 +8,7 @@ import { keepDays, raceIssues, richeProfile, type RicheProfile } from "./riche";
 import { addDays, isoWeekday, weekStart, type IsoDate } from "./time";
 import type { Starch } from "./shopping";
 import { inSeason, isDisliked, isLiked, isRetired, type Season } from "./recipeFeedback";
+import { isFrozenDish } from "./storage";
 import { MEAL_SLOTS, type DayColor, type MealSlot } from "./types";
 import { isTreat } from "./treats";
 import { DISCOVERY_WEEK_TARGET, FLAVOR_WEEK_SOFT_MAX, flavorOf } from "./flavors";
@@ -266,6 +267,10 @@ export interface MenuDay {
   date: IsoDate;
   /** Vacances : aucun repas à planifier. */
   vacation?: boolean;
+  /** Semaine sans batch (retour de vacances) : seulement des plats cuisinés le jour même. */
+  noBatch?: boolean;
+  /** Jour du retour : ses plats viennent des courses du matin, rien n'a pu décongeler la veille. */
+  justBack?: boolean;
   isOffice: boolean;
   /** Couleur applicable à chaque créneau (dîner = couleur anticipée J-1). */
   colors: Record<MealSlot, DayColor>;
@@ -468,6 +473,8 @@ function tooLate(r: MenuRecipe, day: Pick<MenuDay, "batchAgeDays">): boolean {
   return r.batch_cooking === true && !!r.storage && (keepDays(r) ?? Infinity) < day.batchAgeDays;
 }
 
+const fromBatch = (r: MenuRecipe): boolean => r.batch_cooking === true || isAssembly(r);
+
 export function hardCandidates(recipes: readonly MenuRecipe[], day: MenuDay, slot: MealSlot): MenuRecipe[] {
   if (day.vacation) return [];
   // Déplacement : petit-déjeuner, déjeuner et collation pris hors maison → rien à planifier.
@@ -480,6 +487,8 @@ export function hardCandidates(recipes: readonly MenuRecipe[], day: MenuDay, slo
     (r) =>
       !r.is_sos &&
       r.kind !== "base" &&
+      !(day.noBatch && fromBatch(r)) &&
+      !(day.justBack && isFrozenDish(r)) &&
       // Recette retirée par l'Athlète : plus jamais proposée.
       !isRetired(r) &&
       // « À ne proposer qu'en saison » : hors de ses saisons, la recette n'est pas proposée.
@@ -495,7 +504,7 @@ export function hardCandidates(recipes: readonly MenuRecipe[], day: MenuDay, slo
   );
 }
 
-export type Blocked = "allergie" | "bureau" | "trop_tard";
+export type Blocked = "allergie" | "bureau" | "trop_tard" | "batch";
 
 /**
  * Ce qui empêche un repas d'avoir lieu, même une fois les courses faites ; `null` : il se mange tel quel. La couleur du
@@ -505,6 +514,7 @@ export function mealBlocked(r: MenuRecipe, day: MenuDay, slot: MealSlot, usages:
   if (r.egg_status === "athlete_seule" && (day.partnerPresent?.[slot] ?? isMain(slot))) return "allergie";
   // Secours du bureau : acheté sur place, il n'a pas de boîte à préparer.
   if (day.isOffice && OFFICE_SLOTS.includes(slot) && !(r.office_friendly && (r.is_sos || officeBoxReady(r, day, slot, usages)))) return "bureau";
+  if (day.noBatch && !r.is_sos && fromBatch(r)) return "batch";
   return tooLate(r, day) ? "trop_tard" : null;
 }
 

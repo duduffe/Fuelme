@@ -1,5 +1,6 @@
 import { COMMUTE_RULES, STARCH_INFO, clearWheyPowderG } from "./constants";
 import type { DayPlan } from "./dayPlan";
+import { isReadyLunch } from "./fatBudget";
 import { bottleText, formatDuration } from "./fuelingText";
 import { dishName, plateOf } from "./plate";
 import type { Recipe } from "./recipe.schema";
@@ -59,7 +60,7 @@ export function officeBagItems(plan: DayPlan, recipes: Partial<Record<MealSlot, 
   if (breakfast) put("petit_dejeuner", "Petit-déj", `Petit-déjeuner : ${dishName(breakfast.title)}${withNuts("petit_dejeuner")}`);
   const lunch = recipes.dejeuner;
   const side = plate("dejeuner");
-  if (lunch?.sos_kind === "secours_bureau") put("dejeuner", "Déjeuner", "Déjeuner : rien à emporter, tu l'achètes près du bureau");
+  if (isReadyLunch(lunch)) put("dejeuner", "Déjeuner", "Déjeuner : rien à emporter, tu l'achètes près du bureau");
   else if (lunch) put("dejeuner", "Boîte déjeuner", `Boîte du déjeuner : ${dishName(lunch.title)}${lunch.starch_included ? " (plat complet)" : side?.starch ? `, avec ${side.starch}` : ""}`, side?.starch ? { starchG: side.starchG } : {});
   else put("dejeuner", "Déjeuner", "Déjeuner : aucun plat prévu au menu");
   // L'huile voyage à part : les crudités restent croquantes.

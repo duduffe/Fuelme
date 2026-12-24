@@ -15,11 +15,13 @@ export const WEEK_RHYTHM = {
 } as const;
 export type WeekMoment = keyof typeof WEEK_RHYTHM;
 
-/** Heures de repli quand une séance tombe au même moment, dans l'ordre. */
-export const SHOPPING_TIMES: readonly HHMM[] = [WEEK_RHYTHM.shopping.time, "14:00", "16:00"];
+/** Heures des courses du week-end, dans l'ordre : la suivante quand une séance tombe au même moment. Le dimanche, le supermarché ferme à 13 h. */
+export const shoppingTimes = (date: IsoDate): readonly HHMM[] => [WEEK_RHYTHM.shopping.time, ...(isoWeekday(date) === 7 ? ["11:30", "09:00"] : ["14:00", "16:00"])];
 export const BATCH_TIMES: readonly HHMM[] = [WEEK_RHYTHM.batch.time, "10:00", "17:00"];
-/** Durée comptée pour les courses, trajets compris (min). */
+/** Durée comptée pour les courses, trajets compris (min) : tous les magasins le samedi, le supermarché seul un autre jour. */
 export const SHOPPING_MIN = 120;
+export const ONE_STORE_MIN = 75;
+export const shoppingMin = (date: IsoDate): number => (isoWeekday(date) === 6 ? SHOPPING_MIN : ONE_STORE_MIN);
 
 /** Semaine préparée ce jour-là : le week-end, celle qui vient ; un jour de semaine, celle en cours. */
 export const weekToPrepare = (date: IsoDate): IsoDate => addDays(weekStart(date), isoWeekday(date) >= 6 ? 7 : 0);

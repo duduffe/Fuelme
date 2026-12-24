@@ -5,6 +5,7 @@ import { parseSteps } from "./cookView";
 import { intakeLogKeys, type DayPlan, type Intake } from "./dayPlan";
 import type { BagItem } from "./daySummary";
 import { easyOrder } from "./easySession";
+import { isReadyLunch } from "./fatBudget";
 import { hardBoiledEggs, type EveningTask } from "./eveningTasks";
 import { bottleOf, bottleText, formatDuration } from "./fuelingText";
 import { ingredientTexts } from "./ingredientText";
@@ -17,7 +18,7 @@ import { mealKey, needsThaw, ownStarch, starchSourceText, type StarchSources } f
 import { normalizeText, oneWay } from "./text";
 import { addDays, clock, fromMinutes, isoWeekday, toMinutes, type HHMM } from "./time";
 import type { MealSlot } from "./types";
-import { BATCH_TIMES, SHOPPING_MIN, SHOPPING_TIMES } from "./weekNav";
+import { BATCH_TIMES, ONE_STORE_MIN, shoppingMin, shoppingTimes } from "./weekNav";
 
 /**
  * La journée en consignes (Athlète, 24 décembre 2026 : « une fois que j'ai renseigné l'heure de mes séances, je n'ai
@@ -130,6 +131,12 @@ export const STEP_RULES = {
   /** Préparation du lendemain : après le dîner, jamais avant cette heure. */
   prepAt: "20:00" as HHMM,
   prepAfterDinnerMin: 30,
+  /** Entre le retour des courses et le repas qui suit : le temps de ranger. */
+  putAwayMin: 15,
+  /** Un repas qui tomberait au début des courses se prend avant de partir. */
+  mealBeforeTripMin: 30,
+  /** Dernier jour de vacances : à acheter sur la route, d'ici le soir. */
+  wayBackAt: "12:00" as HHMM,
   /** Mini-batch du mercredi : fini avant de préparer le dîner. */
   minibatchBeforeDinnerMin: 120,
   /** Une prise reste à l'écran ce temps-là, sauf si la consigne suivante arrive avant. */
@@ -233,15 +240,17 @@ export const inSession = (plan: Pick<DayPlan, "sessions">, time: HHMM): boolean 
 export const freeSlot = (t: HHMM, min: number, sessions: readonly SessionEval[]): boolean =>
   sessions.every((e) => toMinutes(e.end) <= toMinutes(t) || toMinutes(e.start) - STEP_RULES.beforeSessionMin >= toMinutes(t) + min);
 const slotFor = (times: readonly HHMM[], min: number, sessions: readonly SessionEval[]): HHMM => times.find((t) => freeSlot(t, min, sessions)) ?? times[0]!;
-/** Heure des courses : le week-end à 10 h, sinon (retour de vacances) après le travail. */
+/** Heure des courses : le week-end à 10 h, sinon (retour de vacances, batch déplacé) après le travail. */
 export function tripTime(plan: Pick<DayPlan, "date" | "sessions" | "isOfficeDay">, homeAt: HHMM): HHMM {
   if (isoWeekday(plan.date) < 6) return plan.isOfficeDay ? fromMinutes(toMinutes(homeAt) - STEP_RULES.commuteMin) : "17:30";
-  return slotFor(SHOPPING_TIMES, SHOPPING_MIN, ownSessions(plan));
+  return slotFor(shoppingTimes(plan.date), shoppingMin(plan.date), ownSessions(plan));
 }
+/** Dîner d'un soir où les courses se font en rentrant du bureau : le temps d'arriver et de ranger. */
+export const dinnerAfterTrip = (homeAt: HHMM): HHMM => fromMinutes(toMinutes(homeAt) - STEP_RULES.commuteMin + ONE_STORE_MIN + STEP_RULES.putAwayMin);
 /** Heure du batch : celle où il a été déplacé, sinon 14 h 30, jamais avant la fin des courses du même jour. */
-export function batchTime(plan: Pick<DayPlan, "sessions">, { min, moved }: Pick<BatchDay, "min" | "moved">, tripAt: HHMM | null = null): HHMM {
+export function batchTime(plan: Pick<DayPlan, "date" | "sessions">, { min, moved }: Pick<BatchDay, "min" | "moved">, tripAt: HHMM | null = null): HHMM {
   if (moved) return moved.time;
-  const from = tripAt === null ? 0 : toMinutes(tripAt) + SHOPPING_MIN;
+  const from = tripAt === null ? 0 : toMinutes(tripAt) + shoppingMin(plan.date);
   const times = BATCH_TIMES.filter((t) => toMinutes(t) >= from);
   return slotFor(times.length ? times : BATCH_TIMES, min, ownSessions(plan));
 }
@@ -252,11 +261,19 @@ export function dinnerBreak(plan: Pick<DayPlan, "intakes">, at: HHMM, min: numbe
   return dinner >= toMinutes(at) && dinner < toMinutes(at) + min ? { from: cookAt ? Math.max(toMinutes(at), toMinutes(cookAt)) : dinner, to: dinner + STEP_RULES.prepAfterDinnerMin } : null;
 }
 
-/** Vacances : l'appli se tait, sauf pour partir en séance et préparer sa gourde. */
-export function vacationSteps(input: Pick<StepsInput, "plan" | "goMin">): Step[] {
+/**
+ * Vacances : l'appli se tait, sauf pour partir en séance et préparer sa gourde. Le dernier jour, `back` : de quoi manger
+ * demain avant les courses, et le sac à préparer.
+ */
+export function vacationSteps(input: Pick<StepsInput, "plan" | "goMin">, back: { buy: readonly string[]; bag: Step } | null = null): Step[] {
   const sessions = ownSessions(input.plan);
   const out = sessionSteps(input, sessions);
   addBottles(input, sessions, out);
+  // Après la séance du midi, qui la cacherait.
+  const buyAt = sessions.reduce((t, e) => (toMinutes(e.start) - input.goMin <= t + STEP_RULES.intakeShownMin ? Math.max(t, toMinutes(e.end)) : t), toMinutes(STEP_RULES.wayBackAt));
+  if (back?.buy.length)
+    out.push({ id: "retour", kind: "cuisine", time: fromMinutes(buyAt), until: back.bag.time, title: "En rentrant, achète de quoi manger demain", lines: [{ text: `${capital(back.buy.join(", "))}.` }], logKeys: [] });
+  if (back?.bag.lines.length) out.push({ ...back.bag, id: "sac", kind: "cuisine" });
   return arrange(out, sessions);
 }
 
@@ -270,6 +287,7 @@ export function daySteps(input: StepsInput): Step[] {
   const onTheWay = office
     ? sessions.filter((e) => toMinutes(e.end) >= toMinutes(STEP_RULES.eveningFrom) && toMinutes(e.start) < toMinutes(input.homeAt)).at(-1)
     : undefined;
+  const homeLines: StepLine[] = [];
   const out: Draft[] = [
     ...sessionSteps(input, sessions),
     ...intakeSteps(input, sessions, onTheWay),
@@ -278,20 +296,27 @@ export function daySteps(input: StepsInput): Step[] {
   if (office) {
     out.push({
       id: "trajet:aller", kind: "trajet", time: COMMUTE_RULES.outbound, until: fromMinutes(toMinutes(COMMUTE_RULES.outbound) + STEP_RULES.commuteMin),
-      title: bike ? "Pars à vélo" : "Pars au bureau", lines: [{ text: "Ton sac est prêt au frigo depuis hier soir." }], logKeys: [],
+      title: bike ? "Pars à vélo" : "Pars au bureau", logKeys: [],
+      lines: [{ text: "Ton sac est prêt au frigo depuis hier soir." }, ...(input.trip && !bike ? [{ text: "Prends la voiture : tu fais les courses en rentrant." }] : [])],
     });
     const dinner = plan.intakes.find((i) => i.kind === "diner");
     const min = dishes.diner && dinner ? Math.max(workMin(dishes.diner), starchNote(dishes.diner, plateOf(dinner, dishes.diner).starchG, input, mealKey(plan.date, "diner"))?.min ?? 0) : 0;
     const partner: StepLine[] = dishes.diner && input.partnerHome && !input.dinnerOut ? [{ text: min > 0 ? `Ton conjoint finit le dîner (${min} min).` : "Ton conjoint réchauffe le dîner." }] : [];
     const goHome = bike ? "Rentre à vélo" : "Rentre à la maison";
     const shaker = onTheWay && out.find((s) => s.kind === "prise" && s.time === onTheWay.end);
-    if (shaker) shaker.lines.push({ text: `Puis ${lower(goHome)}.` }, ...partner);
+    // Les courses se font sur le chemin du retour.
+    if (input.trip) homeLines.push(...partner);
+    else if (shaker) shaker.lines.push({ text: `Puis ${lower(goHome)}.` }, ...partner);
     else out.push({ id: "trajet:retour", kind: "trajet", time: onTheWay ? onTheWay.end : fromMinutes(toMinutes(input.homeAt) - STEP_RULES.commuteMin), title: goHome, lines: partner, logKeys: [] });
   }
   const tripAt = input.trip ? tripTime(plan, input.homeAt) : null;
   if (input.trip) {
-    out.push({ ...tripStep(input.trip), time: tripAt! });
-    if (input.trip.freeze.length) out.push(putAwayStep(input.trip.freeze, fromMinutes(toMinutes(tripAt!) + SHOPPING_MIN)));
+    // Au Bureau, le placard ne se vérifie pas avant de partir.
+    const trip = tripStep(office ? { ...input.trip, pantry: [] } : input.trip);
+    out.push({ ...trip, time: tripAt!, title: `${trip.title}${office ? " en rentrant" : ""}`, lines: [...trip.lines, ...homeLines] });
+    const back = toMinutes(tripAt!) + shoppingMin(plan.date);
+    aroundTrip(out, toMinutes(tripAt!), back);
+    if (input.trip.freeze.length) out.push(putAwayStep(input.trip.freeze, fromMinutes(back)));
   }
   const batchAt = input.batch ? batchTime(plan, input.batch, tripAt) : null;
   let batchEnd = 0;
@@ -312,6 +337,17 @@ export function daySteps(input: StepsInput): Step[] {
   // Le sac de demain attend les boîtes d'un batch du soir.
   out.push(tonight(input, Math.max(dinnerAt + STEP_RULES.prepAfterDinnerMin, input.batch?.done ? 0 : batchEnd)));
   return arrange(out, sessions);
+}
+
+/** Pendant les courses, rien ne se mange ni ne se cuisine : avant de partir si ça tombait au début, sinon en rentrant. */
+function aroundTrip(out: readonly Draft[], from: number, back: number) {
+  for (const meal of out.filter((s) => s.kind === "prise")) {
+    const cook = out.find((s) => s.id === meal.id.replace("prise:", "cuisine:"));
+    const [start, at] = [toMinutes((cook ?? meal).time), toMinutes(meal.time)];
+    if (at < from || start >= back) continue;
+    const shift = at - from <= (back - from) / 2 ? from - STEP_RULES.mealBeforeTripMin - at : back + STEP_RULES.putAwayMin - start;
+    for (const s of cook ? [cook, meal] : [meal]) s.time = fromMinutes(toMinutes(s.time) + shift);
+  }
 }
 
 const plural = (n: number, one: string) => `${n} ${one}${n > 1 ? "s" : ""}`;
@@ -408,7 +444,7 @@ function mealLines(input: StepsInput, i: Intake, slot: MealSlot, sessions: reado
   if (slot === "diner") for (const t of input.tasks) if (t.kind === "boite" && t.min === 0 && t.order) lines.push({ text: t.order });
   if (plate.starter) lines.push({ text: `${capital(plate.starter)}.` });
   if (!d) lines.push({ text: input.later ? "Le menu n'est pas encore prêt." : isMain(slot) ? `Rien au menu : touche « Un imprévu ? », puis « Pas de ${name} ».` : NOTHING_PLANNED[slot] });
-  else if (packed && d.sos_kind === "secours_bureau") lines.push({ text: `Achète près du bureau : ${neededText(d)}.`, recipeId: d.id });
+  else if (packed && isReadyLunch(d)) lines.push({ text: `Achète près du bureau : ${neededText(d)}.`, recipeId: d.id });
   else {
     const partnerCooks = slot === "diner" && plan.isOfficeDay && input.partnerHome;
     const cooked = packed || partnerCooks || (slot === "dejeuner" && input.lunchIsLeftover);
@@ -491,7 +527,7 @@ function tonight({ plan, tasks, tomorrow, dishes, starchFrom, batch }: StepsInpu
     if (b.key === "electrolytes") continue; // Toujours dans le sac : rien à y remettre.
     const slot = (["petit_dejeuner", "dejeuner", "collation"] as const).find((s) => s === b.key);
     const planned = slot && tomorrow.dishes[slot];
-    const d = planned?.sos_kind === "secours_bureau" ? null : planned;
+    const d = isReadyLunch(planned || null) ? null : planned;
     const starch = d ? starchNote(d, b.starchG ?? 0, { starchFrom }, mealKey(addDays(plan.date, 1), slot!)) : null;
     const min = Math.max(d && d.id !== dishes.diner?.id ? workMin(d) : 0, starch?.min ?? 0);
     total += min;

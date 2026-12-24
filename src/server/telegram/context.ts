@@ -30,6 +30,7 @@ export function loadContext(db: Db, date: IsoDate, now: LocalNow) {
     tomorrow: tomorrowRecipes,
     partnerAtDinner: presence.diner.present,
     dinnerOut: dinnerOut?.who ?? null,
+    tomorrowBox: tomorrowPlan.isOfficeDay ? (athleteRecipesForDate(db, tomorrow).dejeuner?.id ?? null) : null,
     allergy: allergy.map((a) => ({ slot: a.slot, title: a.recipe.title })),
     ...baseThawFor(db, date),
     starchFrom: starchSources(db),

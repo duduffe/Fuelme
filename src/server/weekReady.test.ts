@@ -56,6 +56,17 @@ describe("le menu de la semaine suivante se fait tout seul le vendredi à 18 h",
     expect(ids(db, NEXT)).not.toContain(null);
   });
 
+  it("vacances écourtées : au retour, la semaine n'avait pas de menu, il se fait", () => {
+    const { db } = setup();
+    setSetting(db, "vacations", [{ id: "v", from: NEXT, to: addDays(NEXT, 1) }]);
+    keepWeekReady(db, at(addDays(NEXT, 1), "20:00"));
+    expect(getWeek(db, NEXT)).toBeNull();
+    keepWeekReady(db, at("2027-01-06", "07:02"));
+    const { menu } = getWeek(db, NEXT)!;
+    expect(MEAL_SLOTS.map((s) => menu["2027-01-05"]![s].recipeId)).toEqual([null, null, null, null]);
+    for (const k of [2, 3, 4, 5, 6]) expect(MEAL_SLOTS.map((s) => menu[addDays(NEXT, k)]![s].recipeId)).not.toContain(null);
+  });
+
   it("un repas d'aujourd'hui change : un seul message, avec la raison, et la note sur l'accueil ; demain se lira demain", async () => {
     const { db, outbox, notifier } = setup();
     keepWeekReady(db, at(FRIDAY, "18:02"));

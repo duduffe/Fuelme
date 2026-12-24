@@ -33,6 +33,15 @@ const days = (from: IsoDate, to: IsoDate) => Math.round((Date.parse(`${to}T12:00
 /** Vacances en cours à cette date, sinon `null`. */
 export const vacationOn = <T extends Pick<Vacation, "from" | "to">>(list: readonly T[], date: IsoDate): T | null => list.find((v) => v.from <= date && date <= v.to) ?? null;
 
+/**
+ * Vacances qui ont pris le dimanche du batch : premier jour de cette semaine (son lundi, `week`) où l'on est là. Le frigo
+ * est vide : les courses se font ce jour-là et la semaine se cuisine au jour le jour, sans batch. `null` : rien à changer.
+ */
+export function backInWeek(list: readonly Pick<Vacation, "from" | "to">[], week: IsoDate): IsoDate | null {
+  if (!vacationOn(list, addDays(week, -1))) return null;
+  return Array.from({ length: 7 }, (_, i) => addDays(week, i)).find((d) => !vacationOn(list, d)) ?? null;
+}
+
 export function validateVacation(from: IsoDate, to: IsoDate, today: IsoDate): string | null {
   if (to < from) return "La date de fin doit suivre la date de début";
   if (days(from, to) > VACATION_RULES.maxDays) return `Pas plus de ${VACATION_RULES.maxDays} jours à la fois`;

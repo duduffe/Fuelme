@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
+import { MEAL_SCHEDULE } from "./constants";
 import { computeDayPlan, type DayPlan } from "./dayPlan";
 import { officeBagItems } from "./daySummary";
 import { planInput, wo } from "./fixtures.test-utils";
-import { batchTime, daySteps, inSession, neededText, nowAndNext, stepToSend, tripTime, vacationSteps, type BatchDay, type ShoppingTrip, type Step, type StepDish, type StepsInput } from "./steps";
+import { batchTime, daySteps, dinnerAfterTrip, inSession, neededText, nowAndNext, stepToSend, tripTime, vacationSteps, type BatchDay, type ShoppingTrip, type Step, type StepDish, type StepsInput } from "./steps";
 import { needsThaw, withBag } from "./storage";
 import { oneWay } from "./text";
 import { clock, toMinutes } from "./time";
@@ -260,6 +261,17 @@ describe("séance en cours, vacances", () => {
     expect(show(vacationSteps({ plan: planOf("2027-01-06", false, [COURSE]), goMin: 5 }))).toEqual(["11 h 40 Prépare ta gourde", "11 h 55 Pars pour ta marche/course"]);
     expect(vacationSteps({ plan: planOf("2027-01-06", false), goMin: 5 })).toEqual([]);
   });
+  it("dernier jour de vacances : de quoi manger demain, après la séance de midi, puis le sac", () => {
+    const bag: Step = { id: "soir", kind: "soir", time: "20:00", until: "23:59", title: "Prépare ton sac de demain", lines: [{ text: "Petit-déjeuner." }], logKeys: [] };
+    const last = (buy: string[], b = bag, sessions = [COURSE]) => vacationSteps({ plan: planOf("2027-01-06", false, sessions), goMin: 5 }, { buy, bag: b });
+    const steps = last(["2 bananes", "220 ml de lait"]);
+    expect(show(steps)).toEqual(["11 h 40 Prépare ta gourde", "11 h 55 Pars pour ta marche/course", "13 h 15 En rentrant, achète de quoi manger demain", "20 h Prépare ton sac de demain"]);
+    expect(steps[2]!.lines).toEqual([{ text: "2 bananes, 220 ml de lait." }]);
+    // Le bouton est « Fait » : une journée de vacances ne se valide pas.
+    expect(steps[3]!.id).toBe("sac");
+    expect(show(last(["1 banane"], bag, []))).toEqual(["12 h En rentrant, achète de quoi manger demain", "20 h Prépare ton sac de demain"]);
+    expect(last([], { ...bag, lines: [] }, [])).toEqual([]);
+  });
 });
 
 describe("une seule façon de faire", () => {
@@ -355,9 +367,35 @@ describe("samedi : les courses", () => {
     expect(tripTime(plan("10:30"), "19:10")).toBe("14:00");
     expect(tripTime(plan("12:30"), "19:10")).toBe("14:00"); // 10 h à 12 h : l'en-cas de 11 h 50 n'y serait plus
     expect(tripTime(plan("16:30"), "19:10")).toBe("10:00");
+    // Dimanche : le supermarché ferme à 13 h.
+    expect(tripTime(planOf("2027-01-10", false, [{ ...COURSE, startTime: "09:00" }]), "19:10")).toBe("11:30");
     // Retour de vacances en semaine : après le travail.
     expect(tripTime(planOf("2027-01-05", true), "19:10")).toBe("18:45");
     expect(tripTime(planOf("2027-01-06", false), "19:10")).toBe("17:30");
+  });
+  it("rien ne se mange pendant les courses : avant de partir, ou en rentrant", () => {
+    const day = (date: string, startTime: string, dejeuner = CHILI) => show(daySteps(base(planOf(date, false, [{ ...COURSE, startTime }]), { trip: TRIP, dishes: { petit_dejeuner: FROMAGE_BLANC, dejeuner } })));
+    // Dimanche, séance à 11 h : courses à 9 h, le petit-déjeuner de 9 h 30 passe avant.
+    const early = day("2027-01-10", "11:00");
+    expect(early.findIndex((s) => s.startsWith("8 h 30 Petit-déjeuner"))).toBeGreaterThanOrEqual(0);
+    expect(early.some((s) => s.startsWith("9 h Fais les courses"))).toBe(true);
+    // Dimanche, séance à 9 h : courses de 11 h 30 à 12 h 45, le déjeuner se prépare au retour.
+    const late = day("2027-01-10", "09:00", COLIN);
+    expect(late.filter((s) => /déjeuner|courses/i.test(s) && !/Petit/.test(s))).toEqual(["11 h 30 Fais les courses", "12 h 45 Range les courses", "13 h Prépare le déjeuner", "13 h 25 Déjeuner"]);
+  });
+  it("un soir de Bureau : en voiture, sur le chemin du retour, puis tout se range avant le dîner", () => {
+    const schedules = { ...MEAL_SCHEDULE, office: { ...MEAL_SCHEDULE.office, diner: dinnerAfterTrip("19:10") } };
+    const day = (car: boolean, today: Session[] = []) => daySteps(base(planOf("2027-01-07", true, today, { schedules, commute: car ? "voiture" : "velotaf" }), { trip: TRIP, dishes: { diner: CHILI } }));
+    const steps = day(true);
+    expect(lines(steps.find((s) => s.id === "trajet:aller"))).toContain("Prends la voiture : tu fais les courses en rentrant.");
+    expect(steps.find((s) => s.id === "courses")).toMatchObject({ time: "18:45", title: "Fais les courses en rentrant" });
+    expect(lines(steps.find((s) => s.id === "courses"))).toEqual(["Grand Frais : 2 articles.", "Picard : 1 article.", "Ton conjoint réchauffe le dîner."]);
+    expect(show(steps).slice(-4, -1)).toEqual(["18 h 45 Fais les courses en rentrant", "20 h Range les courses", "20 h 15 Dîner"]);
+    // Elle a gardé son vélo : aucune consigne ne la contredit, et après la piscine les courses suivent le shaker.
+    expect(lines(day(false).find((s) => s.id === "trajet:aller"))).toEqual(["Ton sac est prêt au frigo depuis hier soir."]);
+    const pool = day(false, [HIIT, PISCINE]);
+    expect(show(pool).slice(-6, -1)).toEqual(["17 h 55 Va nager", "18 h 40 Au vestiaire, bois ton shaker", "18 h 45 Fais les courses en rentrant", "20 h Range les courses", "20 h 15 Dîner"]);
+    expect(lines(pool.find((s) => s.title.startsWith("Au vestiaire")))).toEqual(["49 g de Clear Whey dans de l'eau."]);
   });
   it("liste entamée : « Finis les courses » ; la veille au soir, l'heure est dite", () => {
     expect(daySteps(base(planOf(SATURDAY, false), { trip: { ...TRIP, started: true } })).find((s) => s.id === "courses")!.title).toBe("Finis les courses");

@@ -219,6 +219,8 @@ export const SETTINGS_SCHEMA = {
   launch_checks: z.record(isoDate, z.array(z.enum(LAUNCH_CHECKS))).default({}),
   /** Semaine (son lundi) dont le menu s'est fait tout seul le vendredi à 18 h : une seule fois par semaine. */
   menu_ready_week: isoDate.nullable().default(null),
+  /** Retours de vacances déjà préparés (`services/vacationReturn.ts`) : leur jour. */
+  return_ready: z.array(isoDate).max(20).default([]),
   /** Dernière semaine (son lundi) dont les courses, puis le batch, sont faits. */
   shopping_done_week: isoDate.nullable().default(null),
   batch_done_week: isoDate.nullable().default(null),

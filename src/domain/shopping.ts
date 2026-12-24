@@ -4,7 +4,7 @@ import { STORE_LABELS, STORES, type Recipe } from "./recipe.schema";
 import { canonicalIngredient, canonicalLine, canonicalName, canonicalUnit } from "./ingredientCanon";
 import { subtractStock, type CutId } from "./purchases";
 import { de, normalizeText } from "./text";
-import { addDays, isoWeekday, type IsoDate } from "./time";
+import { addDays, isoWeekday, weekStart, type IsoDate } from "./time";
 import { MEAL_SLOTS, type MealSlot } from "./types";
 
 export type Store = (typeof STORES)[number];
@@ -271,20 +271,22 @@ export function preparationIngredients(p: Preparation): { name: string; quantity
 }
 
 const WEEKDAYS = ["", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"];
-/** Premier jour, à partir du mercredi, où une cuisson du jour est servie (voir `FRESH_MEAT_FREEZE_FROM_WEEKDAY`). */
-export const FRESH_MEAT_FREEZE_FROM_WEEKDAY = 3;
-/** Cuisson du jour à la viande fraîche : congelée en rentrant des courses si elle est servie à partir du mercredi. */
+/** Viande fraîche d'une cuisson du jour : elle tient 3 jours au réfrigérateur après les courses (2 à 3 jours pour la volaille crue). */
+const FRESH_MEAT_FRIDGE_DAYS = 3;
+/** Premier jour dont la viande se congèle en rentrant des courses : le mercredi, pour des courses le samedi. */
+export const freezeFrom = (shoppedOn: IsoDate): IsoDate => addDays(shoppedOn, FRESH_MEAT_FRIDGE_DAYS + 1);
+/** Cuisson du jour à la viande fraîche : congelée en rentrant des courses si elle est servie à partir de `freezeFrom`. */
 export const usesFreshMeat = (r: Pick<Recipe, "batch_cooking" | "kind" | "ingredients">): boolean =>
   r.batch_cooking === false && r.kind !== "base" && r.ingredients.some((i) => i.store === "ferme_collonges" && !i.base);
 /**
- * Cuisson du jour servie à partir du mercredi : sa viande fraîche, achetée le week-end avec le reste, ne tient pas
- * jusque-là au réfrigérateur (2 à 3 jours pour la volaille crue) → « à congeler » en rentrant des courses (`toFreeze`),
- * et rappel de sortie du congélateur la veille au soir (`eveningTasks`). Renvoie le jour (« jeudi »), ou `null`.
+ * Cuisson du jour servie trop tard pour que sa viande fraîche attende au réfrigérateur → « à congeler » en rentrant des
+ * courses (`toFreeze`), et rappel de sortie du congélateur la veille au soir (`eveningTasks`). `from` : voir
+ * `freezeFrom`, le mercredi par défaut. Renvoie le jour (« jeudi »), ou `null`.
  */
-export function freezeDay(p: Pick<Preparation, "meals"> & { recipe: Pick<Recipe, "batch_cooking"> }): string | null {
+export function freezeDay(p: Pick<Preparation, "meals"> & { recipe: Pick<Recipe, "batch_cooking"> }, from?: IsoDate): string | null {
   if (p.recipe.batch_cooking !== false || !p.meals?.length) return null;
   const first = p.meals.map((m) => m.date).sort()[0]!;
-  return isoWeekday(first) >= FRESH_MEAT_FREEZE_FROM_WEEKDAY ? WEEKDAYS[isoWeekday(first)]! : null;
+  return first >= (from ?? freezeFrom(addDays(weekStart(first), -2))) ? WEEKDAYS[isoWeekday(first)]! : null;
 }
 
 /** Besoin d'une base du batch sur la semaine (voir `baseNeeds` dans `bases.ts`). */
@@ -312,12 +314,17 @@ export function buildShoppingList(input: {
   stock?: ReadonlyMap<CutId, number>;
   /** Quantités non arrondies à l'achat (ce qu'un repas consomme vraiment). */
   exact?: boolean;
+  /** Premier jour dont la viande se congèle (voir `freezeFrom`). */
+  freezeFrom?: IsoDate;
+  /** Courses d'un autre jour que le samedi : tout s'achète au supermarché. */
+  oneStore?: boolean;
 }): ShoppingGroup[] {
   const round = input.exact ? (q: number) => q : roundUp;
   const items = new Map<string, ShoppingItem>();
   const add = (rawName: string, rawQuantity: number, rawUnit: ShoppingItem["unit"], rawStore: Store, inPantry: boolean, source: string, more: { guest?: string; freeze?: { day: string; share: number } | null } = {}) => {
     // Forme d'achat unique : jamais le même produit sous deux noms ni dans deux magasins.
-    const { store } = canonicalIngredient(rawName, rawStore);
+    const known = canonicalIngredient(rawName, rawStore).store;
+    const store = input.oneStore && known !== "en_ligne" ? "gms" : known;
     // Whey et barres se commandent d'avance : à vérifier au placard, pas à chercher en magasin.
     const pantry = inPantry || store === "en_ligne";
     const { name, quantity, unit } = canonicalLine(rawName, rawQuantity, rawUnit);
@@ -348,7 +355,7 @@ export function buildShoppingList(input: {
       if (ing.base) continue;
       // Part famille selon les présents ; supplément athlète inchangé (× préparations).
       const source = p.recipe.title;
-      const day = ing.store === "ferme_collonges" ? freezeDay(p) : null;
+      const day = ing.store === "ferme_collonges" ? freezeDay(p, input.freezeFrom) : null;
       const freeze = day ? { day, share: 1 } : null;
       const total = ing.quantity * lineFactor(p, ing);
       // Invités : leur part est ajoutée avec la mention du repas (« pour le dîner de samedi »).

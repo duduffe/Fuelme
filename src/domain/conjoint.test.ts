@@ -24,6 +24,7 @@ describe("carte Conjoint (3 blocs)", () => {
       thisMorning: [],
       partnerAtDinner: true,
       athleteAway: null,
+      keepBox: null,
       familyOut: false,
       allergyAlerts: [],
       dinnerHasEggs: false,
@@ -54,6 +55,14 @@ describe("carte Conjoint (3 blocs)", () => {
     expect(morning({ date: "2026-12-06", ...away })).toEqual([]);
     // Le déjeuner de demain est le reste de ce soir.
     expect(morning({ date: "2026-12-02", ...away }, frozen)).toEqual([]);
+  });
+
+  it("Athlète au resto ou en déplacement, et ce plat est sa boîte de demain : une portion à garder", () => {
+    const box = (over: Partial<Parameters<typeof buildConjointCard>[0]>) => buildConjointCard({ plan: computeDayPlan(planInput()), dinner: { ...dinner, id: 1 }, tomorrow: {}, tomorrowBox: 1, ...over }).keepBox;
+    expect(box({ dinnerOut: "seule" })).toBe("Avant de servir, mets une portion de côté : c'est sa boîte de demain.");
+    // Elle est là : c'est dans ses consignes à elle. Un autre plat demain : rien à garder.
+    expect(box({})).toBeNull();
+    expect(box({ dinnerOut: "seule", tomorrowBox: 2 })).toBeNull();
   });
 
   it("sachet de féculent congelé de ce soir : où il est et ses minutes ; ni pour un plat complet, ni pour un plat de placard", () => {

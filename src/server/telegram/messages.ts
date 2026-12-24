@@ -70,7 +70,7 @@ export function conjointMessage(card: ConjointCard, date: string, title = "🍽 
     "",
     "<b>Assiette de l'Athlète</b>",
     ...(card.athleteAway
-      ? [card.athleteAway === "resto" ? "Au resto ce soir : rien à préparer" : "🧳 En déplacement ce soir : rien à préparer"]
+      ? [card.athleteAway === "resto" ? "Au resto ce soir : rien à préparer" : "🧳 En déplacement ce soir : rien à préparer", ...(card.keepBox ? [`<b>${esc(card.keepBox)}</b>`] : [])]
       : [
           `${a.starchG !== null ? `${a.starchG} g de ${esc(a.starchLabel ?? "féculents cuits")}${a.starchFrom ? ` (${a.starchFrom})` : ""} · ` : ""}${a.proteinG} g de protéines`,
           ...(a.completeDish ? [esc(a.completeDish)] : []),
@@ -153,7 +153,7 @@ export const vacationEndMessage = (menuReady: boolean, streak: number): Outgoing
     "🧳 <b>Demain, on reprend</b>",
     "Rien à rattraper : ton prochain petit-déjeuner suffit pour repartir.",
     ...(streak > 0 ? [`🔥 Ta série repas est intacte : ${streak} jour${streak > 1 ? "s" : ""}.`] : []),
-    menuReady ? "Ton menu est prêt." : "Pense à générer ton menu dans l'appli.",
+    menuReady ? "Ton menu et ta liste de courses sont prêts." : "Ton menu se fait tout seul demain matin.",
   ].join("\n"),
 });
 

@@ -6,6 +6,7 @@ import { eveningTasks } from "@/domain/eveningTasks";
 import { COOKED_STARCH_CARB_RATIO } from "@/domain/constants";
 import { slotCarbTargets, annotateMenu, candidatesFor, choosePick, keptManualPicks, hardCandidates, generateWeekMenu, menuUsages, weekBatchLoad, eveningOverflow, officeBoxReady, swapPick, ROTATION_WEEKS, type MenuDay, type MenuHistoryEntry, type WeekMenu } from "@/domain/menu";
 import { weekExtras } from "@/domain/courses";
+import { ingredientTexts } from "@/domain/ingredientText";
 import type { StarchMeal } from "@/domain/batchBoxes";
 import { shoppingExport, buildShoppingList, familyLunchDay, occurrenceMeatWeight, starchNeeds, weekPreparations, type ShoppingGroup } from "@/domain/shopping";
 import { addDays, isoWeekday, weekStart as mondayOf, type IsoDate, type LocalNow } from "@/domain/time";
@@ -26,7 +27,9 @@ import { withEnergy } from "@/domain/dayEnergy";
 import type { DayPlan } from "@/domain/dayPlan";
 import { dayFats, withFats } from "@/domain/fatBudget";
 import { getSetting, setSetting } from "../db/settings";
-import { batchDay, movedBatch } from "./batchState";
+import { rescueDish } from "../db/recipes";
+import { backOn, batchDay, batchDone, frozenFrom, movedBatch, oneStore } from "./batchState";
+import { backThisWeekend, emptyFridge } from "./vacationReturn";
 import { listRecipes, type RecipeWithId } from "./recipes";
 import { weekStock, weekStockFrom } from "./purchases";
 import { servedFresh, subtractFridge } from "@/domain/fridge";
@@ -85,6 +88,7 @@ export function menuDays(db: Db, weekStart: IsoDate, now: LocalNow): MenuDay[] {
   const nextOffice = (i: number) => i + 1 < dates.length && plans[i + 1]!.isOfficeDay;
   const household = getSetting(db, "household");
   const guests = guestsLookup(db);
+  const back = backOn(db, weekStart);
   return dates.map((date, i) => {
     const p = plans[i]!;
     const presence = loadPresence(db, date);
@@ -92,6 +96,7 @@ export function menuDays(db: Db, weekStart: IsoDate, now: LocalNow): MenuDay[] {
     return {
       date,
       ...(isVacation(db, date) ? { vacation: true } : {}),
+      ...(back ? { noBatch: true, justBack: date === back } : {}),
       isOffice: p.isOfficeDay,
       // Batch la veille du lundi : lundi = J+1 … dimanche = J+7 (fraîcheur des plats du batch).
       batchAgeDays: i + 1,
@@ -231,16 +236,19 @@ export function saveStarchBags(db: Db, week: IsoDate, now: LocalNow): void {
 /** Les repas que le batch de ce jour-là peut encore servir : toute la semaine le dimanche, la suite s'il a été déplacé. */
 const afterBatch = (menu: WeekMenu, day: IsoDate): WeekMenu => Object.fromEntries(Object.entries(menu).filter(([date]) => date > day));
 
-/** Repas dont le féculent n'attend pas au frigo : sachet congelé, ou à cuire tant que le batch déplacé n'est pas fait. */
+/** Repas dont le féculent n'attend pas au frigo : sachet congelé, ou à cuire sans batch, ou tant qu'il n'est pas fait. */
 export function starchSources(db: Db): Map<string, StarchSource> {
   const out = new Map<string, StarchSource>();
+  const toCook = (from: IsoDate, to: IsoDate) => {
+    for (let d = from; d <= to; d = addDays(d, 1)) for (const slot of ["dejeuner", "diner"] as const) out.set(mealKey(d, slot), "a_cuire");
+  };
   for (const key of Object.keys(getSetting(db, "starch_bags"))) {
     const date = key.slice(0, 10);
     if (starchFrozenOn(date, batchDay(db, mondayOf(date)))) out.set(key, "congelateur");
   }
   const moved = getSetting(db, "batch_moved");
-  if (moved && movedBatch(db, moved.week))
-    for (let d = moved.week; d <= moved.date; d = addDays(d, 1)) for (const slot of ["dejeuner", "diner"] as const) out.set(mealKey(d, slot), "a_cuire");
+  if (moved && movedBatch(db, moved.week)) toCook(moved.week, moved.date);
+  for (const week of loadVacations(db).map((v) => mondayOf(addDays(v.to, 1)))) if (backOn(db, week)) toCook(week, addDays(week, 6));
   return out;
 }
 
@@ -319,6 +327,31 @@ export function mealNeeds(db: Db, date: IsoDate, slot: MealSlot, recipeId: numbe
   return buildShoppingList({ preparations: raw, starchCookedG: starchNeeds(weekStarch(db, menu, recipes, now)), bases, exact: true }).flatMap((g) => g.items);
 }
 
+/**
+ * Les repas que couvrent les courses de cette semaine : tous. Retour de vacances : sans ceux qui se mangent avant elles ;
+ * un retour le samedi ou le dimanche y ajoute la fin du week-end, que rien d'autre ne couvre.
+ */
+function mealsToShopFor(db: Db, menu: WeekMenu, monday: IsoDate, now: LocalNow): WeekMenu {
+  const without = (day: WeekMenu[IsoDate], slots: ReadonlySet<MealSlot>) => ({ ...day, ...Object.fromEntries([...slots].filter((s) => s !== "diner").map((s) => [s, { recipeId: null, relaxed: [] }])) }) as WeekMenu[IsoDate];
+  const empty = emptyFridge(db, monday, now);
+  if (empty && menu[empty.date]) return { ...menu, [empty.date]: without(menu[empty.date]!, empty.slots) };
+  const weekend = backThisWeekend(db, monday, now);
+  if (!weekend) return menu;
+  const last = Object.entries(readWeek(db, addDays(monday, -7))?.menu ?? {}).filter(([date]) => date >= weekend.date);
+  return { ...menu, ...Object.fromEntries(last.map(([date, day]) => [date, date === weekend.date ? without(day, weekend.slots) : day])) };
+}
+
+/** Retour de vacances : ce que demandent les repas du jour (`date`) qui se mangent avant ses courses, à acheter en rentrant. */
+export function buyOnTheWay(db: Db, date: IsoDate, now: LocalNow): string[] {
+  const empty = emptyFridge(db, mondayOf(date), now);
+  if (empty?.date !== date) return [];
+  const menu = readWeek(db, mondayOf(date))?.menu[date];
+  const office = officeDayInfo(db, date).office;
+  // Le dîner sort du placard ; au Bureau, le déjeuner s'achète sur place.
+  const slots = [...empty.slots].filter((s) => s !== "diner" && !(s === "dejeuner" && office));
+  return ingredientTexts(slots.flatMap((s) => (menu?.[s]?.recipeId == null ? [] : mealNeeds(db, date, s, menu[s].recipeId, now))).filter((i) => !i.pantry));
+}
+
 function derive(db: Db, menu: WeekMenu, recipes: readonly RecipeWithId[], now: LocalNow, marks: ShoppingMarks) {
   const preparations = preparationsFor(db, menu, recipes);
   const starchMeals = weekStarch(db, menu, recipes, now);
@@ -326,15 +359,17 @@ function derive(db: Db, menu: WeekMenu, recipes: readonly RecipeWithId[], now: L
   // Bases du batch : une cuisson par base pour toute la semaine (batch la veille du lundi).
   const dates = Object.keys(menu).sort();
   const monday = dates.length ? mondayOf(dates[0]!) : null;
+  const toShop = monday ? mealsToShopFor(db, menu, monday, now) : menu;
   const bases = monday ? baseNeeds(preparations, recipes, monday, midweekFor(db, menu, recipes, monday, now)) : [];
   // Hors fiches : entrées de crudités, huile à cru, Clear Whey et compotes des tampons, d'après le plan de chaque jour.
   const byRecipeId = new Map(recipes.map((r) => [r.id, r]));
-  const extras = weekExtras(dates.filter((date) => !isVacation(db, date)).map((date) => ({
+  const extras = weekExtras(Object.keys(toShop).sort().filter((date) => !isVacation(db, date)).map((date) => ({
     plan: loadDayPlan(db, date, now),
-    recipes: Object.fromEntries(MEAL_SLOTS.map((slot) => [slot, byRecipeId.get(menu[date]![slot].recipeId ?? -1) ?? null])),
+    recipes: Object.fromEntries(MEAL_SLOTS.map((slot) => [slot, byRecipeId.get(toShop[date]![slot].recipeId ?? -1) ?? null])),
   })));
+  const needs = toShop === menu ? { preparations, starchCookedG } : { preparations: preparationsFor(db, toShop, recipes), starchCookedG: starchNeeds(weekStarch(db, toShop, recipes, now)) };
   // Viande déjà achetée (« J'ai acheté ») : retirée de la liste.
-  const list = buildShoppingList({ preparations, starchCookedG, bases, extras, ...(monday ? { stock: weekStock(db, monday) } : {}) });
+  const list = buildShoppingList({ ...needs, bases, extras, ...(monday ? { stock: weekStock(db, monday), freezeFrom: frozenFrom(db, monday), oneStore: oneStore(db, monday, now.date) } : {}) });
   // « Mon frigo » : déduit d'une seule semaine, celle dont on fait les courses (jamais deux fois le même aliment).
   const { groups, covered } = monday === defaultMenuWeek(now.date) ? subtractFridge(list, fridgeForWeek(db, monday, marks.checked)) : { groups: list, covered: [] };
   const keys = new Set(groups.flatMap((g) => g.items.map((i) => i.key)));
@@ -381,6 +416,19 @@ export function writeWeek(db: Db, weekStart: IsoDate, menu: WeekMenu, now: Local
   return { weekStart, menu, shopping, batch };
 }
 
+/** Petit-déjeuner et collation qui demandent le moins d'articles à eux deux : de quoi les acheter n'importe où en rentrant. */
+function simpleSnacks(recipes: readonly RecipeWithId[], day: MenuDay): Partial<Record<MealSlot, number>> {
+  const bag = new Set<string>();
+  const toBuy = (r: RecipeWithId) => r.ingredients.filter((i) => !i.pantry && i.store !== "en_ligne" && !bag.has(i.name));
+  return Object.fromEntries((["collation", "petit_dejeuner"] as const).flatMap((slot) => {
+    const ids = new Set(hardCandidates(recipes, day, slot).map((r) => r.id));
+    const [best] = recipes.filter((r) => ids.has(r.id)).sort((a, b) => toBuy(a).length - toBuy(b).length || a.prep_active_min - b.prep_active_min);
+    if (!best) return [];
+    for (const i of toBuy(best)) bag.add(i.name);
+    return [[slot, best.id]];
+  }));
+}
+
 /**
  * Génère (ou régénère) le menu de la semaine. Les jours déjà passés gardent les plats prévus
  * (historique anti-répétition fidèle) ; la liste de courses garde ses cases cochées encore valides.
@@ -398,6 +446,16 @@ export function generateWeek(db: Db, weekStart: IsoDate, now: LocalNow): StoredW
   );
   const manual = keptManualPicks(previous?.menu ?? {}, days.filter((d) => d.date >= now.date), recipes, pastFixed);
   for (const [date, slots] of Object.entries(manual)) fixed[date] = { ...fixed[date], ...slots };
+  // Retour de vacances : le jour même, déjeuner acheté en rentrant (ou près du bureau) et dîner du placard.
+  const empty = emptyFridge(db, weekStart, now);
+  const rescue = (slot: "dejeuner" | "diner") => rescueDish(db, slot === "dejeuner")?.id ?? null;
+  if (empty && empty.date >= now.date) {
+    const day = days.find((d) => d.date === empty.date)!;
+    const picks = { ...simpleSnacks(recipes, day), dejeuner: rescue("dejeuner"), diner: rescue("diner") };
+    fixed[empty.date] = { ...fixed[empty.date], ...Object.fromEntries(Object.entries(picks).filter(([s]) => empty.slots.has(s as MealSlot))) };
+  }
+  const returns = getSetting(db, "return_ready").filter((d) => d >= now.date && mondayOf(d) !== weekStart);
+  setSetting(db, "return_ready", empty ? [...returns, empty.date] : returns);
   const input = { weekStart, days, recipes, history: menuHistory(db, weekStart), fixed, stock: meatStock(db, weekStart), stockFrom: weekStockFrom(db, weekStart) };
   const budget = batchBudget(db, weekStart);
   let generated = generateWeekMenu({ ...input, batch: budget });
@@ -432,6 +490,10 @@ export function generateWeek(db: Db, weekStart: IsoDate, now: LocalNow): StoredW
     generated = retry;
     best = got;
   }
+  // Semaine sans batch : un repas sans plat possible (la boîte du bureau, le plus souvent) est un repas de secours.
+  for (const d of days)
+    if (d.noBatch && d.date >= now.date && !d.vacation && !d.travel)
+      for (const slot of ["dejeuner", "diner"] as const) if (generated[d.date]![slot].recipeId === null) generated[d.date]![slot] = { recipeId: rescueDish(db, slot === "dejeuner" && d.isOffice)?.id ?? null, relaxed: [] };
   for (const [date, slots] of Object.entries(manual))
     for (const slot of Object.keys(slots ?? {}) as MealSlot[]) if (generated[date]?.[slot]) generated[date]![slot]!.manual = true;
   // Jours passés : le badge « Choix manuel » est conservé.
@@ -466,26 +528,24 @@ export function weekProgress(week: StoredWeek | null): WeekProgress {
 /** Marques « Pas trouvé » / « Pas cuisiné » de la semaine. */
 export const weekMarks = (shopping: ShoppingState): WeekMarks => ({ missing: shopping.missing ?? [], notCooked: shopping.notCooked ?? [] });
 
-/** Plats écartés quand on remplace un repas touché (voir `replacementExclusions`). */
-export function fixExclusions(week: StoredWeek, recipes: readonly RecipeWithId[], now: LocalNow) {
-  return replacementExclusions(week.menu, recipes, weekMarks(week.shopping), week.weekStart, now.date);
-}
+/** Plats impossibles cette semaine : article pas trouvé, plat pas cuisiné, ou batch déjà passé sans lui (voir `replacementExclusions`). */
+export const fixExclusions = (week: StoredWeek, recipes: readonly RecipeWithId[], batchOver: boolean): Set<number> =>
+  replacementExclusions(week.menu, recipes, weekMarks(week.shopping), batchOver);
 
-/** Bouton « Changer » sur un créneau ; `fix` : remplacement d'un repas touché (« Pas trouvé », « Pas cuisiné »). */
-export function swapMeal(db: Db, weekStart: IsoDate, date: IsoDate, slot: MealSlot, now: LocalNow, fix = false): StoredWeek | null {
+/** Bouton « Changer » sur un créneau. */
+export function swapMeal(db: Db, weekStart: IsoDate, date: IsoDate, slot: MealSlot, now: LocalNow): StoredWeek | null {
   const week = readWeek(db, weekStart);
   if (!week || !week.menu[date]) return null;
   const recipes = listRecipes(db);
   const menu = swapPick({
     menu: week.menu, weekStart, days: menuDays(db, weekStart, now), recipes, history: menuHistory(db, weekStart), date, slot,
-    batch: batchBudget(db, weekStart), stock: meatStock(db, weekStart), stockFrom: weekStockFrom(db, weekStart),
-    ...(fix ? { exclude: fixExclusions(week, recipes, now) } : {}),
+    batch: batchBudget(db, weekStart), stock: meatStock(db, weekStart), stockFrom: weekStockFrom(db, weekStart), exclude: fixExclusions(week, recipes, batchDone(db, weekStart)),
   });
   return writeWeek(db, weekStart, menu, now, week.shopping);
 }
 
 /** Candidats compatibles d'un créneau (page « Choisir un plat »), `null` si la semaine n'est pas générée. */
-export function mealCandidates(db: Db, weekStart: IsoDate, date: IsoDate, slot: MealSlot, now: LocalNow, fix = false) {
+export function mealCandidates(db: Db, weekStart: IsoDate, date: IsoDate, slot: MealSlot, now: LocalNow) {
   const week = readWeek(db, weekStart);
   const days = menuDays(db, weekStart, now);
   const day = days.find((d) => d.date === date);
@@ -495,8 +555,7 @@ export function mealCandidates(db: Db, weekStart: IsoDate, date: IsoDate, slot: 
     current: week.menu[date]?.[slot] ?? null,
     candidates: candidatesFor({
       menu: week.menu, weekStart, day, recipes, history: menuHistory(db, weekStart), slot, batch: batchBudget(db, weekStart),
-      stock: meatStock(db, weekStart), stockFrom: weekStockFrom(db, weekStart), days,
-      ...(fix ? { exclude: fixExclusions(week, recipes, now) } : {}),
+      stock: meatStock(db, weekStart), stockFrom: weekStockFrom(db, weekStart), days, exclude: fixExclusions(week, recipes, batchDone(db, weekStart)),
     }),
   };
 }

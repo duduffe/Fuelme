@@ -20,7 +20,8 @@ import { adviceAfter, clearMealLog, dinnerOutOn, easyChoice, logExtra, logMeal, 
 import { loadFeeling, saveFeeling } from "./services/feeling";
 import { athleteRecipesForDate, loadMealPlan } from "./services/menu";
 import { getRecipe } from "./services/recipes";
-import { postponeDinner, putRescue, repairWeek, rescueDish, restoreDinner } from "./services/repair";
+import { rescueDish } from "./db/recipes";
+import { postponeDinner, putRescue, repairWeek, restoreDinner } from "./services/repair";
 import { loadSteps } from "./services/steps";
 import { saveSurpriseNote, type SurpriseAnswer } from "./surpriseNote";
 import { alertConjointIfDinnerChanged, fullWithAlerts, moveWithAlerts, unzapWithAlerts, zapWithAlerts } from "./telegram/alerts";
@@ -173,7 +174,7 @@ async function answerDinnerOut(db: Db, notifier: Notifier | null, now: LocalNow,
   setDinnerOut(db, now.date, { who, ...moved });
   if (who === "seule") await alertConjointIfDinnerChanged(db, notifier, now, true);
   const lines = [DINNER_OUT];
-  if (who === "seule") lines.push("Le dîner de la maison ne change pas pour la famille.");
+  if (who === "seule") lines.push("Le dîner de la maison ne change pas pour la famille.", ...(loadContext(db, now.date, now).card.keepBox ? ["Ton conjoint te garde une portion pour ta boîte de demain."] : []));
   else if (moved.movedTo) lines.push(`« ${dishName(dish!.title)} » passe à ${weekdayName(moved.movedTo)} soir.`, ...waiting(db, moved.replaced, moved.movedTo));
   else if (dish) lines.push(dish.batch_cooking === false ? `Garde les ingrédients de « ${dishName(dish.title)} » au congélateur.` : `Mets « ${dishName(dish.title)} » au congélateur en rentrant.`);
   return { ok: true, title: "Resto ce soir, c'est noté", lines };

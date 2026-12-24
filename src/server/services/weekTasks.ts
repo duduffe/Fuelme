@@ -2,14 +2,13 @@ import { thawing, type Frozen } from "@/domain/batchMove";
 import { itemLine, leftToBuy, toFreeze, type ShoppingGroup } from "@/domain/shopping";
 import type { BatchDay, ShoppingTrip } from "@/domain/steps";
 import { oneWay } from "@/domain/text";
-import { addDays, isoWeekday, weekStart as mondayOf, type IsoDate, type LocalNow } from "@/domain/time";
+import { isoWeekday, weekStart as mondayOf, type IsoDate, type LocalNow } from "@/domain/time";
 import { weekToPrepare } from "@/domain/weekNav";
 import type { Db } from "../db/client";
-import { isVacation, isVacationWeek } from "../vacations";
+import { isVacationWeek } from "../vacations";
 import { batchSession } from "./batchRun";
-import { batchDay, batchDone, movedBatch } from "./batchState";
+import { backOn, batchDay, batchDone, movedBatch, shoppingClosed, shoppingDay } from "./batchState";
 import { cookedDays, cookedKey } from "./cooked";
-import { shoppingClosed } from "./fridgeSync";
 import { liveWeek, weekProgress, type StoredWeek } from "./menu";
 import { listRecipes } from "./recipes";
 
@@ -26,12 +25,12 @@ export interface WeekTasks {
 
 const SATURDAY = 6;
 
-/** Semaine préparée ce jour-là ; `null` en semaine, sauf batch déplacé, ou retour de vacances qui ont pris le week-end des courses. */
+/** Semaine préparée ce jour-là ; `null` en semaine, sauf batch déplacé, ou retour de vacances qui ont pris le dimanche. */
 function weekOfTasks(db: Db, date: IsoDate): IsoDate | null {
-  const week = weekToPrepare(date);
   if (date <= (movedBatch(db, mondayOf(date))?.date ?? "")) return mondayOf(date);
-  if (isoWeekday(date) < SATURDAY && !(isVacation(db, addDays(date, -1)) && isVacation(db, addDays(week, -2)) && isVacation(db, addDays(week, -1)))) return null;
-  return isVacationWeek(db, week) ? null : week;
+  const week = weekToPrepare(date);
+  const back = backOn(db, week);
+  return (back ? date === back : isoWeekday(date) >= SATURDAY && !isVacationWeek(db, week)) ? week : null;
 }
 
 export function loadWeekTasks(db: Db, date: IsoDate, now: LocalNow): WeekTasks | null {
@@ -40,11 +39,10 @@ export function loadWeekTasks(db: Db, date: IsoDate, now: LocalNow): WeekTasks |
   if (!week || !stored || !weekProgress(stored).hasMenu) return null;
   const { trip, bought } = tripOf(stored, shoppingClosed(db, week), movedBatch(db, week)?.frozen ?? []);
   const { batch, cooked } = batchOf(db, stored);
-  const saturday = isoWeekday(date) === SATURDAY;
   return {
     week,
-    // Le samedi, les courses restent dans la journée une fois faites ; ensuite, elles ne reviennent que si elles restent à faire.
-    trip: saturday || !bought ? trip : null,
+    // Ce jour-là, les courses restent dans la journée une fois faites ; ensuite, elles ne reviennent que si elles restent à faire.
+    trip: date === shoppingDay(db, week) || !bought ? trip : null,
     batch: date === batchDay(db, week) ? batch : null,
     done: { courses: bought, batch: cooked },
   };

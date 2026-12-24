@@ -37,7 +37,7 @@ export interface AffectedMeal {
 }
 
 /** Le batch a lieu la veille du lundi : à partir de ce jour, aucun nouveau plat du batch ne peut être cuit. */
-export const batchDone = (weekStart: IsoDate, today: IsoDate) => today >= addDays(weekStart, -1);
+export const batchDayReached = (weekStart: IsoDate, today: IsoDate) => today >= addDays(weekStart, -1);
 
 const SEASONING_RE = /^(ail|aneth|basilic|ciboulette|coriandre|menthe|persil|citronnelle|citrons?|echalotes?|gingembre|salade)\b/;
 /** Jusqu'à cette quantité (g ou ml), dans un plat pour la famille, c'est un condiment. */
@@ -87,11 +87,11 @@ export function affectedMeals(menu: WeekMenu, recipes: readonly FixRecipe[], mar
 
 /**
  * Plats à ne pas proposer en remplacement : ceux qui ont le même problème, et, une fois le batch
- * passé, ceux qui demandent une cuisson du batch qui n'a pas eu lieu (nouveau plat du batch, ou
- * assemblage sur une base qui n'a pas été cuite cette semaine). Restent : plats du batch déjà cuits,
+ * passé (`batchOver`), ceux qui demandent une cuisson du batch qui n'a pas eu lieu (nouveau plat du batch,
+ * ou assemblage sur une base qui n'a pas été cuite cette semaine). Restent : plats du batch déjà cuits,
  * assemblages sur des bases cuites, cuissons du jour.
  */
-export function replacementExclusions(menu: WeekMenu, recipes: readonly FixRecipe[], marks: WeekMarks, weekStart: IsoDate, today: IsoDate): Set<number> {
+export function replacementExclusions(menu: WeekMenu, recipes: readonly FixRecipe[], marks: WeekMarks, batchOver: boolean): Set<number> {
   const bySlug = new Map(recipes.map((r) => [r.slug, r]));
   const byId = new Map(recipes.map((r) => [r.id, r]));
   const missing = new Set(marks.missing);
@@ -101,7 +101,7 @@ export function replacementExclusions(menu: WeekMenu, recipes: readonly FixRecip
     const p = problemsOf(r, bySlug, missing, notCooked);
     if (p.missing.length || p.notCooked.length) out.add(r.id);
   }
-  if (!batchDone(weekStart, today)) return out;
+  if (!batchOver) return out;
   // Cuit au batch cette semaine : plats du batch au menu et leurs bases, sauf « pas cuisiné ».
   const cooked = new Set<number>();
   for (const day of Object.values(menu))

@@ -9,7 +9,7 @@ import { getSetting, setSetting } from "../db/settings";
 import { loadContext } from "../telegram/context";
 import { isVacation } from "../vacations";
 import { logMeal, mealLogsFor, setMovementStatus } from "./day";
-import { athleteRecipesForDate, starchSources } from "./menu";
+import { athleteRecipesForDate, buyOnTheWay, starchSources } from "./menu";
 import { cartAll, finishBatch } from "./fridgeSync";
 import { loadWeekTasks } from "./weekTasks";
 
@@ -26,9 +26,9 @@ export function loadSteps(db: Db, date: IsoDate, now: LocalNow, ctx: DayContext 
   const marks = new Set(getSetting(db, "steps_done")[date] ?? []);
   const closed = marks.has(DAY_DONE);
   const goMin = getSetting(db, "session_go_min");
-  if (isVacation(db, date)) return { date, steps: vacationSteps({ plan: ctx.plan, goMin }), done: marks, closed };
   const tomorrow = addDays(date, 1);
-  const off = isVacation(db, tomorrow);
+  const [away, off] = [isVacation(db, date), isVacation(db, tomorrow)];
+  if (away && off) return { date, steps: vacationSteps({ plan: ctx.plan, goMin }), done: marks, closed };
   const tomorrowDishes = off ? {} : athleteRecipesForDate(db, tomorrow);
   const lunch = ctx.recipes.dejeuner;
   const logs = mealLogsFor(db, date);
@@ -37,7 +37,7 @@ export function loadSteps(db: Db, date: IsoDate, now: LocalNow, ctx: DayContext 
   const tasks = ctx.plan.isTravelDay ? null : loadWeekTasks(db, date, now);
   const next = off || ctx.tomorrowPlan.isTravelDay ? null : loadWeekTasks(db, tomorrow, now);
   const nextTripAt = next?.trip && !next.done.courses ? tripTime(ctx.tomorrowPlan, homeAt) : null;
-  const steps = daySteps({
+  const all = daySteps({
     plan: ctx.plan,
     dishes: ctx.recipes,
     lunchIsLeftover: !!lunch && athleteRecipesForDate(db, addDays(date, -1)).diner?.id === lunch.id,
@@ -61,6 +61,8 @@ export function loadSteps(db: Db, date: IsoDate, now: LocalNow, ctx: DayContext 
       batch: next?.batch && !next.done.batch ? { at: batchTime(ctx.tomorrowPlan, next.batch, nextTripAt), min: next.batch.span.untilMin, takeOut: next.batch.takeOut } : null,
     },
   });
+  // Dernier jour de vacances : ce qu'il faut pour demain, et rien d'autre.
+  const steps = away ? vacationSteps({ plan: ctx.plan, goMin }, { buy: buyOnTheWay(db, tomorrow, now), bag: all.find((s) => s.id === DAY_DONE)! }) : all;
   const done = new Set(marks);
   for (const s of steps) {
     const session = s.kind === "seance" ? ctx.plan.sessions.find((e) => `seance:${e.workout.id}` === s.id) : undefined;

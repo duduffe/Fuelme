@@ -15,7 +15,7 @@ import { readFlash } from "@/server/flash";
 import { localNow } from "@/server/guard";
 import { getDb } from "@/server/runtime";
 import { weekHeader } from "@/server/services/batchMove";
-import { shoppingClosed } from "@/server/services/fridgeSync";
+import { shoppingClosed } from "@/server/services/batchState";
 import { defaultMenuWeek, liveWeek, weekAffectedMeals } from "@/server/services/menu";
 import { currentRole } from "@/server/session";
 import { isVacationWeek } from "@/server/vacations";

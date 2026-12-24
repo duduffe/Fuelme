@@ -76,7 +76,10 @@ function ConjointCardView({ card }: { card: ConjointCard }) {
       <Card>
         <h2 className="text-sm font-semibold uppercase tracking-wide text-zinc-500">2 · Assiette Athlète (Lego)</h2>
         {card.athleteAway ? (
-          <p className="mt-1 text-sm">{card.athleteAway === "resto" ? "Athlète au resto ce soir" : "🧳 Athlète en déplacement ce soir"} : pas d&apos;assiette à préparer.</p>
+          <>
+            <p className="mt-1 text-sm">{card.athleteAway === "resto" ? "Athlète au resto ce soir" : "🧳 Athlète en déplacement ce soir"} : pas d&apos;assiette à préparer.</p>
+            {card.keepBox && <p className="mt-1 font-medium">{card.keepBox}</p>}
+          </>
         ) : (<>
         <p className="mt-1">
           <strong>{a.proteinG} g</strong> de protéines

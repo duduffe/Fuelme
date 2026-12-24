@@ -48,6 +48,8 @@ export interface ConjointCard {
   partnerAtDinner: boolean;
   /** Athlète en déplacement, ou au resto sans la famille : pas d'assiette Athlète à préparer. */
   athleteAway: "deplacement" | "resto" | null;
+  /** Athlète absent ce soir, et le plat du dîner est sa boîte de demain : une portion à garder. */
+  keepBox: string | null;
   /** Resto en famille ce soir : rien à préparer du tout. */
   familyOut: boolean;
   /** Alertes allergie (plat « contient des œufs » prévu sur un repas partagé). */
@@ -63,6 +65,8 @@ export function buildConjointCard(input: {
   partnerAtDinner?: boolean;
   /** Resto ce soir (« Un imprévu ? »). */
   dinnerOut?: "famille" | "seule" | null;
+  /** Plat de la boîte bureau de demain. */
+  tomorrowBox?: number | null;
   allergy?: readonly { slot: MealSlot; title: string }[];
   /** Portions de bases servies demain depuis le congélateur (plan de batch de la semaine). */
   frozenBases?: readonly { title: string; grams: number }[];
@@ -101,6 +105,7 @@ export function buildConjointCard(input: {
   );
   const late = input.plan.lateDinner && !input.plan.isTravelDay ? input.plan.lateDinner : null;
   const cookMin = (input.dinner?.prep_active_min ?? 0) + (input.dinner?.temps_cuisson_autonome_min ?? 0);
+  const athleteAway = input.dinnerOut === "seule" ? "resto" : input.plan.isTravelDay ? "deplacement" : null;
   return {
     familyBase: {
       dish: input.dinner?.title ?? null,
@@ -130,7 +135,8 @@ export function buildConjointCard(input: {
     tomorrowMorning,
     thisMorning: input.dinner && needsThaw(input.dinner, input.plan.date) ? [`Ce matin : sortir « ${input.dinner.title} » du congélateur`] : [],
     partnerAtDinner: input.partnerAtDinner ?? true,
-    athleteAway: input.dinnerOut === "seule" ? "resto" : input.plan.isTravelDay ? "deplacement" : null,
+    athleteAway,
+    keepBox: athleteAway && input.dinner && input.dinner.id === input.tomorrowBox ? "Avant de servir, mets une portion de côté : c'est sa boîte de demain." : null,
     familyOut: input.dinnerOut === "famille",
     dinnerHasEggs: input.dinner?.egg_status === "athlete_seule",
     allergyAlerts: (input.allergy ?? []).map(
