@@ -6,7 +6,7 @@ import { SLOT_LABEL } from "@/components/labels";
 import { TapButton } from "@/components/TapButton";
 import { Badge, Card, COLOR_DOT, COLOR_LABEL, formatDay } from "@/components/ui";
 import { parseWeek, WeekHeader } from "@/components/WeekNav";
-import { dayName, menuComing, weekSteps } from "@/domain/weekNav";
+import { dayName, menuComing } from "@/domain/weekNav";
 import { ConfirmSubmit } from "@/components/ConfirmSubmit";
 import { addDays, isoWeekday, weekStart } from "@/domain/time";
 import { catalogSize, emptySlots, eveningWorkMin, isAssembly, overRepeatedSlots } from "@/domain/menu";
@@ -15,7 +15,8 @@ import { localNow } from "@/server/guard";
 import { getSetting } from "@/server/db/settings";
 import { officeDayInfo } from "@/server/plan";
 import { getDb } from "@/server/runtime";
-import { allergyConflicts, defaultMenuWeek, liveWeek, menuDays, weekProgress } from "@/server/services/menu";
+import { weekHeader } from "@/server/services/batchMove";
+import { allergyConflicts, defaultMenuWeek, liveWeek, menuDays } from "@/server/services/menu";
 import { pendingRepairs } from "@/server/services/repair";
 import { listRecipes } from "@/server/services/recipes";
 import { listPurchases } from "@/server/services/purchases";
@@ -36,7 +37,7 @@ import { guestCount, partySummary } from "@/domain/guests";
 export const dynamic = "force-dynamic";
 
 /** Pourquoi un repas ne peut plus avoir lieu tel quel. */
-const CHANGING_LABEL = { allergie: "Des œufs, et ton conjoint est là", bureau: "Pas prêt à emporter", trop_tard: "Ne se garde pas jusque-là", manque: "Il manque un article" } as const;
+const CHANGING_LABEL = { allergie: "Des œufs, et ton conjoint est là", bureau: "Pas prêt à emporter", trop_tard: "Ne se garde pas jusque-là", manque: "Il manque un article", batch: "Attend le batch" } as const;
 
 const hm = (min: number) => `${Math.floor(min / 60)} h ${String(min % 60).padStart(2, "0")}`;
 
@@ -78,7 +79,7 @@ export default async function MenuPage({ searchParams }: { searchParams: Promise
     <div className="flex flex-col gap-4 pb-24">
       <h1 className="text-2xl font-bold">Menu de la semaine</h1>
       {flash && <FlashBanner message={flash} />}
-      <WeekHeader away={away} base="/menu" week={week} today={now.date} {...weekSteps(weekProgress(stored, getSetting(db, "batch_done_week")), week, now.date)} />
+      <WeekHeader away={away} base="/menu" week={week} today={now.date} {...weekHeader(db, week, stored, now)} />
       {(() => {
         const bought = [...new Set([...listPurchases(db, week).map((p) => cutById(p.cut)?.label), ...listFridge(db).map((i) => i.name)].filter(Boolean))];
         return (

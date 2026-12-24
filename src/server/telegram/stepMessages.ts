@@ -97,11 +97,12 @@ export function surpriseGroupMessage(group: SurpriseGroup, ...input: SurpriseInp
   return { text: `<b>${group}</b>\nTouche ta situation, je te donne la suite.`, keyboard: { inline_keyboard: [...rows, [back(plan.date)]] } };
 }
 
-/** La seule précision demandée : l'heure, ou avec qui. */
+const ASK: Record<string, string> = { out: "Avec qui ?", batch: "Quand ?" };
+/** La seule précision demandée : l'heure, le jour, ou avec qui. */
 export function surprisePickMessage(c: SurpriseChoice, date: IsoDate): OutgoingMessage {
   const buttons = c.options!.map((o) => ({ text: o.label, callback_data: `${o.id}:${date}` }));
   const perRow = buttons.length > 4 ? 4 : 2;
   const rows: InlineButton[][] = [];
   for (let k = 0; k < buttons.length; k += perRow) rows.push(buttons.slice(k, k + perRow));
-  return { text: `<b>${esc(c.label)}</b>\n${c.id === "out" ? "Avec qui ?" : "À quelle heure ?"}`, keyboard: { inline_keyboard: [...rows, [back(date)]] } };
+  return { text: `<b>${esc(c.label)}</b>\n${ASK[c.id] ?? "À quelle heure ?"}`, keyboard: { inline_keyboard: [...rows, [back(date)]] } };
 }

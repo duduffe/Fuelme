@@ -132,6 +132,7 @@
       "appliance": "aucun",
       "prep_active_min": 3,
       "temps_cuisson_autonome_min": 0,
+      "starch_included": true,
       "batch_cooking": false,
       "servings_famille": 1,
       "ingredients": [

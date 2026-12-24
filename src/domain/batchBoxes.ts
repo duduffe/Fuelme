@@ -60,9 +60,9 @@ function labelOf(m: Meal): string {
 }
 
 /** Les boîtes d'un plat du batch, une par repas : tes parts d'abord, puis la plus grande, qui prend le reste. */
-export function dishBoxes(p: Preparation): Box[] {
+export function dishBoxes(p: Preparation, batchDay?: IsoDate): Box[] {
   const shares = mealShares(p);
-  const meals = (p.meals ?? []).map((m, i) => ({ m, share: shares[i]!, freezer: needsThaw(p.recipe, m.date) }));
+  const meals = (p.meals ?? []).map((m, i) => ({ m, share: shares[i]!, freezer: needsThaw(p.recipe, m.date, batchDay) }));
   const rank = (x: (typeof meals)[number]) => Number(!isAlone(x.m));
   meals.sort((a, b) => rank(a) - rank(b) || a.m.date.localeCompare(b.m.date));
   const equal = meals.length > 1 && meals.every((x) => Math.abs(x.share - meals[0]!.share) < 0.02);
@@ -85,11 +85,11 @@ export function baseBoxes(b: { fridgeByDate: Record<IsoDate, number>; frozenByDa
   ];
 }
 
-/** Boîtes d'un féculent (`label` : ses repas) : une seule au frigo jusqu'au mercredi, puis un sachet par repas au congélateur. */
-export function starchBoxes(meals: readonly StarchMeal[]): Box[] {
+/** Boîtes d'un féculent (`label` : ses repas) : une seule au frigo pour les premiers jours, puis un sachet par repas au congélateur. */
+export function starchBoxes(meals: readonly StarchMeal[], batchDay?: IsoDate): Box[] {
   const sorted = [...meals].filter((m) => m.cookedG > 0).sort((a, b) => a.date.localeCompare(b.date) || a.slot.localeCompare(b.slot));
   const at = (m: StarchMeal) => `${weekdayName(m.date)} ${WHEN[m.slot]}`;
-  const inFridge = (m: StarchMeal) => !starchFrozenOn(m.date);
+  const inFridge = (m: StarchMeal) => !starchFrozenOn(m.date, batchDay);
   const fridge = sorted.filter(inFridge);
   const names = fridge.map(at);
   return [

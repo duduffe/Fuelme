@@ -273,6 +273,9 @@ export function preparationIngredients(p: Preparation): { name: string; quantity
 const WEEKDAYS = ["", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"];
 /** Premier jour, à partir du mercredi, où une cuisson du jour est servie (voir `FRESH_MEAT_FREEZE_FROM_WEEKDAY`). */
 export const FRESH_MEAT_FREEZE_FROM_WEEKDAY = 3;
+/** Cuisson du jour à la viande fraîche : congelée en rentrant des courses si elle est servie à partir du mercredi. */
+export const usesFreshMeat = (r: Pick<Recipe, "batch_cooking" | "kind" | "ingredients">): boolean =>
+  r.batch_cooking === false && r.kind !== "base" && r.ingredients.some((i) => i.store === "ferme_collonges" && !i.base);
 /**
  * Cuisson du jour servie à partir du mercredi : sa viande fraîche, achetée le week-end avec le reste, ne tient pas
  * jusque-là au réfrigérateur (2 à 3 jours pour la volaille crue) → « à congeler » en rentrant des courses (`toFreeze`),

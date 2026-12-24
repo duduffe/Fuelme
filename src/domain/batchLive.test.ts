@@ -134,6 +134,8 @@ describe("noms courts et durée annoncée", () => {
   it("jusqu'à quand elle cuisine, puis les retours en cuisine", () => {
     expect(spanText({ untilMin: 133, returns: [], totalMin: 133 }, 14 * 60 + 30)).toBe("Tu cuisines jusqu'à 16 h 45.");
     expect(spanText({ untilMin: 120, returns: [{ atMin: 180, min: 25 }, { atMin: 225, min: 5 }], totalMin: 230 }, 14 * 60 + 30)).toBe("Tu cuisines jusqu'à 16 h 30, puis 25 min à 17 h 30 et 5 min à 18 h 15.");
+    // Pause dîner de 19 h 30 à 20 h : ce qui vient après est décalé d'autant.
+    expect(spanText({ untilMin: 120, returns: [{ atMin: 145, min: 5 }], totalMin: 150 }, 19 * 60 + 10, { from: 19 * 60 + 30, to: 20 * 60 })).toBe("Tu cuisines jusqu'à 21 h 40, puis 5 min à 22 h 05.");
     const k = kitchen([ROTI]);
     // 5 min pour lancer, 40 min au four sans rien faire, 5 min de boîtes.
     expect(batchSpan(k.plan, k.orders)).toEqual({ untilMin: 5, returns: [{ atMin: 45, min: 5 }], totalMin: 50 });

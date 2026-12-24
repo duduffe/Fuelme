@@ -1,7 +1,7 @@
 import { emptySlots } from "@/domain/menu";
 import { dishName } from "@/domain/plate";
 import { inSession, STEP_RULES } from "@/domain/steps";
-import { addDays, weekdayName, weekStart, type LocalNow } from "@/domain/time";
+import { addDays, weekdayName, weekStart, type IsoDate, type LocalNow } from "@/domain/time";
 import type { MealSlot } from "@/domain/types";
 import { weekMomentPassed } from "@/domain/weekNav";
 import type { Db } from "./db/client";
@@ -38,27 +38,37 @@ const WHY: Record<Repair["why"], ((title: string) => string) | null> = {
   bureau: (t) => `« ${t} » n'est pas prêt à emporter.`,
   trop_tard: (t) => `« ${t} » ne se garde pas jusque-là.`,
   manque: (t) => `Il n'y a pas de quoi faire « ${t} ».`,
+  batch: (t) => `« ${t} » attend le batch.`,
   menu: null,
 };
 
-/** « Ce soir : X à la place de Y », et la raison. */
-function changeNote(db: Db, changed: readonly Repair[], all: readonly Repair[], now: LocalNow): SurpriseAnswer {
+const when = (r: Pick<Repair, "date" | "slot">, today: IsoDate): string =>
+  r.date === today ? (r.slot === "petit_dejeuner" ? "ce matin" : r.slot === "collation" ? "cet après-midi" : `ce ${MOMENT[r.slot]}`) : `${r.date === addDays(today, 1) ? "demain" : weekdayName(r.date)} ${MOMENT[r.slot]}`;
+
+const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+/** Ce qui se mange à la place, un repas par ligne ; et la viande à sortir tout de suite (sinon, la consigne de la veille au soir le dit). */
+export function changeLines(db: Db, changed: readonly Repair[], now: LocalNow, named = true, more: (r: Repair, old: string) => string[] = () => []): string[] {
   const title = new Map(listRecipes(db).map((r) => [r.id, dishName(r.title)]));
-  const when = (r: Pick<Repair, "date" | "slot">) =>
-    r.date === now.date ? (r.slot === "petit_dejeuner" ? "ce matin" : r.slot === "collation" ? "cet après-midi" : `ce ${MOMENT[r.slot]}`) : `${r.date === addDays(now.date, 1) ? "demain" : weekdayName(r.date)} ${MOMENT[r.slot]}`;
-  const [first] = changed;
+  return changed.flatMap((r) => {
+    const [old, dish] = [title.get(r.before)!, title.get(r.after)!];
+    return [
+      `${named ? `${capital(when(r, now.date))} : ` : ""}« ${dish} » à la place de « ${old} ».`,
+      ...more(r, old),
+      ...(r.frozenMeat && (r.date === now.date || (r.date === addDays(now.date, 1) && now.time >= STEP_RULES.prepAt)) ? [`Sors du congélateur la viande de « ${dish} ».`] : []),
+    ];
+  });
+}
+
+/** « Ce soir : X à la place de Y. », la raison, et où passe Y. */
+function changeNote(db: Db, changed: readonly Repair[], all: readonly Repair[], now: LocalNow): SurpriseAnswer {
+  const more = (r: Repair, old: string) => {
+    const moved = all.find((o) => o.after === r.before && !(o.date === r.date && o.slot === r.slot));
+    return [...(WHY[r.why] ? [WHY[r.why]!(old)] : []), ...(moved ? [`Il passe à ${when(moved, now.date)}.`] : [])];
+  };
   return {
-    title: `Changement ${changed.length > 1 ? "de menu" : `pour ${when(first!)}`}`,
-    lines: changed.flatMap((r) => {
-      const old = title.get(r.before)!;
-      const moved = all.find((o) => o.after === r.before && !(o.date === r.date && o.slot === r.slot));
-      const where = when(r);
-      return [
-        `${changed.length > 1 ? `${where.charAt(0).toUpperCase()}${where.slice(1)} : ` : ""}« ${title.get(r.after)!} » à la place de « ${old} ».`,
-        ...(WHY[r.why] ? [WHY[r.why]!(old)] : []),
-        ...(moved ? [`Il passe à ${when(moved)}.`] : []),
-      ];
-    }),
+    title: `Changement ${changed.length > 1 ? "de menu" : `pour ${when(changed[0]!, now.date)}`}`,
+    lines: changeLines(db, changed, now, changed.length > 1, more),
   };
 }
 

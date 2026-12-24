@@ -247,7 +247,7 @@ describe("messages", () => {
     const rows = (m: OutgoingMessage) => m.keyboard!.inline_keyboard.flat();
     // D'abord de quoi il s'agit : quatre lignes au plus.
     expect(rows(surpriseMessage(...input("10:00"))).map((b) => [b.text, b.callback_data])).toEqual([
-      ["Ma séance", `sgroup:0:${TODAY}`], ["Mon repas", `sgroup:1:${TODAY}`], ["Ma forme", `sgroup:2:${TODAY}`], ["Mon lieu de travail", `sgroup:3:${TODAY}`],
+      ["Ma séance", `sgroup:0:${TODAY}`], ["Mon repas", `sgroup:1:${TODAY}`], ["Ma forme", `sgroup:3:${TODAY}`], ["Mon lieu de travail", `sgroup:4:${TODAY}`],
     ]);
     const session = surpriseGroupMessage("Ma séance", ...input("10:00"));
     expect(rows(session).map((b) => b.callback_data)).toEqual([`zap:${id}`, `spick:move:${id}:${TODAY}`, `surprise:${TODAY}`]);

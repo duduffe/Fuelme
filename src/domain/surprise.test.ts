@@ -66,8 +66,15 @@ describe("« Un imprévu ? » : la liste du moment", () => {
     // Déjà déplacée : son heure d'avant est proposée.
     expect(options("move:11", "11:00", planOf(MONDAY, true, [{ ...MUSCU, startTime: "18:00", movedFrom: "12:15" }]))).toEqual(["12 h", "12 h 15", "12 h 30", "13 h", "14 h", "15 h", "16 h", "17 h", "19 h", "20 h"]);
   });
+  it("batch pas fait : ses autres moments, avant comme après son heure ; aucun, il ne se propose pas", () => {
+    const plan = planOf(MONDAY, false);
+    const batch = (late: boolean, slots = [{ date: TUESDAY, time: "19:10", label: "Demain à 19 h 10" }]) => choices(plan, free, "09:00", { batch: { late, slots } }).find((c) => c.group === "Mon batch");
+    expect(batch(true)).toMatchObject({ label: "Batch pas fait : le replacer", options: [{ id: `batch:${TUESDAY}:1910`, label: "Demain à 19 h 10" }] });
+    expect(batch(false)!.label).toBe("Batch à un autre moment");
+    expect(batch(true, [])).toBeUndefined();
+  });
   it("les boutons tiennent dans la limite de Telegram (64 octets, date comprise)", () => {
-    const all = choices(planOf(MONDAY, true, [MUSCU], { commute: "velotaf" }), planOf(TUESDAY, false, [HIIT]), "13:30");
+    const all = choices(planOf(MONDAY, true, [MUSCU], { commute: "velotaf" }), planOf(TUESDAY, false, [HIIT]), "13:30", { batch: { late: true, slots: [{ date: TUESDAY, time: "19:10", label: "Demain à 19 h 10" }] } });
     for (const c of all) for (const id of [c.id, ...(c.options ?? []).map((o) => o.id)]) expect(`spick:${id}:${MONDAY}`.length, id).toBeLessThanOrEqual(64);
   });
 });

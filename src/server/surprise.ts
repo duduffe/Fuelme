@@ -1,3 +1,4 @@
+import type { BatchSlot } from "@/domain/batchMove";
 import { SHORT_LABEL } from "@/domain/checklist";
 import type { CommuteMode } from "@/domain/constants";
 import type { DayPlan } from "@/domain/dayPlan";
@@ -8,16 +9,19 @@ import { dishName } from "@/domain/plate";
 import type { SessionEval } from "@/domain/sessions";
 import { DINNER_OUT, inSession } from "@/domain/steps";
 import { canEase, eatenBy, fromTimeKey, remainingLine, sessionChangeLines, SURPRISE_RULES, surpriseChoices, type SurpriseState } from "@/domain/surprise";
+import { de } from "@/domain/text";
 import { clock, weekdayName, weekStart, type HHMM, type IsoDate, type LocalNow } from "@/domain/time";
 import { MEAL_SLOTS, type MealSlot } from "@/domain/types";
 import type { Db } from "./db/client";
 import { isOfficeDay, recoveryOn } from "./plan";
+import { moveBatch, pendingBatch, slotLabel } from "./services/batchMove";
 import { isDish, readyFoods } from "./services/cooked";
 import { adviceAfter, clearMealLog, dinnerOutOn, easyChoice, logExtra, logMeal, mealLogsFor, offPlanLogs, setBadNight, setCommuteMode, setDinnerOut, setEasy, setMealTime, setWorkMode } from "./services/day";
 import { loadFeeling, saveFeeling } from "./services/feeling";
 import { athleteRecipesForDate, loadMealPlan } from "./services/menu";
 import { getRecipe } from "./services/recipes";
 import { postponeDinner, putRescue, repairWeek, rescueDish, restoreDinner } from "./services/repair";
+import { loadSteps } from "./services/steps";
 import { saveSurpriseNote, type SurpriseAnswer } from "./surpriseNote";
 import { alertConjointIfDinnerChanged, fullWithAlerts, moveWithAlerts, unzapWithAlerts, zapWithAlerts } from "./telegram/alerts";
 import { loadContext } from "./telegram/context";
@@ -25,6 +29,7 @@ import { notify, type Notifier } from "./telegram/notifier";
 import { alertAllergyIfNeeded } from "./telegram/runner";
 import { easedMessage } from "./telegram/stepMessages";
 import { isVacation } from "./vacations";
+import { changeLines } from "./weekReady";
 
 /** Réponse à un imprévu : ce qui est noté, puis ce qui change. La consigne suivante s'affiche dessous. */
 export type SurpriseResult = ({ ok: true } & SurpriseAnswer) | { ok: false; error: string };
@@ -42,7 +47,14 @@ const STALE = { ok: false, error: SURPRISE_STALE } as const;
 const isMeal = (key: string): key is MealSlot => (MEAL_SLOTS as readonly string[]).includes(key);
 
 /** Ce que la liste des imprévus doit savoir de la journée en cours. */
-export const surpriseState = (db: Db, now: LocalNow): SurpriseState => ({ logged: new Set(mealLogsFor(db, now.date).keys()), dinnerOut: dinnerOutOn(db, now.date) !== null });
+export function surpriseState(db: Db, now: LocalNow): SurpriseState {
+  const batch = pendingBatch(db, now);
+  return {
+    logged: new Set(mealLogsFor(db, now.date).keys()), dinnerOut: dinnerOutOn(db, now.date) !== null,
+    batch: batch && { late: batch.late, slots: batch.slots.map((s) => ({ ...s, label: capital(slotLabel(s, now.date)) })) },
+  };
+}
+const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 /** Applique un choix de « Un imprévu ? » (voir `surpriseChoices`) et rend la phrase à lire. */
 export async function answerSurprise(db: Db, notifier: Notifier | null, now: LocalNow, id: string): Promise<SurpriseResult> {
@@ -61,6 +73,7 @@ export async function answerSurprise(db: Db, notifier: Notifier | null, now: Loc
     case "skip": return answerNoBreakfast(db, now);
     case "ko": return answerNoDish(db, notifier, now, a as MainSlot);
     case "out": return a ? answerDinnerOut(db, notifier, now, a as "famille" | "seule" | "non") : STALE;
+    case "batch": return b ? answerBatch(db, notifier, now, { date: a, time: fromTimeKey(b)! }) : STALE;
     case "night": return answerBadNight(db, notifier, now);
     case "feel":
       saveFeeling(db, now.date, a as Feeling);
@@ -170,6 +183,23 @@ async function answerDinnerOut(db: Db, notifier: Notifier | null, now: LocalNow,
 function waiting(db: Db, replaced: number | null, date: IsoDate): string[] {
   const r = replaced === null ? null : getRecipe(db, replaced);
   return r ? [`« ${dishName(r.title)} », prévu ${weekdayName(date)}, attend une autre semaine : laisse sa viande ou son poisson au congélateur.`] : [];
+}
+
+/** Batch replacé : quand, ce qu'on mange d'ici là, et ce qui ne se garde pas cru. */
+async function answerBatch(db: Db, notifier: Notifier | null, now: LocalNow, slot: BatchSlot): Promise<SurpriseResult> {
+  const { repairs, freeze, leftover, check } = moveBatch(db, now, pendingBatch(db, now)!, slot);
+  await alertConjointIfDinnerChanged(db, notifier, now);
+  const until = loadSteps(db, slot.date, now).steps.find((s) => s.id === "batch")?.lines.at(-1)?.text;
+  const cold = (what: readonly string[], why: string) => (what.length ? [`Mets au congélateur maintenant, ${why} : ${what.join(", ")}.`] : []);
+  return {
+    ok: true, title: `Batch ${slotLabel(slot, now.date)}`,
+    lines: [
+      ...(until ? [until] : []),
+      ...changeLines(db, repairs.filter((r) => r.date <= slot.date), now),
+      ...check.map((name) => `Regarde la date du paquet ${de(name)} : si elle est passée, jette-le, et touche « Fais sans ce plat » pendant le batch.`),
+      ...cold(leftover, "pour une autre semaine"), ...cold(freeze, "pour le batch"),
+    ],
+  };
 }
 
 const REST_WELL = "Pas de café après 14 h, et au lit à 22 h.";

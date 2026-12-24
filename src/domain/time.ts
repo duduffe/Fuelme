@@ -42,16 +42,20 @@ export function addDays(date: IsoDate, n: number): IsoDate {
   return d.toISOString().slice(0, 10);
 }
 
+/** Jours de `from` à `to` (négatif si `to` est avant). */
+export const daysBetween = (from: IsoDate, to: IsoDate): number =>
+  Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000);
+
 /** 1 = lundi … 7 = dimanche (ISO-8601). */
 export function isoWeekday(date: IsoDate): number {
   const day = new Date(`${assertIsoDate(date)}T00:00:00Z`).getUTCDay();
   return day === 0 ? 7 : day;
 }
 
-/** Lundi de la semaine contenant `date`. */
 /** « lundi », « mardi »… */
 export const weekdayName = (date: IsoDate): string => ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"][isoWeekday(date) - 1]!;
 
+/** Lundi de la semaine contenant `date`. */
 export function weekStart(date: IsoDate): IsoDate {
   return addDays(date, 1 - isoWeekday(date));
 }

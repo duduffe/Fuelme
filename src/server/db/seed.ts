@@ -207,6 +207,11 @@ export const CATALOG_FIXES: readonly { id: string; slugs: readonly string[]; for
       "soupe-turque-lentilles-corail-poulet", "souvlaki-porc-tzatziki", "tajine-poulet-butternut-pruneaux", "veloute-butternut-emince-poulet",
     ],
   },
+  {
+    // 24 décembre 2026 : ses deux wraps sont son féculent ; il n'y a rien à cuire ni à emporter avec.
+    id: "2026-12-secours-bureau-complet",
+    slugs: ["sos-secours-bureau"],
+  },
 ];
 
 export type CatalogFixResult = { updated: string[]; kept: string[] };

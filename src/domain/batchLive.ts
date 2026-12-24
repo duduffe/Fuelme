@@ -317,9 +317,10 @@ export interface BatchSpan {
 /** Une pause plus courte ne se compte pas : elle reste en cuisine. */
 const REST_MIN = 20;
 
-/** « Tu cuisines jusqu'à 16 h 45, puis 5 min à 18 h 05. » */
-export function spanText(span: BatchSpan, startMin: number): string {
-  const at = (m: number) => clock(fromMinutes(Math.min(23 * 60 + 59, Math.ceil((startMin + m) / 5) * 5)));
+/** « Tu cuisines jusqu'à 16 h 45, puis 5 min à 18 h 05. » `pause` : le dîner, quand il tombe au milieu. */
+export function spanText(span: BatchSpan, startMin: number, pause: { from: number; to: number } | null = null): string {
+  const real = (m: number) => m + (pause && m > pause.from ? pause.to - pause.from : 0);
+  const at = (m: number) => clock(fromMinutes(Math.min(23 * 60 + 59, Math.ceil(real(startMin + m) / 5) * 5)));
   const returns = span.returns.map((r) => `${r.min} min à ${at(r.atMin)}`);
   return `Tu cuisines jusqu'à ${at(span.untilMin)}${returns.length ? `, puis ${listed(returns)}` : ""}.`;
 }

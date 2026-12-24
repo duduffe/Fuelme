@@ -293,7 +293,7 @@ export function createBot(token: string, deps: BotDeps, botInfo?: UserFromGetMe,
   });
 
   // Un imprévu, sa réponse, puis la consigne suivante, à la place de la liste.
-  bot.callbackQuery(/^((?:feel|office|commute|move|full|late|skip|ko|out|night)(?::[a-z0-9_]+)*):(\d{4}-\d{2}-\d{2})$/, async (ctx) => {
+  bot.callbackQuery(/^((?:feel|office|commute|move|full|late|skip|ko|out|night|batch)(?::[a-z0-9_-]+)*):(\d{4}-\d{2}-\d{2})$/, async (ctx) => {
     const now = deps.now();
     if (ctx.match[2] !== now.date) return stale(ctx);
     const res = await answerSurprise(deps.getDb(), deps.notifier(), now, ctx.match[1]!);

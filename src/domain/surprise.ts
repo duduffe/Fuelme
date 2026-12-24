@@ -2,7 +2,7 @@ import type { DayPlan, Intake, IntakeKind } from "./dayPlan";
 import { easySession } from "./easySession";
 import { plateOf, type PlateRecipe } from "./plate";
 import type { SessionEval } from "./sessions";
-import { clock, fromMinutes, isoWeekday, toMinutes, type HHMM, type LocalNow } from "./time";
+import { clock, fromMinutes, isoWeekday, toMinutes, type HHMM, type IsoDate, type LocalNow } from "./time";
 import type { MealSlot } from "./types";
 
 /** Séances qui peuvent encore être annulées ou déplacées : prévues aujourd'hui, ou demain matin (avant 10 h). */
@@ -11,7 +11,7 @@ export function zappable(today: DayPlan, tomorrow: DayPlan): SessionEval[] {
   return [...today.sessions.filter(planned), ...tomorrow.sessions.filter((e) => planned(e) && e.start < "10:00")];
 }
 
-export const SURPRISE_GROUPS = ["Ma séance", "Mon repas", "Ma forme", "Mon lieu de travail"] as const;
+export const SURPRISE_GROUPS = ["Ma séance", "Mon repas", "Mon batch", "Ma forme", "Mon lieu de travail"] as const;
 export type SurpriseGroup = (typeof SURPRISE_GROUPS)[number];
 
 /** Ce qui peut arriver, en une ligne. `id` : ce que porte le bouton. */
@@ -72,6 +72,8 @@ export interface SurpriseState {
   logged?: ReadonlySet<string>;
   /** Le resto de ce soir est déjà noté. */
   dinnerOut?: boolean;
+  /** Batch de la semaine pas encore fait (`late` : son heure est passée), et les autres moments possibles. */
+  batch?: { late: boolean; slots: { date: IsoDate; time: HHMM; label: string }[] } | null;
 }
 
 /** « Un imprévu ? » : la même liste sur le site et sur Telegram, une ligne par situation, seulement ce qui peut encore arriver. */
@@ -108,6 +110,9 @@ export function surpriseChoices(plan: DayPlan, tomorrow: DayPlan, now: LocalNow,
   else if (dinner && !plan.isTravelDay && now.time < SURPRISE_RULES.dinnerOutUntil)
     add("Mon repas", "out", "Resto ce soir", [{ id: "out:famille", label: "Avec la famille" }, { id: "out:seule", label: "Sans la famille" }]);
   add("Mon repas", "other", "J'ai mangé autre chose que prévu");
+
+  if (state.batch?.slots.length)
+    add("Mon batch", "batch", state.batch.late ? "Batch pas fait : le replacer" : "Batch à un autre moment", state.batch.slots.map((s) => ({ id: `batch:${s.date}:${timeKey(s.time)}`, label: s.label })));
 
   if (now.time < SURPRISE_RULES.nightUntil && !plan.sessions.some((e) => e.workout.eased)) add("Ma forme", "night", "Très mauvaise nuit");
   add("Ma forme", "feel:faim", "J'ai faim");

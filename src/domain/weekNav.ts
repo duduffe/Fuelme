@@ -1,4 +1,4 @@
-import { addDays, clock, compareLocal, isoWeekday, weekStart, type HHMM, type IsoDate, type LocalNow } from "./time";
+import { addDays, clock, compareLocal, daysBetween, isoWeekday, weekdayName, weekStart, type HHMM, type IsoDate, type LocalNow } from "./time";
 
 /**
  * Repères « quand » et « quoi faire » des pages Menu, Courses et Batch (fonctions pures, date injectée).
@@ -30,9 +30,6 @@ export const menuComing = (week: IsoDate, today: IsoDate): boolean => today <= a
 /** Ce moment est-il passé, pour la semaine qui commence le lundi `week` ? */
 export const weekMomentPassed = (week: IsoDate, what: WeekMoment, now: LocalNow): boolean =>
   compareLocal({ date: addDays(week, -WEEK_RHYTHM[what].daysBefore), time: WEEK_RHYTHM[what].time }, now) <= 0;
-
-const DAY_MS = 86_400_000;
-const daysBetween = (a: IsoDate, b: IsoDate) => Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / DAY_MS);
 
 /** Écart en semaines entre la semaine affichée et celle d'aujourd'hui (0 = cette semaine, 1 = la prochaine). */
 export const weekOffset = (week: IsoDate, today: IsoDate) => Math.round(daysBetween(weekStart(today), weekStart(week)) / 7);
@@ -70,20 +67,26 @@ export interface WeekProgress {
   batchEmpty?: boolean;
   /** Le batch est fini : les courses l'étaient donc aussi. */
   batchDone?: boolean;
+  /** Batch passé à un autre moment (« Un imprévu ? »), pas encore fait. */
+  moved?: { date: IsoDate; time: HHMM } | null;
+  /** Son jour est passé sans qu'il soit noté, et il peut encore se replacer. */
+  batchUnsure?: boolean;
 }
 
 /**
- * Les trois étapes d'une semaine, dans l'ordre : 1 Menu, 2 Courses, 3 Batch (la veille du lundi).
+ * Les trois étapes d'une semaine, dans l'ordre : 1 Menu, 2 Courses, 3 Batch (la veille du lundi, sauf s'il a été déplacé).
  * Une seule étape est « à faire » à la fois ; la suite du parcours est le quotidien (onglet Jour).
  */
 export function weekSteps(p: WeekProgress, week: IsoDate, today: IsoDate): { steps: WeekStep[]; hint: string } {
-  const batchDay = addDays(week, -1);
+  const sunday = addDays(week, -1);
+  const batchDay = p.moved?.date ?? sunday;
+  const batchAt = clock(p.moved?.time ?? WEEK_RHYTHM.batch.time);
   const shopped = p.hasMenu && (p.toBuy === 0 || !!p.batchDone);
   const batchPast = today > batchDay;
   const state = (done: boolean, ready: boolean): WeekStep["state"] => (done ? "done" : ready ? "todo" : "later");
   const menu = state(p.hasMenu, !menuComing(week, today));
-  const courses = state(shopped || (p.hasMenu && batchPast), p.hasMenu);
-  const batch = state(p.hasMenu && (batchPast || !!p.batchEmpty || !!p.batchDone), p.hasMenu && (shopped || today >= batchDay));
+  const courses = state(shopped || (p.hasMenu && today > sunday), p.hasMenu);
+  const batch = state(p.hasMenu && ((batchPast && !p.batchUnsure) || !!p.batchEmpty || !!p.batchDone), p.hasMenu && (shopped || today >= batchDay));
   const steps: WeekStep[] = [
     { id: "menu", n: 1, label: "Menu", state: menu },
     { id: "courses", n: 2, label: "Courses", state: courses },
@@ -94,7 +97,7 @@ export function weekSteps(p: WeekProgress, week: IsoDate, today: IsoDate): { ste
     : courses === "todo"
       ? `Menu prêt. Ensuite : les courses (${p.toBuy} article${p.toBuy > 1 ? "s" : ""} à acheter).`
       : batch === "todo"
-        ? today === batchDay ? "Courses faites. Aujourd'hui : le batch." : `Courses faites. Ensuite : le batch, dimanche à ${clock(WEEK_RHYTHM.batch.time)}.`
+        ? batchPast ? `Reste à noter : le batch de ${weekdayName(batchDay)}.` : today === batchDay ? `Courses faites. Aujourd'hui${p.moved ? ` à ${batchAt}` : ""} : le batch.` : `Courses faites. Ensuite : le batch, ${weekdayName(batchDay)} à ${batchAt}.`
         : "Tout est prêt : le quotidien se suit dans l'onglet Jour.";
   return { steps, hint };
 }

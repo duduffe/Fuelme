@@ -316,6 +316,8 @@ describe("un imprévu, dans les consignes", () => {
     const sos = dish(9, "SOS Secours bureau : jambon & wrap", { batch_cooking: false, prep_active_min: 3, sos_kind: "secours_bureau", lego: { starch_options: [] }, ingredients: [g("jambon", 160, "athlete"), pc("wraps semi-complets", 2)] });
     const steps = daySteps(base(planOf(MONDAY, true), { dishes: { dejeuner: sos } }));
     expect(lines(steps.find((s) => s.id === "prise:dejeuner"))).toContain("Achète près du bureau : 160 g de jambon, 2 wraps semi-complets.");
+    const eve = daySteps(base(planOf("2027-01-03", false), { tomorrow: { dishes: { dejeuner: sos }, bag: officeBagItems(planOf(MONDAY, true), { dejeuner: sos }) } })).at(-1);
+    expect(lines(eve)).toContain("Déjeuner : rien à emporter, tu l'achètes près du bureau.");
     expect(lines(steps.find((s) => s.id === "prise:diner"))).toContain("Rien au menu : touche « Un imprévu ? », puis « Pas de dîner ».");
     expect(lines(steps.find((s) => s.id === "prise:collation"))).toContain("250 g de skyr 0 % et 1 fruit.");
   });
@@ -379,16 +381,65 @@ describe("dimanche : le batch", () => {
   });
   it("jamais pendant une séance, ni avant la fin des courses du même jour", () => {
     const plan = (startTime: string) => planOf(SUNDAY, false, [{ ...COURSE, startTime }]);
-    expect(batchTime(plan("09:00"), 155)).toBe("14:30");
-    expect(batchTime(plan("15:00"), 155)).toBe("10:00");
-    expect(batchTime(planOf(SUNDAY, false), 155, "10:00")).toBe("14:30");
-    expect(batchTime(planOf(SUNDAY, false), 155, "14:00")).toBe("17:00");
+    expect(batchTime(plan("09:00"), BATCH)).toBe("14:30");
+    expect(batchTime(plan("15:00"), BATCH)).toBe("10:00");
+    expect(batchTime(planOf(SUNDAY, false), BATCH, "10:00")).toBe("14:30");
+    expect(batchTime(planOf(SUNDAY, false), BATCH, "14:00")).toBe("17:00");
   });
   it("la collation garde sa consigne, à son heure ; la veille au soir, l'heure et la durée du batch sont dites", () => {
     const steps = daySteps(base(planOf(SUNDAY, false), { batch: BATCH }));
     expect(steps.filter((s) => s.id === "prise:collation")).toHaveLength(1);
     const saturday = daySteps(base(planOf("2027-01-09", false), { tomorrow: { dishes: {}, bag: [], batch: { at: "14:30", min: 155 } } })).at(-1)!;
     expect(lines(saturday)).toEqual(["Demain à 14 h 30 : le batch, 2 h 35 en cuisine."]);
+  });
+});
+
+describe("batch déplacé à un autre soir", () => {
+  const TUESDAY = "2027-01-05";
+  const MOVED: BatchDay = { href: "/batch?w=2027-01-04", min: 150, dishes: 4, starches: 2, span: { untilMin: 120, returns: [{ atMin: 145, min: 5 }], totalMin: 150 }, moved: { time: "19:10", thaw: ["dinde hachée"] } };
+  const batchOf = (over: Partial<StepsInput> = {}, plan = planOf(TUESDAY, true)) => daySteps(base(plan, { batch: MOVED, ...over }));
+  it("en rentrant du bureau : la viande à décongeler d'abord, la pause dîner comptée, puis la suite", () => {
+    const steps = batchOf();
+    expect(at(steps, "19:10")).toMatchObject({ id: "batch", title: "Fais le batch", until: "19:30" });
+    // 20 min avant le dîner, 30 min de pause.
+    expect(lines(at(steps, "19:10"))).toEqual(["D'abord, décongèle au micro-ondes : dinde hachée.", "4 plats et 2 féculents pour la semaine.", "Tu cuisines jusqu'à 21 h 40, puis 5 min à 22 h 05."]);
+    expect(at(steps, "20:00")).toMatchObject({ id: "batch:suite", kind: "batch", title: "Reprends le batch", until: "22:10" });
+  });
+  it("le sac de demain attend les boîtes ; pas fait, elle sait où toucher", () => {
+    const last = batchOf().at(-1)!;
+    expect(last).toMatchObject({ id: "soir", time: "22:10" });
+    expect(lines(last)).toContain("Le batch n'est pas fait ? « Un imprévu ? » te donne la suite.");
+    const done = batchOf({ batch: { ...MOVED, done: true } }).at(-1)!;
+    expect(done.time).toBe("20:00");
+    expect(lines(done).join(" ")).not.toContain("pas fait");
+  });
+  it("à la maison, la pause commence avec la cuisine du dîner ; au resto, il n'y en a pas", () => {
+    const home = planOf("2027-01-06", false);
+    const early = { ...MOVED, moved: { time: "17:30", thaw: [] } };
+    const fresh = { diner: dish(9, "Crevettes sautées", { batch_cooking: false, prep_active_min: 20, lego: { starch_options: [] } }) };
+    const steps = batchOf({ batch: early, dishes: fresh }, home);
+    expect(steps.filter((s) => ["batch", "cuisine:diner", "prise:diner", "batch:suite"].includes(s.id)).map((s) => `${s.time} ${s.title}`)).toEqual(["17:30 Fais le batch", "19:10 Prépare le dîner", "19:30 Dîner", "20:00 Reprends le batch"]);
+    expect(lines(at(steps, "17:30")).at(-1)).toBe("Tu cuisines jusqu'à 20 h 20, puis 5 min à 20 h 45.");
+    expect(batchOf({ batch: early, dishes: fresh, dinnerOut: true }, home).some((s) => s.id === "batch:suite")).toBe(false);
+  });
+  it("la veille au soir : l'heure, et la viande congelée depuis dimanche passe au frigo", () => {
+    const eve = daySteps(base(planOf("2027-01-04", true), { tomorrow: { dishes: {}, bag: [], batch: { at: "19:10", min: 120, takeOut: ["filets de poulet"] } } })).at(-1)!;
+    expect(lines(eve)).toEqual(["Sors du congélateur et mets au frigo, pour le batch : filets de poulet.", "Demain à 19 h 10 : le batch, 2 h en cuisine."]);
+  });
+  it("d'ici là, le féculent d'une cuisson du jour cuit en même temps qu'elle, avec son poids cru", () => {
+    const fresh = dish(9, "Crevettes sautées", { batch_cooking: false, prep_active_min: 10, lego: { starch_options: ["quinoa"] } });
+    const raw = (date: string, slot: string) => new Map([[`${date}:${slot}`, "a_cuire"]] as const);
+    const home = daySteps(base(planOf("2027-01-06", false), { dishes: { diner: fresh }, starchFrom: raw("2027-01-06", "diner") }));
+    // 25 min de quinoa, plus long que le plat : on commence plus tôt.
+    expect(home.find((s) => s.id === "cuisine:diner")!.time).toBe("19:05");
+    expect(lines(home.find((s) => s.id === "cuisine:diner")).at(-1)).toMatch(/^En même temps, \d+ g de quinoa cuit \(à cuire : \d+ g avant cuisson, 25 min\)\.$/);
+    // Un soir de bureau, le conjoint s'en charge.
+    const office = daySteps(base(planOf(TUESDAY, true), { dishes: { diner: fresh }, starchFrom: raw(TUESDAY, "diner") }));
+    expect(lines(office.find((s) => s.id === "trajet:retour"))).toEqual(["Ton conjoint finit le dîner (25 min)."]);
+    // La boîte du bureau : la veille au soir.
+    const bag = officeBagItems(planOf(TUESDAY, true), { dejeuner: fresh });
+    const eve = daySteps(base(planOf("2027-01-04", false), { starchFrom: raw(TUESDAY, "dejeuner"), tomorrow: { dishes: { dejeuner: fresh }, bag } })).at(-1)!;
+    expect(lines(eve).find((l) => l.startsWith("Boîte du déjeuner"))).toMatch(/^Boîte du déjeuner, 25 min : Crevettes sautées, avec \d+ g de quinoa cuit \(à cuire : \d+ g avant cuisson, 25 min\)\.$/);
   });
 });
 
@@ -400,17 +451,17 @@ describe("ce qui sort du congélateur", () => {
   });
 
   it("à partir du jeudi, le sachet de féculent sort du congélateur : ses minutes à table, rien dans la boîte du bureau", () => {
-    const frozenStarch = new Set(["2027-01-07:dejeuner", "2027-01-07:diner"]);
+    const starchFrom = new Map([["2027-01-07:dejeuner", "congelateur"], ["2027-01-07:diner", "congelateur"]] as const);
     const dishes = { dejeuner: CHILI, diner: PORC };
     const meal = (office: boolean, over: Partial<StepsInput> = {}) =>
-      lines(daySteps(base(planOf("2027-01-07", office), { dishes, frozenStarch, ...over })).find((s) => s.id === "prise:dejeuner")).find((l) => l.includes("Chili"));
+      lines(daySteps(base(planOf("2027-01-07", office), { dishes, starchFrom, ...over })).find((s) => s.id === "prise:dejeuner")).find((l) => l.includes("Chili"));
     expect(meal(false)).toMatch(/^Chili doux de dinde, avec \d+ g de patate douce rôtie \(au congélateur : \d min au micro-ondes\)\.$/);
     expect(meal(true)).toMatch(/^Ta boîte : Chili doux de dinde, avec \d+ g de patate douce rôtie\.$/);
-    expect(meal(false, { frozenStarch: new Set() })).toMatch(/patate douce rôtie\.$/);
+    expect(meal(false, { starchFrom: new Map() })).toMatch(/patate douce rôtie\.$/);
     // Un plat de placard cuit sa semoule lui-même.
     expect(meal(false, { dishes: { dejeuner: { ...CHILI, sos_kind: "placard_5min" } } })).toMatch(/patate douce rôtie\.$/);
     const bag = officeBagItems(planOf("2027-01-07", true), dishes);
-    const eve = lines(daySteps(base(planOf("2027-01-06", false), { frozenStarch, tomorrow: { dishes, bag } })).at(-1));
+    const eve = lines(daySteps(base(planOf("2027-01-06", false), { starchFrom, tomorrow: { dishes, bag } })).at(-1));
     expect(eve.find((l) => l.startsWith("Boîte du déjeuner"))).toMatch(/patate douce rôtie \(au congélateur\)\.$/);
   });
 

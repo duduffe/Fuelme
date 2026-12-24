@@ -377,6 +377,8 @@ export function scheduleBatch(input: {
   midweekDate?: IsoDate;
   /** Féculents repas par repas, pour les boîtes. */
   starchMeals?: readonly StarchMeal[];
+  /** Jour du batch, s'il a été déplacé. */
+  batchDay?: IsoDate;
 }): BatchPlan {
   const bases = input.bases ?? [];
   const rawFor = (n: BaseNeed, cookedG: number) =>
@@ -409,7 +411,7 @@ export function scheduleBatch(input: {
     activeMin: p.activeMin,
     launchedMin: p.launchedMin,
     lateMin: p.lateMin,
-    starches: starches.map((s) => ({ ...s, pot: boiledInPot(s.starch, s.cookedG), boxes: starchBoxes((input.starchMeals ?? []).filter((m) => m.starch === s.starch)) })),
+    starches: starches.map((s) => ({ ...s, pot: boiledInPot(s.starch, s.cookedG), boxes: starchBoxes((input.starchMeals ?? []).filter((m) => m.starch === s.starch), input.batchDay) })),
     dishes: [
       ...[...input.preparations]
         .sort((a, b) => a.recipe.slug.localeCompare(b.recipe.slug))
@@ -417,7 +419,7 @@ export function scheduleBatch(input: {
           slug: d.recipe.slug, title: d.recipe.title, preparations: d.preparations, meals: d.occurrences, ingredients: preparationIngredients(d),
           batch: d.recipe.batch_cooking, cookMin: d.recipe.prep_active_min + d.recipe.temps_cuisson_autonome_min,
           ...(d.recipe.batch_cooking === false && d.recipe.ingredients.some((i) => i.base) ? { assembly: true } : {}),
-          ...(d.recipe.batch_cooking !== false ? { boxes: dishBoxes(d) } : {}),
+          ...(d.recipe.batch_cooking !== false ? { boxes: dishBoxes(d, input.batchDay) } : {}),
         })),
       // Bases : ingrédients crus pour la quantité cuite au batch (avec le mini-batch : identiques à la liste de courses).
       ...bases.map((n) => ({

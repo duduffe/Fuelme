@@ -7,6 +7,7 @@ import { weekStart } from "@/domain/time";
 import { setFlash } from "@/server/flash";
 import { localNow, requireRole } from "@/server/guard";
 import { getDb } from "@/server/runtime";
+import { batchStartsToday } from "@/server/services/batchMove";
 import { doneInBatch, startBatch, undoInBatch } from "@/server/services/batchRun";
 import { armCookTimers } from "@/server/services/cookTimers";
 import { toggleSkipped } from "@/server/services/fridgeSync";
@@ -26,6 +27,7 @@ function refresh() {
 /** « Je commence ». */
 export async function startBatchAction(fd: FormData) {
   await requireRole(["athlete", "conjoint"]);
+  batchStartsToday(getDb(), weekOf(fd), localNow());
   startBatch(getDb(), weekOf(fd), localNow(), Date.now());
   refresh();
 }

@@ -147,6 +147,8 @@ export const SETTINGS_SCHEMA = {
   session_go_min: z.number().int().min(0).max(30).default(5),
   /** Minuteurs de cuisine en cours (vue « Cuisiner ») : message Telegram à l'heure de fin, même écran verrouillé. */
   cook_timers: z.array(z.object({ key: z.string().max(80), label: z.string().max(300), endsAt: z.number().int(), title: z.string().max(200).optional() })).max(20).default([]),
+  /** Batch pas fait le dimanche : la semaine à cuisiner, le soir où il passe, et la viande congelée ce jour-là en attendant. */
+  batch_moved: z.object({ week: isoDate, date: isoDate, time: hhmm, frozen: z.array(z.object({ name: z.string().max(120), on: isoDate })).max(60) }).nullable().default(null),
   /** Batch commencé : heure de départ, étapes et rappels faits, chacun à son heure (ms). */
   batch_run: z.object({ week: isoDate, startedAt: z.number().int(), done: z.array(z.object({ id: z.string().max(160), at: z.number().int() })).max(300) }).nullable().default(null),
   /** Nom du raccourci iPhone (app Raccourcis) qui lance le minuteur de l'Horloge ; vide = désactivé. */
@@ -222,6 +224,8 @@ export const SETTINGS_SCHEMA = {
   batch_done_week: isoDate.nullable().default(null),
   /** Féculent mis en boîte au batch pour chaque repas (« 2027-01-07:diner ») : il reste le sien si le plat change. */
   starch_bags: z.record(z.string().regex(/^\d{4}-\d{2}-\d{2}:(dejeuner|diner)$/), z.enum(STARCHES)).default({}),
+  /** Repas (« 2027-01-05:diner ») avancés après les courses : la viande de leur plat est déjà au congélateur. */
+  frozen_meat_meals: z.array(z.string().max(40)).max(40).default([]),
   /** Consignes marquées « Fait », par jour (les prises, elles, sont dans le journal des repas) ; « soir » = « Journée suivie ». */
   steps_done: z.record(isoDate, z.array(z.string().max(60)).max(40)).default({}),
   /** Rappel quotidien de créatine (3 à 5 g), facultatif. */

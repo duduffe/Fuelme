@@ -11,7 +11,7 @@ import { shoppingExport, buildShoppingList, familyLunchDay, occurrenceMeatWeight
 import { addDays, isoWeekday, weekStart as mondayOf, type IsoDate, type LocalNow } from "@/domain/time";
 import { MEAL_SLOTS, type MealSlot } from "@/domain/types";
 import type { WeekProgress } from "@/domain/weekNav";
-import { mealKey, starchFrozenOn, withBag } from "@/domain/storage";
+import { mealKey, starchFrozenOn, storedFor, withBag, type StarchSource } from "@/domain/storage";
 import { affectedMeals, replacementExclusions, type AffectedMeal, type WeekMarks } from "@/domain/weekFixes";
 import type { Db } from "../db/client";
 import { weeklyMenus } from "../db/schema";
@@ -26,6 +26,7 @@ import { withEnergy } from "@/domain/dayEnergy";
 import type { DayPlan } from "@/domain/dayPlan";
 import { dayFats, withFats } from "@/domain/fatBudget";
 import { getSetting, setSetting } from "../db/settings";
+import { batchDay, movedBatch } from "./batchState";
 import { listRecipes, type RecipeWithId } from "./recipes";
 import { weekStock, weekStockFrom } from "./purchases";
 import { servedFresh, subtractFridge } from "@/domain/fridge";
@@ -218,17 +219,30 @@ function weekStarch(db: Db, menu: WeekMenu, recipes: readonly RecipeWithId[], no
   return meals;
 }
 
-/** Fin du batch : le féculent cuit pour chaque repas de la semaine est noté, celui des jours passés oublié. */
+/** Fin du batch : le féculent cuit pour chaque repas qui suit est noté, celui des jours passés oublié. */
 export function saveStarchBags(db: Db, week: IsoDate, now: LocalNow): void {
   const menu = readWeek(db, week)?.menu;
   if (!menu) return;
   const kept = Object.entries(getSetting(db, "starch_bags")).filter(([k]) => k >= now.date && k < week);
-  setSetting(db, "starch_bags", Object.fromEntries([...kept, ...weekStarch(db, menu, listRecipes(db), now).map((m) => [mealKey(m.date, m.slot), m.starch] as const)]));
+  const cooked = afterBatch(menu, batchDay(db, week));
+  setSetting(db, "starch_bags", Object.fromEntries([...kept, ...weekStarch(db, cooked, listRecipes(db), now).map((m) => [mealKey(m.date, m.slot), m.starch] as const)]));
 }
 
-/** Repas dont le féculent attend dans un sachet au congélateur. */
-export const frozenStarchMeals = (db: Db): Set<string> =>
-  new Set(Object.keys(getSetting(db, "starch_bags")).filter((k) => starchFrozenOn(k.slice(0, 10))));
+/** Les repas que le batch de ce jour-là peut encore servir : toute la semaine le dimanche, la suite s'il a été déplacé. */
+const afterBatch = (menu: WeekMenu, day: IsoDate): WeekMenu => Object.fromEntries(Object.entries(menu).filter(([date]) => date > day));
+
+/** Repas dont le féculent n'attend pas au frigo : sachet congelé, ou à cuire tant que le batch déplacé n'est pas fait. */
+export function starchSources(db: Db): Map<string, StarchSource> {
+  const out = new Map<string, StarchSource>();
+  for (const key of Object.keys(getSetting(db, "starch_bags"))) {
+    const date = key.slice(0, 10);
+    if (starchFrozenOn(date, batchDay(db, mondayOf(date)))) out.set(key, "congelateur");
+  }
+  const moved = getSetting(db, "batch_moved");
+  if (moved && movedBatch(db, moved.week))
+    for (let d = moved.week; d <= moved.date; d = addDays(d, 1)) for (const slot of ["dejeuner", "diner"] as const) out.set(mealKey(d, slot), "a_cuire");
+  return out;
+}
 
 /**
  * Mini-batch du mercredi (étape 4 bis) : temps libre du mercredi soir une fois comptés le dîner du
@@ -330,8 +344,21 @@ function derive(db: Db, menu: WeekMenu, recipes: readonly RecipeWithId[], now: L
       // Gardés tels quels : un plat remplacé fait sortir l'article de la liste, il reste introuvable cette semaine.
       missing: marks.missing ?? [], notCooked: marks.notCooked ?? [], restock: (marks.restock ?? []).filter((k) => keys.has(k)), fridge: covered,
     },
-    batch: scheduleBatch({ preparations, starchCookedG, starchMeals, bases, ...(monday ? { midweekDate: addDays(monday, 2) } : {}) }),
+    batch: monday && batchDay(db, monday) >= monday
+      ? lateBatch(db, menu, recipes, now, monday)
+      : scheduleBatch({ preparations, starchCookedG, starchMeals, bases, ...(monday ? { midweekDate: addDays(monday, 2) } : {}) }),
   };
+}
+
+/** Batch déplacé en semaine : seulement les repas qui suivent. À partir du mercredi, il remplace aussi le mini-batch. */
+function lateBatch(db: Db, menu: WeekMenu, recipes: readonly RecipeWithId[], now: LocalNow, monday: IsoDate): BatchPlan {
+  const day = batchDay(db, monday);
+  const midweekDate = addDays(monday, 2);
+  const left = afterBatch(menu, day);
+  const preparations = preparationsFor(db, left, recipes);
+  const starchMeals = weekStarch(db, left, recipes, now);
+  const bases = baseNeeds(preparations, recipes, monday, day < midweekDate ? midweekFor(db, menu, recipes, monday, now) : undefined, day);
+  return scheduleBatch({ preparations, starchCookedG: starchNeeds(starchMeals), starchMeals, bases, midweekDate, batchDay: day });
 }
 
 /** Viande à cuisiner cette semaine : achats notés, et viande cochée dans la liste de courses. */
@@ -425,15 +452,14 @@ export function liveWeek(db: Db, weekStart: IsoDate, now: LocalNow): StoredWeek 
   return { weekStart, menu, ...derive(db, menu, recipes, now, week.shopping) };
 }
 
-/** Avancement de la semaine pour l'en-tête des pages Menu, Courses et Batch (`weekSteps`). */
-export function weekProgress(week: StoredWeek | null, batchDoneWeek: IsoDate | null = null): WeekProgress {
+/** Avancement de la semaine : menu, courses, et s'il y a quelque chose à cuisiner. */
+export function weekProgress(week: StoredWeek | null): WeekProgress {
   // Semaine ouverte pour choisir ses repas à la main, encore vide : le menu reste à faire.
   if (!week || !Object.values(week.menu).some((day) => MEAL_SLOTS.some((s) => day[s]?.recipeId != null))) return { hasMenu: false, toBuy: 0 };
   return {
     hasMenu: true,
     toBuy: shoppingExport(week.shopping.groups, week.shopping).length,
     batchEmpty: week.batch.phases.every((p) => p.tasks.length === 0),
-    batchDone: (batchDoneWeek ?? "") >= week.weekStart,
   };
 }
 
@@ -626,10 +652,11 @@ export function recipesForDate(db: Db, date: IsoDate): Partial<Record<MealSlot, 
   const travel = officeDayInfo(db, date).travel;
   const familyLunch = travel && familyLunchDay(getSetting(db, "household"), date);
   const bags = getSetting(db, "starch_bags");
+  const cookedOn = batchDay(db, mondayOf(date));
   for (const s of MEAL_SLOTS) {
     if (travel && s !== "diner" && !(s === "dejeuner" && familyLunch)) continue;
     const r = day[s]?.recipeId != null ? byId.get(day[s]!.recipeId!) : undefined;
-    if (r) out[s] = withBag(r, bags[mealKey(date, s)]);
+    if (r) out[s] = storedFor(withBag(r, bags[mealKey(date, s)]), date, cookedOn);
   }
   return out;
 }

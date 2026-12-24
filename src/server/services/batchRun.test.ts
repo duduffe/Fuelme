@@ -8,7 +8,7 @@ import { getSetting, setSetting } from "../db/settings";
 import { doneInBatch, loadBatch, startBatch, undoInBatch } from "./batchRun";
 import { cookedDays, cookedKey } from "./cooked";
 import { finishBatch, toggleSkipped } from "./fridgeSync";
-import { frozenStarchMeals, generateWeek, liveWeek, recipesForDate } from "./menu";
+import { generateWeek, liveWeek, recipesForDate, starchSources } from "./menu";
 import { listRecipes } from "./recipes";
 import { loadSteps } from "./steps";
 
@@ -110,7 +110,7 @@ describe("le batch en cours, gardé sur le serveur", () => {
   it("à partir du jeudi, les sachets sont au congélateur ; ceux d'une semaine finie sont oubliés au batch suivant", () => {
     const b = sunday();
     setSetting(b.db, "starch_bags", { "2027-01-02:diner": "semoule", "2027-01-03:diner": "semoule", "2027-01-06:diner": "quinoa", "2027-01-07:diner": "quinoa" });
-    expect([...frozenStarchMeals(b.db)]).toEqual(["2027-01-02:diner", "2027-01-03:diner", "2027-01-07:diner"]);
+    expect([...starchSources(b.db)]).toEqual([["2027-01-02:diner", "congelateur"], ["2027-01-03:diner", "congelateur"], ["2027-01-07:diner", "congelateur"]]);
     finishBatch(b.db, WEEK, SUNDAY);
     // Le dîner de ce soir garde le sien.
     expect(getSetting(b.db, "starch_bags")).toEqual({ "2027-01-03:diner": "semoule", "2027-01-04:diner": "patate_douce", "2027-01-05:dejeuner": "patate_douce" });

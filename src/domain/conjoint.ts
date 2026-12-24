@@ -3,7 +3,7 @@ import { plateOf } from "./plate";
 import { starchPortionG } from "./starchPortion";
 import { STARCH_INFO } from "./constants";
 import { formatQuantity } from "./shopping";
-import { frozenStarchText, mealKey, needsThaw, ownStarch } from "./storage";
+import { mealKey, needsThaw, ownStarch, starchSourceText, type StarchSources } from "./storage";
 import type { DayPlan } from "./dayPlan";
 import type { Recipe } from "./recipe.schema";
 import { addDays, clock, fromMinutes, toMinutes, type HHMM } from "./time";
@@ -68,14 +68,15 @@ export function buildConjointCard(input: {
   frozenBases?: readonly { title: string; grams: number }[];
   /** Titres des bases par slug (plat d'assemblage : « à finir avec … »). */
   baseTitles?: ReadonlyMap<string, string>;
-  /** Repas (`mealKey`) dont le féculent attend dans un sachet au congélateur. */
-  frozenStarch?: ReadonlySet<string>;
+  /** Repas (`mealKey`) dont le féculent n'attend pas au frigo. */
+  starchFrom?: StarchSources;
 }): ConjointCard {
   const d = input.plan.intakes.find((i) => i.kind === "diner");
   const starch = input.dinner?.lego.starch_options[0];
   const complete = input.dinner?.starch_included ?? false;
   const named = input.dinner?.ingredients?.flatMap(({ name, quantity }) => (name !== undefined && quantity !== undefined ? [{ name, quantity }] : []));
   const plate = d && input.dinner ? plateOf(d, { ...input.dinner, ingredients: named }) : null;
+  const starchFrom = plate?.starch && !ownStarch(input.dinner!) ? input.starchFrom?.get(mealKey(input.plan.date, "diner")) : undefined;
   const vegetables = d?.cookedVegInsteadOfRaw
     ? `Légumes cuits à la place des crudités${input.dinner?.cooked_veg_swap ? ` : ${input.dinner.cooked_veg_swap}` : ""}`
     : input.dinner?.crudites
@@ -120,7 +121,7 @@ export function buildConjointCard(input: {
       proteinG: d?.protein.value ?? 0,
       starchG: complete || !d?.starch ? null : starchPortionG(d.starch.value, starch),
       starchLabel: !complete && starch ? STARCH_INFO[starch].cooked : null,
-      starchFrom: plate?.starch && !ownStarch(input.dinner!) && input.frozenStarch?.has(mealKey(input.plan.date, "diner")) ? frozenStarchText(plate.starchG) : null,
+      starchFrom: starchFrom ? starchSourceText(starchFrom, plate!.starchG, starch) : null,
       vegetables,
       lowFat: d?.lowFat ?? false,
       completeDish: complete ? completeDishLine(input.dinner?.lego.instructions) : null,

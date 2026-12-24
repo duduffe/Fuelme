@@ -9,7 +9,7 @@ import { getSetting, setSetting } from "../db/settings";
 import { loadContext } from "../telegram/context";
 import { isVacation } from "../vacations";
 import { logMeal, mealLogsFor, setMovementStatus } from "./day";
-import { athleteRecipesForDate, frozenStarchMeals } from "./menu";
+import { athleteRecipesForDate, starchSources } from "./menu";
 import { cartAll, finishBatch } from "./fridgeSync";
 import { loadWeekTasks } from "./weekTasks";
 
@@ -35,7 +35,7 @@ export function loadSteps(db: Db, date: IsoDate, now: LocalNow, ctx: DayContext 
   const homeAt = { ...EVENING_RULES, ...getSetting(db, "evening_kitchen") }.officeHomeAt;
   // En déplacement, ni courses ni batch : les courses reviennent le lendemain.
   const tasks = ctx.plan.isTravelDay ? null : loadWeekTasks(db, date, now);
-  const next = off || ctx.tomorrowPlan.isTravelDay || isoWeekday(tomorrow) < 6 ? null : loadWeekTasks(db, tomorrow, now);
+  const next = off || ctx.tomorrowPlan.isTravelDay ? null : loadWeekTasks(db, tomorrow, now);
   const nextTripAt = next?.trip && !next.done.courses ? tripTime(ctx.tomorrowPlan, homeAt) : null;
   const steps = daySteps({
     plan: ctx.plan,
@@ -50,7 +50,7 @@ export function loadSteps(db: Db, date: IsoDate, now: LocalNow, ctx: DayContext 
     tasks: ctx.tonight?.tasks ?? [],
     dinnerOut: ctx.dinnerOut !== null,
     eatenOtherwise: new Set([...logs].filter(([, status]) => status === "hors_plan").map(([slot]) => slot)),
-    frozenStarch: frozenStarchMeals(db),
+    starchFrom: starchSources(db),
     goMin,
     later: date > now.date,
     trip: tasks?.trip ?? null,
@@ -58,7 +58,7 @@ export function loadSteps(db: Db, date: IsoDate, now: LocalNow, ctx: DayContext 
     tomorrow: {
       dishes: tomorrowDishes, bag: off ? [] : officeBagItems(ctx.tomorrowPlan, tomorrowDishes), untimed: ctx.tomorrowPlan.untimed?.today ?? [], vacation: off,
       tripAt: nextTripAt,
-      batch: next?.batch && !next.done.batch ? { at: batchTime(ctx.tomorrowPlan, next.batch.min, nextTripAt), min: next.batch.span.untilMin } : null,
+      batch: next?.batch && !next.done.batch ? { at: batchTime(ctx.tomorrowPlan, next.batch, nextTripAt), min: next.batch.span.untilMin, takeOut: next.batch.takeOut } : null,
     },
   });
   const done = new Set(marks);

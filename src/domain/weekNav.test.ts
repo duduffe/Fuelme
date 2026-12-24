@@ -49,6 +49,19 @@ describe("quoi faire : étapes de la semaine", () => {
     expect(r.steps.map((s) => s.state)).toEqual(["done", "done", "done"]);
     expect(r.hint).toMatch(/onglet Jour/);
   });
+  it("batch déplacé au mardi : l'étape reste à faire jusque-là, avec son jour et son heure", () => {
+    const moved = { date: "2026-12-15", time: "19:10" };
+    const monday = weekSteps({ hasMenu: true, toBuy: 0, moved }, WEEK, "2026-12-14");
+    expect(monday.steps.map((s) => s.state)).toEqual(["done", "done", "todo"]);
+    expect(monday.hint).toBe("Courses faites. Ensuite : le batch, mardi à 19 h 10.");
+    expect(weekSteps({ hasMenu: true, toBuy: 0, moved }, WEEK, "2026-12-15").hint).toBe("Courses faites. Aujourd'hui à 19 h 10 : le batch.");
+    expect(states({ hasMenu: true, toBuy: 0, moved }, "2026-12-16")).toEqual(["done", "done", "done"]);
+  });
+  it("son jour est passé sans qu'il soit noté : c'est la seule chose qui reste", () => {
+    const r = weekSteps({ hasMenu: true, toBuy: 0, batchUnsure: true }, WEEK, "2026-12-14");
+    expect(r.steps.map((s) => s.state)).toEqual(["done", "done", "todo"]);
+    expect(r.hint).toBe("Reste à noter : le batch de dimanche.");
+  });
   it("rien à cuire au batch : étape faite d'office", () => {
     expect(states({ hasMenu: true, toBuy: 0, batchEmpty: true }, "2026-12-11")).toEqual(["done", "done", "done"]);
   });

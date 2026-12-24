@@ -3,6 +3,7 @@ import { batchLive, batchOrders, batchSpan, type BatchLive, type BatchOrder, typ
 import { addDays, type IsoDate, type LocalNow } from "@/domain/time";
 import type { Db } from "../db/client";
 import { getSetting, setSetting } from "../db/settings";
+import { batchDone } from "./batchState";
 import { replaceCookTimers } from "./cookTimers";
 import { finishBatch } from "./fridgeSync";
 import { liveWeek, type StoredWeek } from "./menu";
@@ -35,7 +36,7 @@ export function batchSession(db: Db, stored: StoredWeek, nowMs: number): BatchSe
   let run = saved?.week === week ? saved : null;
   let live = run && batchLive(plan, orders, run, nowMs);
   // « Tout est cuisiné », touché ailleurs, arrête le déroulé là où il en est.
-  if (live && !live.finished && (getSetting(db, "batch_done_week") ?? "") >= week) run = live = null;
+  if (live && !live.finished && batchDone(db, week)) run = live = null;
   return { stored, plan, orders, span: batchSpan(plan, orders), run, live };
 }
 

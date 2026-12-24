@@ -58,7 +58,7 @@ describe("carte Conjoint (3 blocs)", () => {
 
   it("sachet de féculent congelé de ce soir : où il est et ses minutes ; ni pour un plat complet, ni pour un plat de placard", () => {
     const from = (d: typeof dinner & { starch_included?: boolean; sos_kind?: "placard_5min" }, frozen = "2026-12-01:diner") =>
-      buildConjointCard({ plan: computeDayPlan(planInput()), dinner: d, tomorrow: {}, frozenStarch: new Set([frozen]) }).athletePlate.starchFrom;
+      buildConjointCard({ plan: computeDayPlan(planInput()), dinner: d, tomorrow: {}, starchFrom: new Map([[frozen, "congelateur"]]) }).athletePlate.starchFrom;
     expect(from(dinner)).toBe("au congélateur : 3 min au micro-ondes");
     expect(from(dinner, "2026-12-01:dejeuner")).toBeNull();
     expect(from({ ...dinner, starch_included: true })).toBeNull();

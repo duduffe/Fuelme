@@ -10,26 +10,30 @@ import { Badge, Card, formatDay } from "@/components/ui";
 import { WeekFixes } from "@/components/WeekFixes";
 import { parseWeek, WeekHeader } from "@/components/WeekNav";
 import { boxLine } from "@/domain/batchBoxes";
+import { thawing } from "@/domain/batchMove";
 import { spanText } from "@/domain/batchLive";
 import { formatDuration } from "@/domain/fuelingText";
 import { formatQuantity } from "@/domain/shopping";
 import { unbroken } from "@/domain/text";
-import { addDays, clock, isoWeekday, toMinutes, weekStart } from "@/domain/time";
-import { WEEK_RHYTHM, weekSteps } from "@/domain/weekNav";
+import { dinnerBreak } from "@/domain/steps";
+import { clock, isoWeekday, toMinutes, weekdayName, weekStart } from "@/domain/time";
+import { WEEK_RHYTHM } from "@/domain/weekNav";
 import { toLocalNow } from "@/server/clock";
 import { getConfig } from "@/server/connections";
-import { getSetting } from "@/server/db/settings";
 import { getEnv } from "@/server/env";
 import { readFlash } from "@/server/flash";
 import { localNow } from "@/server/guard";
 import { getDb } from "@/server/runtime";
+import { batchUnsure, pendingBatch, weekHeader } from "@/server/services/batchMove";
 import { loadBatch } from "@/server/services/batchRun";
+import { batchDay, batchDone, movedBatch } from "@/server/services/batchState";
 import { cookedDays, cookedKey } from "@/server/services/cooked";
 import { shoppingClosed } from "@/server/services/fridgeSync";
-import { defaultMenuWeek, weekAffectedMeals, weekProgress } from "@/server/services/menu";
+import { defaultMenuWeek, weekAffectedMeals } from "@/server/services/menu";
 import { listRecipes } from "@/server/services/recipes";
 import { loadSteps } from "@/server/services/steps";
 import { currentRole } from "@/server/session";
+import { loadContext } from "@/server/telegram/context";
 import { getNotifier } from "@/server/telegram/notifier";
 import { isVacationWeek } from "@/server/vacations";
 import { toggleNotCookedAction } from "../menu/actions";
@@ -62,7 +66,7 @@ export default async function BatchPage({ searchParams }: { searchParams: Promis
     <div className="flex flex-col gap-4 pb-24">
       <h1 className={running ? "sr-only" : "text-2xl font-bold"}>Batch-cooking</h1>
       {flash && <FlashBanner key={Date.now()} message={flash} />}
-      {!running && <WeekHeader away={away} base="/batch" week={week} today={now.date} {...weekSteps(weekProgress(session?.stored ?? null, getSetting(db, "batch_done_week")), week, now.date)} />}
+      {!running && <WeekHeader away={away} base="/batch" week={week} today={now.date} {...weekHeader(db, week, session?.stored ?? null, now)} />}
       {away ? null : !session || !plan ? (
         <Card>
           <p>Le batch se calcule à partir du menu, et cette semaine n&apos;en a pas encore.</p>
@@ -74,7 +78,7 @@ export default async function BatchPage({ searchParams }: { searchParams: Promis
           {session.live ? (
             <BatchNow week={week} live={session.live} hour={hour} recipeIds={idBySlug} canSkip={canEdit} notified={!!getNotifier()?.chatIds.athlete} />
           ) : (
-            <Before session={session} week={week} />
+            <Before session={session} week={week} canEdit={canEdit} />
           )}
           <Details session={session} week={week} canEdit={canEdit} idBySlug={idBySlug} />
         </>
@@ -86,29 +90,55 @@ export default async function BatchPage({ searchParams }: { searchParams: Promis
 
 type Session = NonNullable<ReturnType<typeof loadBatch>>;
 
-/** Avant de commencer : l'heure, la durée, et ce qui se cuisine. */
-function Before({ session: { plan, orders, span, stored }, week }: { session: Session; week: string }) {
+/** Avant de commencer : le jour, l'heure, la durée, et ce qui se cuisine. Pas fait à temps : il se replace. */
+function Before({ session: { plan, orders, span, stored }, week, canEdit }: { session: Session; week: string; canEdit: boolean }) {
   const db = getDb();
   const now = localNow();
   const tasks = plan.phases.flatMap((p) => p.tasks);
   if (tasks.length === 0) return <Card><p>Rien à cuisiner d&apos;avance cette semaine-là.</p></Card>;
-  const day = addDays(week, -WEEK_RHYTHM.batch.daysBefore);
-  const cooked = (getSetting(db, "batch_done_week") ?? "") >= week;
-  if (cooked || now.date > day) return cooked ? <Card><h2 className="text-xl font-bold">Le batch est fini ✓</h2></Card> : null;
+  if (batchDone(db, week)) return <Card><h2 className="text-xl font-bold">Le batch est fini ✓</h2></Card>;
+  const day = batchDay(db, week);
+  if (now.date > day) return canEdit && batchUnsure(db, week, now) ? <Missed week={week} day={weekdayName(day)} /> : null;
   const today = now.date === day;
-  const planned = (today && loadSteps(db, day, now).steps.find((s) => s.kind === "batch")?.time) || WEEK_RHYTHM.batch.time;
+  const pending = canEdit ? pendingBatch(db, now) : null;
+  const movable = pending?.week === week && pending.slots.length > 0;
+  const moved = movedBatch(db, week);
+  const ctx = loadContext(db, day, now);
+  const { steps } = loadSteps(db, day, now, ctx);
+  const planned = steps.find((s) => s.id === "batch")?.time ?? moved?.time ?? WEEK_RHYTHM.batch.time;
+  const start = today && now.time > planned ? now.time : planned;
+  const pause = ctx.dinnerOut ? null : dinnerBreak(ctx.plan, start, span.totalMin, steps.find((s) => s.id === "cuisine:diner")?.time);
+  const thaw = moved ? thawing(moved).microwave : [];
   const starches = tasks.filter((t) => t.kind === "feculent").length;
   const dishes = tasks.filter((t) => t.kind === "cuisson" && t.id.endsWith("#0"));
-  const start = today ? Math.max(toMinutes(planned), toMinutes(now.time)) : toMinutes(planned);
   return (
-    <BatchStart
-      week={stored.weekStart} today={today}
-      title={today ? `Le batch, à ${clock(planned)}` : `Le batch, dimanche à ${clock(planned)}`}
-      lines={[`${[dishes.length ? plural(dishes.length, "plat") : null, starches ? plural(starches, "féculent") : null].filter(Boolean).join(" et ")}, ${plural(tasks.length, "étape")}, ${formatDuration(span.untilMin)} en cuisine.`, spanText(span, start)]}
-      dishes={[...dishes, ...tasks.filter((t) => t.kind === "feculent")].map((t) => orders.get(t.id)?.title ?? t.label)}
-    />
+    <>
+      <BatchStart
+        week={stored.weekStart} today={today}
+        title={`Le batch, ${today ? "" : `${weekdayName(day)} `}à ${clock(planned)}`}
+        lines={[
+          ...(thaw.length ? [`D'abord, décongèle au micro-ondes : ${thaw.join(", ")}.`] : []),
+          `${[dishes.length ? plural(dishes.length, "plat") : null, starches ? plural(starches, "féculent") : null].filter(Boolean).join(" et ")}, ${plural(tasks.length, "étape")}, ${formatDuration(span.untilMin)} en cuisine.`,
+          spanText(span, toMinutes(start), pause),
+        ]}
+        dishes={[...dishes, ...tasks.filter((t) => t.kind === "feculent")].map((t) => orders.get(t.id)?.title ?? t.label)}
+      />
+      {movable && <Link href="/imprevu" className="-mt-2 flex min-h-11 items-center justify-center text-sm font-medium text-sky-700 dark:text-sky-400">{today ? "Pas possible aujourd'hui" : "Pas possible ce jour-là"} ? Je le replace ›</Link>}
+    </>
   );
 }
+
+/** Le jour du batch est passé sans qu'il soit noté : fait sans le téléphone, ou à replacer. */
+const Missed = ({ week, day }: { week: string; day: string }) => (
+  <Card className="flex flex-col gap-3">
+    <h2 className="text-xl font-bold">Le batch de {day} est fait ?</h2>
+    <form action={allCookedAction}>
+      <input type="hidden" name="week" value={week} />
+      <TapButton className="min-h-12 w-full bg-green-700 text-base text-white">Oui, tout est cuisiné</TapButton>
+    </form>
+    <Link href="/imprevu" className="flex min-h-12 items-center justify-center rounded-xl bg-zinc-100 text-base font-medium dark:bg-zinc-800">Non : je le replace</Link>
+  </Card>
+);
 
 const card = "rounded-2xl border border-zinc-200 bg-white px-4 py-1 dark:border-zinc-800 dark:bg-zinc-900";
 const summary = "flex min-h-11 cursor-pointer items-center font-medium";

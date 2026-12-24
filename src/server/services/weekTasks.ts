@@ -1,13 +1,14 @@
+import { thawing, type Frozen } from "@/domain/batchMove";
 import { itemLine, leftToBuy, toFreeze, type ShoppingGroup } from "@/domain/shopping";
 import type { BatchDay, ShoppingTrip } from "@/domain/steps";
 import { oneWay } from "@/domain/text";
-import { addDays, isoWeekday, type IsoDate, type LocalNow } from "@/domain/time";
+import { addDays, isoWeekday, weekStart as mondayOf, type IsoDate, type LocalNow } from "@/domain/time";
 import { weekToPrepare } from "@/domain/weekNav";
 import type { Db } from "../db/client";
-import { getSetting } from "../db/settings";
 import { isVacation, isVacationWeek } from "../vacations";
-import { cookedDays, cookedKey } from "./cooked";
 import { batchSession } from "./batchRun";
+import { batchDay, batchDone, movedBatch } from "./batchState";
+import { cookedDays, cookedKey } from "./cooked";
 import { shoppingClosed } from "./fridgeSync";
 import { liveWeek, weekProgress, type StoredWeek } from "./menu";
 import { listRecipes } from "./recipes";
@@ -24,11 +25,11 @@ export interface WeekTasks {
 }
 
 const SATURDAY = 6;
-const SUNDAY = 7;
 
-/** Semaine préparée ce jour-là ; `null` en semaine, sauf au retour de vacances qui ont pris le week-end des courses. */
+/** Semaine préparée ce jour-là ; `null` en semaine, sauf batch déplacé, ou retour de vacances qui ont pris le week-end des courses. */
 function weekOfTasks(db: Db, date: IsoDate): IsoDate | null {
   const week = weekToPrepare(date);
+  if (date <= (movedBatch(db, mondayOf(date))?.date ?? "")) return mondayOf(date);
   if (isoWeekday(date) < SATURDAY && !(isVacation(db, addDays(date, -1)) && isVacation(db, addDays(week, -2)) && isVacation(db, addDays(week, -1)))) return null;
   return isVacationWeek(db, week) ? null : week;
 }
@@ -37,14 +38,14 @@ export function loadWeekTasks(db: Db, date: IsoDate, now: LocalNow): WeekTasks |
   const week = weekOfTasks(db, date);
   const stored = week && liveWeek(db, week, now);
   if (!week || !stored || !weekProgress(stored).hasMenu) return null;
-  const { trip, bought } = tripOf(stored, shoppingClosed(db, week));
+  const { trip, bought } = tripOf(stored, shoppingClosed(db, week), movedBatch(db, week)?.frozen ?? []);
   const { batch, cooked } = batchOf(db, stored);
   const saturday = isoWeekday(date) === SATURDAY;
   return {
     week,
     // Le samedi, les courses restent dans la journée une fois faites ; ensuite, elles ne reviennent que si elles restent à faire.
     trip: saturday || !bought ? trip : null,
-    batch: isoWeekday(date) === SUNDAY ? batch : null,
+    batch: date === batchDay(db, week) ? batch : null,
     done: { courses: bought, batch: cooked },
   };
 }
@@ -52,7 +53,8 @@ export function loadWeekTasks(db: Db, date: IsoDate, now: LocalNow): WeekTasks |
 /** Au-delà de cette quantité (g ou ml), le placard se vérifie avec sa mesure ; en dessous, une cuillère suffit. */
 const PANTRY_QUANTITY_FROM = 50;
 
-function tripOf({ weekStart, shopping }: StoredWeek, closed: boolean): { trip: ShoppingTrip | null; bought: boolean } {
+/** `later` : viande du batch qui attend au congélateur parce qu'il a été déplacé. */
+function tripOf({ weekStart, shopping }: StoredWeek, closed: boolean, later: readonly Frozen[]): { trip: ShoppingTrip | null; bought: boolean } {
   const all = shopping.groups.flatMap((g) => g.items);
   const left = leftToBuy(shopping.groups, shopping);
   const known = new Set([...(shopping.home ?? []), ...shopping.checked, ...(shopping.missing ?? []), ...(shopping.restock ?? [])]);
@@ -66,7 +68,7 @@ function tripOf({ weekStart, shopping }: StoredWeek, closed: boolean): { trip: S
       started: !bought && shopping.checked.length > 0,
       stores: bought ? [] : left.map((g) => ({ label: g.label, items: g.items.map(line) })),
       pantry: bought ? [] : all.filter((i) => i.pantry && !known.has(i.key)).map((i) => (i.unit === "piece" || i.quantity >= PANTRY_QUANTITY_FROM ? line(i) : oneWay(i.name))),
-      freeze: toFreeze(shopping.groups),
+      freeze: [...toFreeze(shopping.groups), ...later.map((f) => `${f.name} (batch)`)],
     },
   };
 }
@@ -80,7 +82,8 @@ function batchOf(db: Db, week: StoredWeek): { batch: BatchDay | null; cooked: bo
   const idBySlug = new Map(listRecipes(db).map((r) => [r.slug, r.id]));
   const marked = cookedDays(db, weekStart);
   const skipped = new Set(shopping.notCooked ?? []);
-  const cooked = (getSetting(db, "batch_done_week") ?? "") >= weekStart
+  const move = movedBatch(db, weekStart);
+  const cooked = batchDone(db, weekStart)
     || (dishes.length > 0 && dishes.every((d) => { const id = idBySlug.get(d.slug) ?? -1; return marked.has(cookedKey(id, "batch")) || skipped.has(id); }));
   return {
     cooked,
@@ -88,6 +91,7 @@ function batchOf(db: Db, week: StoredWeek): { batch: BatchDay | null; cooked: bo
       ? {
           href: `/batch?w=${weekStart}`, min: span.totalMin, span, dishes: dishes.length - dishes.filter((d) => skipped.has(idBySlug.get(d.slug) ?? -1)).length,
           starches: tasks.filter((t) => t.kind === "feculent").length, running: run && steps < tasks.length ? { n: steps + 1, total: tasks.length } : null,
+          done: cooked, ...(move ? { moved: { time: move.time, thaw: thawing(move).microwave }, takeOut: thawing(move).fridge } : {}),
         }
       : null,
   };

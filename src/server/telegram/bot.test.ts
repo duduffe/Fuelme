@@ -3,8 +3,10 @@ import { describe, expect, it } from "vitest";
 import { openDb, runMigrations } from "../db/client";
 import { loadSeedIfEmpty } from "../db/seed";
 import { dayOverrides, mealLogs, workoutOverrides, workouts } from "../db/schema";
+import { getSetting } from "../db/settings";
 import { logMeal, setOfficeDay } from "../services/day";
-import { chooseMeal, mealCandidates, startManualWeek } from "../services/menu";
+import { cartAll } from "../services/fridgeSync";
+import { chooseMeal, generateWeek, mealCandidates, startManualWeek } from "../services/menu";
 import { getRecipe } from "../services/recipes";
 import { listFeelings } from "../services/feeling";
 import { createVacation } from "../vacations";
@@ -133,6 +135,21 @@ describe("bot Telegram", () => {
     for (const old of [`spick:late:diner:${TODAY}`, `move:${id}:1000:${TODAY}`, `move:${id}:1800:2026-12-07`, `late:diner:2030:${TODAY}`]) await t.bot.handleUpdate(t.press(ATHLETE, old));
     expect(t.db.select().from(dayOverrides).all()).toEqual([]);
     expect(t.db.select().from(workoutOverrides).get()?.startTime).toBe("18:00");
+  });
+
+  it("« Un imprévu ? » : batch pas fait, un autre moment, en deux touches", async () => {
+    const SUNDAY = "2027-01-03";
+    const t = setup({ date: SUNDAY, time: "15:00" });
+    generateWeek(t.db, "2027-01-04", { date: "2027-01-01", time: "18:00" });
+    cartAll(t.db, "2027-01-04", { date: "2027-01-02", time: "12:00" }, true);
+    const edited = () => t.calls.filter((c) => c.method === "editMessageText").at(-1)!.payload as { text: string; reply_markup?: { inline_keyboard: { text: string; callback_data: string }[][] } };
+    await t.bot.handleUpdate(t.press(ATHLETE, `spick:batch:${SUNDAY}`));
+    expect(edited().text).toBe("<b>Batch pas fait : le replacer</b>\nQuand ?");
+    const slot = edited().reply_markup!.inline_keyboard[0]![0]!;
+    expect(slot).toEqual({ text: "Aujourd'hui à 17 h", callback_data: `batch:${SUNDAY}:1700:${SUNDAY}` });
+    await t.bot.handleUpdate(t.press(ATHLETE, slot.callback_data));
+    expect(edited().text).toContain("✓ <b>Batch aujourd'hui à 17 h</b>\nTu cuisines jusqu'à");
+    expect(getSetting(t.db, "batch_moved")).toMatchObject({ week: "2027-01-04", date: SUNDAY, time: "17:00" });
   });
 
   it("« Un imprévu ? » : autre repas, ou rien de prêt", async () => {

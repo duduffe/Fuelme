@@ -1,7 +1,7 @@
 import type { Recipe } from "./recipe.schema";
 import { lineFactor, type BaseNeedLike, type Preparation } from "./shopping";
 import { keepDays } from "./riche";
-import { addDays, type IsoDate } from "./time";
+import { addDays, daysBetween, type IsoDate } from "./time";
 
 /**
  * Bases du batch (`kind: "base"`) et plats qui les utilisent (lignes d'ingrédients `base`).
@@ -121,7 +121,6 @@ export interface BaseNeed extends BaseNeedLike {
 /** Grammes cuits au batch du dimanche (hors mini-batch). */
 export const batchG = (n: Pick<BaseNeed, "fridgeG" | "freezerG">) => n.fridgeG + n.freezerG;
 
-const daysBetween = (from: IsoDate, to: IsoDate) => Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000);
 const up10 = (g: number) => (g > 0 ? Math.ceil(g / 10 - 1e-9) * 10 : 0);
 
 /**
@@ -167,7 +166,7 @@ export const midweekEligible = (b: Pick<Recipe, "base_type" | "temps_cuisson_aut
   (b.base_type === "proteine" || b.base_type === "legume") && b.storage?.mode !== "congelateur" && b.temps_cuisson_autonome_min <= MIDWEEK_MAX_AUTONOMOUS_MIN;
 
 /**
- * Bases à préparer au batch (la veille du lundi `weekStart`) pour les plats de la semaine.
+ * Bases à préparer au batch (`batchDay`, la veille du lundi `weekStart`) pour les plats de la semaine.
  * Grammes d'une ligne base = quantité × facteur foyer du plat (comme un ingrédient), répartis sur
  * ses repas au prorata des présents. Une portion servie au-delà de la conservation de la base
  * (`keepDays` : fiche plafonnée par le cadre Riché, compté depuis le batch) part au congélateur ;
@@ -184,9 +183,9 @@ export function baseNeeds(
   recipes: readonly RecipeWithId[],
   weekStart: IsoDate,
   midweek?: MidweekInput,
+  batchDay: IsoDate = addDays(weekStart, -1),
 ): BaseNeed[] {
   const bySlug = new Map(recipes.filter((r) => r.kind === "base").map((r) => [r.slug, r]));
-  const batchDay = addDays(weekStart, -1);
   const wednesday = addDays(weekStart, 2);
   const acc = new Map<string, { portions: Map<IsoDate, number>; users: Set<string> }>();
   for (const p of preparations)
