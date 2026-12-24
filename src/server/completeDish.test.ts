@@ -49,9 +49,9 @@ describe("plat complet hors-Lego (SQLite + Telegram)", () => {
     expect((db.select().from(mealLogs).get()!.snapshot as { starch: unknown }).starch).toBeNull();
 
     const ctx = loadContext(db, "2026-12-08", { date: "2026-12-08", time: "06:15" });
-    expect(loadSteps(db, "2026-12-08", { date: "2026-12-08", time: "06:15" }).steps.find((s) => s.id === "prise:diner")!.lines.map((l) => l.text)).toContain("Pizza familiale au Skyr.");
+    expect(loadSteps(db, "2026-12-08", { date: "2026-12-08", time: "06:15" }).steps.find((s) => s.id === "prise:diner")!.lines.map((l) => l.text)).toContain("Pizza familiale au Skyr : un quart du plat.");
     const card = conjointMessage(ctx.card, "2026-12-08").text;
-    expect(card).toContain("Plat complet (féculent inclus) — 2 parts + salade");
+    expect(card).toContain("Un quart du plat\nPlat complet (féculent inclus)");
     expect(card).not.toContain("poids cuit");
     // Séance annulée : rien à repeser dans un plat complet.
     const p = loadDayPlan(db, "2026-12-08", { date: "2026-12-08", time: "06:15" });
