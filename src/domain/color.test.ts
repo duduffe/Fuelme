@@ -13,19 +13,22 @@ describe("classification Vert / Jaune / Rouge", () => {
     expect(classify([]).color).toBe("vert");
   });
   it.each([
-    [49, "vert"],
-    [50, "jaune"],
-    [115, "jaune"],
-    [116, "rouge"],
-  ] as const)("TSS %i → %s", (tss, color) => {
-    expect(classify([ride(tss)]).color).toBe(color);
+    [49, 45, "vert"],
+    [50, 45, "jaune"],
+    // Sport facile : 55 TSS/h au plus, 90 min et 75 TSS au plus (voir `easyDay.test.ts`).
+    [55, 60, "vert"],
+    [56, 60, "jaune"],
+    [115, 60, "jaune"],
+    [116, 60, "rouge"],
+  ] as const)("TSS %i en %i min → %s", (tss, durationMin, color) => {
+    expect(classify([ride(tss, durationMin)]).color).toBe(color);
   });
   it("seuils appliqués sans arrondi : 49,6 → Vert, 115,4 → Rouge", () => {
     expect(classify([ride(49.6)]).color).toBe("vert");
     expect(classify([ride(115.4)]).color).toBe("rouge");
   });
   it("additionne plusieurs séances cardio", () => {
-    expect(classify([ride(30), wo({ discipline: "swim", durationMin: 40, tssPlanned: 25 })]).color).toBe("jaune");
+    expect(classify([ride(50), wo({ discipline: "swim", durationMin: 40, tssPlanned: 30 })]).color).toBe("jaune");
   });
   it("plus de 2 h de cardio cumulé = Rouge même à faible TSS", () => {
     expect(classify([ride(100, 120)]).color).toBe("jaune");
@@ -64,7 +67,7 @@ describe("classification Vert / Jaune / Rouge", () => {
     const c = classify([wo({ discipline: "swim", durationMin: 60 })]);
     expect(c.cardioTss).toBe(50);
     expect(c.anyTssEstimated).toBe(true);
-    expect(c.color).toBe("jaune");
+    expect(c.color).toBe("vert");
   });
   it("monte d'un cran avec plafond Rouge", () => {
     expect(upgradeColor("vert")).toBe("jaune");

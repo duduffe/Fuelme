@@ -5,6 +5,7 @@ import {
   HIKE_RE,
   INTENSITY_RE,
   NEGATION_RE,
+  RUN_WALK_RE,
   MOVEMENT_RULES,
   TSS_ESTIMATE_PER_HOUR,
   OFFICE_UNTIMED_START,
@@ -85,6 +86,11 @@ export function isMovementSession(w: Workout): boolean {
   if (w.discipline === "walk") return w.durationMin <= MOVEMENT_RULES.walkMaxMin;
   if (w.discipline === "run") return w.durationMin <= MOVEMENT_RULES.runMaxMin && !hasIntensity(w);
   return false;
+}
+
+/** Marche et course alternées : le titre seul fait foi (une description peut parler de marche à l'échauffement). */
+export function isRunWalk(w: Pick<Workout, "title" | "discipline">): boolean {
+  return w.discipline === "run" && RUN_WALK_RE.test(searchableText({ title: w.title, description: null }));
 }
 
 function estimatedTssPerHour(w: Workout): number {

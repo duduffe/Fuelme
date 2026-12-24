@@ -21,6 +21,11 @@ export const COLOR_RULES = {
    * Une compétition compte toujours.
    */
   intenseMinMin: 30,
+  /**
+   * Journée de sport facile (proposition du 24 décembre 2026) : le seuil de 50 TSS ne retire pas le déficit si le cardio
+   * reste court et doux. `maxTssPerHour` ne regarde que les séances de 30 min ou plus (un HIIT de 20 min passe).
+   */
+  easyDay: { maxDurationMin: 90, maxTss: 75, maxTssPerHour: 55 },
 } as const;
 
 /** Séance intense assez longue pour peser sur la couleur du jour et sur le dîner de la veille. */
@@ -36,6 +41,8 @@ export const NEGATION_RE = /\b(sans|pas de|hors|aucune?)\s+\S+/g;
 export const TSS_ESTIMATE_PER_HOUR = { endurance: 50, intense: 65, easyRide: 40, walk: 25 } as const;
 /** Vélo / Home-Trainer annoncé tranquille : estimé plus bas qu'une sortie d'endurance (1 h ne retire pas le déficit). */
 export const EASY_RIDE_RE = /\b(facile|tranquille|recup|recuperation|z1|z2)\b/;
+/** Course alternée avec de la marche, d'après le titre (« Marche/course », « Run Walk »). */
+export const RUN_WALK_RE = /\b(marche|marches|walk|walking)\b/;
 /** Une randonnée arrive comme une marche, mais garde l'estimation d'endurance (dénivelé, sac). */
 export const HIKE_RE = /\b(rando|randonnees?|hike|hiking|trek|trekking)\b/;
 
