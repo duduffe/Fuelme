@@ -144,14 +144,16 @@ export const wellness = sqliteTable("wellness", {
 });
 
 /**
- * Mesures corporelles (17 décembre 2026, objectif « m'affiner ») : poids du matin, tour de taille au nombril et
- * tour de hanches, une ligne par jour. Seules les tendances sont affichées (moyenne sur 7 jours), jamais de cible.
+ * Mesures corporelles (17 décembre 2026, objectif « m'affiner ») : poids du matin, tours de taille, de
+ * hanches, de cuisse et de bras, une ligne par jour. Seules les tendances sont affichées (moyenne sur 7 jours), jamais de cible.
  */
 export const bodyMeasurements = sqliteTable("body_measurements", {
   date: text("date").primaryKey(),
   weightKg: real("weight_kg"),
   waistCm: real("waist_cm"),
   hipsCm: real("hips_cm"),
+  thighCm: real("thigh_cm"),
+  armCm: real("arm_cm"),
   /** Rétention d'eau autour des règles : mesure gardée, mais écartée des tendances et du point des 4 semaines. */
   waterRetention: integer("water_retention", { mode: "boolean" }).notNull().default(false),
   /** Origine du poids : `withings` (importé, remplaçable par une lecture suivante) ou `null` (saisi à la main, jamais remplacé). */

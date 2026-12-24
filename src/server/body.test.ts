@@ -5,7 +5,7 @@ import { workouts } from "./db/schema";
 import { setSetting } from "./db/settings";
 import { goalFor, loadDayPlan } from "./plan";
 import { listMeasures, saveMeasure } from "./services/body";
-import { dayDetails, morningBrief, weeklySummaryMessage } from "./telegram/messages";
+import { briefFrom, dayDetails, morningBrief, weeklySummaryMessage } from "./telegram/messages";
 import { loadContext } from "./telegram/context";
 
 const fresh = () => {
@@ -23,6 +23,25 @@ describe("suivi « m'affiner » depuis SQLite", () => {
     expect(listMeasures(db, "2026-12-01", "2026-12-31")).toEqual([{ date: "2026-12-16", weightKg: 79.4, waistCm: 90.5, hipsCm: null }]);
     expect(saveMeasure(db, { date: "2026-12-16", weightKg: 12, waistCm: null, hipsCm: null })).toMatchObject({ ok: false });
     expect(saveMeasure(db, { date: "2026-12-16", weightKg: null, waistCm: null, hipsCm: null })).toEqual({ ok: false, error: "Aucune mesure saisie" });
+  });
+
+  it("cuisse et bras : enregistrés avec le reste, gardés si le champ est vide ensuite, valeurs bornées", () => {
+    const db = fresh();
+    expect(saveMeasure(db, { date: "2026-12-26", weightKg: null, waistCm: 90, hipsCm: 104, thighCm: 60.5, armCm: 31 })).toEqual({ ok: true });
+    expect(saveMeasure(db, { date: "2026-12-26", weightKg: 80, waistCm: null, hipsCm: null })).toEqual({ ok: true });
+    expect(listMeasures(db, "2026-12-26", "2026-12-26")).toEqual([{ date: "2026-12-26", weightKg: 80, waistCm: 90, hipsCm: 104, thighCm: 60.5, armCm: 31 }]);
+    expect(saveMeasure(db, { date: "2026-12-26", weightKg: null, waistCm: null, hipsCm: null, armCm: 310 })).toEqual({ ok: false, error: "Tour de bras entre 15 et 70 cm" });
+    expect(saveMeasure(db, { date: "2026-12-27", weightKg: null, waistCm: null, hipsCm: null, armCm: 31 })).toEqual({ ok: true });
+  });
+
+  it("brief du matin : mensurations le jour prévu seulement, plus rien une fois notées", () => {
+    const db = fresh();
+    const brief = (date: string) => briefFrom(loadContext(db, date, { date, time: "06:15" })).text;
+    expect(brief("2026-12-25")).not.toContain("Mensurations");
+    expect(brief("2026-12-26")).toContain("Mensurations ce matin");
+    expect(brief("2026-12-27")).not.toContain("Mensurations");
+    saveMeasure(db, { date: "2026-12-26", weightKg: null, waistCm: 90, hipsCm: null });
+    expect(brief("2026-12-26")).not.toContain("Mensurations");
   });
 
   it("rétention d'eau : la mesure est gardée mais marquée, et la case se décoche", () => {

@@ -3,7 +3,6 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { eq } from "drizzle-orm";
 import { buildConjointCard, cookLine, type ConjointCard } from "@/domain/conjoint";
-import { waistTrend } from "@/domain/bodyTrend";
 import { dayTotals } from "@/domain/dayTotals";
 import { intakeLogKeys } from "@/domain/dayPlan";
 import { nowIntakeIndex } from "@/domain/nowIntake";
@@ -52,7 +51,7 @@ import { isExtraKey } from "@/domain/offPlan";
 import { LaunchCard } from "@/components/LaunchCard";
 import { seasonPhaseOn } from "@/domain/season";
 import { FreeMealsLine, ProgressLink, SportStreakBlock, WeekGoalList } from "@/components/WeekGoals";
-import { recentMeasures } from "@/server/services/body";
+import { loadTapeReminder } from "@/server/services/body";
 import { loadCheckpoint } from "@/server/services/checkpoint";
 import { setViewAction } from "./actions";
 import { commuteAction, officeAction, syncAction } from "./day-actions";
@@ -258,10 +257,9 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
   const nextIndex = date === now.date ? nowIntakeIndex(plan.intakes, (key) => !!logs.get(key), now.time) : -1;
   const nextIntake = nextIndex >= 0 ? plan.intakes[nextIndex]! : null;
   const joker = meals && meals.current > 0 ? meals.jokerDate : null;
-  // Ce qui attend l'Athlète sur « Mes progrès » : le point des 4 semaines d'abord, sinon la mesure de la semaine.
-  const measures = date === now.date ? recentMeasures(db, date) : [];
+  // Ce qui attend l'Athlète sur « Mes progrès » : le point des 4 semaines d'abord, sinon les mensurations.
   const progressTodo =
-    date !== now.date ? null : loadCheckpoint(db, date).view.due ? "Point des 4 semaines : 3 questions t'attendent" : (waistTrend(measures, date)?.due ?? true) ? "Tour de taille à mesurer cette semaine" : null;
+    date !== now.date ? null : loadCheckpoint(db, date).view.due ? "Point des 4 semaines : 3 questions t'attendent" : loadTapeReminder(db, date).due ? "Mensurations à prendre : taille, hanches, cuisse, bras" : null;
 
   const creatine = getSetting(db, "creatine_reminder");
   const summary = [...daySummary(plan, { thawMorning: card.thisMorning }), ...(creatine.enabled ? [`💊 Créatine : ${String(creatine.doseG).replace(".", ",")} g (avec un repas)`] : [])];
