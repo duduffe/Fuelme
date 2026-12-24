@@ -1,4 +1,4 @@
-import { isFrozenDish } from "./conjoint";
+import { spanText, type BatchSpan } from "./batchLive";
 import { COMMUTE_RULES, WALK, clearWheyPowderG } from "./constants";
 import { parseSteps } from "./cookView";
 import { intakeLogKeys, type DayPlan, type Intake } from "./dayPlan";
@@ -6,13 +6,15 @@ import type { BagItem } from "./daySummary";
 import { easyOrder } from "./easySession";
 import { hardBoiledEggs, type EveningTask } from "./eveningTasks";
 import { bottleOf, bottleText, formatDuration } from "./fuelingText";
+import { ingredientTexts } from "./ingredientText";
 import { dishName, plateOf, type PlateRecipe } from "./plate";
 import { isRawProtein } from "./rawFood";
 import type { Recipe } from "./recipe.schema";
 import type { SessionEval } from "./sessions";
 import { freezeText } from "./shopping";
-import { de, normalizeText } from "./text";
-import { addDays, clock, fromMinutes, isoWeekday, toMinutes, type HHMM, type IsoDate } from "./time";
+import { needsThaw } from "./storage";
+import { normalizeText, oneWay } from "./text";
+import { addDays, clock, fromMinutes, isoWeekday, toMinutes, type HHMM } from "./time";
 import type { MealSlot } from "./types";
 import { BATCH_TIMES, SHOPPING_MIN, SHOPPING_TIMES } from "./weekNav";
 
@@ -66,7 +68,16 @@ export interface ShoppingTrip {
 }
 
 /** Le batch de la semaine, en une consigne ; le détail se suit sur sa page. */
-export interface BatchDay { href: string; min: number; dishes: number; starches: number }
+export interface BatchDay {
+  href: string;
+  /** Du début à la dernière boîte. */
+  min: number;
+  dishes: number;
+  starches: number;
+  span: BatchSpan;
+  /** Déjà commencé : « étape 5 sur 17 ». */
+  running?: { n: number; total: number } | null;
+}
 
 export type StepDish = NonNullable<PlateRecipe> & Partial<Pick<Recipe, "batch_cooking" | "prep_active_min" | "temps_cuisson_autonome_min" | "reheat_steps" | "steps_md" | "storage" | "ingredients" | "sos_kind">> & { id: number };
 type Dishes = Partial<Record<MealSlot, StepDish | null | undefined>>;
@@ -122,8 +133,6 @@ export const STEP_RULES = {
   catchUpMin: 60,
   /** Courses et batch laissent ce temps avant une séance : l'en-cas, puis se changer. */
   beforeSessionMin: 45,
-  /** Portions du batch servies le lundi et le mardi : elles restent au frigo, rien à décongeler. */
-  batchFridgeUntilWeekday: 2,
 } as const;
 
 const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -145,47 +154,8 @@ const workMin = (d: StepDish) =>
   d.batch_cooking === false ? (d.prep_active_min ?? 0) + (hasBoiledEggs(d) ? 0 : (d.temps_cuisson_autonome_min ?? 0)) : 0;
 const hasBoiledEggs = (d: StepDish) => hardBoiledEggs([{ title: d.title, batch_cooking: d.batch_cooking, ingredients: d.ingredients as never }]) !== null;
 
-/** « 1 pièce » d'ail ou de persil se lit « 1 gousse », « 1 bouquet ». */
-const PACKS = [
-  { re: /^ail\b/i, one: "gousse" },
-  { re: /^thym\b/i, one: "branche" },
-  { re: /^(persil|menthe|basilic|coriandre|ciboulette|aneth)\b/i, one: "bouquet" },
-  { re: /^levure\b/i, one: "sachet" },
-];
-
-/** « 305 g de skyr 0 %, 1 pomme, 10 g d'amandes » : ce qu'il faut sortir, même produit additionné. */
-export function neededText(d: Pick<StepDish, "ingredients">): string {
-  const all = new Map<string, { name: string; quantity: number; unit: string }>();
-  for (const i of d.ingredients ?? []) {
-    if (/dessert de l.athl[eè]te/i.test(i.name)) continue;
-    const same = all.get(`${i.name}|${i.unit}`);
-    if (same) same.quantity += i.quantity;
-    else all.set(`${i.name}|${i.unit}`, { name: oneWay(i.name), quantity: i.quantity, unit: i.unit });
-  }
-  const fr = (n: number) => n.toLocaleString("fr-FR", { maximumFractionDigits: 1 });
-  return [...all.values()].map((i) => {
-    if (i.unit !== "piece") return `${fr(i.quantity)} ${i.unit} ${de(i.name)}`;
-    const many = i.quantity > 1;
-    const pack = PACKS.find((p) => p.re.test(i.name));
-    if (pack) return `${fr(i.quantity)} ${pack.one}${many ? "s" : ""} ${de(i.name)}`;
-    return `${fr(i.quantity)} ${many ? i.name.replace(/^(\p{L}+[^sxz\s])(?=\s|$)/u, "$1s") : i.name.replace(/^(?!ananas\b)(\p{L}{3,})s\b/u, "$1")}`;
-  }).join(", ");
-}
-
-/**
- * Une seule façon de faire, la première écrite : « chaud ou froid » se lit « chaud », « (ou 10 min au four) » disparaît.
- * De « 16 à 18 min », il reste la durée la plus longue ; ce qui est « (facultatif) » n'est pas dans le plan. Les fiches
- * gardent les variantes ; une consigne n'en propose pas.
- */
-export function oneWay(text: string): string {
-  const other = /,?\s+ou\b(?:[^,;.:()]|[.,](?=\d)|\([^)]*\))*?(?=\s*(?:[;:)]|[.,](?!\d)|$))/;
-  if (/\(facultatif\)/i.test(text)) return "";
-  let t = text
-    .replace(/\s*\((?:ou\b|[^)]*\bau choix\b)[^)]*\)/g, "")
-    .replace(/(\d+(?:,\d+)?)\s*(?:à|–|-)\s*(\d+(?:,\d+)?)(?=\s*(?:min|h|s|g|ml|cl|L|cm)\b)/g, "$2");
-  while (other.test(t)) t = t.replace(other, "");
-  return t.trim();
-}
+/** « 305 g de skyr 0 %, 1 pomme, 10 g d'amandes » : ce qu'il faut sortir. */
+export const neededText = (d: Pick<StepDish, "ingredients">): string => ingredientTexts(d.ingredients ?? []).join(", ");
 
 const NOT_NOW_RE = /\b(bureau|la veille|se transporte)\b/i;
 /** Étapes de la fiche à suivre à la maison, au moment du repas : sans ce qui ne vaut que pour le bureau ou la veille. */
@@ -213,13 +183,6 @@ const withNeeds = (d: StepDish, steps: readonly string[]): string[] => {
   const needs = neededText(d);
   return [...(needs ? [`Il te faut : ${needs}.`] : []), ...steps];
 };
-
-/**
- * Ce plat sort-il du congélateur pour ce jour-là ? Un plat du batch mangé le lundi ou le mardi est resté au frigo ; la
- * viande, les crevettes ou le poisson d'une cuisson du jour, jamais.
- */
-export const needsThaw = (d: Pick<StepDish, "storage" | "batch_cooking">, date: IsoDate): boolean =>
-  isFrozenDish(d) && !(d.batch_cooking !== false && isoWeekday(date) <= STEP_RULES.batchFridgeUntilWeekday);
 
 /** Quoi sortir du congélateur : la viande ou le poisson d'un plat à cuisiner, sinon la portion du plat. */
 function thawOrder(d: StepDish): StepLine {
@@ -345,8 +308,8 @@ function batchStep(b: BatchDay, at: HHMM): Draft {
   const what = [...(b.dishes > 0 ? [plural(b.dishes, "plat")] : []), ...(b.starches > 0 ? [plural(b.starches, "féculent")] : [])].join(" et ");
   return {
     id: "batch", kind: "batch", time: at, until: fromMinutes(Math.min(23 * 60, toMinutes(at) + b.min)), title: "Fais le batch", logKeys: [], done: "Tout est cuisiné",
-    link: { label: "Commencer, une étape à la fois", href: b.href, telegram: "Dans l'appli, touche « Batch » puis « Je commence »." },
-    lines: [{ text: `${what} pour la semaine : ${formatDuration(b.min)}, fini vers ${clock(fromMinutes(toMinutes(at) + b.min))}.` }],
+    link: { label: b.running ? "Reprendre le batch" : "Commencer, une étape à la fois", href: b.href, telegram: "Dans l'appli, touche « Batch » puis « Je commence »." },
+    lines: b.running ? [{ text: `Tu en es à l'étape ${b.running.n} sur ${b.running.total}.` }] : [{ text: `${what} pour la semaine.` }, { text: spanText(b.span, toMinutes(at)) }],
   };
 }
 

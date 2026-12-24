@@ -4,7 +4,6 @@ import { allergyConflicts, getWeek, weekProgress } from "../services/menu";
 import { esc } from "./format";
 import { conjointSignature, type DayPlan } from "@/domain/dayPlan";
 import { congratulation } from "@/domain/motivation";
-import { launchDay } from "@/domain/season";
 import { inSession, stepToSend } from "@/domain/steps";
 import { loadLaunch, loadMotivation, shortMotivationLines, STREAK_SENT_PREFIX, streakAlreadySent } from "../services/motivation";
 import { closingText, DAY_DONE, loadSteps, toClose, type DayContext } from "../services/steps";
@@ -77,10 +76,9 @@ async function runOnce(db: Db, notifier: Notifier | null, now: LocalNow): Promis
   return sent;
 }
 
-/** Bilan du dimanche, avant le batch. */
+/** Bilan du dimanche soir. */
 function weeklyMessage(db: Db, plan: DayPlan, now: LocalNow) {
-  const w = loadWeeklySummary(db, now);
-  return weeklySummaryMessage(w.summary, w.nextWeekMenuReady, shortMotivationLines(db, plan, now, "matin"), [
+  return weeklySummaryMessage(loadWeeklySummary(db, now), shortMotivationLines(db, plan, now, "matin"), [
     ...bodyTrendLines(recentMeasures(db, now.date), now.date, loadTapeReminder(db, now.date).due),
     ...loadCheckpoint(db, now.date).lines,
     ...(loadLaunch(db, now.date)?.review ?? []).map((l) => `Lancement · ${l}`),

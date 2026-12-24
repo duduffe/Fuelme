@@ -1,7 +1,7 @@
 import { cookLine, type ConjointCard } from "@/domain/conjoint";
 import { formatDuration } from "@/domain/fuelingText";
 import { SHORT_LABEL, type CheckItem } from "@/domain/checklist";
-import { menuReadyLine, weekReview, type WeeklySummary } from "@/domain/weeklySummary";
+import { weekReview, type WeeklySummary } from "@/domain/weeklySummary";
 import type { DayPlan } from "@/domain/dayPlan";
 import type { Recipe } from "@/domain/recipe.schema";
 import type { SessionEval } from "@/domain/sessions";
@@ -101,12 +101,11 @@ export function sosMessage(recipes: readonly (Pick<Recipe, "title" | "sos_kind" 
   };
 }
 
-/** Bilan du dimanche (avant le batch) : les réussites d'abord, puis une seule chose à ajuster. */
-export function weeklySummaryMessage(summary: WeeklySummary, nextWeekMenuReady: boolean | "vacances", motivation: readonly string[] = [], body: readonly string[] = []): OutgoingMessage {
+/** Bilan du dimanche soir : les réussites d'abord, puis une seule chose à ajuster. */
+export function weeklySummaryMessage(summary: WeeklySummary, motivation: readonly string[] = [], body: readonly string[] = []): OutgoingMessage {
   const r = weekReview(summary);
   const lines = ["📊 <b>Bilan de la semaine</b>", "", "👏 <b>Réussi</b>", ...r.wins.map((l) => `• ${esc(l)}`)];
   if (r.adjust) lines.push("", "🎯 <b>Une seule chose à ajuster</b>", esc(r.adjust));
-  lines.push("", `• ${esc(r.energy)}`, `• ${esc(menuReadyLine(nextWeekMenuReady))}`);
   // Suivi « m'affiner » : tendances seulement (poids moyen sur 7 jours, tour de taille).
   if (body.length) lines.push("", "📏 <b>Suivi</b>", ...body.map((l) => `• ${esc(l)}`));
   if (motivation.length) lines.push("", ...motivation.map(esc));

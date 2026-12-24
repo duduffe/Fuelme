@@ -11,7 +11,6 @@ import { fuelingText } from "@/domain/fuelingText";
 import { PAUSE_TEXT } from "@/domain/goal";
 import { nowIntakeIndex } from "@/domain/nowIntake";
 import { isExtraKey } from "@/domain/offPlan";
-import { RECOVERY_RULES } from "@/domain/recovery";
 import { addDays, weekStart, type IsoDate } from "@/domain/time";
 import type { Role } from "@/server/auth/core";
 import { getConfig } from "@/server/connections";

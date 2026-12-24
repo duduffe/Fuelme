@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 import { computeDayPlan, type DayPlan } from "./dayPlan";
 import { officeBagItems } from "./daySummary";
 import { planInput, wo } from "./fixtures.test-utils";
-import { batchTime, daySteps, inSession, needsThaw, neededText, nowAndNext, oneWay, stepToSend, tripTime, vacationSteps, type BatchDay, type ShoppingTrip, type Step, type StepDish, type StepsInput } from "./steps";
+import { batchTime, daySteps, inSession, neededText, nowAndNext, stepToSend, tripTime, vacationSteps, type BatchDay, type ShoppingTrip, type Step, type StepDish, type StepsInput } from "./steps";
+import { needsThaw } from "./storage";
+import { oneWay } from "./text";
 import { clock, toMinutes } from "./time";
 
 type Session = Parameters<typeof wo>[0];
@@ -343,7 +345,7 @@ describe("samedi : les courses", () => {
   });
   it("la marche attend le retour des courses ; avec le batch le même jour, elle saute", () => {
     expect(steps.filter((s) => s.kind === "marche").map((s) => s.time)).toEqual(["14:30"]);
-    expect(daySteps(base(planOf("2027-01-10", false), { trip: TRIP, batch: { href: "/batch", min: 120, dishes: 3, starches: 1 } })).some((s) => s.kind === "marche")).toBe(false);
+    expect(daySteps(base(planOf("2027-01-10", false), { trip: TRIP, batch: { href: "/batch", min: 120, dishes: 3, starches: 1, span: { untilMin: 120, returns: [], totalMin: 120 } } })).some((s) => s.kind === "marche")).toBe(false);
   });
   it("une séance le matin : les courses passent après, sans mordre sur l'en-cas", () => {
     const plan = (startTime: string) => planOf(SATURDAY, false, [{ ...COURSE, startTime }]);
@@ -364,11 +366,16 @@ describe("samedi : les courses", () => {
 
 describe("dimanche : le batch", () => {
   const SUNDAY = "2027-01-10";
-  const BATCH: BatchDay = { href: "/batch?w=2027-01-11", min: 155, dishes: 4, starches: 2 };
-  it("à 14 h 30 : ce qu'il y a à faire, la durée, l'heure de fin", () => {
+  const BATCH: BatchDay = { href: "/batch?w=2027-01-11", min: 220, dishes: 4, starches: 2, span: { untilMin: 133, returns: [{ atMin: 214, min: 5 }], totalMin: 220 } };
+  it("à 14 h 30 : ce qu'il y a à faire, jusqu'à quand, et l'heure du retour en cuisine", () => {
     const s = at(daySteps(base(planOf(SUNDAY, false), { batch: BATCH })), "14:30")!;
-    expect(s).toMatchObject({ id: "batch", title: "Fais le batch", done: "Tout est cuisiné", until: "16:30", link: { href: BATCH.href } });
-    expect(lines(s)).toEqual(["4 plats et 2 féculents pour la semaine : 2 h 35, fini vers 17 h 05."]);
+    expect(s).toMatchObject({ id: "batch", title: "Fais le batch", done: "Tout est cuisiné", link: { label: "Commencer, une étape à la fois", href: BATCH.href } });
+    expect(lines(s)).toEqual(["4 plats et 2 féculents pour la semaine.", "Tu cuisines jusqu'à 16 h 45, puis 5 min à 18 h 05."]);
+  });
+  it("déjà commencé : on reprend là où on en est", () => {
+    const s = at(daySteps(base(planOf(SUNDAY, false), { batch: { ...BATCH, running: { n: 5, total: 17 } } })), "14:30")!;
+    expect(s).toMatchObject({ title: "Fais le batch", link: { label: "Reprendre le batch" } });
+    expect(lines(s)).toEqual(["Tu en es à l'étape 5 sur 17."]);
   });
   it("jamais pendant une séance, ni avant la fin des courses du même jour", () => {
     const plan = (startTime: string) => planOf(SUNDAY, false, [{ ...COURSE, startTime }]);

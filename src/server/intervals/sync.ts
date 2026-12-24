@@ -1,5 +1,5 @@
 import { dedupe } from "@/domain/intervals";
-import { addDays, type IsoDate, type LocalNow } from "@/domain/time";
+import { addDays, type LocalNow } from "@/domain/time";
 import type { Db } from "../db/client";
 import { wellness } from "../db/schema";
 import { getSetting, setSetting, type SyncStatus } from "../db/settings";

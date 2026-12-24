@@ -192,6 +192,20 @@ export const CATALOG_FIXES: readonly { id: string; slugs: readonly string[]; for
     id: "2026-12-etapes-separees",
     slugs: ["moules-citronnelle-gingembre", "crevettes-al-ajillo-poivrons", "poulet-caramel-gingembre-vietnamien"],
   },
+  {
+    // 24 décembre 2026 : le batch se suit une étape à la fois. Ces fiches laissaient un choix (« sans peau si… »), oubliaient
+    // un appareil (« vapeur 10 min ») ou lançaient un gratin avant que ses lentilles soient cuites.
+    id: "2026-12-batch-etape-par-etape",
+    slugs: [
+      "andouillettes-four-lentilles-carottes", "barres-maison-avoine-cacao-skyr", "base-boulettes-dinde-four", "base-legumes-vapeur-fondants",
+      "base-legumes-wok-precuits", "boulettes-boeuf-herbes-courgettes-roties", "boulettes-dinde-sauce-tomate", "boulettes-suedoises-petits-pois",
+      "bowl-dinde-lentilles-legumes-rotis", "gado-gado-oeufs-durs-cacahuete", "gratin-jambon-brocoli-skyr", "gratin-oeufs-durs-brocoli-lentilles",
+      "gratin-quenelles-jambon-brocoli", "hachis-parmentier-patate-douce", "oeufs-durs-provencale-haricots-blancs", "poulet-georgien-tomates-coriandre",
+      "poulet-shawarma-chou-fleur", "roti-boeuf-four-haricots-verts", "salade-poulet-betterave-mache", "sauce-aigre-douce-ananas", "sauce-champignons-creme-legere",
+      "sauce-moutarde-ancienne", "sauce-poivrons-paprika-fume", "sauce-soja-gingembre-citron", "sauce-teriyaki-maison", "soupe-turque-lentilles-corail-poulet",
+      "souvlaki-porc-tzatziki", "veloute-butternut-emince-poulet",
+    ],
+  },
 ];
 
 export type CatalogFixResult = { updated: string[]; kept: string[] };
@@ -261,5 +275,19 @@ export function migrateBreakfastTimes(db: Db): boolean {
     changed = true;
   }
   setSetting(db, "seed_catalog_fixes", [...done, BREAKFAST_MIGRATION_ID].sort());
+  return changed;
+}
+
+/**
+ * Bilan de la semaine (24 décembre 2026) : à 14 h 30, il tombait pendant le batch. Enregistré à cette heure, celle par
+ * défaut, il passe à 18 h, une seule fois ; toute autre heure est gardée.
+ */
+export const SUMMARY_MIGRATION_ID = "2026-12-bilan-18h";
+export function migrateSummaryTime(db: Db): boolean {
+  const done = getSetting(db, "seed_catalog_fixes");
+  if (done.includes(SUMMARY_MIGRATION_ID)) return false;
+  const changed = getSetting(db, "weekly_summary_time") === "14:30";
+  if (changed) setSetting(db, "weekly_summary_time", "18:00");
+  setSetting(db, "seed_catalog_fixes", [...done, SUMMARY_MIGRATION_ID].sort());
   return changed;
 }

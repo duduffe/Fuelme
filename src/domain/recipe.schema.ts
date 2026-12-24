@@ -74,6 +74,8 @@ const CookingTask = z.object({
   oven_temp_c: z.number().int().min(50).max(250).nullable().default(null),
   prep_active_min: z.number().int().min(0).max(240),
   temps_cuisson_autonome_min: z.number().int().min(0).max(720),
+  /** La cuisson principale en a besoin : à finir avant de la lancer (lentilles d'un gratin). */
+  first: z.boolean().optional(),
 });
 
 const Ingredient = z.object({

@@ -6,7 +6,8 @@ import { eveningTasks } from "@/domain/eveningTasks";
 import { COOKED_STARCH_CARB_RATIO } from "@/domain/constants";
 import { slotCarbTargets, annotateMenu, candidatesFor, choosePick, keptManualPicks, hardCandidates, generateWeekMenu, menuUsages, weekBatchLoad, eveningOverflow, officeBoxReady, swapPick, ROTATION_WEEKS, type MenuDay, type MenuHistoryEntry, type WeekMenu } from "@/domain/menu";
 import { weekExtras } from "@/domain/courses";
-import { shoppingExport, buildShoppingList, familyLunchDay, occurrenceMeatWeight, starchNeeds, weekPreparations, type ShoppingGroup, type Starch } from "@/domain/shopping";
+import type { StarchMeal } from "@/domain/batchBoxes";
+import { shoppingExport, buildShoppingList, familyLunchDay, occurrenceMeatWeight, starchNeeds, weekPreparations, type ShoppingGroup } from "@/domain/shopping";
 import { addDays, isoWeekday, weekStart as mondayOf, type IsoDate, type LocalNow } from "@/domain/time";
 import { MEAL_SLOTS, type MealSlot } from "@/domain/types";
 import type { WeekProgress } from "@/domain/weekNav";
@@ -189,9 +190,9 @@ export function menuHistory(db: Db, weekStart: IsoDate): MenuHistoryEntry[] {
 }
 
 /** Pesées de féculents Lego de la semaine (déjeuner + dîner), avec le féculent de la recette choisie. */
-function weekStarch(db: Db, menu: WeekMenu, recipes: readonly RecipeWithId[], now: LocalNow): Map<Starch, number> {
+function weekStarch(db: Db, menu: WeekMenu, recipes: readonly RecipeWithId[], now: LocalNow): StarchMeal[] {
   const byId = new Map(recipes.map((r) => [r.id, r]));
-  const meals: { starch: Starch | null; cookedG: number }[] = [];
+  const meals: StarchMeal[] = [];
   for (const date of Object.keys(menu)) {
     const day = loadDayPlan(db, date, now);
     // Déplacement : pas de féculents Lego Athlète à cuire ce jour-là (repas hors maison).
@@ -210,10 +211,10 @@ function weekStarch(db: Db, menu: WeekMenu, recipes: readonly RecipeWithId[], no
       if (r?.starch_included) continue;
       const kind = r?.lego.starch_options[0] ?? "riz_basmati";
       // Poids réellement pesé : les pommes de terre se pèsent plus lourd que le riz pour la même dose.
-      meals.push({ starch: kind, cookedG: starchPortionG(grams, kind) });
+      meals.push({ starch: kind, date, slot, cookedG: starchPortionG(grams, kind) });
     }
   }
-  return starchNeeds(meals);
+  return meals;
 }
 
 /**
@@ -288,12 +289,13 @@ export function mealNeeds(db: Db, date: IsoDate, slot: MealSlot, recipeId: numbe
   const raw = cooked?.dish
     ? preparations.map((p) => ({ ...p, recipe: { ...p.recipe, ingredients: p.recipe.ingredients.filter((i) => servedFresh(i.name)) } }))
     : preparations;
-  return buildShoppingList({ preparations: raw, starchCookedG: weekStarch(db, menu, recipes, now), bases, exact: true }).flatMap((g) => g.items);
+  return buildShoppingList({ preparations: raw, starchCookedG: starchNeeds(weekStarch(db, menu, recipes, now)), bases, exact: true }).flatMap((g) => g.items);
 }
 
 function derive(db: Db, menu: WeekMenu, recipes: readonly RecipeWithId[], now: LocalNow, marks: ShoppingMarks) {
   const preparations = preparationsFor(db, menu, recipes);
-  const starchCookedG = weekStarch(db, menu, recipes, now);
+  const starchMeals = weekStarch(db, menu, recipes, now);
+  const starchCookedG = starchNeeds(starchMeals);
   // Bases du batch : une cuisson par base pour toute la semaine (batch la veille du lundi).
   const dates = Object.keys(menu).sort();
   const monday = dates.length ? mondayOf(dates[0]!) : null;
@@ -315,7 +317,7 @@ function derive(db: Db, menu: WeekMenu, recipes: readonly RecipeWithId[], now: L
       // Gardés tels quels : un plat remplacé fait sortir l'article de la liste, il reste introuvable cette semaine.
       missing: marks.missing ?? [], notCooked: marks.notCooked ?? [], restock: (marks.restock ?? []).filter((k) => keys.has(k)), fridge: covered,
     },
-    batch: scheduleBatch({ preparations, starchCookedG, bases, ...(monday ? { midweekDate: addDays(monday, 2) } : {}) }),
+    batch: scheduleBatch({ preparations, starchCookedG, starchMeals, bases, ...(monday ? { midweekDate: addDays(monday, 2) } : {}) }),
   };
 }
 
@@ -411,13 +413,14 @@ export function liveWeek(db: Db, weekStart: IsoDate, now: LocalNow): StoredWeek 
 }
 
 /** Avancement de la semaine pour l'en-tête des pages Menu, Courses et Batch (`weekSteps`). */
-export function weekProgress(week: StoredWeek | null): WeekProgress {
+export function weekProgress(week: StoredWeek | null, batchDoneWeek: IsoDate | null = null): WeekProgress {
   // Semaine ouverte pour choisir ses repas à la main, encore vide : le menu reste à faire.
   if (!week || !Object.values(week.menu).some((day) => MEAL_SLOTS.some((s) => day[s]?.recipeId != null))) return { hasMenu: false, toBuy: 0 };
   return {
     hasMenu: true,
     toBuy: shoppingExport(week.shopping.groups, week.shopping).length,
     batchEmpty: week.batch.phases.every((p) => p.tasks.length === 0),
+    batchDone: (batchDoneWeek ?? "") >= week.weekStart,
   };
 }
 

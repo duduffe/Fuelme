@@ -33,8 +33,9 @@ export interface Preparation {
    * Repas servis (date, créneau, poids des présents) : répartition des bases par jour.
    * `useDate` : jour où le plat est préparé s'il diffère du repas (boîte bureau d'un plat
    * d'assemblage : assemblée la veille au soir) — les bases doivent être prêtes ce jour-là.
+   * `meat` : portions de viande ; `athlete` : l'Athlète mange ce repas (absent : oui).
    */
-  meals?: { date: IsoDate; slot: MealSlot; weight: number; useDate?: IsoDate }[];
+  meals?: { date: IsoDate; slot: MealSlot; weight: number; useDate?: IsoDate; meat?: number; athlete?: boolean }[];
   /**
    * Part des invités (séjour ou repas invités) déjà comprise dans `familyFactor` / `proteinFactor` :
    * sert à la mention « pour le dîner de samedi » de la liste de courses.
@@ -183,8 +184,8 @@ export function weekPreparations(
       // Batch : au moins une préparation dès qu'un repas est servi (ex. dîner familial pendant un déplacement).
       const p: Preparation = {
         recipe, occurrences: list.length, preparations: Math.ceil(list.length / recipe.yield_athlete_meals),
-        meals: list.map(({ date, slot, weight }) => ({
-          date, slot, weight,
+        meals: list.map(({ date, slot, weight, meat, athlete }) => ({
+          date, slot, weight, meat, athlete,
           ...(slot === "dejeuner" && assembled && household?.officeDay?.(date) ? { useDate: addDays(date, -1) } : {}),
         })),
       };

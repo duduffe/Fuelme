@@ -49,6 +49,9 @@ export function isoWeekday(date: IsoDate): number {
 }
 
 /** Lundi de la semaine contenant `date`. */
+/** « lundi », « mardi »… */
+export const weekdayName = (date: IsoDate): string => ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"][isoWeekday(date) - 1]!;
+
 export function weekStart(date: IsoDate): IsoDate {
   return addDays(date, 1 - isoWeekday(date));
 }

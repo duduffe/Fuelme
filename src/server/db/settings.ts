@@ -69,7 +69,7 @@ export const SETTINGS_SCHEMA = {
   notify_conjoint: hhmm.default("17:30"),
   /** Bilan de la semaine sur Telegram (1 = lundi … 7 = dimanche), avant le batch. */
   weekly_summary_day: z.number().int().min(1).max(7).default(7),
-  weekly_summary_time: hhmm.default("14:30"),
+  weekly_summary_time: hhmm.default("18:00"),
   /** Batch-cooking : travail maximal de l'Athlète (min) ; le menu choisit ses plats pour tenir dedans. */
   batch_work_max_min: z.number().int().min(45).max(300).default(135),
   /** Recettes du catalogue de départ déjà proposées à cette base (slugs) : jamais rajoutées une seconde fois. */
@@ -145,7 +145,9 @@ export const SETTINGS_SCHEMA = {
   /** Départ en séance : la consigne « Pars à… » arrive tant de minutes avant l'heure de la séance. */
   session_go_min: z.number().int().min(0).max(30).default(5),
   /** Minuteurs de cuisine en cours (vue « Cuisiner ») : message Telegram à l'heure de fin, même écran verrouillé. */
-  cook_timers: z.array(z.object({ key: z.string().max(80), label: z.string().max(300), endsAt: z.number().int() })).max(20).default([]),
+  cook_timers: z.array(z.object({ key: z.string().max(80), label: z.string().max(300), endsAt: z.number().int(), title: z.string().max(200).optional() })).max(20).default([]),
+  /** Batch commencé : heure de départ, étapes et rappels faits, chacun à son heure (ms). */
+  batch_run: z.object({ week: isoDate, startedAt: z.number().int(), done: z.array(z.object({ id: z.string().max(160), at: z.number().int() })).max(300) }).nullable().default(null),
   /** Nom du raccourci iPhone (app Raccourcis) qui lance le minuteur de l'Horloge ; vide = désactivé. */
   iphone_timer_shortcut: z.string().trim().max(60).default(""),
   /** Dernier imprévu : la réponse reste une heure sur l'accueil. */

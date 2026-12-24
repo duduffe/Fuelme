@@ -404,7 +404,6 @@ export function computeDayPlan(rawInput: DayPlanInput): DayPlan {
   };
   const planned = scheduleFor(input.office.today, input.date);
   const schedule: MealSchedule = { ...planned, ...input.mealTimes };
-  const tomorrowSchedule = scheduleFor(input.office.tomorrow, addDays(input.date, 1));
 
   // Vélotaf détecté seulement les jours de Bureau en vélo (en voiture, un HT court reste une séance).
   const bikeTomorrow = input.office.tomorrow && input.commuteAround?.tomorrow !== "voiture";

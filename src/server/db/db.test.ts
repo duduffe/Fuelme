@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { openDb, runMigrations } from "./client";
 import { countRecipes, listSosRecipes } from "./recipes";
-import { addNewCatalogRecipes, applyCatalogFixes, loadSeedIfEmpty, migrateBatchGoal, migrateBreakfastTimes } from "./seed";
+import { addNewCatalogRecipes, applyCatalogFixes, loadSeedIfEmpty, migrateBatchGoal, migrateBreakfastTimes, migrateSummaryTime } from "./seed";
 import { recipes } from "./schema";
 import { eq } from "drizzle-orm";
 import { getSetting, setSetting } from "./settings";
@@ -187,6 +187,17 @@ describe("mise à jour : nouvelles recettes du catalogue de départ", () => {
     expect(migrateBreakfastTimes(a.db)).toBe(false);
     expect(getSetting(a.db, "meal_schedule_remote").petit_dejeuner).toBe("07:30");
     expect(migrateBreakfastTimes(fresh().db)).toBe(false);
+  });
+
+  it("bilan du dimanche : 14 h 30 enregistré passe à 18 h une seule fois, une heure choisie est gardée", () => {
+    const [a, b] = [fresh(), fresh()];
+    setSetting(a.db, "weekly_summary_time", "14:30");
+    setSetting(b.db, "weekly_summary_time", "09:00");
+    expect([migrateSummaryTime(a.db), migrateSummaryTime(b.db)]).toEqual([true, false]);
+    expect([a, b].map((h) => getSetting(h.db, "weekly_summary_time"))).toEqual(["18:00", "09:00"]);
+    setSetting(a.db, "weekly_summary_time", "14:30");
+    expect(migrateSummaryTime(a.db)).toBe(false);
+    expect(getSetting(a.db, "weekly_summary_time")).toBe("14:30");
   });
 
   it("correction du catalogue : une fiche modifiée qui contient encore des blancs d'œufs en brique est quand même remplacée", () => {

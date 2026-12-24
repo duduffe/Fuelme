@@ -202,6 +202,12 @@ export function markCooked(db: Db, week: IsoDate, tasks: readonly CookingTask[] 
 const cookingRows = (week: IsoDate, { recipeId, part }: CookingTask) =>
   and(eq(fridgeItems.cookedWeek, week), eq(fridgeItems.cookedRecipe, recipeId), inArray(fridgeItems.cookedPart, part === "midweek" ? ["midweek"] : ["batch", "freezer"]));
 
+/** « Tout est cuisiné » : plats et bases du dimanche entrent dans « Mon frigo » ; le déroulé est refermé. */
+export function finishBatch(db: Db, week: IsoDate, now: LocalNow): number {
+  if ((getSetting(db, "batch_done_week") ?? "") < week) setSetting(db, "batch_done_week", week);
+  return markCooked(db, week, "all", now);
+}
+
 /** « Cuisiné » annulé : les ingrédients reviennent, les repas prêts disparaissent. */
 export function unmarkCooked(db: Db, week: IsoDate, task: CookingTask, now: LocalNow): void {
   db.transaction((raw) => {

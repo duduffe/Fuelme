@@ -68,6 +68,8 @@ export interface WeekProgress {
   toBuy: number;
   /** Rien à cuire au batch cette semaine. */
   batchEmpty?: boolean;
+  /** Le batch est fini : les courses l'étaient donc aussi. */
+  batchDone?: boolean;
 }
 
 /**
@@ -76,12 +78,12 @@ export interface WeekProgress {
  */
 export function weekSteps(p: WeekProgress, week: IsoDate, today: IsoDate): { steps: WeekStep[]; hint: string } {
   const batchDay = addDays(week, -1);
-  const shopped = p.hasMenu && p.toBuy === 0;
+  const shopped = p.hasMenu && (p.toBuy === 0 || !!p.batchDone);
   const batchPast = today > batchDay;
   const state = (done: boolean, ready: boolean): WeekStep["state"] => (done ? "done" : ready ? "todo" : "later");
   const menu = state(p.hasMenu, !menuComing(week, today));
   const courses = state(shopped || (p.hasMenu && batchPast), p.hasMenu);
-  const batch = state(p.hasMenu && (batchPast || !!p.batchEmpty), p.hasMenu && (shopped || today >= batchDay));
+  const batch = state(p.hasMenu && (batchPast || !!p.batchEmpty || !!p.batchDone), p.hasMenu && (shopped || today >= batchDay));
   const steps: WeekStep[] = [
     { id: "menu", n: 1, label: "Menu", state: menu },
     { id: "courses", n: 2, label: "Courses", state: courses },
@@ -92,7 +94,7 @@ export function weekSteps(p: WeekProgress, week: IsoDate, today: IsoDate): { ste
     : courses === "todo"
       ? `Menu prêt. Ensuite : les courses (${p.toBuy} article${p.toBuy > 1 ? "s" : ""} à acheter).`
       : batch === "todo"
-        ? today === batchDay ? "Courses faites. Aujourd'hui : le batch." : "Courses faites. Ensuite : le batch, la veille du lundi."
+        ? today === batchDay ? "Courses faites. Aujourd'hui : le batch." : `Courses faites. Ensuite : le batch, dimanche à ${clock(WEEK_RHYTHM.batch.time)}.`
         : "Tout est prêt : le quotidien se suit dans l'onglet Jour.";
   return { steps, hint };
 }

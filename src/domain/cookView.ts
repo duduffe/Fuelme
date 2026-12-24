@@ -83,6 +83,8 @@ export interface CookTimer {
   key: string;
   label: string;
   endsAt: number;
+  /** Première ligne du message ; absente : « C'est prêt ! ». */
+  title?: string;
 }
 
 export const COOK_TIMER_MAX = 20;

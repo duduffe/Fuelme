@@ -10,8 +10,8 @@ import { loadContext } from "../telegram/context";
 import { isVacation } from "../vacations";
 import { logMeal, mealLogsFor, setMovementStatus } from "./day";
 import { athleteRecipesForDate } from "./menu";
-import { cartAll } from "./fridgeSync";
-import { finishBatch, loadWeekTasks } from "./weekTasks";
+import { cartAll, finishBatch } from "./fridgeSync";
+import { loadWeekTasks } from "./weekTasks";
 
 /** Pesées du plan : lundi, mercredi et vendredi au réveil. */
 const WEIGH_IN_WEEKDAYS: readonly number[] = [1, 3, 5];
@@ -57,7 +57,7 @@ export function loadSteps(db: Db, date: IsoDate, now: LocalNow, ctx: DayContext 
     tomorrow: {
       dishes: tomorrowDishes, bag: off ? [] : officeBagItems(ctx.tomorrowPlan, tomorrowDishes), untimed: ctx.tomorrowPlan.untimed?.today ?? [], vacation: off,
       tripAt: nextTripAt,
-      batch: next?.batch && !next.done.batch ? { at: batchTime(ctx.tomorrowPlan, next.batch.min, nextTripAt), min: next.batch.min } : null,
+      batch: next?.batch && !next.done.batch ? { at: batchTime(ctx.tomorrowPlan, next.batch.min, nextTripAt), min: next.batch.span.untilMin } : null,
     },
   });
   const done = new Set(marks);

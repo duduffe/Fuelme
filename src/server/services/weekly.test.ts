@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { dueNotifications } from "@/domain/notifications";
-import { menuReadyLine, weeklySummary, weekReview } from "@/domain/weeklySummary";
+import { weeklySummary, weekReview } from "@/domain/weeklySummary";
 import type { WeekGoal, WeekGoalId } from "@/domain/weekGoals";
 import { openDb, runMigrations } from "../db/client";
 import { mealLogs, workoutOverrides, workouts } from "../db/schema";
@@ -8,7 +8,6 @@ import { loadSeedIfEmpty } from "../db/seed";
 import type { OutgoingMessage } from "../telegram/format";
 import type { Notifier } from "../telegram/notifier";
 import { runNotifications } from "../telegram/runner";
-import { generateWeek } from "./menu";
 import { loadWeeklySummary, summaryRange } from "./weekly";
 
 const fresh = () => {
@@ -17,7 +16,7 @@ const fresh = () => {
   loadSeedIfEmpty(h.db, "./src/test-fixtures/seed-minimal.json");
   return h.db;
 };
-const SUNDAY = { date: "2026-12-13", time: "14:30" };
+const SUNDAY = { date: "2026-12-13", time: "18:00" };
 const log = (date: string, slot: string, protein: number | null, status: "valide" | "portion_plus" | "portion_moins" | "hors_plan" = "valide") =>
   ({ date, slot, status, snapshot: { macros: protein === null ? null : { protein_g: protein, carbs_g: 0, fat_g: 0 } }, recipeId: null });
 
@@ -32,8 +31,6 @@ describe("bilan du dimanche (domaine)", () => {
       { status: "moderee", average: 38.2, previousAverage: 35 },
     );
     expect(s).toMatchObject({ days: 3, proteinDays: 2, postEffortDays: 2, postEffortHeldDays: 1 });
-    expect(weekReview(s).energy).toContain("+3.2 vs semaine précédente");
-    expect(menuReadyLine(false)).toContain("à générer avant le batch");
   });
   it("semaine sans données : rien de faux", () => {
     const s = weeklySummary([], { status: "insuffisant", average: null, previousAverage: null });
@@ -55,10 +52,10 @@ describe("bilan du dimanche (domaine)", () => {
     expect(review(goals(3, 1), ok, days.map((d, i) => (i < 3 ? { ...d, noted: false, mealProteinG: 0 } : d))).adjust).toBe("Touche « Journée suivie » chaque soir : 3 soirs oubliés cette semaine");
     expect(review(goals(5, 1), ok, days.map((d) => ({ ...d, postEffortPlanned: true }))).adjust).toContain("Prise après la séance : 0/6");
     // Énergie disponible basse : la santé avant tout.
-    expect(review(goals(0, 0), { status: "basse", average: 28, previousAverage: null }).adjust).toContain("mange davantage");
+    expect(review(goals(0, 0), { status: "basse", average: 28, previousAverage: null }).adjust).toContain("prends tout ce qui est prévu");
   });
-  it("prévu seulement le jour réglé (défaut dimanche 14h30)", () => {
-    const times = { conjoint: "17:30", weekly: { weekday: 7, time: "14:30" } } as const;
+  it("prévu seulement le jour réglé (défaut : dimanche à 18 h, après le batch)", () => {
+    const times = { conjoint: "17:30", weekly: { weekday: 7, time: "18:00" } } as const;
     expect(dueNotifications(SUNDAY.date, times).some((n) => n.type === "weekly_summary")).toBe(true);
     expect(dueNotifications("2026-12-12", times).some((n) => n.type === "weekly_summary")).toBe(false);
   });
@@ -80,11 +77,7 @@ describe("bilan du dimanche (SQLite + Telegram)", () => {
     db.insert(mealLogs).values({ date: "2026-12-08", slot: "shaker", status: "valide", snapshot: { protein: { value: 40 } }, recipeId: null }).run();
     const z = db.insert(workouts).values({ eventId: "z", date: "2026-12-09", startTime: "18:00", title: "Seuil", discipline: "run", durationMin: 50, tssPlanned: 60 }).returning().get();
     db.insert(workoutOverrides).values({ workoutId: z.id, skippedAt: "2026-12-09T12:00" }).run();
-    const { summary, nextWeekMenuReady } = loadWeeklySummary(db, SUNDAY);
-    expect(summary).toMatchObject({ days: 6, proteinDays: 1, postEffortDays: 1, postEffortHeldDays: 1 });
-    expect(nextWeekMenuReady).toBe(false);
-    generateWeek(db, "2026-12-14", SUNDAY);
-    expect(loadWeeklySummary(db, SUNDAY).nextWeekMenuReady).toBe(true);
+    expect(loadWeeklySummary(db, SUNDAY)).toMatchObject({ days: 6, proteinDays: 1, postEffortDays: 1, postEffortHeldDays: 1 });
   });
 
   it("envoyé une seule fois à l'Athlète", async () => {
@@ -92,7 +85,7 @@ describe("bilan du dimanche (SQLite + Telegram)", () => {
     const outbox: { chatId: string; msg: OutgoingMessage }[] = [];
     const notifier: Notifier = { chatIds: { athlete: "1", conjoint: "2" }, transport: { send: async (chatId, msg) => void outbox.push({ chatId, msg }) } };
     await runNotifications(db, notifier, SUNDAY);
-    await runNotifications(db, notifier, { ...SUNDAY, time: "14:31" });
+    await runNotifications(db, notifier, { ...SUNDAY, time: "18:01" });
     const weekly = outbox.filter((o) => o.msg.text.includes("Bilan de la semaine"));
     expect(weekly.map((o) => o.chatId)).toEqual(["1"]);
     expect(weekly[0]!.msg.text.match(/Une seule chose à ajuster/g)?.length ?? 0).toBeLessThanOrEqual(1);

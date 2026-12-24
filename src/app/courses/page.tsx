@@ -11,6 +11,7 @@ import { formatQuantity, freezeText, leftToBuy, shoppingExport, shoppingKey, toF
 import { weekStart } from "@/domain/time";
 import { weekSteps } from "@/domain/weekNav";
 import { getConfig } from "@/server/connections";
+import { getSetting } from "@/server/db/settings";
 import { getEnv } from "@/server/env";
 import { readFlash } from "@/server/flash";
 import { localNow } from "@/server/guard";
@@ -64,7 +65,7 @@ export default async function ShoppingPage({ searchParams }: { searchParams: Pro
     <div className="flex flex-col gap-4 pb-24">
       <h1 className="text-2xl font-bold">Liste de courses</h1>
       {flash && <FlashBanner key={Date.now()} message={flash} />}
-      <WeekHeader away={away} base="/courses" week={week} today={now.date} {...weekSteps(weekProgress(stored), week, now.date)} />
+      <WeekHeader away={away} base="/courses" week={week} today={now.date} {...weekSteps(weekProgress(stored, getSetting(db, "batch_done_week")), week, now.date)} />
       {away ? null : !stored ? (
         <Card>
           <p>La liste de courses se calcule à partir du menu, et cette semaine n&apos;en a pas encore.</p>

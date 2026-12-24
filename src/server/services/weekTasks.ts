@@ -1,12 +1,14 @@
 import { itemLine, leftToBuy, toFreeze, type ShoppingGroup } from "@/domain/shopping";
-import { oneWay, type BatchDay, type ShoppingTrip } from "@/domain/steps";
+import type { BatchDay, ShoppingTrip } from "@/domain/steps";
+import { oneWay } from "@/domain/text";
 import { addDays, isoWeekday, type IsoDate, type LocalNow } from "@/domain/time";
 import { weekToPrepare } from "@/domain/weekNav";
 import type { Db } from "../db/client";
-import { getSetting, setSetting } from "../db/settings";
+import { getSetting } from "../db/settings";
 import { isVacation, isVacationWeek } from "../vacations";
 import { cookedDays, cookedKey } from "./cooked";
-import { markCooked, shoppingClosed } from "./fridgeSync";
+import { batchSession } from "./batchRun";
+import { shoppingClosed } from "./fridgeSync";
 import { liveWeek, weekProgress, type StoredWeek } from "./menu";
 import { listRecipes } from "./recipes";
 
@@ -69,8 +71,11 @@ function tripOf({ weekStart, shopping }: StoredWeek, closed: boolean): { trip: S
   };
 }
 
-function batchOf(db: Db, { weekStart, shopping, batch }: StoredWeek): { batch: BatchDay | null; cooked: boolean } {
-  const tasks = batch.phases.flatMap((p) => p.tasks);
+function batchOf(db: Db, week: StoredWeek): { batch: BatchDay | null; cooked: boolean } {
+  const { weekStart, shopping, batch } = week;
+  const { plan, span, run } = batchSession(db, week, 0);
+  const tasks = plan.phases.flatMap((p) => p.tasks);
+  const steps = run ? tasks.filter((t) => run.done.some((d) => d.id === t.id)).length : 0;
   const dishes = (batch.dishes ?? []).filter((d) => d.batch !== false && (!d.base || d.base.cookedG > 0));
   const idBySlug = new Map(listRecipes(db).map((r) => [r.slug, r.id]));
   const marked = cookedDays(db, weekStart);
@@ -79,12 +84,11 @@ function batchOf(db: Db, { weekStart, shopping, batch }: StoredWeek): { batch: B
     || (dishes.length > 0 && dishes.every((d) => { const id = idBySlug.get(d.slug) ?? -1; return marked.has(cookedKey(id, "batch")) || skipped.has(id); }));
   return {
     cooked,
-    batch: tasks.length ? { href: `/batch?w=${weekStart}`, min: batch.totalMin, dishes: dishes.length, starches: tasks.filter((t) => t.kind === "feculent").length } : null,
+    batch: tasks.length
+      ? {
+          href: `/batch?w=${weekStart}`, min: span.totalMin, span, dishes: dishes.length - dishes.filter((d) => skipped.has(idBySlug.get(d.slug) ?? -1)).length,
+          starches: tasks.filter((t) => t.kind === "feculent").length, running: run && steps < tasks.length ? { n: steps + 1, total: tasks.length } : null,
+        }
+      : null,
   };
-}
-
-/** « Tout est cuisiné » : plats et bases du dimanche entrent dans « Mon frigo » ; le déroulé est refermé. */
-export function finishBatch(db: Db, week: IsoDate, now: LocalNow): void {
-  markCooked(db, week, "all", now);
-  if ((getSetting(db, "batch_done_week") ?? "") < week) setSetting(db, "batch_done_week", week);
 }

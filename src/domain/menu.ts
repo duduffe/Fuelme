@@ -1029,7 +1029,6 @@ function fillWeek(
     Object.entries(slots ?? {}).flatMap(([slot, id]) => (id === null || id === undefined ? [] : [{ date, slot: slot as MealSlot, recipeId: id }])),
   );
   const usages: Usage[] = [...input.history, ...fixedUsages];
-  const byId = new Map(input.recipes.map((r) => [r.id, r]));
   const menu: WeekMenu = {};
 
   const days = [...input.days].sort((a, b) => a.date.localeCompare(b.date));

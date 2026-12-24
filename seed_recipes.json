@@ -1084,7 +1084,7 @@
     "fat_g": 4,
     "leucine_g": 3.4
    },
-   "steps_md": "1. Mélanger dinde hachée, flocons d'avoine mixés, herbes, sel.\n2. Former 20 boulettes, four 180 °C 18 min.\n3. Courgettes rôties sur la seconde plaque (Dual Cook).\n4. Napper de coulis chaud.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
+   "steps_md": "1. Mélanger dinde hachée, flocons d'avoine mixés, herbes, sel.\n2. Former 20 boulettes sur une plaque, courgettes en rondelles à côté.\n3. Four 180 °C, 18 min.\n4. Napper de coulis chaud.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
    "oven_temp_c": 180,
    "kids_task": "Rouler les boulettes",
    "storage": {
@@ -1345,7 +1345,7 @@
     "fat_g": 9,
     "leucine_g": 3.1
    },
-   "steps_md": "1. Brocoli vapeur 10 min.\n2. Rouler le jambon autour des fleurettes, ranger dans le plat.\n3. Napper de skyr détendu à la moutarde, emmental.\n4. Four 180 °C, 20 min.",
+   "steps_md": "1. Brocoli 10 min au micro-ondes, couvert ; bien égoutter.\n2. Rouler le jambon autour des fleurettes, ranger dans le plat.\n3. Napper de skyr détendu à la moutarde, emmental.\n4. Four 180 °C, 20 min.",
    "oven_temp_c": 180,
    "kids_task": "Rouler le jambon autour du brocoli",
    "storage": {
@@ -1629,7 +1629,7 @@
     "fat_g": 8,
     "leucine_g": 3.1
    },
-   "steps_md": "1. Légumes en dés, huile, sel : four 180 °C 30 min.\n2. Dinde en aiguillettes sur la seconde plaque, 15 min.\n3. Assembler en bols avec les lentilles.\n4. Se mange chaud ou froid.",
+   "steps_md": "1. Légumes en dés, huile, sel : four 180 °C 30 min.\n2. Dinde en aiguillettes par-dessus, 15 min avant la fin.\n3. Assembler en bols avec les lentilles.\n4. Se mange chaud ou froid.",
    "oven_temp_c": 180,
    "kids_task": "Mélanger les légumes avec l'huile",
    "storage": {
@@ -2787,7 +2787,7 @@
     "fat_g": 12,
     "leucine_g": 3.5
    },
-   "steps_md": "1. Patate douce vapeur 20 min, écraser avec le lait.\n2. Faire revenir oignons et viande.\n3. Monter : viande, purée, emmental.\n4. Four 180 °C, 20 min. Portion Athlète : environ 1/5 du plat + supplément.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
+   "steps_md": "1. Patate douce en dés, 15 min au micro-ondes, couverte ; écraser avec le lait.\n2. Faire revenir oignons et viande.\n3. Monter : viande, purée, emmental.\n4. Four 180 °C, 20 min. Portion Athlète : environ 1/5 du plat + supplément.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
    "oven_temp_c": 180,
    "starch_included": true,
    "kids_task": "Écraser la purée",
@@ -3222,7 +3222,7 @@
     "keeps_days": 5,
     "thaw_lead_h": 0
    },
-   "steps_md": "1. Courgettes en demi-rondelles épaisses, sans peau si avant une séance dure.\n2. 1 L d'eau chaude (bouilloire) dans le bol ; Varoma : carottes et haricots encore surgelés dans le panier profond, courgettes sur le plateau. Compter 10 min de montée en vapeur puis 40 min (légumes bien tendres ; le panier plein cuit lentement). Une fournée = 1,1 kg de légumes au plus.\n3. Égoutter, laisser refroidir à découvert.\n4. Peser par repas, sous vide ; se réchauffent 2 min au micro-ondes.",
+   "steps_md": "1. Courgettes pelées, en demi-rondelles épaisses.\n2. 1 L d'eau chaude (bouilloire) dans le bol ; Varoma : carottes et haricots encore surgelés dans le panier profond, courgettes sur le plateau. Vapeur 50 min, montée en vapeur comprise : les légumes sont bien tendres. Une fournée = 1,1 kg de légumes au plus.\n3. Égoutter, laisser refroidir à découvert.\n4. Peser par repas, sous vide ; se réchauffent 2 min au micro-ondes.",
    "kids_task": "Couper les courgettes (couteau à bout rond)"
   },
   {
@@ -3283,7 +3283,7 @@
     "keeps_days": 4,
     "thaw_lead_h": 0
    },
-   "steps_md": "1. Brocoli en petites fleurettes, poivrons et oignons en lanières.\n2. 1 L d'eau chaude (bouilloire) dans le bol ; compter 10 min de montée en vapeur, puis Varoma 6 à 8 min seulement : les légumes restent croquants. Une fournée = 900 g de légumes au plus (panier profond + plateau).\n3. Refroidir aussitôt à l'eau froide, bien égoutter.\n4. Sous vide par repas (4 jours) ; le soir, 3 min au wok avec la sauce.",
+   "steps_md": "1. Brocoli en petites fleurettes, poivrons et oignons en lanières.\n2. 1 L d'eau chaude (bouilloire) dans le bol, légumes dans le Varoma. Vapeur 16 min, montée en vapeur comprise : les légumes restent croquants. Une fournée = 900 g de légumes au plus (panier profond + plateau).\n3. Refroidir aussitôt à l'eau froide, bien égoutter.\n4. Sous vide par repas (4 jours) ; le soir, 3 min au wok avec la sauce.",
    "kids_task": "Détacher les fleurettes de brocoli"
   },
   {
@@ -3498,7 +3498,7 @@
     "keeps_days": 5,
     "thaw_lead_h": 0
    },
-   "steps_md": "1. Échalotes ciselées 2 min, champignons encore surgelés jusqu'à évaporation (10 min).\n2. Bouillon, thym, réduire de moitié.\n3. Crème légère, 2 min de frémissement.\n4. Pots de 250 g (4 jours au frigo, sinon congélateur)."
+   "steps_md": "1. Échalotes ciselées 2 min, puis champignons encore surgelés et thym : 10 min à feu vif.\n2. Bouillon, 3 min : il réduit de moitié.\n3. Crème légère, 2 min de frémissement.\n4. Pots de 250 g (4 jours au frigo, sinon congélateur)."
   },
   {
    "slug": "sauce-moutarde-ancienne",
@@ -3566,7 +3566,7 @@
     "keeps_days": 5,
     "thaw_lead_h": 0
    },
-   "steps_md": "1. Échalotes ciselées, déglacer au vin blanc, réduire 3 min.\n2. Bouillon, réduire de moitié.\n3. Crème et moutarde hors du feu, sans faire bouillir.\n4. Pots de 200 g (4 jours au frigo, sinon congélateur)."
+   "steps_md": "1. Échalotes ciselées et vin blanc, 3 min à feu moyen.\n2. Bouillon, 7 min : il réduit de moitié.\n3. Crème et moutarde hors du feu, sans faire bouillir.\n4. Pots de 200 g (4 jours au frigo, sinon congélateur)."
   },
   {
    "slug": "sauce-teriyaki-maison",
@@ -3636,7 +3636,7 @@
     "keeps_days": 10,
     "thaw_lead_h": 0
    },
-   "steps_md": "1. Soja, miel, 300 ml d'eau, gingembre et ail râpés : porter à frémissement.\n2. Fécule délayée dans un peu d'eau froide, épaissir 2 min.\n3. Refroidir.\n4. Bocal, 10 jours au frigo (riche en sel et en sucre : petites doses)."
+   "steps_md": "1. Soja, miel, 300 ml d'eau, gingembre et ail râpés : 6 min à feu moyen, jusqu'au frémissement.\n2. Fécule délayée dans un peu d'eau froide, 2 min : la sauce épaissit.\n3. Refroidir.\n4. Bocal, 10 jours au frigo (riche en sel et en sucre : petites doses)."
   },
   {
    "slug": "sauce-aigre-douce-ananas",
@@ -3715,7 +3715,7 @@
     "keeps_days": 5,
     "thaw_lead_h": 0
    },
-   "steps_md": "1. Mixer la moitié de l'ananas avec le jus.\n2. Chauffer avec concentré, vinaigre, miel, soja et 150 ml d'eau.\n3. Épaissir à la fécule, ajouter le reste de l'ananas en dés.\n4. Pots de 250 g ; se congèle."
+   "steps_md": "1. Mixer la moitié de l'ananas avec le jus.\n2. Au wok avec concentré, vinaigre, miel, soja et 150 ml d'eau : 6 min à feu moyen.\n3. Fécule délayée, 2 min : la sauce épaissit. Ajouter le reste de l'ananas en dés.\n4. Pots de 250 g ; se congèle."
   },
   {
    "slug": "sauce-barbecue-maison",
@@ -3862,7 +3862,7 @@
     "keeps_days": 5,
     "thaw_lead_h": 0
    },
-   "steps_md": "1. Oignons et poivrons encore surgelés, huile : 20 min à 100 °C, sens inverse, vitesse 1.\n2. Coulis, paprika fumé, sel : 5 min.\n3. Mixer 30 s vitesse 8 (sauce lisse, digeste).\n4. Pots de 300 g ; se congèle très bien."
+   "steps_md": "1. Oignons et poivrons encore surgelés, huile : 20 min à 100 °C, sens inverse, vitesse 1.\n2. Coulis, paprika fumé, sel : 5 min de plus.\n3. Mixer 30 s vitesse 8 (sauce lisse, digeste).\n4. Pots de 300 g ; se congèle très bien."
   },
   {
    "slug": "sauce-citron-herbes",
@@ -5797,7 +5797,7 @@
     "fat_g": 8,
     "leucine_g": 3.8
    },
-   "steps_md": "1. Mixer grossièrement les amandes ; mélanger avoine, whey, cacao, amandes.\n2. Ajouter le miel et le lait tiédis : une pâte épaisse qui se tient (un trait de lait en plus si elle s'effrite).\n3. Tasser dans un moule tapissé de papier cuisson, 2 h au réfrigérateur, couper en 6 barres.\n4. Par collation : 1 barre + 150 g de skyr. Les barres se gardent 5 jours au frais, emballées une à une.",
+   "steps_md": "1. Mixer grossièrement les amandes ; mélanger avoine, whey, cacao, amandes.\n2. Ajouter le miel et le lait tiédis : une pâte épaisse qui se tient (un trait de lait en plus si elle s'effrite).\n3. Tasser dans un moule tapissé de papier cuisson, couper en 6 barres, puis 2 h au réfrigérateur.\n4. Emballer les barres une à une. Par collation : 1 barre + 150 g de skyr. Elles se gardent 5 jours au frais.",
    "storage": {
     "mode": "frigo",
     "keeps_days": 5,
@@ -6516,7 +6516,7 @@
     "keeps_days": 5,
     "thaw_lead_h": 0
    },
-   "steps_md": "1. Mixer les flocons d'avoine ; mélanger avec la dinde hachée, les oignons décongelés et pressés, les herbes, sel : l'avoine sert de liant.\n2. Former environ 50 petites boulettes sur deux plaques.\n3. Four 180 °C, 16 à 18 min (Dual Cook : les deux plaques ensemble).\n4. Refroidir, peser par repas, sous vide ; au-delà de J+3, congélateur (se réchauffent dans la sauce).",
+   "steps_md": "1. Mixer les flocons d'avoine ; mélanger avec la dinde hachée, les oignons décongelés et pressés, les herbes, sel : l'avoine sert de liant.\n2. Former de petites boulettes, serrées sur une plaque.\n3. Four 180 °C, 18 min.\n4. Refroidir, peser par repas, sous vide ; au-delà de J+3, congélateur (se réchauffent dans la sauce).",
    "oven_temp_c": 180,
    "kids_task": "Rouler les boulettes"
   },
@@ -6884,7 +6884,7 @@
     "keeps_days": 10,
     "thaw_lead_h": 0
    },
-   "steps_md": "1. Soja, bouillon, miel, gingembre râpé : porter à frémissement.\n2. Fécule délayée, épaissir 2 min.\n3. Jus de citron hors du feu.\n4. Bocal, 10 jours au frigo (riche en sel : petites doses)."
+   "steps_md": "1. Soja, bouillon, miel, gingembre râpé : 6 min à feu moyen, jusqu'au frémissement.\n2. Fécule délayée, 2 min : la sauce épaissit.\n3. Jus de citron hors du feu.\n4. Bocal, 10 jours au frigo (riche en sel : petites doses)."
   },
   {
    "slug": "boulettes-dinde-tomate-basilic-legumes-vapeur",
@@ -9768,7 +9768,7 @@
     "fat_g": 11,
     "leucine_g": 3.1
    },
-   "steps_md": "1. Mélanger bœuf, flocons d'avoine, persil haché, sel ; former des boulettes.\n2. Courgettes en bâtonnets sur la plaque, huile, sel ; boulettes à côté.\n3. Four 200 °C, 20 min, sans y toucher.\n4. Sauce : skyr, jus de citron, sel. Un dîner + deux boîtes (sauce à part).",
+   "steps_md": "1. Mélanger bœuf, flocons d'avoine, persil haché, sel ; former des boulettes.\n2. Courgettes en bâtonnets sur la plaque, huile, sel ; boulettes à côté.\n3. Four 200 °C, 20 min, sans y toucher.\n4. Sauce : skyr, jus de citron, sel. Garder la sauce à part. Un dîner + deux boîtes.",
    "oven_temp_c": 200,
    "kids_task": "Rouler les boulettes",
    "storage": {
@@ -10861,7 +10861,8 @@
      "label": "Lentilles vertes (Monsieur Cuisine)",
      "appliance": "monsieur_cuisine",
      "prep_active_min": 5,
-     "temps_cuisson_autonome_min": 30
+     "temps_cuisson_autonome_min": 30,
+     "first": true
     }
    ],
    "storage": {
@@ -10953,7 +10954,7 @@
     "fat_g": 21,
     "leucine_g": 3.2
    },
-   "steps_md": "1. Œufs durs : 10 min à l'eau bouillante, écaler.\n2. Oignons et poivrons encore surgelés 5 min dans le bol, tomates, herbes : 15 min à 100 °C, sens inverse.\n3. Haricots blancs rincés, 5 min.\n4. Œufs durs coupés en deux posés dans la sauce, emmental. Un dîner + une boîte (3 jours au frais).",
+   "steps_md": "1. Œufs durs : 10 min à l'eau bouillante, écaler.\n2. Oignons et poivrons encore surgelés 5 min dans le bol, tomates, herbes : 15 min à 100 °C, sens inverse.\n3. Haricots blancs rincés, 5 min de plus.\n4. Œufs durs coupés en deux posés dans la sauce, emmental. Un dîner + une boîte (3 jours au frais).",
    "starch_included": true,
    "kids_task": "Écaler les œufs durs",
    "storage": {
@@ -11563,7 +11564,7 @@
    "protein_main": "boeuf",
    "appliance": "four_180",
    "prep_active_min": 10,
-   "temps_cuisson_autonome_min": 40,
+   "temps_cuisson_autonome_min": 35,
    "batch_cooking": true,
    "servings_famille": 4,
    "yield_athlete_meals": 3,
@@ -11635,8 +11636,8 @@
     "fat_g": 9,
     "leucine_g": 3.4
    },
-   "steps_md": "1. Sortir le rôti 30 min avant ; huile, thym, sel.\n2. Four 220 °C, 10 min, puis 180 °C : 15 min par livre pour un rôti rosé (sonde : 55 °C à cœur).\n3. Reposer 10 min sous une feuille d'alu, trancher finement ; moutarde à table.\n4. Haricots verts au Varoma 20 min. Un dîner + deux boîtes : se mange aussi froid (sous vide, 5 jours).\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
-   "oven_temp_c": 180,
+   "steps_md": "1. Rôti dans un plat : huile, thym, sel.\n2. Four 200 °C, 35 min pour un rôti rosé de 800 g (sonde : 55 °C à cœur), sans y toucher ; reposer 10 min sous une feuille d'alu, trancher finement.\n3. Haricots verts au Varoma 20 min.\n4. Moutarde à table. Un dîner + deux boîtes : se mange aussi froid (sous vide, 5 jours).\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
+   "oven_temp_c": 200,
    "kids_task": "Masser le rôti avec l'huile et le thym",
    "extra_tasks": [
     {
@@ -12159,7 +12160,8 @@
      "label": "Brocoli vapeur (Varoma)",
      "appliance": "monsieur_cuisine",
      "prep_active_min": 5,
-     "temps_cuisson_autonome_min": 30
+     "temps_cuisson_autonome_min": 30,
+     "first": true
     }
    ],
    "storage": {
@@ -12184,7 +12186,7 @@
    "protein_main": "porc",
    "appliance": "four_180",
    "prep_active_min": 10,
-   "temps_cuisson_autonome_min": 30,
+   "temps_cuisson_autonome_min": 20,
    "batch_cooking": true,
    "servings_famille": 4,
    "yield_athlete_meals": 2,
@@ -12259,7 +12261,7 @@
     "fat_g": 21,
     "leucine_g": 3.3
    },
-   "steps_md": "1. Lentilles, carottes et oignons encore surgelés : 30 min au Monsieur Cuisine (1 L d'eau chaude, 100 °C, sens inverse), égoutter.\n2. Andouillettes piquées sur une grille au-dessus d'un plat, four 200 °C, 20 min en les retournant : le gras tombe dans le plat, on le jette.\n3. Moutarde à table, persil.\n4. Un dîner + une boîte (frigo 3 jours). Charcuterie grasse : proposée seulement quand des andouillettes ont été achetées.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
+   "steps_md": "1. Lentilles, carottes et oignons encore surgelés : 30 min au Monsieur Cuisine (1 L d'eau chaude, 100 °C, sens inverse), égoutter.\n2. Andouillettes piquées, sur une grille au-dessus d'un plat : le gras tombe dedans, on le jette.\n3. Four 200 °C, 20 min.\n4. Moutarde à table, persil.\n5. Un dîner + une boîte (frigo 3 jours). Charcuterie grasse : proposée seulement quand des andouillettes ont été achetées.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
    "oven_temp_c": 200,
    "starch_included": true,
    "kids_task": "Rincer les lentilles",
@@ -12662,7 +12664,7 @@
     "fat_g": 6,
     "leucine_g": 3.3
    },
-   "steps_md": "1. Butternut et oignons encore surgelés, bouillon : 25 min à 100 °C dans le bol, puis mixer 1 min avec la crème.\n2. Pendant ce temps, poulet en lanières roulé dans le paprika, 6 min à la poêle.\n3. Servir le velouté en entrée, le poulet et le féculent ensuite.\n4. Un dîner + une boîte : velouté dans un bocal, poulet à part.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
+   "steps_md": "1. Butternut et oignons encore surgelés, bouillon : 25 min à 100 °C dans le bol, puis mixer 1 min avec la crème.\n2. Pendant ce temps, poulet en lanières roulé dans le paprika, 6 min à la poêle.\n3. Servir le velouté en entrée, le poulet et le féculent ensuite.\n4. Garder le poulet à part du velouté. Un dîner + une boîte.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
    "kids_task": "Appuyer sur le bouton du mixeur",
    "storage": {
     "mode": "frigo",
@@ -13373,7 +13375,7 @@
     "fat_g": 9,
     "leucine_g": 3.4
    },
-   "steps_md": "1. Poulet à l'Air Fry 200 °C, 16 min, puis en tranches.\n2. Betteraves en dés.\n3. Sauce : skyr, moutarde, une cuillère d'eau.\n4. Dresser : mâche, betterave, poulet, noix, sauce à part. Se mange froid ; mâche à part dans la boîte.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
+   "steps_md": "1. Poulet à l'Air Fry 200 °C, 16 min.\n2. Couper le poulet en tranches, les betteraves en dés.\n3. Sauce : skyr, moutarde, une cuillère d'eau.\n4. Dresser : mâche, betterave, poulet, noix, sauce à part. Se mange froid ; mâche à part dans la boîte.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
    "oven_temp_c": 200,
    "cooked_veg_swap": "Betterave tiède et haricots verts vapeur à la place de la mâche",
    "kids_task": "Dresser son assiette",
@@ -13688,7 +13690,7 @@
     "fat_g": 10,
     "leucine_g": 3.1
    },
-   "steps_md": "1. Dorer le poulet 5 min dans la Doufeu, sans matière grasse ajoutée.\n2. Oignons encore surgelés, tomates en quartiers, ail, sel : aucune eau, le poulet cuit dans le jus des tomates.\n3. Couvercle rempli de glaçons, 45 min à feu doux.\n4. Beaucoup d'herbes hors du feu : c'est elles qui font le plat. Un dîner + deux boîtes ; se congèle très bien.",
+   "steps_md": "1. Dorer le poulet 5 min dans la Doufeu, sans matière grasse ajoutée.\n2. Oignons encore surgelés, tomates en quartiers, ail, sel : aucune eau, le poulet cuit dans le jus des tomates.\n3. Couvercle rempli de glaçons, 45 min à feu doux.\n4. Beaucoup d'herbes hors du feu. Un dîner + deux boîtes ; se congèle très bien.",
    "kids_task": "Couper les tomates (couteau à bout rond)",
    "storage": {
     "mode": "congelateur",
@@ -14270,7 +14272,7 @@
     "fat_g": 9,
     "leucine_g": 3.4
    },
-   "steps_md": "1. Poulet en lanières, chou-fleur encore surgelé et oignons : huile, cumin, paprika, cannelle, sel, le tout sur une plaque.\n2. Four 200 °C, 30 min, sans y toucher.\n3. Sauce froide : skyr, tahin, jus de citron, un trait d'eau.\n4. Un dîner + deux boîtes (frigo 3 jours), sauce à part.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
+   "steps_md": "1. Poulet en lanières, chou-fleur encore surgelé et oignons : huile, cumin, paprika, cannelle, sel, le tout sur une plaque.\n2. Four 200 °C, 30 min, sans y toucher.\n3. Sauce froide : skyr, tahin, jus de citron, un trait d'eau.\n4. Garder la sauce à part. Un dîner + deux boîtes (frigo 3 jours).\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
    "oven_temp_c": 200,
    "kids_task": "Mélanger les épices",
    "storage": {
@@ -14390,7 +14392,7 @@
     "fat_g": 10,
     "leucine_g": 3.4
    },
-   "steps_md": "1. Porc en cubes de 3 cm : huile, jus de citron, origan, sel.\n2. Air Fry 200 °C, 14 min, en secouant à mi-cuisson.\n3. Tzatziki : concombre râpé et pressé, skyr, ail, menthe.\n4. Un dîner + une boîte (frigo 3 jours) : tzatziki et tomates cerises à part.",
+   "steps_md": "1. Porc en cubes de 3 cm : huile, jus de citron, origan, sel.\n2. Air Fry 200 °C, 14 min, en secouant à mi-cuisson.\n3. Tzatziki : concombre râpé et pressé, skyr, ail, menthe.\n4. Garder le tzatziki et les tomates cerises à part. Un dîner + une boîte (frigo 3 jours).",
    "oven_temp_c": 200,
    "cooked_veg_swap": "Courgettes rôties à la place du concombre et des tomates crues",
    "kids_task": "Râper et presser le concombre",
@@ -14509,7 +14511,7 @@
     "fat_g": 12,
     "leucine_g": 3.4
    },
-   "steps_md": "1. Bœuf haché, oignons, flocons d'avoine, sel : rouler une trentaine de petites boulettes (aucun liant à ajouter).\n2. Four 200 °C, 18 min.\n3. Sauce : bouillon et crème, 5 min à la casserole, aneth. Petits pois 5 min à l'eau.\n4. Une cuillère d'airelles à côté : le sucré-salé fait tout. Un dîner + deux boîtes ; se congèle très bien.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
+   "steps_md": "1. Bœuf haché, oignons, flocons d'avoine, sel : rouler une trentaine de petites boulettes (aucun liant à ajouter).\n2. Four 200 °C, 18 min.\n3. Sauce : bouillon et crème, 5 min à la casserole, aneth. Petits pois 5 min à l'eau.\n4. Au moment de servir, une cuillère d'airelles. Un dîner + deux boîtes ; se congèle très bien.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
    "oven_temp_c": 200,
    "kids_task": "Rouler les boulettes",
    "storage": {
@@ -15093,7 +15095,7 @@
     "fat_g": 6,
     "leucine_g": 3.3
    },
-   "steps_md": "1. Oignons, carottes encore surgelées, concentré : 3 min dans le bol.\n2. Lentilles rincées, bouillon, cumin : 25 min à 100 °C, puis mixer 30 s.\n3. Pendant ce temps, poulet en lanières et cumin, 6 min à la poêle.\n4. Soupe, poulet, menthe et un trait de citron. Les lentilles remplacent le féculent. Un dîner + deux boîtes ; se congèle très bien.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
+   "steps_md": "1. Oignons, carottes encore surgelées, concentré : 3 min dans le bol.\n2. Lentilles rincées, bouillon, cumin : 25 min à 100 °C, puis mixer 30 s.\n3. Pendant ce temps, poulet en lanières et cumin, 6 min à la poêle.\n4. Poulet dans la soupe, menthe et un trait de citron. Les lentilles remplacent le féculent. Un dîner + deux boîtes ; se congèle très bien.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
    "starch_included": true,
    "kids_task": "Rincer les lentilles",
    "storage": {
@@ -16401,7 +16403,7 @@
     "fat_g": 19,
     "leucine_g": 3.5
    },
-   "steps_md": "1. Lentilles dans 1 L d'eau chaude, haricots verts encore surgelés au Varoma : 30 min. Œufs durs : 10 min à l'eau bouillante (casserole).\n2. Sauce : beurre de cacahuète, skyr, soja, jus de citron vert, un trait d'eau.\n3. Pousses de soja : 1 min à l'eau bouillante.\n4. Dresser : lentilles, haricots, pousses, œufs durs coupés en deux, sauce à part. Un dîner + une boîte, 3 jours au frais.",
+   "steps_md": "1. Lentilles dans 1 L d'eau chaude, haricots verts encore surgelés au Varoma : 30 min. Pendant ce temps, œufs durs 10 min à l'eau bouillante (casserole).\n2. Sauce : beurre de cacahuète, skyr, soja, jus de citron vert, un trait d'eau.\n3. Pousses de soja : 1 min à l'eau bouillante.\n4. Dresser : lentilles, haricots, pousses, œufs durs coupés en deux, sauce à part. Un dîner + une boîte, 3 jours au frais.",
    "starch_included": true,
    "kids_task": "Écaler les œufs durs",
    "storage": {

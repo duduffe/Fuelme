@@ -18,8 +18,6 @@ import { setTaste } from "../services/tastes";
 import { answerSurprise, SURPRISE_STALE, surpriseState } from "../surprise";
 import type { SurpriseAnswer } from "../surpriseNote";
 import { loadContext } from "./context";
-import { FEELING_LABEL, type Feeling } from "@/domain/feeling";
-import { loadFeeling, saveFeeling } from "../services/feeling";
 import { vacationFor } from "../vacations";
 import { esc, splitMessage, type InlineKeyboard, type OutgoingMessage } from "./format";
 import { DAY_DONE, loadSteps, markStep } from "../services/steps";

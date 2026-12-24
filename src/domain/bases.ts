@@ -108,6 +108,8 @@ export interface BaseNeed extends BaseNeedLike {
   frozenDates: IsoDate[];
   /** Grammes à sortir du congélateur la veille au soir, par jour d'utilisation (arrondis à 10 g au-dessus). */
   frozenByDate: Record<IsoDate, number>;
+  /** Grammes gardés au frigo, par jour d'utilisation (même arrondi). */
+  fridgeByDate: Record<IsoDate, number>;
   /** Mini-batch du mercredi soir : grammes cuits pour les repas du jeudi au dimanche (0 : aucun). */
   midweekG: number;
   /** Jours d'utilisation servis par le mini-batch (après le mercredi). */
@@ -241,21 +243,26 @@ export function baseNeeds(
       let freezer = 0;
       let midG = 0;
       const frozen = new Map<IsoDate, number>();
+      const fresh = new Map<IsoDate, number>();
       for (const [date, g] of a.portions) {
         if (mid.has(date)) midG += g;
         // Utilisée le jour du batch (boîte du lundi assemblée dimanche) : jamais congelée.
         else if (date > batchDay && (base.storage?.mode === "congelateur" || daysBetween(batchDay, date) > (keepDays(base) ?? Infinity))) {
           freezer += g;
           frozen.set(date, (frozen.get(date) ?? 0) + g);
-        } else fridge += g;
+        } else {
+          fridge += g;
+          fresh.set(date, (fresh.get(date) ?? 0) + g);
+        }
       }
       const fridgeG = up10(fridge);
       const freezerG = up10(freezer);
       const midweekG = up10(midG);
       const cookedG = fridgeG + freezerG + midweekG;
-      const frozenByDate = Object.fromEntries([...frozen.entries()].sort(([x], [y]) => x.localeCompare(y)).map(([d, g]) => [d, up10(g)]));
+      const byDate = (m: ReadonlyMap<IsoDate, number>) => Object.fromEntries([...m.entries()].sort(([x], [y]) => x.localeCompare(y)).map(([d, g]) => [d, up10(g)]));
+      const frozenByDate = byDate(frozen);
       return {
-        base, cookedG, factor: cookedG / base.base_yield_g!, fridgeG, freezerG, frozenDates: Object.keys(frozenByDate), frozenByDate,
+        base, cookedG, factor: cookedG / base.base_yield_g!, fridgeG, freezerG, frozenDates: Object.keys(frozenByDate), frozenByDate, fridgeByDate: byDate(fresh),
         midweekG, midweekDates: [...mid].sort(), users: [...a.users].sort((x, y) => x.localeCompare(y, "fr")),
       };
     })

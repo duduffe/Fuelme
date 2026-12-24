@@ -1,7 +1,7 @@
 import { emptySlots } from "@/domain/menu";
 import { dishName } from "@/domain/plate";
 import { inSession, STEP_RULES } from "@/domain/steps";
-import { addDays, isoWeekday, weekStart, type LocalNow } from "@/domain/time";
+import { addDays, weekdayName, weekStart, type LocalNow } from "@/domain/time";
 import type { MealSlot } from "@/domain/types";
 import { weekMomentPassed } from "@/domain/weekNav";
 import type { Db } from "./db/client";
@@ -32,7 +32,6 @@ export function keepWeekReady(db: Db, now: LocalNow): Repair[] {
   return [...repairWeek(db, week, now, today ? now.date : addDays(now.date, 1)), ...repairWeek(db, next, now)];
 }
 
-const WEEKDAY = ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"];
 const MOMENT: Record<MealSlot, string> = { petit_dejeuner: "matin", dejeuner: "midi", collation: "après-midi", diner: "soir" };
 const WHY: Record<Repair["why"], ((title: string) => string) | null> = {
   allergie: (t) => `« ${t} » contient des œufs, et ton conjoint mange avec toi.`,
@@ -46,7 +45,7 @@ const WHY: Record<Repair["why"], ((title: string) => string) | null> = {
 function changeNote(db: Db, changed: readonly Repair[], all: readonly Repair[], now: LocalNow): SurpriseAnswer {
   const title = new Map(listRecipes(db).map((r) => [r.id, dishName(r.title)]));
   const when = (r: Pick<Repair, "date" | "slot">) =>
-    r.date === now.date ? (r.slot === "petit_dejeuner" ? "ce matin" : r.slot === "collation" ? "cet après-midi" : `ce ${MOMENT[r.slot]}`) : `${r.date === addDays(now.date, 1) ? "demain" : WEEKDAY[isoWeekday(r.date) - 1]!} ${MOMENT[r.slot]}`;
+    r.date === now.date ? (r.slot === "petit_dejeuner" ? "ce matin" : r.slot === "collation" ? "cet après-midi" : `ce ${MOMENT[r.slot]}`) : `${r.date === addDays(now.date, 1) ? "demain" : weekdayName(r.date)} ${MOMENT[r.slot]}`;
   const [first] = changed;
   return {
     title: `Changement ${changed.length > 1 ? "de menu" : `pour ${when(first!)}`}`,

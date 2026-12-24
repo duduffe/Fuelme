@@ -3,6 +3,7 @@ import { plateOf } from "./plate";
 import { starchPortionG } from "./starchPortion";
 import { STARCH_INFO } from "./constants";
 import { formatQuantity } from "./shopping";
+import { isFrozenDish } from "./storage";
 import type { DayPlan } from "./dayPlan";
 import type { Recipe } from "./recipe.schema";
 import { clock, fromMinutes, toMinutes, type HHMM } from "./time";
@@ -53,9 +54,6 @@ export interface ConjointCard {
   /** Plat du dîner « contient des œufs » (prévu parce qu'il est noté absent) : à ne pas manger. */
   dinnerHasEggs: boolean;
 }
-
-/** Plat rangé au congélateur, ou à sortir à l'avance : à décongeler avant le repas. */
-export const isFrozenDish = (r: Partial<Pick<R, "storage">>) => r.storage?.mode === "congelateur" || (r.storage?.thaw_lead_h ?? 0) > 0;
 
 export function buildConjointCard(input: {
   plan: DayPlan;

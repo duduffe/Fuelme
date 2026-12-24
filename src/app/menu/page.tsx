@@ -78,7 +78,7 @@ export default async function MenuPage({ searchParams }: { searchParams: Promise
     <div className="flex flex-col gap-4 pb-24">
       <h1 className="text-2xl font-bold">Menu de la semaine</h1>
       {flash && <FlashBanner message={flash} />}
-      <WeekHeader away={away} base="/menu" week={week} today={now.date} {...weekSteps(weekProgress(stored), week, now.date)} />
+      <WeekHeader away={away} base="/menu" week={week} today={now.date} {...weekSteps(weekProgress(stored, getSetting(db, "batch_done_week")), week, now.date)} />
       {(() => {
         const bought = [...new Set([...listPurchases(db, week).map((p) => cutById(p.cut)?.label), ...listFridge(db).map((i) => i.name)].filter(Boolean))];
         return (

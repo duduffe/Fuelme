@@ -8,7 +8,7 @@ import { dishName } from "@/domain/plate";
 import type { SessionEval } from "@/domain/sessions";
 import { DINNER_OUT, inSession } from "@/domain/steps";
 import { canEase, eatenBy, fromTimeKey, remainingLine, sessionChangeLines, SURPRISE_RULES, surpriseChoices, type SurpriseState } from "@/domain/surprise";
-import { clock, isoWeekday, weekStart, type HHMM, type IsoDate, type LocalNow } from "@/domain/time";
+import { clock, weekdayName, weekStart, type HHMM, type IsoDate, type LocalNow } from "@/domain/time";
 import { MEAL_SLOTS, type MealSlot } from "@/domain/types";
 import type { Db } from "./db/client";
 import { isOfficeDay, recoveryOn } from "./plan";
@@ -38,8 +38,6 @@ const UP_TO_DATE = ["Ta journée est à jour."];
 /** Bouton qui ne correspond plus à la journée : sur Telegram, l'appli le dit à sa façon. */
 export const SURPRISE_STALE = "Ça a changé entre-temps : la liste est à jour";
 const STALE = { ok: false, error: SURPRISE_STALE } as const;
-const WEEKDAY = ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"];
-const dayName = (d: IsoDate) => WEEKDAY[isoWeekday(d) - 1]!;
 
 const isMeal = (key: string): key is MealSlot => (MEAL_SLOTS as readonly string[]).includes(key);
 
@@ -163,7 +161,7 @@ async function answerDinnerOut(db: Db, notifier: Notifier | null, now: LocalNow,
   if (who === "seule") await alertConjointIfDinnerChanged(db, notifier, now, true);
   const lines = [DINNER_OUT];
   if (who === "seule") lines.push("Le dîner de la maison ne change pas pour la famille.");
-  else if (moved.movedTo) lines.push(`« ${dishName(dish!.title)} » passe à ${dayName(moved.movedTo)} soir.`, ...waiting(db, moved.replaced, moved.movedTo));
+  else if (moved.movedTo) lines.push(`« ${dishName(dish!.title)} » passe à ${weekdayName(moved.movedTo)} soir.`, ...waiting(db, moved.replaced, moved.movedTo));
   else if (dish) lines.push(dish.batch_cooking === false ? `Garde les ingrédients de « ${dishName(dish.title)} » au congélateur.` : `Mets « ${dishName(dish.title)} » au congélateur en rentrant.`);
   return { ok: true, title: "Resto ce soir, c'est noté", lines };
 }
@@ -171,7 +169,7 @@ async function answerDinnerOut(db: Db, notifier: Notifier | null, now: LocalNow,
 /** Le plat du soir où passe celui d'aujourd'hui attend : sa viande reste au congélateur. */
 function waiting(db: Db, replaced: number | null, date: IsoDate): string[] {
   const r = replaced === null ? null : getRecipe(db, replaced);
-  return r ? [`« ${dishName(r.title)} », prévu ${dayName(date)}, attend une autre semaine : laisse sa viande ou son poisson au congélateur.`] : [];
+  return r ? [`« ${dishName(r.title)} », prévu ${weekdayName(date)}, attend une autre semaine : laisse sa viande ou son poisson au congélateur.`] : [];
 }
 
 const REST_WELL = "Pas de café après 14 h, et au lit à 22 h.";
