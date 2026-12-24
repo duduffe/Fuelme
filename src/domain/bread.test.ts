@@ -14,5 +14,6 @@ describe("équivalence pain", () => {
   it("plat complet", () => {
     expect(completeDishLine("2 parts de pizza")).toBe("Plat complet (féculent inclus) — 2 parts de pizza");
     expect(completeDishLine("")).toBe("Plat complet (féculent inclus)");
+    expect(completeDishLine("Féculent pesé à part selon la couleur du jour")).toBe("Plat complet (féculent inclus)");
   });
 });

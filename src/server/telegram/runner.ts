@@ -133,7 +133,7 @@ async function sendStep(db: Db, notifier: Notifier | null, now: LocalNow, ctx: D
     const yesterday = addDays(now.date, -1);
     const firstSession = day.steps.find((s) => s.kind === "seance");
     const msg = stepMessage(send, now.date, {
-      ...(send.id === DAY_DONE ? { closing: `${send.lines.length ? "Puis touche" : "Touche"} ${closingText(db, now.date)}` } : {}),
+      ...(send.id === DAY_DONE ? { closing: `${send.lines.length ? "Puis touche" : "Touche"} ${closingText(db, day)}` } : {}),
       motivation: send.id === DAY_DONE ? shortMotivationLines(db, ctx.plan, now, "soir") : send.id === firstSession?.id ? shortMotivationLines(db, ctx.plan, now, "seance") : [],
       yesterday: first && toClose(db, yesterday, now) ? yesterday : null,
     });

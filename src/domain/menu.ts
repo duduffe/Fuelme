@@ -455,6 +455,19 @@ const ALTERNATION_SLOTS: readonly MealSlot[] = ["dejeuner", "diner"];
  * verrou allergie : en présence du conjoint, jamais de recette « Sans conjoint (autres plats avec œufs) » ;
  * et, à l'inverse, le poisson seulement quand le conjoint est à table.
  */
+/** Moules fraîches, achetées avec le reste le samedi : elles se mangent le lundi au plus tard. */
+const MUSSELS_UNTIL_DAY = 1;
+
+/**
+ * Le plat ne se garde pas jusqu'à ce jour. Batch (frigo ou sous vide) : sa conservation, avec le cadre Riché (viande cuite
+ * 3 jours au frigo, 5 sous vide : `keepDays`) ; non renseignée, pas de contrôle, la fiche le signale.
+ */
+function tooLate(r: MenuRecipe, day: Pick<MenuDay, "batchAgeDays">): boolean {
+  if (day.batchAgeDays === undefined) return false;
+  if (r.protein_main === "moules") return day.batchAgeDays > MUSSELS_UNTIL_DAY;
+  return r.batch_cooking === true && !!r.storage && (keepDays(r) ?? Infinity) < day.batchAgeDays;
+}
+
 export function hardCandidates(recipes: readonly MenuRecipe[], day: MenuDay, slot: MealSlot): MenuRecipe[] {
   if (day.vacation) return [];
   // Déplacement : petit-déjeuner, déjeuner et collation pris hors maison → rien à planifier.
@@ -478,10 +491,7 @@ export function hardCandidates(recipes: readonly MenuRecipe[], day: MenuDay, slo
       (!partner || r.egg_status !== "athlete_seule") &&
       // Le poisson se mange à quatre : jamais sur un repas où le conjoint est absent.
       (partner || !isFish(r)) &&
-      // Fraîcheur : un plat du batch (frigo / sous vide) n'est plus servi au-delà de sa conservation.
-      // Conservation non renseignée : pas de contrôle (la fiche recette le signale).
-      // Cadre Riché : viande cuite ≤ 3 j au frigo, ≤ 5 j sous vide (`keepDays`).
-      (day.batchAgeDays === undefined || r.batch_cooking !== true || !r.storage || (keepDays(r) ?? Infinity) >= day.batchAgeDays),
+      !tooLate(r, day),
   );
 }
 
@@ -495,7 +505,7 @@ export function mealBlocked(r: MenuRecipe, day: MenuDay, slot: MealSlot, usages:
   if (r.egg_status === "athlete_seule" && (day.partnerPresent?.[slot] ?? isMain(slot))) return "allergie";
   // Secours du bureau : acheté sur place, il n'a pas de boîte à préparer.
   if (day.isOffice && OFFICE_SLOTS.includes(slot) && !(r.office_friendly && (r.is_sos || officeBoxReady(r, day, slot, usages)))) return "bureau";
-  return r.batch_cooking === true && r.storage && day.batchAgeDays !== undefined && (keepDays(r) ?? Infinity) < day.batchAgeDays ? "trop_tard" : null;
+  return tooLate(r, day) ? "trop_tard" : null;
 }
 
 /** Surplus lipidique d'un jour : plus d'un repas dense (> 14 g) ou plats au-delà de 60 g (place pour 2 c. à s. d'huile crue). */

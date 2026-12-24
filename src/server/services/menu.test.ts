@@ -141,7 +141,7 @@ describe("menu de la semaine (SQLite)", () => {
     const db = fresh();
     generateWeek(db, WEEK, NOW);
     // Tous les féculents Lego (plusieurs féculents possibles selon les plats de la semaine).
-    const riz = (w: ReturnType<typeof liveWeek>) => w!.shopping.groups.flatMap((g) => g.items).filter((i) => i.name.includes("Lego")).reduce((t, i) => t + i.quantity, 0);
+    const riz = (w: ReturnType<typeof liveWeek>) => w!.shopping.groups.flatMap((g) => g.items).filter((i) => i.name.includes("pour une personne")).reduce((t, i) => t + i.quantity, 0);
     const before = riz(liveWeek(db, WEEK, NOW));
     const { workouts } = await import("../db/schema");
     db.insert(workouts).values({ eventId: "big", date: "2026-12-09", startTime: "09:00", title: "Sortie longue", discipline: "ride", durationMin: 180, tssPlanned: 160 }).run();

@@ -32,7 +32,7 @@ export function stepMessage(s: Step, date: IsoDate, extras: StepExtras = {}): Ou
     [
       `<b>${clock(s.time)} · ${esc(s.title)}</b>`,
       ...linesOf(s, withHow),
-      ...(s.link ? ["Note-les dans l'appli : Mes progrès."] : []),
+      ...(s.link?.telegram ? [esc(s.link.telegram)] : []),
       ...(extras.closing ? [extras.closing] : []),
       ...(extras.motivation?.length ? ["", ...extras.motivation.map(esc)] : []),
     ].join("\n");
@@ -43,6 +43,7 @@ export function stepMessage(s: Step, date: IsoDate, extras: StepExtras = {}): Ou
     keyboard: {
       inline_keyboard: [
         ...(extras.closing ? [[closeButton(date, "✅ Journée suivie")]] : []),
+        ...(s.done ? [[{ text: `✅ ${s.done}`, callback_data: `step:done:${date}:${s.id}` }]] : []),
         ...(extras.yesterday ? [[closeButton(extras.yesterday, "✅ Hier : journée suivie")]] : []),
         [surpriseButton(date)],
       ],

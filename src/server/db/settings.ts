@@ -214,6 +214,9 @@ export const SETTINGS_SCHEMA = {
   launch_checks: z.record(isoDate, z.array(z.enum(LAUNCH_CHECKS))).default({}),
   /** Semaine (son lundi) dont le menu s'est fait tout seul le vendredi à 18 h : une seule fois par semaine. */
   menu_ready_week: isoDate.nullable().default(null),
+  /** Dernière semaine (son lundi) dont les courses, puis le batch, sont faits. */
+  shopping_done_week: isoDate.nullable().default(null),
+  batch_done_week: isoDate.nullable().default(null),
   /** Consignes marquées « Fait », par jour (les prises, elles, sont dans le journal des repas) ; « soir » = « Journée suivie ». */
   steps_done: z.record(isoDate, z.array(z.string().max(60)).max(40)).default({}),
   /** Rappel quotidien de créatine (3 à 5 g), facultatif. */

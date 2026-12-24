@@ -6,9 +6,10 @@ import { openDb, runMigrations } from "../db/client";
 import { loadSeedIfEmpty } from "../db/seed";
 import { workouts } from "../db/schema";
 import { logMeal, setWorkMode } from "./day";
-import { athleteRecipesForDate, generateWeek, getWeek, loadMealPlan, menuDays, menuHistory, staleSlots, weekDates } from "./menu";
+import { athleteRecipesForDate, generateWeek, getWeek, liveWeek, loadMealPlan, menuDays, menuHistory, staleSlots, toggleShoppingItem, weekAffectedMeals, weekDates } from "./menu";
 import { listRecipes } from "./recipes";
-import { pendingRepairs, postponeDinner, putRescue, repairWeek, restoreDinner } from "./repair";
+import { cartAll, toggleCart } from "./fridgeSync";
+import { pendingRepairs, postponeDinner, putRescue, repairWeek, replaceLacking, restoreDinner } from "./repair";
 
 const MONDAY = "2027-01-04";
 const at = (date: IsoDate, time: string): LocalNow => ({ date, time });
@@ -131,5 +132,52 @@ describe("réparer avant, puis après les courses du samedi", () => {
     putRescue(db, date, "diner", eggs.id, at(date, "08:00"));
     expect(logMeal(db, date, "diner", "valide", at(date, "19:45")).ok).toBe(true);
     expect(repairWeek(db, MONDAY, at(date, "19:50"), date).filter((r) => r.date === date && r.slot === "diner")).toEqual([]);
+  });
+});
+
+describe("un article introuvable, le jour des courses", () => {
+  const { db, menu } = setup();
+  const byId = new Map(listRecipes(db).map((r) => [r.id, r]));
+  const now = at("2027-01-02", "10:40");
+  const items = () => liveWeek(db, MONDAY, now)!.shopping.groups.flatMap((g) => g.items);
+  const affected = () => weekAffectedMeals(db, liveWeek(db, MONDAY, now)!, now);
+  /** Un article acheté, dont dépend au moins un dîner à partir de mardi. */
+  const main = items().filter((i) => !i.pantry).find((i) => {
+    toggleShoppingItem(db, MONDAY, i.key, "missing");
+    const hit = affected().some((m) => m.slot === "diner" && m.date > MONDAY);
+    toggleShoppingItem(db, MONDAY, i.key, "missing");
+    return hit;
+  })!;
+
+  it("« Change ces repas » : un geste, un autre plat partout, et ce qu'il faut acheter en plus", () => {
+    toggleCart(db, MONDAY, main.key, now, "missing");
+    const hit = affected();
+    expect(hit.length).toBeGreaterThan(0);
+    const { repairs, toBuy } = replaceLacking(db, MONDAY, now);
+    expect(repairs.map((r) => `${r.date}#${r.slot}`)).toEqual(expect.arrayContaining(hit.map((m) => `${m.date}#${m.slot}`)));
+    expect(affected()).toEqual([]);
+    expect(items().map((i) => i.key)).toEqual(expect.arrayContaining(toBuy.map((i) => i.key)));
+    for (const r of repairs) expect(menu()[r.date]![r.slot].recipeId).toBe(r.after);
+    expect(replaceLacking(db, MONDAY, now)).toEqual({ repairs: [], toBuy: [] });
+    toggleCart(db, MONDAY, main.key, now, "missing");
+  });
+  it("oublié, courses finies : rien ne bouge avant la veille, puis le secours, et la raison est dite", () => {
+    const other = items().filter((i) => !i.pantry).find((i) => {
+      toggleShoppingItem(db, MONDAY, i.key, "missing");
+      const hit = affected();
+      const ok = hit.length === 1 && hit[0]!.slot === "diner" && hit[0]!.date > addDays(MONDAY, 1);
+      if (!ok) toggleShoppingItem(db, MONDAY, i.key, "missing");
+      return ok;
+    })!;
+    expect(other).toBeTruthy();
+    const [meal] = affected();
+    // En magasin, tant que les courses ne sont pas finies : rien ne change tout seul.
+    expect(repairWeek(db, MONDAY, now)).toEqual([]);
+    cartAll(db, MONDAY, at("2027-01-02", "11:30"), true);
+    expect(pendingRepairs(db, MONDAY, at("2027-01-02", "11:31")).get(`${meal!.date}#diner`)).toBe("manque");
+    expect(repairWeek(db, MONDAY, at("2027-01-02", "11:31"))).toEqual([]);
+    const [done] = repairWeek(db, MONDAY, at(addDays(meal!.date, -1), "18:00"));
+    expect(done).toMatchObject({ date: meal!.date, slot: "diner", before: meal!.recipeId, why: "manque" });
+    expect(byId.get(done!.after) ?? done!.after).toBeTruthy();
   });
 });

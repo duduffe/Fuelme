@@ -4,27 +4,61 @@ import { intakeExtras } from "@/domain/courses";
 import { intakeLogKeys } from "@/domain/dayPlan";
 import { fridgeName, goesToFridge, mealUses, servedFresh, type FridgeUse } from "@/domain/fridge";
 import { allocateStock, cutOfName, stockByCut, stockFromByCut } from "@/domain/purchases";
+import { leftToBuy } from "@/domain/shopping";
 import { addDays, weekStart as mondayOf, type IsoDate, type LocalNow } from "@/domain/time";
 import { MEAL_SLOTS, type MealSlot } from "@/domain/types";
 import { menuStock } from "@/domain/menu";
 import type { Db } from "../db/client";
 import { fridgeItems, fridgeUses, mealLogs } from "../db/schema";
+import { getSetting, setSetting } from "../db/settings";
 import { loadDayPlan } from "../plan";
 import { cookedDays, cookedKey, cookedRows, type CookingPart } from "./cooked";
 import { foodsForMeal, setCartFood, setMealUses, type StoredFood } from "./fridge";
-import { getWeek, liveWeek, mealNeeds, menuDays, toggleNotCooked, toggleShoppingItem } from "./menu";
+import { getWeek, liveWeek, mealNeeds, menuDays, toggleNotCooked, toggleShoppingItem, type ShoppingMark } from "./menu";
 import { listPurchases } from "./purchases";
 import { listRecipes } from "./recipes";
 
-/** Coche ou décoche un article « Dans le chariot » ; il entre dans « Mon frigo » ou en ressort. */
-export function toggleCart(db: Db, week: IsoDate, key: string, now: LocalNow): boolean {
-  const item = liveWeek(db, week, now)?.shopping.groups.flatMap((g) => g.items).find((i) => i.key === key);
+/** Courses de la semaine faites, ou plus : l'accueil et les réparations du menu s'y fient. */
+function closeShopping(db: Db, week: IsoDate, done: boolean): void {
+  const last = getSetting(db, "shopping_done_week");
+  if (done && (last ?? "") < week) setSetting(db, "shopping_done_week", week);
+  if (!done && last === week) setSetting(db, "shopping_done_week", null);
+}
+export const shoppingClosed = (db: Db, week: IsoDate): boolean => (getSetting(db, "shopping_done_week") ?? "") >= week;
+
+/**
+ * Coche ou décoche un article de la liste. « Dans le chariot », il entre dans « Mon frigo » ou en ressort. Le dernier
+ * article coché termine les courses.
+ */
+export function toggleCart(db: Db, week: IsoDate, key: string, now: LocalNow, list: ShoppingMark = "cart"): boolean {
+  const groups = liveWeek(db, week, now)?.shopping.groups ?? [];
+  const item = groups.flatMap((g) => g.items).find((i) => i.key === key);
   return db.transaction((raw) => {
     const tx = raw as unknown as Db;
-    if (!toggleShoppingItem(tx, week, key)) return false;
-    const checked = getWeek(tx, week)!.shopping.checked.includes(key);
-    setCartFood(tx, week, key, checked && item && goesToFridge(item) ? { name: fridgeName(item.name), quantity: item.quantity, unit: item.unit } : null, { today: now.date, addedBy: "athlete" });
+    if (!toggleShoppingItem(tx, week, key, list)) return false;
+    const marks = getWeek(tx, week)!.shopping;
+    if (list === "cart") setCartFood(tx, week, key, marks.checked.includes(key) && item && goesToFridge(item) ? { name: fridgeName(item.name), quantity: item.quantity, unit: item.unit } : null, { today: now.date, addedBy: "athlete" });
+    closeShopping(tx, week, leftToBuy(groups, marks).length === 0);
     return true;
+  });
+}
+
+/**
+ * « Tout est acheté » (`on`) : ce qui restait à acheter passe dans le chariot. Sinon (« Je n'ai pas encore fait les
+ * courses »), ce qui y est en ressort. Le placard, « Déjà à la maison » et « Pas trouvé » ne bougent pas.
+ */
+export function cartAll(db: Db, week: IsoDate, now: LocalNow, on: boolean): void {
+  const shopping = liveWeek(db, week, now)?.shopping;
+  if (!shopping) return;
+  const checked = new Set(shopping.checked);
+  const items = on ? leftToBuy(shopping.groups, shopping).flatMap((g) => g.items) : shopping.groups.flatMap((g) => g.items).filter((i) => checked.has(i.key));
+  db.transaction((raw) => {
+    const tx = raw as unknown as Db;
+    for (const i of items) {
+      toggleShoppingItem(tx, week, i.key);
+      setCartFood(tx, week, i.key, on && goesToFridge(i) ? { name: fridgeName(i.name), quantity: i.quantity, unit: i.unit } : null, { today: now.date, addedBy: "athlete" });
+    }
+    closeShopping(tx, week, on);
   });
 }
 

@@ -1,13 +1,16 @@
 import { and, gte, lte } from "drizzle-orm";
-import { choosePick, eveningOverflow, mealBlocked, menuUsages, swapPick, type Blocked, type WeekMenu } from "@/domain/menu";
+import { choosePick, eveningOverflow, mealBlocked, menuUsages, swapPick, type Blocked, type MenuDay, type MenuHistoryEntry, type WeekMenu } from "@/domain/menu";
+import { leftToBuy, type ShoppingItem } from "@/domain/shopping";
 import { addDays, weekStart as mondayOf, type IsoDate, type LocalNow } from "@/domain/time";
 import { MEAL_SLOTS, type MealSlot } from "@/domain/types";
+import { affectedMeals } from "@/domain/weekFixes";
 import { weekMomentPassed } from "@/domain/weekNav";
 import type { Db } from "../db/client";
 import { listSosRecipes } from "../db/recipes";
 import { mealLogs } from "../db/schema";
 import { isOfficeDay } from "../plan";
-import { batchBudget, eatNowPlan, emptyMenuDay, fixExclusions, getWeek, meatStock, menuDays, menuHistory, slotOver, staleSlots, startManualWeek, writeWeek } from "./menu";
+import { shoppingClosed } from "./fridgeSync";
+import { batchBudget, eatNowPlan, emptyMenuDay, fixExclusions, getWeek, liveWeek, meatStock, menuDays, menuHistory, slotOver, staleSlots, startManualWeek, weekMarks, writeWeek, type StoredWeek } from "./menu";
 import { weekStockFrom } from "./purchases";
 import { listRecipes } from "./recipes";
 
@@ -17,13 +20,15 @@ import { listRecipes } from "./recipes";
  * seul un repas impossible (`mealBlocked`) change, et sans rien racheter.
  */
 
+/** Pourquoi un repas ne peut pas avoir lieu ; « manque » : un article pas trouvé, ou un plat pas cuisiné au batch. */
+export type Broken = Blocked | "manque";
 /** Un repas réparé : ce qui était prévu, ce qui le remplace, et pourquoi (« menu » : il ne convenait plus, ou il a cédé sa place). */
 export interface Repair {
   date: IsoDate;
   slot: MealSlot;
   before: number;
   after: number;
-  why: Blocked | "menu";
+  why: Broken | "menu";
 }
 
 const freeSlot = (menu: WeekMenu, date: IsoDate, slot: MealSlot): WeekMenu =>
@@ -42,6 +47,51 @@ function loggedMeals(db: Db, weekStart: IsoDate): Set<string> {
     .where(and(gte(mealLogs.date, weekStart), lte(mealLogs.date, addDays(weekStart, 6)))).all().map((l) => `${l.date}#${l.slot}`));
 }
 
+/** Les repas qui ont changé d'un menu à l'autre. */
+const changes = (before: WeekMenu, after: WeekMenu, why: (key: string) => Repair["why"]): Repair[] =>
+  Object.keys(after).sort().flatMap((date) => MEAL_SLOTS.flatMap((slot) => {
+    const [a, b] = [before[date]?.[slot]?.recipeId ?? null, after[date]?.[slot]?.recipeId ?? null];
+    return a === null || b === null || a === b ? [] : [{ date, slot, before: a, after: b, why: why(`${date}#${slot}`) }];
+  }));
+
+/** Repas auxquels il manque quelque chose (« Pas trouvé », « Pas cuisiné »). */
+const lackingMeals = (db: Db, week: StoredWeek, menu: WeekMenu, now: LocalNow) =>
+  affectedMeals(menu, listRecipes(db), weekMarks(week.shopping), now.date);
+
+/** Le premier plat du classement qui n'a pas le même problème ; `null` s'il n'y en a pas. */
+function nextPicker(db: Db, week: StoredWeek, now: LocalNow, days: readonly MenuDay[], history: readonly MenuHistoryEntry[]) {
+  const recipes = listRecipes(db);
+  const { weekStart } = week;
+  return (menu: WeekMenu, date: IsoDate, slot: MealSlot): WeekMenu | null => {
+    const before = menu[date]![slot].recipeId!;
+    const next = swapPick({
+      menu, weekStart, days, recipes, history, date, slot, batch: batchBudget(db, weekStart), stock: meatStock(db, weekStart), stockFrom: weekStockFrom(db, weekStart),
+      exclude: new Set([...fixExclusions(week, recipes, now), before]),
+    });
+    return (next[date]?.[slot]?.recipeId ?? before) === before ? null : next;
+  };
+}
+
+/**
+ * « Change ces repas » : chaque repas auquel il manque quelque chose reçoit un plat qui n'en a pas besoin. `toBuy` : les
+ * articles qui s'ajoutent à la liste de courses.
+ */
+export function replaceLacking(db: Db, weekStart: IsoDate, now: LocalNow): { repairs: Repair[]; toBuy: ShoppingItem[] } {
+  const week = getWeek(db, weekStart);
+  if (!week) return { repairs: [], toBuy: [] };
+  const left = () => { const { shopping } = liveWeek(db, weekStart, now)!; return leftToBuy(shopping.groups, shopping).flatMap((g) => g.items); };
+  const known = new Set(left().map((i) => i.key));
+  const pickNext = nextPicker(db, week, now, menuDays(db, weekStart, now), menuHistory(db, weekStart));
+  const logged = loggedMeals(db, weekStart);
+  let menu = week.menu;
+  for (const { date, slot } of lackingMeals(db, week, menu, now))
+    if (!slotOver(date, slot, now) && !logged.has(`${date}#${slot}`)) menu = pickNext(menu, date, slot) ?? menu;
+  const repairs = changes(week.menu, menu, () => "manque");
+  if (repairs.length === 0) return { repairs, toBuy: [] };
+  writeWeek(db, weekStart, menu, now, week.shopping);
+  return { repairs, toBuy: left().filter((i) => !known.has(i.key)) };
+}
+
 /** Répare la semaine `weekStart` à partir de `from` ; rend ce qui a changé. */
 export function repairWeek(db: Db, weekStart: IsoDate, now: LocalNow, from: IsoDate = addDays(now.date, 1)): Repair[] {
   const week = getWeek(db, weekStart);
@@ -53,29 +103,26 @@ export function repairWeek(db: Db, weekStart: IsoDate, now: LocalNow, from: IsoD
   const dayOf = new Map(days.map((d) => [d.date, d]));
   const logged = loggedMeals(db, weekStart);
   const open = (date: IsoDate, slot: MealSlot) => date >= from && !slotOver(date, slot, now) && !logged.has(`${date}#${slot}`);
-  const bought = weekMomentPassed(weekStart, "shopping", now);
+  const closed = shoppingClosed(db, weekStart);
+  const bought = closed || weekMomentPassed(weekStart, "shopping", now);
 
   /** Repas à changer, dans l'ordre de la semaine. */
   const wrong = (menu: WeekMenu): { date: IsoDate; slot: MealSlot; why: Repair["why"] }[] => {
     const stale = bought ? null : staleSlots(menu, days, recipes, history);
+    // En magasin, « Change ces repas » trouve mieux ; les courses finies, il n'y a plus que le secours.
+    const lacking = new Set(closed ? lackingMeals(db, week, menu, now).map((m) => `${m.date}#${m.slot}`) : []);
     const usages = [...history, ...menuUsages(menu)];
     return days.flatMap((day) => (day.vacation ? [] : MEAL_SLOTS.flatMap((slot) => {
       const r = byId.get(menu[day.date]?.[slot]?.recipeId ?? -1);
       // Déplacement : ce repas se prend dehors, son plat ne compte pas.
       if (!r || !open(day.date, slot) || (day.travel && slot !== "diner" && !(slot === "dejeuner" && day.familyLunch))) return [];
-      const why = mealBlocked(r, day, slot, usages) ?? (stale?.has(`${day.date}#${slot}`) ? "menu" : null);
+      const key = `${day.date}#${slot}`;
+      const why = mealBlocked(r, day, slot, usages) ?? (lacking.has(key) ? "manque" : stale?.has(key) ? "menu" : null);
       return why ? [{ date: day.date, slot, why }] : [];
     })));
   };
 
-  const pickNext = (menu: WeekMenu, date: IsoDate, slot: MealSlot): WeekMenu | null => {
-    const before = menu[date]![slot].recipeId!;
-    const next = swapPick({
-      menu, weekStart, days, recipes, history, date, slot, batch: batchBudget(db, weekStart), stock: meatStock(db, weekStart), stockFrom: weekStockFrom(db, weekStart),
-      exclude: new Set([...fixExclusions(week, recipes, now), before]),
-    });
-    return (next[date]?.[slot]?.recipeId ?? before) === before ? null : next;
-  };
+  const pickNext = nextPicker(db, week, now, days, history);
 
   /**
    * Le plat d'un jour à venir, qui prend celui-ci en échange : rien à racheter, et la journée en cours ne bouge pas. Le
@@ -115,11 +162,7 @@ export function repairWeek(db: Db, weekStart: IsoDate, now: LocalNow, from: IsoD
     why.set(`${w.date}#${w.slot}`, w.why);
     menu = next;
   }
-  const out = days.flatMap((d) => MEAL_SLOTS.flatMap((slot) => {
-    const before = week.menu[d.date]?.[slot]?.recipeId ?? null;
-    const after = menu[d.date]?.[slot]?.recipeId ?? null;
-    return before === null || after === null || before === after ? [] : [{ date: d.date, slot, before, after, why: why.get(`${d.date}#${slot}`) ?? "menu" }];
-  }));
+  const out = changes(week.menu, menu, (key) => why.get(key) ?? "menu");
   if (out.length > 0) writeWeek(db, weekStart, menu, now, week.shopping);
   return out;
 }
@@ -128,15 +171,18 @@ export function repairWeek(db: Db, weekStart: IsoDate, now: LocalNow, from: IsoD
 const twiceADay = (menu: WeekMenu, date: IsoDate) => menu[date]!.dejeuner.recipeId !== null && menu[date]!.dejeuner.recipeId === menu[date]!.diner.recipeId;
 
 /** Repas en ordre de marche d'ici là : `why` de chaque repas qui changera tout seul (page Menu). */
-export function pendingRepairs(db: Db, weekStart: IsoDate, now: LocalNow): Map<string, Blocked> {
-  const menu = getWeek(db, weekStart)?.menu;
-  if (!menu) return new Map();
+export function pendingRepairs(db: Db, weekStart: IsoDate, now: LocalNow): Map<string, Broken> {
+  const week = getWeek(db, weekStart);
+  if (!week) return new Map();
+  const { menu } = week;
+  const lacking = new Set(shoppingClosed(db, weekStart) ? lackingMeals(db, week, menu, now).map((m) => `${m.date}#${m.slot}`) : []);
   const byId = new Map(listRecipes(db).map((r) => [r.id, r]));
   const usages = [...menuHistory(db, weekStart), ...menuUsages(menu)];
-  return new Map(menuDays(db, weekStart, now).filter((d) => !d.vacation && !d.travel && d.date >= now.date).flatMap((day) => MEAL_SLOTS.flatMap((slot): [string, Blocked][] => {
+  return new Map(menuDays(db, weekStart, now).filter((d) => !d.vacation && !d.travel && d.date >= now.date).flatMap((day) => MEAL_SLOTS.flatMap((slot): [string, Broken][] => {
+    const key = `${day.date}#${slot}`;
     const r = byId.get(menu[day.date]?.[slot]?.recipeId ?? -1);
-    const why = r ? mealBlocked(r, day, slot, usages) : null;
-    return why ? [[`${day.date}#${slot}`, why]] : [];
+    const why = r ? (mealBlocked(r, day, slot, usages) ?? (lacking.has(key) ? "manque" : null)) : null;
+    return why ? [[key, why]] : [];
   })));
 }
 

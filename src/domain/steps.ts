@@ -10,9 +10,11 @@ import { dishName, plateOf, type PlateRecipe } from "./plate";
 import { isRawProtein } from "./rawFood";
 import type { Recipe } from "./recipe.schema";
 import type { SessionEval } from "./sessions";
-import { normalizeText } from "./text";
-import { clock, fromMinutes, toMinutes, type HHMM } from "./time";
+import { freezeText } from "./shopping";
+import { de, normalizeText } from "./text";
+import { addDays, clock, fromMinutes, isoWeekday, toMinutes, type HHMM, type IsoDate } from "./time";
 import type { MealSlot } from "./types";
+import { BATCH_TIMES, SHOPPING_MIN, SHOPPING_TIMES } from "./weekNav";
 
 /**
  * La journée en consignes (Athlète, 24 décembre 2026 : « une fois que j'ai renseigné l'heure de mes séances, je n'ai
@@ -20,7 +22,7 @@ import type { MealSlot } from "./types";
  * des quantités ; jamais de « ou » ni de fourchette. L'accueil montre celle de maintenant et la suivante, Telegram en
  * envoie une à la fois : les deux lisent cette liste.
  */
-export type StepKind = "reveil" | "trajet" | "prise" | "seance" | "marche" | "cuisine" | "soir";
+export type StepKind = "reveil" | "trajet" | "prise" | "seance" | "marche" | "cuisine" | "courses" | "batch" | "soir";
 
 export interface StepLine {
   text: string;
@@ -28,6 +30,8 @@ export interface StepLine {
   recipeId?: number;
   /** Comment le préparer : quantités, puis étapes. Replié tant qu'on ne le demande pas. */
   how?: string[];
+  /** `how` est une liste (les articles d'un magasin) : toucher la ligne la déplie. */
+  list?: true;
 }
 
 export interface Step {
@@ -43,9 +47,26 @@ export interface Step {
   lines: StepLine[];
   /** Prises à noter avec « Fait » (clés de journal). */
   logKeys: string[];
-  /** Page où le faire (noter ses mesures). */
-  link?: { label: string; href: string };
+  /** Page où le faire (noter ses mesures). `telegram` : où la trouver, le bot ne connaît pas l'adresse de l'appli. */
+  link?: { label: string; href: string; telegram?: string };
+  /** Ce que dit le bouton quand « Fait » ne suffit pas (« Tout est acheté »). */
+  done?: string;
 }
+
+/** Les courses de la semaine, en une consigne : ce qui reste à acheter, magasin par magasin. */
+export interface ShoppingTrip {
+  href: string;
+  stores: { label: string; items: string[] }[];
+  /** Fonds de placard utilisés cette semaine-là. */
+  pantry: string[];
+  /** Viande à congeler en rentrant, un sachet par jour de cuisson. */
+  freeze: string[];
+  /** Une partie est déjà dans le chariot. */
+  started: boolean;
+}
+
+/** Le batch de la semaine, en une consigne ; le détail se suit sur sa page. */
+export interface BatchDay { href: string; min: number; dishes: number; starches: number }
 
 export type StepDish = NonNullable<PlateRecipe> & Partial<Pick<Recipe, "batch_cooking" | "prep_active_min" | "temps_cuisson_autonome_min" | "reheat_steps" | "steps_md" | "storage" | "ingredients" | "sos_kind">> & { id: number };
 type Dishes = Partial<Record<MealSlot, StepDish | null | undefined>>;
@@ -74,8 +95,11 @@ export interface StepsInput {
   eatenOtherwise?: ReadonlySet<string>;
   /** Départ en séance, minutes avant le début. */
   goMin: number;
-  /** Ce soir pour demain : plats, sac du bureau (vide à la maison), séances sans horaire (placées d'office), vacances. */
-  tomorrow: { dishes: Dishes; bag: readonly BagItem[]; untimed?: readonly { title: string; start: HHMM }[]; vacation?: boolean };
+  /** Courses ou batch du jour. */
+  trip?: ShoppingTrip | null;
+  batch?: BatchDay | null;
+  /** Ce soir pour demain : plats, sac du bureau (vide à la maison), séances sans horaire (placées d'office), vacances, courses ou batch. */
+  tomorrow: { dishes: Dishes; bag: readonly BagItem[]; untimed?: readonly { title: string; start: HHMM }[]; vacation?: boolean; tripAt?: HHMM | null; batch?: { at: HHMM; min: number } | null };
 }
 
 /** Durées et seuils de la liste. */
@@ -96,6 +120,10 @@ export const STEP_RULES = {
   bottleBeforeLeavingMin: 15,
   /** Consigne en retard (serveur arrêté) : envoyée si elle date de moins d'une heure. */
   catchUpMin: 60,
+  /** Courses et batch laissent ce temps avant une séance : l'en-cas, puis se changer. */
+  beforeSessionMin: 45,
+  /** Portions du batch servies le lundi et le mardi : elles restent au frigo, rien à décongeler. */
+  batchFridgeUntilWeekday: 2,
 } as const;
 
 const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -135,12 +163,11 @@ export function neededText(d: Pick<StepDish, "ingredients">): string {
     else all.set(`${i.name}|${i.unit}`, { name: oneWay(i.name), quantity: i.quantity, unit: i.unit });
   }
   const fr = (n: number) => n.toLocaleString("fr-FR", { maximumFractionDigits: 1 });
-  const of = (name: string) => `${/^[aeiouyhéèêœ]/i.test(name) ? "d'" : "de "}${name}`;
   return [...all.values()].map((i) => {
-    if (i.unit !== "piece") return `${fr(i.quantity)} ${i.unit} ${of(i.name)}`;
+    if (i.unit !== "piece") return `${fr(i.quantity)} ${i.unit} ${de(i.name)}`;
     const many = i.quantity > 1;
     const pack = PACKS.find((p) => p.re.test(i.name));
-    if (pack) return `${fr(i.quantity)} ${pack.one}${many ? "s" : ""} ${of(i.name)}`;
+    if (pack) return `${fr(i.quantity)} ${pack.one}${many ? "s" : ""} ${de(i.name)}`;
     return `${fr(i.quantity)} ${many ? i.name.replace(/^(\p{L}+[^sxz\s])(?=\s|$)/u, "$1s") : i.name.replace(/^(?!ananas\b)(\p{L}{3,})s\b/u, "$1")}`;
   }).join(", ");
 }
@@ -187,6 +214,13 @@ const withNeeds = (d: StepDish, steps: readonly string[]): string[] => {
   return [...(needs ? [`Il te faut : ${needs}.`] : []), ...steps];
 };
 
+/**
+ * Ce plat sort-il du congélateur pour ce jour-là ? Un plat du batch mangé le lundi ou le mardi est resté au frigo ; la
+ * viande, les crevettes ou le poisson d'une cuisson du jour, jamais.
+ */
+export const needsThaw = (d: Pick<StepDish, "storage" | "batch_cooking">, date: IsoDate): boolean =>
+  isFrozenDish(d) && !(d.batch_cooking !== false && isoWeekday(date) <= STEP_RULES.batchFridgeUntilWeekday);
+
 /** Quoi sortir du congélateur : la viande ou le poisson d'un plat à cuisiner, sinon la portion du plat. */
 function thawOrder(d: StepDish): StepLine {
   const raw = d.batch_cooking === false ? d.ingredients?.find((i) => isRawProtein(i.name))?.name : undefined;
@@ -213,6 +247,23 @@ const ownSessions = (plan: Pick<DayPlan, "sessions">) => plan.sessions.filter((e
 /** Séance en cours, pas encore terminée : aucun message tant qu'elle dure. */
 export const inSession = (plan: Pick<DayPlan, "sessions">, time: HHMM): boolean =>
   ownSessions(plan).some((e) => e.workout.status === "planned" && toMinutes(e.start) <= toMinutes(time) && toMinutes(time) < toMinutes(e.end));
+
+/** Premier horaire où cette tâche tient sans toucher à une séance ni à l'en-cas qui la précède. */
+function slotFor(times: readonly HHMM[], min: number, sessions: readonly SessionEval[]): HHMM {
+  const free = (t: HHMM) => sessions.every((e) => toMinutes(e.end) <= toMinutes(t) || toMinutes(e.start) - STEP_RULES.beforeSessionMin >= toMinutes(t) + min);
+  return times.find(free) ?? times[0]!;
+}
+/** Heure des courses : le week-end à 10 h, sinon (retour de vacances) après le travail. */
+export function tripTime(plan: Pick<DayPlan, "date" | "sessions" | "isOfficeDay">, homeAt: HHMM): HHMM {
+  if (isoWeekday(plan.date) < 6) return plan.isOfficeDay ? fromMinutes(toMinutes(homeAt) - STEP_RULES.commuteMin) : "17:30";
+  return slotFor(SHOPPING_TIMES, SHOPPING_MIN, ownSessions(plan));
+}
+/** Heure du batch : 14 h 30, jamais avant la fin des courses du même jour. */
+export function batchTime(plan: Pick<DayPlan, "sessions">, min: number, tripAt: HHMM | null = null): HHMM {
+  const from = tripAt === null ? 0 : toMinutes(tripAt) + SHOPPING_MIN;
+  const times = BATCH_TIMES.filter((t) => toMinutes(t) >= from);
+  return slotFor(times.length ? times : BATCH_TIMES, min, ownSessions(plan));
+}
 
 /** Vacances : l'appli se tait, sauf pour partir en séance et préparer sa gourde. */
 export function vacationSteps(input: Pick<StepsInput, "plan" | "goMin">): Step[] {
@@ -249,8 +300,16 @@ export function daySteps(input: StepsInput): Step[] {
     if (shaker) shaker.lines.push({ text: `Puis ${lower(goHome)}.` }, ...partner);
     else out.push({ id: "trajet:retour", kind: "trajet", time: onTheWay ? onTheWay.end : fromMinutes(toMinutes(input.homeAt) - STEP_RULES.commuteMin), title: goHome, lines: partner, logKeys: [] });
   }
-  if (plan.movement.start)
-    out.push({ id: "marche", kind: "marche", time: plan.movement.start, until: fromMinutes(toMinutes(plan.movement.start) + WALK.durationMin), title: `Va marcher ${WALK.durationMin} min`, lines: [], logKeys: [] });
+  const tripAt = input.trip ? tripTime(plan, input.homeAt) : null;
+  if (input.trip) {
+    out.push({ ...tripStep(input.trip), time: tripAt! });
+    if (input.trip.freeze.length) out.push(putAwayStep(input.trip.freeze, fromMinutes(toMinutes(tripAt!) + SHOPPING_MIN)));
+  }
+  if (input.batch) out.push(batchStep(input.batch, batchTime(plan, input.batch.min, tripAt)));
+  // Le jour des courses, la marche attend le retour ; avec le batch le même jour, elle saute.
+  const walkAt = plan.movement.start && tripAt ? (input.batch ? null : WALK.afterShopping) : plan.movement.start;
+  if (walkAt)
+    out.push({ id: "marche", kind: "marche", time: walkAt, until: fromMinutes(toMinutes(walkAt) + WALK.durationMin), title: `Va marcher ${WALK.durationMin} min`, lines: [], logKeys: [] });
   const dinnerAt = toMinutes(plan.intakes.find((i) => i.kind === "diner")?.time ?? "19:30");
   const minibatch = input.tasks.filter((t) => t.kind === "minibatch" && t.min > 0);
   if (minibatch.length)
@@ -258,6 +317,37 @@ export function daySteps(input: StepsInput): Step[] {
   addWakeUp(input, out);
   out.push(tonight(input, dinnerAt));
   return arrange(out, sessions);
+}
+
+const plural = (n: number, one: string) => `${n} ${one}${n > 1 ? "s" : ""}`;
+
+/** « Fais les courses » : le placard d'abord, puis un magasin par ligne. */
+function tripStep(t: ShoppingTrip): Omit<Draft, "time"> {
+  const list = (text: string, items: readonly string[]): StepLine => ({ text, how: [...items], list: true });
+  return {
+    id: "courses", kind: "courses", title: t.started ? "Finis les courses" : "Fais les courses", logKeys: [], done: "Tout est acheté",
+    link: { label: "Ouvrir ma liste", href: t.href },
+    lines: [
+      ...(t.pantry.length ? [list(`Avant de partir, vérifie ton placard : ${plural(t.pantry.length, "produit")}.`, t.pantry)] : []),
+      ...t.stores.map((s) => list(`${s.label} : ${plural(s.items.length, "article")}.`, s.items)),
+    ],
+  };
+}
+
+/** Au retour : la viande cuite plus tard dans la semaine ne tiendrait pas crue au frigo. */
+const putAwayStep = (freeze: readonly string[], time: HHMM): Draft => ({
+  id: "rangement", kind: "cuisine", time, title: "Range les courses", logKeys: [],
+  lines: [{ text: capital(freezeText(freeze).replace("En rentrant, ", "")) }, { text: "Le reste va au frigo et au placard." }],
+});
+
+/** « Fais le batch » : combien de temps, jusqu'à quand ; la suite se lit une étape à la fois sur sa page. */
+function batchStep(b: BatchDay, at: HHMM): Draft {
+  const what = [...(b.dishes > 0 ? [plural(b.dishes, "plat")] : []), ...(b.starches > 0 ? [plural(b.starches, "féculent")] : [])].join(" et ");
+  return {
+    id: "batch", kind: "batch", time: at, until: fromMinutes(Math.min(23 * 60, toMinutes(at) + b.min)), title: "Fais le batch", logKeys: [], done: "Tout est cuisiné",
+    link: { label: "Commencer, une étape à la fois", href: b.href, telegram: "Dans l'appli, touche « Batch » puis « Je commence »." },
+    lines: [{ text: `${what} pour la semaine : ${formatDuration(b.min)}, fini vers ${clock(fromMinutes(toMinutes(at) + b.min))}.` }],
+  };
 }
 
 function sessionSteps(input: Pick<StepsInput, "plan" | "goMin">, sessions: readonly SessionEval[]): Draft[] {
@@ -362,9 +452,9 @@ function addBottles({ plan, goMin }: Pick<StepsInput, "plan" | "goMin">, session
 /** Réveil : une consigne à part avant de partir au Bureau ; à la maison, en tête de la première consigne du jour. */
 function addWakeUp({ plan, dishes, weighIn, tape, wakeAt }: StepsInput, out: Draft[]) {
   const dinner = dishes.diner;
-  const thaw = dinner && !plan.isTravelDay && isFrozenDish(dinner) ? thawOrder(dinner) : null;
+  const thaw = dinner && !plan.isTravelDay && needsThaw(dinner, plan.date) ? thawOrder(dinner) : null;
   const kit: StepLine | null = plan.isTravelDay ? { text: "Emporte ton shaker, de la Clear Whey et des compotes sans sucres ajoutés." } : null;
-  const link = tape ? { link: { label: "Noter mes mesures", href: "/progres#mesures" } } : {};
+  const link = tape ? { link: { label: "Noter mes mesures", href: "/progres#mesures", telegram: "Note-les dans l'appli : Mes progrès." } } : {};
   const first = [...out].sort((a, b) => toMinutes(a.time) - toMinutes(b.time))[0];
   if (!first || !(weighIn || tape || thaw || kit)) return;
   const rest = [thaw, kit].filter((x): x is StepLine => x !== null);
@@ -382,10 +472,10 @@ function addWakeUp({ plan, dishes, weighIn, tape, wakeAt }: StepsInput, out: Dra
 }
 
 /** Le soir, tout ce qui se prépare pour demain, en une fois. */
-function tonight({ tasks, tomorrow, dishes }: StepsInput, dinnerAt: number): Draft {
+function tonight({ plan, tasks, tomorrow, dishes }: StepsInput, dinnerAt: number): Draft {
   const lines: StepLine[] = (["petit_dejeuner", "dejeuner", "collation"] as const).flatMap((slot) => {
     const d = tomorrow.dishes[slot];
-    return d && isFrozenDish(d) && d.id !== dishes.diner?.id ? [thawOrder(d)] : [];
+    return d && needsThaw(d, addDays(plan.date, 1)) && d.id !== dishes.diner?.id ? [thawOrder(d)] : [];
   });
   for (const t of tasks) if (t.order && (t.kind === "decongeler" || t.kind === "oeufs" || (t.kind === "minibatch" && t.min === 0))) lines.push({ text: t.order });
   const office = tomorrow.bag.length > 0;
@@ -407,6 +497,8 @@ function tonight({ tasks, tomorrow, dishes }: StepsInput, dinnerAt: number): Dra
     }
   const toDo = lines.length > 0;
   for (const u of tomorrow.untimed ?? []) lines.push({ text: `Demain, « ${u.title} » n'a pas d'heure : je l'ai placée à ${clock(u.start)}.` });
+  if (tomorrow.tripAt) lines.push({ text: `Demain à ${clock(tomorrow.tripAt)} : les courses. Le menu est prêt, ta liste aussi.` });
+  if (tomorrow.batch) lines.push({ text: `Demain à ${clock(tomorrow.batch.at)} : le batch, ${formatDuration(tomorrow.batch.min)} en cuisine.` });
   if (tomorrow.vacation) lines.push({ text: "Demain, vacances : plus aucune consigne, sauf tes séances. Profite !" });
   return {
     id: "soir", kind: "soir", time: fromMinutes(Math.min(23 * 60, Math.max(toMinutes(STEP_RULES.prepAt), dinnerAt + STEP_RULES.prepAfterDinnerMin))), until: "23:59",
@@ -419,6 +511,10 @@ function arrange(drafts: Draft[], sessions: readonly SessionEval[]): Step[] {
   for (const s of drafts)
     if (s.kind !== "seance")
       for (const e of sessions) if (toMinutes(s.time) > toMinutes(e.start) && toMinutes(s.time) < toMinutes(e.end)) s.time = e.end;
+  // Courses et batch gardent leur propre consigne (leur page, leur bouton) : juste après celle de la même heure.
+  for (const s of drafts)
+    if (s.kind === "courses" || s.kind === "batch")
+      while (drafts.some((o) => o !== s && o.time === s.time)) s.time = fromMinutes(toMinutes(s.time) + 5);
   const sorted = [...drafts].sort((a, b) => toMinutes(a.time) - toMinutes(b.time) || Number(a.kind === "seance") - Number(b.kind === "seance"));
   const merged: Draft[] = [];
   for (const s of sorted) {

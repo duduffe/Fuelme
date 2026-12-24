@@ -67,7 +67,7 @@ describe("mode Déplacement (SQLite)", () => {
     expect(week.menu["2026-12-08"]!.dejeuner.recipeId).toBeNull();
     expect(week.menu["2026-12-08"]!.diner.recipeId).not.toBeNull();
     const rizWith = (db2: typeof db) =>
-      liveWeek(db2, WEEK, NOW)!.shopping.groups.flatMap((g) => g.items).filter((i) => i.name.includes("Lego athlète")).reduce((s, i) => s + i.quantity, 0);
+      liveWeek(db2, WEEK, NOW)!.shopping.groups.flatMap((g) => g.items).filter((i) => i.name.includes("pour une personne")).reduce((s, i) => s + i.quantity, 0);
     const before = rizWith(db);
     setWorkMode(db, "2026-12-09", "travel");
     expect(rizWith(db)).toBeLessThan(before);

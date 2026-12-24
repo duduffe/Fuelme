@@ -12,7 +12,7 @@ export const STORE_LABELS: Record<(typeof STORES)[number], string> = {
   ferme_collonges: "Ferme de Collonges / Boucherie André",
   grand_frais: "Grand Frais",
   picard: "Picard",
-  gms: "GMS Leclerc / Carrefour",
+  gms: "Leclerc / Carrefour",
   /** Introuvable en grande surface (whey, blancs d'œufs liquides…). */
   en_ligne: "En ligne / magasin de sport",
 };

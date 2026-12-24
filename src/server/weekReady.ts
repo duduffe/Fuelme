@@ -38,6 +38,7 @@ const WHY: Record<Repair["why"], ((title: string) => string) | null> = {
   allergie: (t) => `« ${t} » contient des œufs, et ton conjoint mange avec toi.`,
   bureau: (t) => `« ${t} » n'est pas prêt à emporter.`,
   trop_tard: (t) => `« ${t} » ne se garde pas jusque-là.`,
+  manque: (t) => `Il n'y a pas de quoi faire « ${t} ».`,
   menu: null,
 };
 

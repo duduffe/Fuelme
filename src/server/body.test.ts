@@ -40,7 +40,7 @@ describe("suivi « m'affiner » depuis SQLite", () => {
     const first = (date: string) => loadSteps(db, date, { date, time: "06:15" }).steps[0]!;
     const asked = (date: string) => JSON.stringify(first(date).lines).includes("tes 4 mesures");
     expect(["2026-12-25", "2026-12-26", "2026-12-27"].map(asked)).toEqual([false, true, false]);
-    expect(first("2026-12-26").link).toEqual({ label: "Noter mes mesures", href: "/progres#mesures" });
+    expect(first("2026-12-26").link).toMatchObject({ label: "Noter mes mesures", href: "/progres#mesures" });
     saveMeasure(db, { date: "2026-12-26", weightKg: null, waistCm: 90, hipsCm: null });
     expect(asked("2026-12-26")).toBe(false);
   });

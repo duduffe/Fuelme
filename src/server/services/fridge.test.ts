@@ -81,7 +81,7 @@ describe("Mon frigo (SQLite)", () => {
     const db = fresh();
     const week = startManualWeek(db, WEEK, NOW);
     expect(weekProgress(week)).toEqual({ hasMenu: false, toBuy: 0 });
-    expect(week.shopping.groups.flatMap((g) => g.items).filter((i) => /Lego/.test(i.name))).toEqual([]);
+    expect(week.shopping.groups.flatMap((g) => g.items).filter((i) => /pour une personne/.test(i.name))).toEqual([]);
     const generated = generateWeek(db, WEEK, NOW);
     expect(startManualWeek(db, WEEK, NOW).menu).toEqual(generated.menu);
   });

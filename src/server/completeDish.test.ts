@@ -32,7 +32,7 @@ describe("plat complet hors-Lego (SQLite + Telegram)", () => {
     })).toMatchObject({ ok: true });
     generateWeek(db, WEEK, NOW);
     const pizza = listRecipes(db).find((r) => r.slug === "pizza-skyr")!;
-    const lego = (m: ReturnType<typeof liveWeek>) => m!.shopping.groups.flatMap((g) => g.items).filter((i) => i.name.includes("Lego athlète")).reduce((s, i) => s + i.quantity, 0);
+    const lego = (m: ReturnType<typeof liveWeek>) => m!.shopping.groups.flatMap((g) => g.items).filter((i) => i.name.includes("pour une personne")).reduce((s, i) => s + i.quantity, 0);
     const fm = listRecipes(db).find((r) => r.slug === "filet-mignon-basse-temp-moutarde")!;
     const w = getWeek(db, WEEK)!;
     const set = (id: number) => {

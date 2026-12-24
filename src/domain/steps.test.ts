@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { computeDayPlan, type DayPlan } from "./dayPlan";
 import { officeBagItems } from "./daySummary";
 import { planInput, wo } from "./fixtures.test-utils";
-import { daySteps, inSession, neededText, nowAndNext, oneWay, stepToSend, vacationSteps, type Step, type StepDish, type StepsInput } from "./steps";
+import { batchTime, daySteps, inSession, needsThaw, neededText, nowAndNext, oneWay, stepToSend, tripTime, vacationSteps, type BatchDay, type ShoppingTrip, type Step, type StepDish, type StepsInput } from "./steps";
 import { clock, toMinutes } from "./time";
 
 type Session = Parameters<typeof wo>[0];
@@ -73,7 +73,7 @@ describe("un lundi de bureau, muscu à 12 h 30", () => {
     expect(lines(soir).join(" ")).not.toMatch(/électrolytes/i);
   });
   it("mensurations : la page pour les noter est à portée de main", () => {
-    expect(steps[0]!.link).toEqual({ label: "Noter mes mesures", href: "/progres#mesures" });
+    expect(steps[0]!.link).toEqual({ label: "Noter mes mesures", href: "/progres#mesures", telegram: "Note-les dans l'appli : Mes progrès." });
   });
 });
 
@@ -316,5 +316,79 @@ describe("un imprévu, dans les consignes", () => {
     expect(lines(steps.find((s) => s.id === "prise:dejeuner"))).toContain("Achète près du bureau : 160 g de jambon, 2 wraps semi-complets.");
     expect(lines(steps.find((s) => s.id === "prise:diner"))).toContain("Rien au menu : touche « Un imprévu ? », puis « Pas de dîner ».");
     expect(lines(steps.find((s) => s.id === "prise:collation"))).toContain("250 g de skyr 0 % et 1 fruit.");
+  });
+});
+
+describe("samedi : les courses", () => {
+  const SATURDAY = "2027-01-09";
+  const TRIP: ShoppingTrip = {
+    href: "/courses?w=2027-01-11", started: false, pantry: ["huile d'olive"],
+    stores: [{ label: "Grand Frais", items: ["brocoli : 600 g", "citron : 4"] }, { label: "Picard", items: ["crevettes : 700 g"] }],
+    freeze: ["400 g de filets de poulet (dimanche)", "700 g de rumsteck (jeudi)"],
+  };
+  const steps = daySteps(base(planOf(SATURDAY, false), { trip: TRIP }));
+  it("à 10 h : le placard, puis un magasin par ligne, la liste repliée, et un seul bouton", () => {
+    const s = at(steps, "10:00")!;
+    expect(s).toMatchObject({ id: "courses", kind: "courses", title: "Fais les courses", done: "Tout est acheté", link: { label: "Ouvrir ma liste", href: TRIP.href } });
+    expect(s.lines).toEqual([
+      { text: "Avant de partir, vérifie ton placard : 1 produit.", how: ["huile d'olive"], list: true },
+      { text: "Grand Frais : 2 articles.", how: ["brocoli : 600 g", "citron : 4"], list: true },
+      { text: "Picard : 1 article.", how: ["crevettes : 700 g"], list: true },
+    ]);
+  });
+  it("au retour : ce qui va au congélateur, un sachet par jour ; rien à congeler, pas de consigne", () => {
+    expect(at(steps, "12:00")).toMatchObject({ id: "rangement", title: "Range les courses" });
+    expect(lines(at(steps, "12:00"))).toEqual(["Mets au congélateur, un sachet par jour : 400 g de filets de poulet (dimanche), 700 g de rumsteck (jeudi).", "Le reste va au frigo et au placard."]);
+    expect(daySteps(base(planOf(SATURDAY, false), { trip: { ...TRIP, freeze: [] } })).some((s) => s.id === "rangement")).toBe(false);
+  });
+  it("la marche attend le retour des courses ; avec le batch le même jour, elle saute", () => {
+    expect(steps.filter((s) => s.kind === "marche").map((s) => s.time)).toEqual(["14:30"]);
+    expect(daySteps(base(planOf("2027-01-10", false), { trip: TRIP, batch: { href: "/batch", min: 120, dishes: 3, starches: 1 } })).some((s) => s.kind === "marche")).toBe(false);
+  });
+  it("une séance le matin : les courses passent après, sans mordre sur l'en-cas", () => {
+    const plan = (startTime: string) => planOf(SATURDAY, false, [{ ...COURSE, startTime }]);
+    expect(tripTime(plan("08:30"), "19:10")).toBe("10:00"); // finie à 9 h 45
+    expect(tripTime(plan("10:30"), "19:10")).toBe("14:00");
+    expect(tripTime(plan("12:30"), "19:10")).toBe("14:00"); // 10 h à 12 h : l'en-cas de 11 h 50 n'y serait plus
+    expect(tripTime(plan("16:30"), "19:10")).toBe("10:00");
+    // Retour de vacances en semaine : après le travail.
+    expect(tripTime(planOf("2027-01-05", true), "19:10")).toBe("18:45");
+    expect(tripTime(planOf("2027-01-06", false), "19:10")).toBe("17:30");
+  });
+  it("liste entamée : « Finis les courses » ; la veille au soir, l'heure est dite", () => {
+    expect(daySteps(base(planOf(SATURDAY, false), { trip: { ...TRIP, started: true } })).find((s) => s.id === "courses")!.title).toBe("Finis les courses");
+    const friday = daySteps(base(planOf("2027-01-08", false), { tomorrow: { dishes: {}, bag: [], tripAt: "10:00" } })).at(-1)!;
+    expect(friday).toMatchObject({ title: "Ta journée est finie", lines: [{ text: "Demain à 10 h : les courses. Le menu est prêt, ta liste aussi." }] });
+  });
+});
+
+describe("dimanche : le batch", () => {
+  const SUNDAY = "2027-01-10";
+  const BATCH: BatchDay = { href: "/batch?w=2027-01-11", min: 155, dishes: 4, starches: 2 };
+  it("à 14 h 30 : ce qu'il y a à faire, la durée, l'heure de fin", () => {
+    const s = at(daySteps(base(planOf(SUNDAY, false), { batch: BATCH })), "14:30")!;
+    expect(s).toMatchObject({ id: "batch", title: "Fais le batch", done: "Tout est cuisiné", until: "16:30", link: { href: BATCH.href } });
+    expect(lines(s)).toEqual(["4 plats et 2 féculents pour la semaine : 2 h 35, fini vers 17 h 05."]);
+  });
+  it("jamais pendant une séance, ni avant la fin des courses du même jour", () => {
+    const plan = (startTime: string) => planOf(SUNDAY, false, [{ ...COURSE, startTime }]);
+    expect(batchTime(plan("09:00"), 155)).toBe("14:30");
+    expect(batchTime(plan("15:00"), 155)).toBe("10:00");
+    expect(batchTime(planOf(SUNDAY, false), 155, "10:00")).toBe("14:30");
+    expect(batchTime(planOf(SUNDAY, false), 155, "14:00")).toBe("17:00");
+  });
+  it("la collation garde sa consigne, à son heure ; la veille au soir, l'heure et la durée du batch sont dites", () => {
+    const steps = daySteps(base(planOf(SUNDAY, false), { batch: BATCH }));
+    expect(steps.filter((s) => s.id === "prise:collation")).toHaveLength(1);
+    const saturday = daySteps(base(planOf("2027-01-09", false), { tomorrow: { dishes: {}, bag: [], batch: { at: "14:30", min: 155 } } })).at(-1)!;
+    expect(lines(saturday)).toEqual(["Demain à 14 h 30 : le batch, 2 h 35 en cuisine."]);
+  });
+});
+
+describe("ce qui sort du congélateur", () => {
+  it("un plat du batch mangé le lundi ou le mardi est resté au frigo ; la viande d'une cuisson du jour, jamais", () => {
+    expect(["2027-01-04", "2027-01-05", "2027-01-06", "2027-01-10"].map((d) => needsThaw(PORC, d))).toEqual([false, false, true, true]);
+    expect(needsThaw(COLIN, "2027-01-04")).toBe(true);
+    expect(needsThaw(POULET, "2027-01-07")).toBe(false);
   });
 });

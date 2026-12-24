@@ -58,6 +58,10 @@ const RULES: readonly CanonRule[] = [
   // Plus jamais de blancs d'œufs en brique sur la liste (demande de l'Athlète) : une fiche qui en contient
   // encore fait acheter des œufs entiers (1 blanc ≈ 33 g), dont on ne garde que les blancs.
   { re: /^blancs? d oeufs?( liquides?| pasteurises?)?( \(brique\)| en brique)?$/, name: "œufs", store: "gms", gPerPiece: 33 },
+  // Laitage du dessert : le même skyr que le reste de la semaine, sur une seule ligne.
+  { re: /^skyr 0 % ou yaourt( \(dessert de l athlete\))?$/, name: "skyr 0 %", store: "gms", listOnly: true },
+  // Une seule marque à lire dans le rayon.
+  { re: /^barre proteinee de 45 g environ \(esn designer ou nutripure\)$/, name: "barre protéinée de 45 g (ESN Designer)", store: "en_ligne", listOnly: true },
   // Même produit écrit de deux façons.
   { re: /^citrons?$/, name: "citron" },
   { re: /^citrons? verts?$/, name: "citron vert" },

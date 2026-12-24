@@ -1,4 +1,4 @@
-import { addDays, clock, compareLocal, weekStart, type IsoDate, type LocalNow } from "./time";
+import { addDays, clock, compareLocal, isoWeekday, weekStart, type HHMM, type IsoDate, type LocalNow } from "./time";
 
 /**
  * Repères « quand » et « quoi faire » des pages Menu, Courses et Batch (fonctions pures, date injectée).
@@ -14,6 +14,15 @@ export const WEEK_RHYTHM = {
   batch: { daysBefore: 1, time: "14:30" },
 } as const;
 export type WeekMoment = keyof typeof WEEK_RHYTHM;
+
+/** Heures de repli quand une séance tombe au même moment, dans l'ordre. */
+export const SHOPPING_TIMES: readonly HHMM[] = [WEEK_RHYTHM.shopping.time, "14:00", "16:00"];
+export const BATCH_TIMES: readonly HHMM[] = [WEEK_RHYTHM.batch.time, "10:00", "17:00"];
+/** Durée comptée pour les courses, trajets compris (min). */
+export const SHOPPING_MIN = 120;
+
+/** Semaine préparée ce jour-là : le week-end, celle qui vient ; un jour de semaine, celle en cours. */
+export const weekToPrepare = (date: IsoDate): IsoDate => addDays(weekStart(date), isoWeekday(date) >= 6 ? 7 : 0);
 
 /** Semaine à venir dont le menu n'est pas encore fait : l'appli s'en charge le vendredi soir. */
 export const menuComing = (week: IsoDate, today: IsoDate): boolean => today <= addDays(week, -WEEK_RHYTHM.menu.daysBefore);

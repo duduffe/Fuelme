@@ -187,6 +187,11 @@ export const CATALOG_FIXES: readonly { id: string; slugs: readonly string[]; for
     id: "2026-12-pousses-de-soja-cuites",
     slugs: ["gado-gado-oeufs-durs-cacahuete"],
   },
+  {
+    // 24 décembre 2026 : trois fiches dont les étapes étaient collées en un seul bloc.
+    id: "2026-12-etapes-separees",
+    slugs: ["moules-citronnelle-gingembre", "crevettes-al-ajillo-poivrons", "poulet-caramel-gingembre-vietnamien"],
+  },
 ];
 
 export type CatalogFixResult = { updated: string[]; kept: string[] };

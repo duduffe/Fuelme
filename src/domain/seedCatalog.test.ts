@@ -384,6 +384,10 @@ describe("catalogue : ingrédients bannis par l'Athlète", () => {
     expect(bad).toEqual([]);
   });
 
+  it("étapes lisibles une à une : jamais de retour à la ligne écrit en toutes lettres", () => {
+    expect(catalog.filter((r) => r.steps_md?.includes("\\n")).map((r) => r.slug)).toEqual([]);
+  });
+
   it("pas de veau, nulle part (« Je ne mange pas de veau », 12 décembre 2026)", () => {
     const veal = /\b(veau|escalopes? milanaise|osso.?buco)\b/i;
     expect(catalog.filter((r) => veal.test(r.title) || r.ingredients.some((i) => veal.test(i.name))).map((r) => r.slug)).toEqual([]);

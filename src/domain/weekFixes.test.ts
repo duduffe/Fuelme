@@ -52,6 +52,20 @@ describe("repas touchés", () => {
     expect(affectedMeals(menu, recipes, { missing: [shoppingKey("Carotte", "piece")], notCooked: [] }, WEEK)).toEqual([]);
   });
 
+  it("un aromate, un fond de placard ou une petite quantité : le plat se fait sans, aucun repas à changer", () => {
+    const line = (name: string, unit: Ing["unit"], quantity: number, more: object = {}) => ({ ...ing(name, unit), quantity, ...more });
+    const curry = {
+      ...r(8, "curry-poulet", { ingredients: [] }), servings_famille: 4,
+      ingredients: [line("filets de poulet", "g", 75), line("persil", "piece", 1), line("feta", "g", 100), line("crème légère 15 %", "ml", 200), line("huile d'olive", "ml", 200, { pantry: true })],
+    };
+    const curryMenu: WeekMenu = { "2026-12-09": day({ diner: curry.id }) };
+    const hit = (name: string, unit: Ing["unit"], recipe = curry) => affectedMeals(curryMenu, [recipe], { missing: [shoppingKey(name, unit)], notCooked: [] }, WEEK).length;
+    for (const [name, unit] of [["persil", "piece"], ["feta", "g"], ["huile d'olive", "ml"]] as const) expect(hit(name, unit), name).toBe(0);
+    for (const [name, unit] of [["filets de poulet", "g"], ["crème légère 15 %", "ml"]] as const) expect(hit(name, unit), name).toBe(1);
+    // Une collation pour une personne : 100 g, c'est l'essentiel.
+    expect(hit("feta", "g", { ...curry, servings_famille: 1 })).toBe(1);
+  });
+
   it("plat ou base pas cuisiné : ses repas, et ceux des plats qui utilisent la base", () => {
     const got = affectedMeals(menu, recipes, { missing: [], notCooked: [mijote.id, poulet.id] }, WEEK);
     expect(got.map((m) => [m.date, m.slot, m.notCooked])).toEqual([

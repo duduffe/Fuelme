@@ -385,7 +385,7 @@ export const EA_RULES = {
 } as const;
 
 /** La marche des jours sans séance ni vélotaf : à 11 h, ou après le déjeuner un jour de Bureau. */
-export const WALK = { durationMin: 30, start: "11:00" as HHMM, officeAfterLunchMin: 30 } as const;
+export const WALK = { durationMin: 30, start: "11:00" as HHMM, officeAfterLunchMin: 30, /** Le jour des courses : au retour, après le déjeuner. */ afterShopping: "14:30" as HHMM } as const;
 
 export const NOTIFICATION_RULES = {
   /** Après une coupure, une notification manquée n'est rattrapée que si elle a moins de 2 h de retard. */

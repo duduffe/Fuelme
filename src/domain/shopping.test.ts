@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import type { WeekMenu } from "./menu";
 import { RecipeFileSchema } from "./recipe.schema";
-import { buildShoppingList, isProteinLine, familyFactor, occurrenceWeight, preparationIngredients, shoppingExport, shoppingKey, starchNeeds, weekPreparations, type Preparation } from "./shopping";
+import { buildShoppingList, isProteinLine, familyFactor, itemLine, leftToBuy, occurrenceWeight, preparationIngredients, shoppingExport, shoppingKey, starchNeeds, toFreeze, weekPreparations, type Preparation } from "./shopping";
 import type { MealSlot } from "./types";
 
 const seed = RecipeFileSchema.parse(JSON.parse(readFileSync("src/test-fixtures/seed-minimal.json", "utf8"))).map((r, i) => ({ ...r, id: i + 1 }));
@@ -57,7 +57,7 @@ describe("liste de courses", () => {
   });
 
   it("féculents Lego : grammes crus = cuits / rendement, arrondis à 10 g au-dessus", () => {
-    expect(item("Riz basmati (Lego")).toMatchObject({ quantity: 100, store: "gms" }); // 250 g cuits / 2,5
+    expect(item("Riz basmati (pour une personne)")).toMatchObject({ quantity: 100, store: "gms" }); // 250 g cuits / 2,5
     expect(item("Patate douce")).toMatchObject({ quantity: 220, store: "grand_frais" });
   });
 
@@ -215,6 +215,42 @@ describe("export de la liste de courses", () => {
   it("seulement ce qui reste à acheter : hors placard, hors « Déjà à la maison », hors chariot ; préfixe enseigne", () => {
     expect(shoppingExport(groups, { checked: ["e|g"], home: ["a|g"] })).toEqual(["[Grand Frais] brocoli — 1,14 kg", "[GMS] œufs — 6 pc"]);
     expect(shoppingExport(groups, { checked: [] })).toHaveLength(4);
+  });
+  it("magasin par magasin : ce qui reste, sans « pas trouvé » ni magasin vide ; une ligne se lit d'un coup", () => {
+    const left = leftToBuy(groups, { checked: ["a|g"], missing: ["b|g"], home: [] });
+    expect(left.map((g) => [g.label, g.items.map(itemLine)])).toEqual([["GMS", ["œufs : 6", "skyr : 300 g"]]]);
+    expect(leftToBuy(groups, { checked: ["a|g", "b|g", "d|piece", "e|g"] })).toEqual([]);
+  });
+});
+
+describe("à congeler en rentrant des courses", () => {
+  const meat = (id: number, over: object = {}) => ({
+    ...seed[0]!, id, slug: `m${id}`, title: `M${id}`, yield_athlete_meals: 1, batch_cooking: false,
+    ingredients: [
+      { name: "filets de poulet", quantity: 404, unit: "g", store: "ferme_collonges", scope: "famille", pantry: false, base: null },
+      { name: "brocoli", quantity: 600, unit: "g", store: "grand_frais", scope: "famille", pantry: false, base: null },
+    ], ...over,
+  }) as (typeof seed)[number];
+  const freeze = (menu: WeekMenu, recipes: ReturnType<typeof meat>[], more: Partial<Parameters<typeof buildShoppingList>[0]> = {}) =>
+    toFreeze(buildShoppingList({ preparations: weekPreparations(menu, recipes), starchCookedG: new Map(), ...more }));
+
+  it("la viande cuite le jour même à partir du mercredi, un sachet par jour ; ni les légumes, ni le début de semaine", () => {
+    const menu: WeekMenu = { "2026-12-07": day({ diner: 901 }), "2026-12-10": day({ diner: 902 }), "2026-12-13": day({ diner: 903 }) };
+    const recipes = [meat(901), meat(902), meat(903)];
+    expect(freeze(menu, recipes)).toEqual([
+      "410 g de filets de poulet (jeudi)", "410 g de filets de poulet (dimanche)",
+    ]);
+  });
+  it("un plat du batch reste au frigo : il est cuit le dimanche", () => {
+    expect(freeze({ "2026-12-10": day({ diner: 901 }) }, [meat(901, { batch_cooking: true })])).toEqual([]);
+  });
+  it("déjà en partie acheté : jamais plus à congeler que ce qui reste à acheter", () => {
+    expect(freeze({ "2026-12-10": day({ diner: 901 }) }, [meat(901)], { stock: new Map([["poulet", 300]]) as never })).toEqual(["110 g de filets de poulet (jeudi)"]);
+  });
+  it("base du mini-batch : seulement ce qui se cuit le mercredi", () => {
+    const base = { base: { title: "Base poulet", ingredients: [{ name: "filets de poulet", quantity: 1000, unit: "g", store: "ferme_collonges", scope: "famille", pantry: false }] as never }, factor: 1, cookedG: 700, midweekG: 350 };
+    expect(freeze({}, [], { bases: [base] })).toEqual(["500 g de filets de poulet (mercredi)"]);
+    expect(freeze({}, [], { bases: [{ ...base, midweekG: 0 }] })).toEqual([]);
   });
 });
 

@@ -39,11 +39,13 @@ export interface ShoppingState {
   missing?: string[];
   /** Batch : plats ou bases « Pas cuisiné » (ids de recettes) ; repas touchés signalés. */
   notCooked?: number[];
+  /** Fonds de placard vérifiés avant de partir : « Il en manque », donc à acheter. */
+  restock?: string[];
   /** Articles retirés de la liste parce que « Mon frigo » les couvre. */
   fridge?: string[];
 }
 
-type ShoppingMarks = Pick<ShoppingState, "checked" | "home" | "missing" | "notCooked">;
+type ShoppingMarks = Pick<ShoppingState, "checked" | "home" | "missing" | "notCooked" | "restock">;
 const NO_MARKS: ShoppingMarks = { checked: [], home: [] };
 
 export interface StoredWeek {
@@ -311,7 +313,7 @@ function derive(db: Db, menu: WeekMenu, recipes: readonly RecipeWithId[], now: L
     shopping: {
       groups, checked: marks.checked.filter((k) => keys.has(k)), home: (marks.home ?? []).filter((k) => keys.has(k)),
       // Gardés tels quels : un plat remplacé fait sortir l'article de la liste, il reste introuvable cette semaine.
-      missing: marks.missing ?? [], notCooked: marks.notCooked ?? [], fridge: covered,
+      missing: marks.missing ?? [], notCooked: marks.notCooked ?? [], restock: (marks.restock ?? []).filter((k) => keys.has(k)), fridge: covered,
     },
     batch: scheduleBatch({ preparations, starchCookedG, bases, ...(monday ? { midweekDate: addDays(monday, 2) } : {}) }),
   };
@@ -550,11 +552,13 @@ export function refreshWeek(db: Db, weekStart: IsoDate, now: LocalNow): StoredWe
   return week ? writeWeek(db, weekStart, week.menu, now, week.shopping) : null;
 }
 
-/** Coche « Dans le chariot » (`cart`), « Déjà à la maison » (`home`) ou « Pas trouvé » (`missing`) d'un article. */
-export function toggleShoppingItem(db: Db, weekStart: IsoDate, key: string, list: "cart" | "home" | "missing" = "cart"): boolean {
+export type ShoppingMark = "cart" | "home" | "missing" | "restock";
+
+/** Coche « Dans le chariot » (`cart`), « Déjà à la maison » (`home`), « Pas trouvé » (`missing`) ou « Il en manque » (`restock`) d'un article. */
+export function toggleShoppingItem(db: Db, weekStart: IsoDate, key: string, list: ShoppingMark = "cart"): boolean {
   const week = readWeek(db, weekStart);
   if (!week) return false;
-  const field = list === "home" ? "home" : list === "missing" ? "missing" : "checked";
+  const field = list === "cart" ? "checked" : list;
   const set = new Set(week.shopping[field] ?? []);
   if (set.has(key)) set.delete(key);
   else set.add(key);

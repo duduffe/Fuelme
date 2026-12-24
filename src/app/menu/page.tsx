@@ -36,7 +36,7 @@ import { guestCount, partySummary } from "@/domain/guests";
 export const dynamic = "force-dynamic";
 
 /** Pourquoi un repas ne peut plus avoir lieu tel quel. */
-const CHANGING_LABEL = { allergie: "Des œufs, et ton conjoint est là", bureau: "Pas prêt à emporter", trop_tard: "Ne se garde pas jusque-là" } as const;
+const CHANGING_LABEL = { allergie: "Des œufs, et ton conjoint est là", bureau: "Pas prêt à emporter", trop_tard: "Ne se garde pas jusque-là", manque: "Il manque un article" } as const;
 
 const hm = (min: number) => `${Math.floor(min / 60)} h ${String(min % 60).padStart(2, "0")}`;
 

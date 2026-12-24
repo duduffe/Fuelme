@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { openDb, runMigrations } from "./db/client";
 import { loadSeedIfEmpty } from "./db/seed";
 import { workouts } from "./db/schema";
-import { isEvening, loadHome, loadWeekDays, weekTodo } from "./home";
+import { isEvening, loadHome, loadWeekDays } from "./home";
 import { closeDay, markStep } from "./services/steps";
 import { generateWeek } from "./services/menu";
 import { createVacation } from "./vacations";
@@ -60,11 +60,10 @@ describe("accueil : maintenant et ensuite", () => {
   it("une seule ligne de motivation, avec le jour du lancement", () => {
     const { db } = setup();
     const home = loadHome(db, at("09:30"));
-    expect(home.launch).toBe(true);
     expect(home.line).toMatch(/^Lancement, jour 1 sur 14\. Dans 3 jours suivis, tu gagnes : /);
     closeDay(db, D, at("20:31"));
     expect(loadHome(db, at("20:32")).line).toMatch(/^Lancement, jour 1 sur 14\. Série repas : 1 jour\. Encore \d+ et tu gagnes : /);
-    expect(loadHome(db, at("09:30", "2027-01-19"))).toMatchObject({ launch: false });
+    expect(loadHome(db, at("09:30", "2027-01-19")).line).not.toContain("Lancement");
   });
   it("vacances : plus rien à suivre, sauf partir en séance", () => {
     const { db, add } = setup();
@@ -82,12 +81,5 @@ describe("bandeau de la semaine", () => {
     const days = loadWeekDays(db, "2027-01-06", at("09:00"));
     expect(days.map((d) => d.date)).toEqual(["2027-01-04", "2027-01-05", "2027-01-06", "2027-01-07", "2027-01-08", "2027-01-09", "2027-01-10"]);
     expect(days.filter((d) => d.isVacation).map((d) => d.weekday)).toEqual([6, 7]);
-  });
-  it("ce qui reste à préparer : rien si la semaine est prête, le menu de la suivante dès le vendredi", () => {
-    const { db } = setup();
-    expect(weekTodo(db, at("09:00"))).toBeNull();
-    expect(weekTodo(db, at("09:00", "2027-01-08"))).toMatchObject({ week: "2027-01-11", step: { id: "menu", n: 1 } });
-    createVacation(db, "2027-01-11", "2027-01-17", at("09:00", "2027-01-08"));
-    expect(weekTodo(db, at("09:00", "2027-01-08"))).toBeNull();
   });
 });

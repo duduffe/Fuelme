@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { candidatesFor, catalogSize, dinnerReadyMin, DINNER_FINISH_MIN, choosePick, emptySlots, eveningWorkMin, generateWeekMenu, isAssembly, weekBatchLoad, eveningOverflow, overRepeatedSlots, hardCandidates, isTurkey, TURKEY_WEEK_MAX, isRiceMeal, RICE_WEEK_MAX, MAIN_DISH_WEEK_MAX, weekUseCap, keptManualPicks, menuUsages, rankCandidates, swapPick, type MenuDay, type MenuRecipe } from "./menu";
+import { candidatesFor, catalogSize, dinnerReadyMin, DINNER_FINISH_MIN, choosePick, emptySlots, eveningWorkMin, generateWeekMenu, isAssembly, mealBlocked, weekBatchLoad, eveningOverflow, overRepeatedSlots, hardCandidates, isTurkey, TURKEY_WEEK_MAX, isRiceMeal, RICE_WEEK_MAX, MAIN_DISH_WEEK_MAX, weekUseCap, keptManualPicks, menuUsages, rankCandidates, swapPick, type MenuDay, type MenuRecipe } from "./menu";
 import { batchFits, batchLoad } from "./batch";
 import { addDays } from "./time";
 import type { DayColor, MealSlot } from "./types";
@@ -735,6 +735,15 @@ describe("étape 4 : temps du soir, plats d'assemblage, bases dans le batch", ()
       expect(r?.slug.startsWith("minute-") ?? false, `dîner ${i}`).toBe(false);
     }
     expect(emptySlots(menu, days)).toMatchObject({ dejeuner: 0, diner: 0 });
+  });
+});
+
+describe("moules fraîches, achetées le samedi", () => {
+  const moules = recipe({ slug: "moules", slots: ["diner"], protein_main: "moules" });
+  const day = (batchAgeDays?: number): MenuDay => ({ date: WEEK, isOffice: false, colors: colors("vert"), ...(batchAgeDays === undefined ? {} : { batchAgeDays }) });
+  it("le lundi au plus tard ; un menu déjà fait se répare", () => {
+    expect([1, 2, 7, undefined].map((d) => hardCandidates([moules], day(d), "diner").length)).toEqual([1, 0, 0, 1]);
+    expect([1, 2, undefined].map((d) => mealBlocked(moules, day(d), "diner", []))).toEqual([null, "trop_tard", null]);
   });
 });
 

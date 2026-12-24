@@ -13,3 +13,6 @@ export function normalizeText(s: string): string {
     .replace(/[’`]/g, "'")
     .trim();
 }
+
+/** « de skyr », « d'œufs », « de haricots » : la préposition devant un aliment, h aspiré compris. */
+export const de = (name: string): string => (/^(?:[aeiouàâéèêëîïôûœ]|h(?!aricot|arissa|ach|oumous|areng|omard))/i.test(name) ? `d'${name}` : `de ${name}`);

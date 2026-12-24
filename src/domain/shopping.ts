@@ -3,7 +3,7 @@ import type { WeekMenu } from "./menu";
 import { STORE_LABELS, STORES, type Recipe } from "./recipe.schema";
 import { canonicalIngredient, canonicalLine, canonicalName, canonicalUnit } from "./ingredientCanon";
 import { subtractStock, type CutId } from "./purchases";
-import { normalizeText } from "./text";
+import { de, normalizeText } from "./text";
 import { addDays, isoWeekday, type IsoDate } from "./time";
 import { MEAL_SLOTS, type MealSlot } from "./types";
 
@@ -231,6 +231,8 @@ export interface ShoppingItem {
   fridge?: boolean;
   /** Part des invités comprise dans `quantity`, par repas ou séjour (« invités du dîner de samedi 26/12 »). */
   guests?: { label: string; quantity: number }[];
+  /** Part à congeler en rentrant, par jour de cuisson (« dimanche ») : elle ne tiendrait pas crue jusque-là. */
+  freeze?: { day: string; quantity: number }[];
 }
 
 export interface ShoppingGroup {
@@ -272,8 +274,8 @@ const WEEKDAYS = ["", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi
 export const FRESH_MEAT_FREEZE_FROM_WEEKDAY = 3;
 /**
  * Cuisson du jour servie à partir du mercredi : sa viande fraîche, achetée le week-end avec le reste, ne tient pas
- * jusque-là au réfrigérateur (2 à 3 jours pour la volaille crue) → « à congeler à l'achat » sur la liste, et rappel
- * de sortie du congélateur la veille au soir (`eveningTasks`). Renvoie le jour (« jeudi »), ou `null`.
+ * jusque-là au réfrigérateur (2 à 3 jours pour la volaille crue) → « à congeler » en rentrant des courses (`toFreeze`),
+ * et rappel de sortie du congélateur la veille au soir (`eveningTasks`). Renvoie le jour (« jeudi »), ou `null`.
  */
 export function freezeDay(p: Pick<Preparation, "meals"> & { recipe: Pick<Recipe, "batch_cooking"> }): string | null {
   if (p.recipe.batch_cooking !== false || !p.meals?.length) return null;
@@ -309,9 +311,11 @@ export function buildShoppingList(input: {
 }): ShoppingGroup[] {
   const round = input.exact ? (q: number) => q : roundUp;
   const items = new Map<string, ShoppingItem>();
-  const add = (rawName: string, rawQuantity: number, rawUnit: ShoppingItem["unit"], rawStore: Store, pantry: boolean, source: string, guestLabel?: string) => {
+  const add = (rawName: string, rawQuantity: number, rawUnit: ShoppingItem["unit"], rawStore: Store, inPantry: boolean, source: string, more: { guest?: string; freeze?: { day: string; share: number } | null } = {}) => {
     // Forme d'achat unique : jamais le même produit sous deux noms ni dans deux magasins.
     const { store } = canonicalIngredient(rawName, rawStore);
+    // Whey et barres se commandent d'avance : à vérifier au placard, pas à chercher en magasin.
+    const pantry = inPantry || store === "en_ligne";
     const { name, quantity, unit } = canonicalLine(rawName, rawQuantity, rawUnit);
     const key = shoppingKey(name, unit);
     const it = items.get(key) ?? { key, name, quantity: 0, unit, store, pantry, sources: [] };
@@ -319,11 +323,18 @@ export function buildShoppingList(input: {
     it.quantity += quantity;
     it.pantry &&= pantry;
     if (!it.sources.includes(source)) it.sources.push(source);
-    if (guestLabel) {
+    if (more.guest) {
       it.guests ??= [];
-      const g = it.guests.find((x) => x.label === guestLabel);
+      const g = it.guests.find((x) => x.label === more.guest);
       if (g) g.quantity += quantity;
-      else it.guests.push({ label: guestLabel, quantity });
+      else it.guests.push({ label: more.guest, quantity });
+    }
+    if (more.freeze && more.freeze.share > 0) {
+      const { day, share } = more.freeze;
+      it.freeze ??= [];
+      const f = it.freeze.find((x) => x.day === day);
+      if (f) f.quantity += quantity * share;
+      else it.freeze.push({ day, quantity: quantity * share });
     }
   };
 
@@ -332,22 +343,26 @@ export function buildShoppingList(input: {
       // Ligne tirée d'une base : rien à acheter (les ingrédients de la base sont ajoutés plus bas).
       if (ing.base) continue;
       // Part famille selon les présents ; supplément athlète inchangé (× préparations).
-      const source = ing.store === "ferme_collonges" && freezeDay(p) ? `${p.recipe.title} (${freezeDay(p)} : à congeler à l'achat)` : p.recipe.title;
+      const source = p.recipe.title;
+      const day = ing.store === "ferme_collonges" ? freezeDay(p) : null;
+      const freeze = day ? { day, share: 1 } : null;
       const total = ing.quantity * lineFactor(p, ing);
       // Invités : leur part est ajoutée avec la mention du repas (« pour le dîner de samedi »).
       const protein = isProteinLine(p.recipe, ing);
       const shares = ing.scope === "famille" ? (p.guestShares ?? []).map((g) => ({ label: g.label, q: ing.quantity * (protein ? g.protein : g.family) })) : [];
       const guestQ = shares.reduce((s, g) => s + g.q, 0);
-      if (total - guestQ > 1e-9 || shares.length === 0) add(ing.name, total - guestQ, ing.unit, ing.store, ing.pantry, source);
-      for (const g of shares) if (g.q > 0) add(ing.name, g.q, ing.unit, ing.store, ing.pantry, `${p.recipe.title} — pour les ${g.label}`, g.label);
+      if (total - guestQ > 1e-9 || shares.length === 0) add(ing.name, total - guestQ, ing.unit, ing.store, ing.pantry, source, { freeze });
+      for (const g of shares) if (g.q > 0) add(ing.name, g.q, ing.unit, ing.store, ing.pantry, `${p.recipe.title} — pour les ${g.label}`, { guest: g.label, freeze });
     }
   for (const b of input.bases ?? [])
     for (const ing of b.base.ingredients)
-      add(ing.name, ing.quantity * b.factor, ing.unit, ing.store, ing.pantry, `Base : ${b.base.title} (${formatQuantity(b.cookedG, "g")} cuits${b.midweekG ? `, dont ${formatQuantity(b.midweekG, "g")} au mini-batch de mercredi` : ""})`);
+      add(ing.name, ing.quantity * b.factor, ing.unit, ing.store, ing.pantry, `Base : ${b.base.title} (${formatQuantity(b.cookedG, "g")} cuits${b.midweekG ? `, dont ${formatQuantity(b.midweekG, "g")} au mini-batch de mercredi` : ""})`,
+        // Cuite au mini-batch du mercredi : elle attend au congélateur aussi.
+        { freeze: ing.store === "ferme_collonges" && b.midweekG ? { day: "mercredi", share: b.midweekG / b.cookedG } : null });
 
   for (const [starch, cooked] of input.starchCookedG) {
     const info = STARCH_INFO[starch];
-    add(`${info.label} (Lego athlète)`, rawStarchG(starch, cooked), "g", info.store, false, `Féculents Lego : ${Math.round(cooked)} g cuits`);
+    add(`${info.label.replace(/\s*\([^)]*\)/g, "")} (pour une personne)`, rawStarchG(starch, cooked), "g", info.store, false, `Féculents Lego : ${Math.round(cooked)} g cuits`);
   }
 
   for (const e of input.extras ?? []) add(e.name, e.quantity, e.unit, e.store, e.pantry, e.source);
@@ -364,7 +379,11 @@ export function buildShoppingList(input: {
     label: STORE_LABELS[store],
     items: remaining
       .filter((i) => i.store === store)
-      .map((i) => ({ ...i, quantity: round(i.quantity, i.unit), ...(i.guests ? { guests: i.guests.map((g) => ({ ...g, quantity: roundUp(g.quantity, i.unit) })) } : {}) }))
+      .map((i) => ({ ...i, quantity: round(i.quantity, i.unit), 
+        ...(i.guests ? { guests: i.guests.map((g) => ({ ...g, quantity: roundUp(g.quantity, i.unit) })) } : {}),
+        // Une partie déjà achetée : jamais plus à congeler que ce qui est encore à acheter.
+        ...(i.freeze ? { freeze: i.freeze.map((f) => ({ ...f, quantity: roundUp(Math.min(f.quantity, i.quantity), i.unit) })) } : {}),
+      }))
       .sort((a, b) => Number(a.pantry) - Number(b.pantry) || a.name.localeCompare(b.name, "fr")),
   })).filter((g) => g.items.length > 0);
 }
@@ -375,17 +394,29 @@ export function formatQuantity(q: number, unit: ShoppingItem["unit"]): string {
   return q >= 1000 ? `${(q / 1000).toLocaleString("fr-FR")} ${unit === "g" ? "kg" : "L"}` : `${q} ${unit}`;
 }
 
+interface ListMarks { checked: readonly string[]; home?: readonly string[]; missing?: readonly string[]; restock?: readonly string[] }
+
 /**
- * Export des articles RESTANT À ACHETER : hors fonds de placard, hors « Déjà à la maison », hors
- * « Dans le chariot », hors « Pas trouvé ». Une ligne par article, préfixée par l'enseigne (Raccourci Apple « Rappels » :
+ * Ce qui reste à acheter, par enseigne : hors « Déjà à la maison », « Dans le chariot », « Pas trouvé », et fonds de placard
+ * sauf ceux notés « Il en manque » (`restock`).
+ */
+export function leftToBuy(groups: readonly ShoppingGroup[], marks: ListMarks): ShoppingGroup[] {
+  const skip = new Set([...marks.checked, ...(marks.home ?? []), ...(marks.missing ?? [])]);
+  const restock = new Set(marks.restock);
+  return groups.map((g) => ({ ...g, items: g.items.filter((i) => (!i.pantry || restock.has(i.key)) && !skip.has(i.key)) })).filter((g) => g.items.length > 0);
+}
+
+/**
+ * Export de ce qui reste à acheter. Une ligne par article, préfixée par l'enseigne (Raccourci Apple « Rappels » :
  * une ligne = un rappel).
  */
-export function shoppingExport(
-  groups: readonly ShoppingGroup[],
-  marks: { checked: readonly string[]; home?: readonly string[]; missing?: readonly string[] },
-): string[] {
-  const skip = new Set([...marks.checked, ...(marks.home ?? []), ...(marks.missing ?? [])]);
-  return groups.flatMap((g) =>
-    g.items.filter((i) => !i.pantry && !skip.has(i.key)).map((i) => `[${g.label}] ${i.name} — ${formatQuantity(i.quantity, i.unit)}`),
-  );
-}
+export const shoppingExport = (groups: readonly ShoppingGroup[], marks: ListMarks): string[] =>
+  leftToBuy(groups, marks).flatMap((g) => g.items.map((i) => `[${g.label}] ${i.name} — ${formatQuantity(i.quantity, i.unit)}`));
+
+/** « filets de poulet : 970 g », « citron : 4 ». */
+export const itemLine = (i: Pick<ShoppingItem, "name" | "quantity" | "unit">): string => `${i.name} : ${i.unit === "piece" ? i.quantity : formatQuantity(i.quantity, i.unit)}`;
+
+/** À congeler en rentrant des courses : la viande cuite plus tard dans la semaine, par jour (« 400 g de filets de poulet (dimanche) »). */
+export const toFreeze = (groups: readonly ShoppingGroup[]): string[] =>
+  groups.flatMap((g) => g.items.flatMap((i) => (i.freeze ?? []).map((f) => `${formatQuantity(f.quantity, i.unit)} ${de(i.name)} (${f.day})`)));
+export const freezeText = (freeze: readonly string[]): string => `En rentrant, mets au congélateur${freeze.length > 1 ? ", un sachet par jour" : ""} : ${freeze.join(", ")}.`;
