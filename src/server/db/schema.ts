@@ -1,6 +1,8 @@
 import { sql } from "drizzle-orm";
 import { integer, primaryKey, real, sqliteTable, text, uniqueIndex, index } from "drizzle-orm/sqlite-core";
 import type { Recipe } from "@/domain/recipe.schema";
+import type { HHMM } from "@/domain/time";
+import type { MealSlot } from "@/domain/types";
 
 const timestamps = {
   createdAt: text("created_at").notNull().default(sql`(strftime('%Y-%m-%dT%H:%M:%fZ','now'))`),
@@ -57,6 +59,10 @@ export const workoutOverrides = sqliteTable("workout_overrides", {
   /** Instant local du zap, `YYYY-MM-DDTHH:MM` (règle des 19h00). */
   skippedAt: text("skipped_at"),
   timing: text("timing", { enum: ["matin", "midi", "soir"] }),
+  /** « Un imprévu ? » : heure de remplacement, HH:MM (oubliée si intervals.icu déplace la séance). */
+  startTime: text("start_time"),
+  /** Version facile après une mauvaise nuit ; `false` = séance gardée par choix, `null` = pas encore décidé. */
+  easy: integer("easy", { mode: "boolean" }),
   ...timestamps,
 });
 
@@ -96,6 +102,10 @@ export const dayOverrides = sqliteTable("day_overrides", {
   /** Présence du conjoint forcée (prioritaire sur l'agenda) ; `null` = automatique. */
   partnerLunch: integer("partner_lunch", { mode: "boolean" }),
   partnerDinner: integer("partner_dinner", { mode: "boolean" }),
+  /** « Un imprévu ? » : heure réelle d'un repas ce jour-là, par prise (déjeuner à 14 h 30). */
+  mealTimes: text("meal_times", { mode: "json" }).$type<Partial<Record<MealSlot, HHMM>>>(),
+  /** « Très mauvaise nuit » signalée à la main. */
+  badNight: integer("bad_night", { mode: "boolean" }),
   ...timestamps,
 });
 

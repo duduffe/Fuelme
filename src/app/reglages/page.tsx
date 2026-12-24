@@ -128,6 +128,9 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
       <fieldset disabled={readOnly} className="contents">
         <Card id="general">
           <h2 className="font-semibold">Général</h2>
+          <Link href="/seances" className="mt-2 flex min-h-11 items-center justify-between rounded-xl bg-zinc-100 px-3 text-sm font-medium dark:bg-zinc-800">
+            Mes heures de séance <span aria-hidden>›</span>
+          </Link>
           <label className="mt-2 flex flex-col gap-1 text-sm">
             Fuseau horaire (règles, notifications, agendas)
             <input name="app_timezone" defaultValue={cfg.APP_TIMEZONE} placeholder="Europe/Paris" autoCapitalize="off" spellCheck={false} className={input} />

@@ -7,6 +7,7 @@ import { z } from "zod";
 import { MEAL_SCHEDULE } from "@/domain/constants";
 import { PARTNER_RULES } from "@/domain/partner";
 import { WORK_MODE_RULES } from "@/domain/workMode";
+import { DEFAULT_USUAL_SESSIONS, USUAL_KIND_KEYS } from "@/domain/usualSessions";
 import { EVENING_RULES } from "@/domain/evening";
 import { DEFAULT_HOUSEHOLD, DEFAULT_MEAT_PORTIONS } from "@/domain/shopping";
 import type { Db } from "./client";
@@ -132,6 +133,15 @@ export const SETTINGS_SCHEMA = {
   mantras_enabled: z.boolean().default(true),
   /** Mantras personnels de l'Athlète (un jour sur deux le matin et avant les séances). */
   custom_mantras: z.array(z.string().trim().min(3).max(200)).max(40).default([]),
+  /** Séances habituelles (`domain/usualSessions.ts`), confirmées une seule fois ; sans effet tant que `confirmedOn` est vide. */
+  usual_sessions: z
+    .object({
+      confirmedOn: isoDate.nullable(),
+      items: z
+        .array(z.object({ weekday: z.number().int().min(1).max(7), kind: z.enum(USUAL_KIND_KEYS), time: hhmm, durationMin: z.number().int().min(10).max(300), from: isoDate.nullable() }))
+        .max(21),
+    })
+    .default({ confirmedOn: null, items: DEFAULT_USUAL_SESSIONS.map((i) => ({ ...i })) }),
   /** Départ en séance : la consigne « Pars à… » arrive tant de minutes avant l'heure de la séance. */
   session_go_min: z.number().int().min(0).max(30).default(5),
   /** Minuteurs de cuisine en cours (vue « Cuisiner ») : message Telegram à l'heure de fin, même écran verrouillé. */

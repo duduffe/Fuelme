@@ -160,7 +160,7 @@ export async function syncAction() {
   const now = localNow();
   const messages: string[] = [];
   if (client) {
-    const s = await runSync(db, client, now.date);
+    const s = await runSync(db, client, now);
     messages.push(s?.ok ? `Séances : ${s.message}` : `Échec séances : ${s?.message ?? "inconnu"}`);
   }
   if (env.GARMIN_PERSONAL_API_KEY) {

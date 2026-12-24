@@ -7,13 +7,15 @@ import { setFlash } from "@/server/flash";
 import { localNow, requireRole } from "@/server/guard";
 import { getDb } from "@/server/runtime";
 import { refreshWeek } from "@/server/services/menu";
+import { refreshUsual } from "@/server/usual";
 import { createVacation, deleteVacation, stopVacation } from "@/server/vacations";
 
 const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 
-/** Menu, courses et batch des semaines touchées sont recalculés. */
+/** Séances habituelles, menu, courses et batch des semaines touchées sont recalculés. */
 function apply(weeks: readonly string[]) {
   const now = localNow();
+  refreshUsual(getDb(), now);
   for (const w of weeks) refreshWeek(getDb(), w, now);
   revalidatePath("/", "layout");
 }

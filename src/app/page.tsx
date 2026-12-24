@@ -12,6 +12,7 @@ import { VacationCard } from "@/components/VacationCard";
 import { ViewToggle } from "@/components/ViewToggle";
 import { clock, weekStart } from "@/domain/time";
 import { weekName } from "@/domain/weekNav";
+import { getSetting } from "@/server/db/settings";
 import { readFlash } from "@/server/flash";
 import { localNow } from "@/server/guard";
 import { isEvening, loadHome, loadWeekDays, weekTodo } from "@/server/home";
@@ -64,6 +65,15 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
           <span>
             <span className="block text-xs font-semibold uppercase tracking-wide">À faire · {weekName(todo.week, now.date).toLowerCase()}</span>
             <span className="block font-semibold">Étape {todo.step.n} sur 3 : {TODO[todo.step.id]}</span>
+          </span>
+          <span aria-hidden className="text-2xl">›</span>
+        </Link>
+      )}
+      {canEdit && !getSetting(db, "usual_sessions").confirmedOn && (
+        <Link href="/seances" className="flex items-center justify-between gap-3 rounded-2xl border-2 border-sky-500 bg-sky-50 p-3 text-sky-950 dark:bg-sky-950 dark:text-sky-100">
+          <span>
+            <span className="block text-xs font-semibold uppercase tracking-wide">Une seule fois · 1 min</span>
+            <span className="block font-semibold">Confirme tes heures de séance</span>
           </span>
           <span aria-hidden className="text-2xl">›</span>
         </Link>

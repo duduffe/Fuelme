@@ -79,7 +79,7 @@ export function startScheduler(): void {
   const client = intervalsClientFromEnv(env);
   if (client) {
     const sync = async () => {
-      await runSync(getDb(), client, now().date);
+      await runSync(getDb(), client, now());
     };
     g.__fuelmeTasks.push(cron.schedule("*/30 * * * *", sync, { timezone: env.APP_TIMEZONE, name: "intervals-sync", noOverlap: true }));
     later(() => void sync(), 5_000);

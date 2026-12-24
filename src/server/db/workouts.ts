@@ -1,8 +1,10 @@
 import { and, gte, lte, eq } from "drizzle-orm";
 import type { HHMM, IsoDate } from "@/domain/time";
 import type { Workout } from "@/domain/types";
+import { withUsualTimes } from "@/domain/usualSessions";
 import type { Db } from "./client";
 import { workoutOverrides, workouts } from "./schema";
+import { getSetting } from "./settings";
 
 type Row = typeof workouts.$inferSelect;
 type OverrideRow = typeof workoutOverrides.$inferSelect;
@@ -20,7 +22,8 @@ export function toDomainWorkout(row: Row, override: OverrideRow | null): Workout
   return {
     id: String(row.id),
     date: row.date,
-    startTime: row.startTime,
+    // Heure changée par « Un imprévu ? » ; une activité réalisée garde son heure réelle.
+    startTime: (status === "completed" ? null : (override?.startTime ?? null)) ?? row.startTime,
     timingOverride: override?.timing ?? null,
     title: row.title,
     description: row.description,
@@ -38,12 +41,16 @@ export function toDomainWorkout(row: Row, override: OverrideRow | null): Workout
   };
 }
 
+/** Seul point de lecture des séances : heures habituelles et choix locaux sont déjà appliqués. */
 export function listWorkoutsBetween(db: Db, from: IsoDate, to: IsoDate): Workout[] {
-  return db
+  const list = db
     .select()
     .from(workouts)
     .leftJoin(workoutOverrides, eq(workoutOverrides.workoutId, workouts.id))
     .where(and(gte(workouts.date, from), lte(workouts.date, to)))
     .all()
     .map((r) => toDomainWorkout(r.workouts, r.workout_overrides));
+  if (!list.some((w) => w.startTime === null)) return list;
+  const usual = getSetting(db, "usual_sessions");
+  return usual.confirmedOn ? withUsualTimes(list, usual.items) : list;
 }
