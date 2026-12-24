@@ -7,6 +7,7 @@ import { baseThawFor, eveningTasksFor } from "../eveningTasks";
 import { loadPresence } from "../partner";
 import { loadDayPlan } from "../plan";
 import { mealLogsFor } from "../services/day";
+import { loadTapeReminder } from "../services/body";
 import { getSetting } from "../db/settings";
 import { allergyConflicts, athleteRecipesForDate, oilAdviceFor, recipesForDate } from "../services/menu";
 
@@ -36,7 +37,10 @@ export function loadContext(db: Db, date: IsoDate, now: LocalNow) {
   // Rappel de créatine (Réglages, facultatif).
   const creatine = getSetting(db, "creatine_reminder");
   const creatineG = creatine.enabled ? creatine.doseG : null;
+  // Mensurations : dans le brief du jour prévu seulement, si elles ne sont pas déjà notées.
+  const tape = loadTapeReminder(db, date);
+  const tapeToday = tape.due && tape.slot === date;
   // Ce qui se coche depuis Telegram : prises et mouvement, avec leur état.
   const checks = checkItems(plan, mealLogsFor(db, date));
-  return { checks, plan, tomorrowPlan, recipes, tomorrowRecipes, card, presence, oil, allergy, tonight, creatineG };
+  return { checks, plan, tomorrowPlan, recipes, tomorrowRecipes, card, presence, oil, allergy, tonight, creatineG, tapeToday };
 }

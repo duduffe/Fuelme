@@ -8,6 +8,7 @@ import { TapButton } from "@/components/TapButton";
 import { Badge, Card, formatDay } from "@/components/ui";
 import { FreeMealsLine, WeekGoalList } from "@/components/WeekGoals";
 import { WeightChart } from "@/components/WeightChart";
+import { TAPES } from "@/domain/bodyTrend";
 import { GARMENT_FIT_LABEL, GARMENT_FITS } from "@/domain/progress";
 import { FEELING_LABEL } from "@/domain/feeling";
 import { loadFeeling } from "@/server/services/feeling";
@@ -17,7 +18,7 @@ import { readFlash } from "@/server/flash";
 import { localNow } from "@/server/guard";
 import { loadDayPlan, retentionLikely } from "@/server/plan";
 import { getDb } from "@/server/runtime";
-import { recentMeasures } from "@/server/services/body";
+import { loadTapeReminder, recentMeasures } from "@/server/services/body";
 import { loadCheckpoint } from "@/server/services/checkpoint";
 import { loadEaTrend } from "@/server/services/ea";
 import { loadMotivation } from "@/server/services/motivation";
@@ -29,6 +30,7 @@ import { garmentAction } from "./actions";
 export const dynamic = "force-dynamic";
 
 const day = (d: string) => formatDay(d, isoWeekday(d));
+const fr = (n: number) => String(n).replace(".", ",");
 const cm = (n: number) => `${n > 0 ? "+" : n < 0 ? "−" : "±"}${String(Math.abs(n)).replace(".", ",")} cm`;
 
 /** « Mes progrès » : silhouette, bilan de la semaine, séries et victoires. Ouvert depuis « Ma semaine » sur l'accueil. */
@@ -83,11 +85,39 @@ export default async function ProgressPage() {
         ) : (
           <p className="mt-2 rounded-xl bg-zinc-100 p-3 text-sm dark:bg-zinc-800">Ta courbe apparaîtra après ta première pesée, à noter plus bas.</p>
         )}
-        {p.waist && (
-          <p className="mt-2 text-sm">
-            Tour de taille : <strong className="tabular-nums">{String(p.waist.lastCm).replace(".", ",")} cm</strong>
-            {p.waist.sinceStartCm !== null && <span className="text-zinc-600 dark:text-zinc-400"> ({cm(p.waist.sinceStartCm)} depuis le début)</span>}
-          </p>
+        {p.tapes.length > 0 && (
+          <>
+          <p className="mt-2 text-sm font-medium">Mensurations</p>
+          <ul className="mt-1 flex flex-col gap-1 text-sm" aria-label="Mensurations">
+            {p.tapes.map(({ label, trend }) => (
+              <li key={label} className="flex justify-between gap-3">
+                <span>{label}</span>
+                <span className="shrink-0 tabular-nums">
+                  <strong>{fr(trend.lastCm)} cm</strong>
+                  {trend.sinceStartCm !== null && <span className="text-zinc-600 dark:text-zinc-400"> ({cm(trend.sinceStartCm)} depuis le début)</span>}
+                </span>
+              </li>
+            ))}
+          </ul>
+          </>
+        )}
+        {p.tapes.length > 1 && <p className="mt-1 text-xs text-zinc-500">Avec la musculation, la cuisse et le bras peuvent prendre un peu : regarde surtout la taille.</p>}
+        {p.tapeHistory.length > 1 && (
+          <details className="text-xs text-zinc-600 dark:text-zinc-400">
+            <summary className="flex min-h-11 cursor-pointer items-center">Voir mes mensurations par date</summary>
+            <table className="w-full text-right tabular-nums">
+              <thead><tr><th className="py-0.5 text-left font-medium">cm</th>{TAPES.map((t) => <th key={t.field} className="py-0.5 font-medium">{t.short}</th>)}</tr></thead>
+              <tbody>
+                {p.tapeHistory.map((h) => (
+                  <tr key={h.date}>
+                    <th className="py-0.5 text-left font-normal">{day(h.date)}{h.retention && <span title="Rétention d'eau"> 💧</span>}</th>
+                    {TAPES.map((t) => <td key={t.field} className="py-0.5">{h.values[t.field] === null ? "·" : fr(h.values[t.field]!)}</td>)}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            {p.tapeHistory.some((h) => h.retention) && <p className="mt-1">💧 Rétention d&apos;eau : pas comptée dans l&apos;évolution.</p>}
+          </details>
         )}
       </Card>
 
@@ -173,7 +203,7 @@ export default async function ProgressPage() {
       </Card>
 
       <div id="mesures" className="scroll-mt-4">
-        <BodyTracking date={now.date} measures={recentMeasures(db, now.date)} goal={goal} canEdit={canEdit} checkpoint={checkpoint} luteal={retentionLikely(db, now.date)} />
+        <BodyTracking date={now.date} measures={recentMeasures(db, now.date)} tape={loadTapeReminder(db, now.date)} goal={goal} canEdit={canEdit} checkpoint={checkpoint} luteal={retentionLikely(db, now.date)} />
       </div>
       <EaCard trend={loadEaTrend(db, now.date)} />
       <BottomNav active="/" />

@@ -165,7 +165,7 @@ export function morningBrief(
   plan: DayPlan,
   recipes: DayRecipes,
   canZap: boolean,
-  extras: { allergy?: readonly string[]; motivation?: readonly string[]; thawMorning?: readonly string[]; creatineG?: number | null; checks?: readonly CheckItem[] } = {},
+  extras: { allergy?: readonly string[]; motivation?: readonly string[]; thawMorning?: readonly string[]; creatineG?: number | null; tapeToday?: boolean; checks?: readonly CheckItem[] } = {},
 ): OutgoingMessage {
   const lines = [
     ...(extras.allergy ?? []).map((a) => `<b>${esc(a)}</b>\n`),
@@ -173,6 +173,7 @@ export function morningBrief(
     modeLabel(plan),
   ];
   for (const t of extras.thawMorning ?? []) lines.push(`🧊 <b>${esc(t)}</b>`);
+  if (extras.tapeToday) lines.push("📏 <b>Mensurations ce matin</b> : taille, hanches, cuisse et bras, à noter dans « Mes progrès »");
   if (plan.isTravelDay) lines.push("", esc(TRAVEL.kit), esc(TRAVEL.anchors));
   lines.push("", "<b>Séances</b>", ...(plan.sessions.length ? plan.sessions.map(shortSession) : ["Aucune"]));
   const m = plan.movement;
@@ -187,7 +188,7 @@ export function morningBrief(
 /** Brief du jour à partir du contexte chargé (envoi de 06h15, /today, changement de mode). */
 export const briefFrom = (c: ReturnType<typeof loadContext>, motivation: readonly string[] = []): OutgoingMessage =>
   morningBrief(c.plan, c.recipes, zappable(c.plan, c.tomorrowPlan).length > 0, {
-    allergy: c.card.allergyAlerts, thawMorning: c.card.thisMorning, creatineG: c.creatineG, checks: c.checks, motivation,
+    allergy: c.card.allergyAlerts, thawMorning: c.card.thisMorning, creatineG: c.creatineG, tapeToday: c.tapeToday, checks: c.checks, motivation,
   });
 
 /** Bouton « Détail » du brief : toutes les cibles et explications du jour. */

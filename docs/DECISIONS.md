@@ -629,7 +629,7 @@ Source : document « Nutrition sportive femme 40+ : avis d'une équipe de nutrit
 
 ### Créatine et suivi (`src/domain/bodyTrend.ts`, table `body_measurements`, migration 0018)
 - **Créatine** : rappel quotidien facultatif (Réglages, 3 à 5 g, désactivé par défaut) dans le résumé du jour et le brief de 06h15. Note : utile avec la musculation, pas d'effet démontré sur l'os, 1 à 2 kg d'eau sur la balance au début.
-- **Mesures** : carte « Suivi « m'affiner » » du tableau de bord (aujourd'hui, profil Athlète) : poids, tour de taille, tour de hanches, champs facultatifs (un champ vide ne remplace pas une valeur déjà saisie le même jour). **Jamais de poids cible** : poids moyen sur 7 jours (au moins 3 pesées) et son évolution en % par semaine ; tour de taille comparé à la mesure d'environ 4 semaines plus tôt (au moins 21 jours) ; rappel « à mesurer cette semaine » après 7 jours sans tour de taille. Les mêmes lignes passent dans le bilan du dimanche.
+- **Mesures** : carte « Suivi « m'affiner » » du tableau de bord (aujourd'hui, profil Athlète) : poids, tour de taille, tour de hanches, champs facultatifs (un champ vide ne remplace pas une valeur déjà saisie le même jour). **Jamais de poids cible** : poids moyen sur 7 jours (au moins 3 pesées) et son évolution en % par semaine ; tour de taille comparé à la mesure d'environ 4 semaines plus tôt (au moins 21 jours) ; rappel toutes les 2 semaines (voir « Mensurations », 24 décembre 2026). Les mêmes lignes passent dans le bilan du dimanche.
 
 ### Point des 4 semaines : ajustement du déficit en cas de stagnation (17 décembre 2026, `domain/checkpoint.ts`)
 - Demande de l'Athlète : si elle stagne alors qu'elle suit le plan, la dépense estimée est trop haute ; l'appli doit lui demander comment elle se sent, puis creuser le déficit si tout va bien. Conception validée (« ça me paraît top »). Ce n'est pas un avis médical.
@@ -723,7 +723,7 @@ Choix de l'Athlète sur la proposition UX : points 1 et 2, puis « Fuelme doit �
 - **Repos justifié** (série « Sport ») : garde-fou récupération déclenché (2 signaux dégradés sur 3), la séance pas faite ne casse rien et n'utilise pas le joker.
 - **« Bravo pour le retour »** : 4 prises validées le lendemain d'un jour manqué. Accueil, et un message Telegram au plus, jamais en plus d'une félicitation.
 - **Objectifs de la semaine** (`domain/weekGoals.ts`, réglables) : journées à 4 prises 5 sur 7, 3 pesées (minimum pour une moyenne sur 7 jours).
-- **Accueil** : couleur du jour, « Maintenant » (la prochaine prise ni passée ni cochée), « Ma semaine », puis le détail de la journée. L'énergie disponible et le suivi du corps passent dans « Mes progrès ». « Ma semaine » y renvoie, et signale le point des 4 semaines ou le tour de taille à mesurer.
+- **Accueil** : couleur du jour, « Maintenant » (la première prise non cochée qui sert encore, `nowIntakeIndex` : un repas reste proposé 2 h après son heure, un shaker jusqu'à 45 min après la séance, un tampon jusqu'au départ ; correction du 24 décembre 2026, avant, un petit-déjeuner de 7 h 50 disparaissait à 7 h 51), « Ma semaine », puis le détail de la journée. L'énergie disponible et le suivi du corps passent dans « Mes progrès ». « Ma semaine » y renvoie, et signale le point des 4 semaines ou le tour de taille à mesurer.
 - **« Mes progrès »** (`/progres`, vue Athlète, pas d'onglet) : poids moyen sur 7 jours et pesées sur 12 semaines, tour de taille, rythme en un mot (mêmes seuils que le point des 4 semaines). **Jamais de poids cible.** Victoires : tour de taille tous les 2 cm, série « Repas », vêtement repère.
 - **Vêtement repère** : « Pantalon en 42 » (modifiable), essai toutes les 4 semaines.
 - **Bilan de la semaine** (Telegram le dimanche et « Mes progrès ») : les réussites d'abord, puis **une seule** chose à ajuster. Ordre : énergie disponible basse, protéines, journées à 4 prises, prise après la séance, pesées.
@@ -767,3 +767,9 @@ Demande de l'Athlète : perdre du poids d'abord (moyenne actuelle 80 à 82 kg), 
 - **Lancement** : carte « jour X sur 14 », règles à cocher (`launch_checks`), bilan aux jours 7 et 14 (accueil jusqu'au 24 janvier, et bilan Telegram du dimanche).
 - **Jamais de poids cible** dans l'appli : les estimations données à l'Athlète restent hors de Fuelme.
 - Tests : `season.test.ts`, `motivation.test.ts`, `services/motivation.test.ts`.
+
+## Mensurations : hanches, cuisse et bras (24 décembre 2026, demande de l'Athlète)
+- **Mesures** (`TAPES`, `src/domain/bodyTrend.ts`, migration 0027) : taille au nombril, hanches au plus large, cuisse droite et bras droit relâché à mi-hauteur. Le matin, avant le sport, toujours du même côté. Chaque champ reste facultatif. Même lecture que la taille : écart sur 4 semaines environ et depuis le début, hors rétention d'eau. **Aucune cible**, et le déficit ne dépend toujours que du poids et du tour de taille.
+- **Rappel** (`src/domain/bodyTape.ts`) : remplace le rappel hebdomadaire du tour de taille. Premier jour du plan (26 décembre), puis toutes les 2 semaines depuis le lundi du lancement : 4 et 18 janvier, 1er février (premier point des 4 semaines). Rien pendant la course ni la récupération. Une mesure prise jusqu'à 3 jours en avance compte. Le rappel tient jusqu'à ce que la taille soit notée hors rétention d'eau. Plan désactivé : 14 jours après la dernière mesure.
+- **Où** : Accueil et « Mes progrès » tant que c'est à faire, brief Telegram du matin le jour prévu, bilan du dimanche.
+- Tests : `bodyTape.test.ts`, `bodyTrend.test.ts`, `server/body.test.ts`.

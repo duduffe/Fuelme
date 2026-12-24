@@ -204,7 +204,7 @@ export async function partnerAction(fd: FormData) {
   done();
 }
 
-/** Mesures du jour (poids, tour de taille, tour de hanches) : profil Athlète, champs vides ignorés. */
+/** Mesures du jour (poids, tours de taille, hanches, cuisse, bras) : profil Athlète, champs vides ignorés. */
 export async function measureAction(fd: FormData) {
   await requireRole();
   const num = (k: string) => {
@@ -212,7 +212,7 @@ export async function measureAction(fd: FormData) {
     return v === "" ? null : Number(v);
   };
   const day = date.parse(field(fd, "date"));
-  const res = saveMeasure(getDb(), { date: day, weightKg: num("weightKg"), waistCm: num("waistCm"), hipsCm: num("hipsCm"), retention: fd.get("retention") === "on" });
+  const res = saveMeasure(getDb(), { date: day, weightKg: num("weightKg"), waistCm: num("waistCm"), hipsCm: num("hipsCm"), thighCm: num("thighCm"), armCm: num("armCm"), retention: fd.get("retention") === "on" });
   const removed = res.ok && autoRemoveAfterMeasure(getDb(), day);
   await setFlash(!res.ok ? res.error : removed ? "Mesure enregistrée. Tu perds plus de 0,5 % par semaine : un cran de déficit est retiré à partir de demain" : "Mesure enregistrée");
   done();
