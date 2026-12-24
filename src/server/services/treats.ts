@@ -4,8 +4,9 @@ import { addDays, weekStart as mondayOf, type IsoDate, type LocalNow } from "@/d
 import { TREATS } from "@/domain/treats";
 import type { Db } from "../db/client";
 import { mealLogs } from "../db/schema";
-import { chooseMeal, getWeek, menuDays, menuHistory, staleSlots } from "./menu";
+import { chooseMeal, getWeek, menuDays, menuHistory } from "./menu";
 import { listRecipes, saveRecipe, type RecipeWithId } from "./recipes";
+import { repairWeek } from "./repair";
 
 /** Semaine en cours et suivante : là où une récompense peut être placée. */
 const treatWeeks = (today: IsoDate): IsoDate[] => [mondayOf(today), addDays(mondayOf(today), 7)];
@@ -68,12 +69,12 @@ export function treatPlannedOn(db: Db, slug: string, earnedOn: IsoDate, today: I
   return null;
 }
 
-export type PlaceTreatResult = { ok: true; title: string; broken: IsoDate[] } | { ok: false; message: string };
+export type PlaceTreatResult = { ok: true; title: string } | { ok: false; message: string };
 
 /**
  * Met le plat récompense au dîner choisi (choix manuel, gardé si le menu est régénéré) ; la fiche est
- * ajoutée au catalogue si besoin, courses et batch suivent. `broken` : déjeuners qui reprenaient les
- * restes du dîner remplacé et qu'il faut changer.
+ * ajoutée au catalogue si besoin, courses et batch suivent. Un déjeuner qui reprenait les restes du
+ * dîner remplacé change tout seul (`repairWeek`).
  */
 export function placeTreat(db: Db, slug: string, date: IsoDate, now: LocalNow): PlaceTreatResult {
   const refused = { ok: false as const, message: "Ce dîner n'est plus disponible pour ta récompense : choisis un autre soir" };
@@ -85,10 +86,8 @@ export function placeTreat(db: Db, slug: string, date: IsoDate, now: LocalNow): 
     recipe = listRecipes(db).find((r) => r.id === saved.id)!;
   }
   const week = mondayOf(date);
-  const stale = () => staleSlots(getWeek(db, week)!.menu, menuDays(db, week, now), listRecipes(db), menuHistory(db, week));
-  const before = stale();
   const res = chooseMeal(db, week, date, "diner", recipe.id, now);
   if (res === null || res === "incompatible") return refused;
-  const broken = [...stale()].filter((k) => !before.has(k) && k.endsWith("#dejeuner")).map((k) => k.split("#")[0]!);
-  return { ok: true, title: recipe.title, broken };
+  repairWeek(db, week, now);
+  return { ok: true, title: recipe.title };
 }

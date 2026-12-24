@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dayName, weekName, weekOffset, weekSteps } from "./weekNav";
+import { dayName, weekMomentPassed, weekName, weekOffset, weekSteps } from "./weekNav";
 
 const WEEK = "2026-12-14";
 
@@ -23,9 +23,18 @@ describe("quand : nom de la semaine et du jour", () => {
 describe("quoi faire : étapes de la semaine", () => {
   const states = (p: Parameters<typeof weekSteps>[0], today: string) => weekSteps(p, WEEK, today).steps.map((s) => s.state);
   it("pas de menu : seule l'étape Menu est à faire", () => {
-    const r = weekSteps({ hasMenu: false, toBuy: 0 }, WEEK, "2026-12-11");
+    const r = weekSteps({ hasMenu: false, toBuy: 0 }, WEEK, WEEK);
     expect(r.steps.map((s) => s.state)).toEqual(["todo", "later", "later"]);
     expect(r.hint).toMatch(/générer le menu/);
+  });
+  it("semaine à venir sans menu : rien à faire, il se fera tout seul le vendredi à 18 h", () => {
+    const r = weekSteps({ hasMenu: false, toBuy: 0 }, WEEK, "2026-12-09");
+    expect(r.steps.map((s) => s.state)).toEqual(["later", "later", "later"]);
+    expect(r.hint).toBe("Rien à faire : ce menu se fera tout seul vendredi à 18 h.");
+    expect(weekMomentPassed(WEEK, "menu", { date: "2026-12-11", time: "17:59" })).toBe(false);
+    expect(weekMomentPassed(WEEK, "menu", { date: "2026-12-11", time: "18:00" })).toBe(true);
+    expect(weekMomentPassed(WEEK, "shopping", { date: "2026-12-12", time: "09:59" })).toBe(false);
+    expect(weekMomentPassed(WEEK, "batch", { date: "2026-12-14", time: "00:00" })).toBe(true);
   });
   it("menu généré : les courses, puis le batch la veille du lundi", () => {
     expect(states({ hasMenu: true, toBuy: 12 }, "2026-12-11")).toEqual(["done", "todo", "later"]);

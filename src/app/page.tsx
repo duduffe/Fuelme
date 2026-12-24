@@ -19,7 +19,7 @@ import { isEvening, loadHome, loadWeekDays, weekTodo } from "@/server/home";
 import { getDb } from "@/server/runtime";
 import { closingText } from "@/server/services/steps";
 import { currentRole, currentView } from "@/server/session";
-import { loadSurpriseNote } from "@/server/surprise";
+import { loadSurpriseNote } from "@/server/surpriseNote";
 import { vacationFor } from "@/server/vacations";
 
 export const dynamic = "force-dynamic";

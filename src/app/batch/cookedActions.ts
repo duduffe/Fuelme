@@ -55,10 +55,9 @@ export async function eatNowAction(fd: FormData) {
   await requireRole();
   const id = rowId.parse(fd.get("recipe"));
   const res = eatCookedNow(getDb(), id, localNow());
-  const title = (r: number | null) => getRecipe(getDb(), r ?? -1)?.title ?? "le plat prévu";
-  const later = res?.from ? `${formatDay(res.from.date, isoWeekday(res.from.date))}, ${SLOT_LABEL[res.from.slot].toLowerCase()}` : "";
+  const title = (r: number) => getRecipe(getDb(), r)?.title ?? "le plat prévu";
   await setFlash(!res
     ? "Ce plat ne convient plus à ce repas"
-    : `${res.slot === "dejeuner" ? "Ce midi" : "Ce soir"} : ${title(id)}.${!res.from ? "" : res.moved ? ` ${title(res.replaced)} passe à ${later}.` : ` Repas libre à choisir : ${later}.`}`);
+    : `${res.slot === "dejeuner" ? "Ce midi" : "Ce soir"} : ${title(id)}.${res.from && res.later !== null ? ` ${formatDay(res.from.date, isoWeekday(res.from.date))}, ${SLOT_LABEL[res.from.slot].toLowerCase()} : ${title(res.later)}.` : ""}`);
   revalidatePath("/", "layout");
 }

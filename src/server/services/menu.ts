@@ -160,7 +160,7 @@ function hideVacations(db: Db, menu: WeekMenu): WeekMenu {
   if (vacations.length === 0) return menu;
   return Object.fromEntries(Object.entries(menu).map(([date, day]) => [date, vacationOn(vacations, date) ? emptyMenuDay() : day]));
 }
-const emptyMenuDay = () => Object.fromEntries(MEAL_SLOTS.map((s) => [s, { recipeId: null, relaxed: [] }])) as unknown as WeekMenu[IsoDate];
+export const emptyMenuDay = () => Object.fromEntries(MEAL_SLOTS.map((s) => [s, { recipeId: null, relaxed: [] }])) as unknown as WeekMenu[IsoDate];
 
 function readWeek(db: Db, weekStart: IsoDate): StoredWeek | null {
   const row = db.select().from(weeklyMenus).where(eq(weeklyMenus.weekStartDate, weekStart)).get();
@@ -318,13 +318,13 @@ function derive(db: Db, menu: WeekMenu, recipes: readonly RecipeWithId[], now: L
 }
 
 /** Viande à cuisiner cette semaine : achats notés, et viande cochée dans la liste de courses. */
-function meatStock(db: Db, weekStart: IsoDate) {
+export function meatStock(db: Db, weekStart: IsoDate) {
   const out = weekStock(db, weekStart);
   for (const [cut, grams] of cartMeat(db, weekStart)) out.set(cut, (out.get(cut) ?? 0) + grams);
   return out;
 }
 
-function writeWeek(db: Db, weekStart: IsoDate, menu: WeekMenu, now: LocalNow, marks: ShoppingMarks = NO_MARKS): StoredWeek {
+export function writeWeek(db: Db, weekStart: IsoDate, menu: WeekMenu, now: LocalNow, marks: ShoppingMarks = NO_MARKS): StoredWeek {
   const { shopping, batch } = derive(db, menu, listRecipes(db), now, marks);
   // Les plats prévus avant la pose des vacances restent en base : ils reviennent si elles sont annulées.
   const stored = db.select({ meals: weeklyMenus.meals }).from(weeklyMenus).where(eq(weeklyMenus.weekStartDate, weekStart)).get()?.meals as WeekMenu | undefined;
@@ -423,7 +423,7 @@ export function weekProgress(week: StoredWeek | null): WeekProgress {
 export const weekMarks = (shopping: ShoppingState): WeekMarks => ({ missing: shopping.missing ?? [], notCooked: shopping.notCooked ?? [] });
 
 /** Plats écartés quand on remplace un repas touché (voir `replacementExclusions`). */
-function fixExclusions(week: StoredWeek, recipes: readonly RecipeWithId[], now: LocalNow) {
+export function fixExclusions(week: StoredWeek, recipes: readonly RecipeWithId[], now: LocalNow) {
   return replacementExclusions(week.menu, recipes, weekMarks(week.shopping), week.weekStart, now.date);
 }
 
@@ -630,106 +630,4 @@ export function toggleNotCooked(db: Db, weekStart: IsoDate, recipeId: number): b
 /** Repas à venir touchés par un « Pas trouvé » ou un « Pas cuisiné » de la semaine. */
 export function weekAffectedMeals(db: Db, week: StoredWeek, now: LocalNow): AffectedMeal[] {
   return affectedMeals(week.menu, listRecipes(db), weekMarks(week.shopping), now.date);
-}
-
-/** Enregistre l'échange de `eatNowPlan`. */
-export function eatNow(db: Db, recipeId: number, now: LocalNow, logged: (date: IsoDate, slot: MealSlot) => boolean) {
-  const plan = eatNowPlan(db, recipeId, now, logged);
-  if (!plan) return null;
-  const week = startManualWeek(db, plan.weekStart, now);
-  writeWeek(db, plan.weekStart, { ...week.menu, ...plan.menu }, now, week.shopping);
-  return plan;
-}
-
-const freeSlot = (menu: WeekMenu, date: IsoDate, slot: MealSlot): WeekMenu =>
-  menu[date] ? { ...menu, [date]: { ...menu[date], [slot]: { recipeId: null, relaxed: [], manual: true } } } : menu;
-const putMeal = (menu: WeekMenu, date: IsoDate, slot: MealSlot, recipeId: number): WeekMenu => ({
-  ...menu, [date]: { ...(menu[date] ?? emptyMenuDay()), [slot]: { recipeId, relaxed: [], manual: true } },
-});
-
-/** Un repas réparé : ce qui était prévu, ce qui le remplace. */
-export interface Repair {
-  date: IsoDate;
-  slot: MealSlot;
-  before: number;
-  after: number | null;
-}
-
-/**
- * Répare une semaine toute seule, à partir de `from` : un plat qui ne convient plus (séance déplacée, jour de Bureau
- * changé, boîte sans dîner la veille, conjoint rentré) est remplacé par le premier du classement. Rien à choisir.
- */
-export function repairWeek(db: Db, weekStart: IsoDate, now: LocalNow, from: IsoDate = addDays(now.date, 1)): Repair[] {
-  const week = readWeek(db, weekStart);
-  if (!week) return [];
-  const recipes = listRecipes(db);
-  const history = menuHistory(db, weekStart);
-  const days = menuDays(db, weekStart, now);
-  const exclude = fixExclusions(week, recipes, now);
-  const common = { weekStart, days, recipes, history, batch: batchBudget(db, weekStart), stock: meatStock(db, weekStart), stockFrom: weekStockFrom(db, weekStart) };
-  let menu = week.menu;
-  const out: Repair[] = [];
-  // Un remplacement peut en découvrir un autre (la boîte du lendemain) : quelques passages suffisent.
-  for (let pass = 0; pass < 4; pass++) {
-    const stale = [...staleSlots(menu, days, recipes, history)].map((k) => k.split("#") as [IsoDate, MealSlot])
-      .filter(([date, slot]) => date >= from && !slotOver(date, slot, now) && !out.some((r) => r.date === date && r.slot === slot && r.after === menu[date]?.[slot]?.recipeId));
-    if (stale.length === 0) break;
-    for (const [date, slot] of stale) {
-      const before = menu[date]![slot].recipeId!;
-      const next = swapPick({ ...common, menu, date, slot, exclude: new Set([...exclude, before]) });
-      const after = next[date]?.[slot]?.recipeId ?? null;
-      if (after === before) continue;
-      menu = next;
-      out.push({ date, slot, before, after });
-    }
-  }
-  if (out.length > 0) writeWeek(db, weekStart, menu, now, week.shopping);
-  return out;
-}
-
-/** Plat de secours posé d'office à un repas d'aujourd'hui, même s'il ne suit pas les règles du menu. */
-export function putRescue(db: Db, date: IsoDate, slot: MealSlot, recipeId: number, now: LocalNow): void {
-  const weekStart = mondayOf(date);
-  const week = startManualWeek(db, weekStart, now);
-  writeWeek(db, weekStart, putMeal(week.menu, date, slot, recipeId), now, week.shopping);
-}
-
-/**
- * Resto en famille : le dîner d'aujourd'hui passe à un autre soir de la semaine. Il prend la place d'un plat pas encore
- * cuisiné (le plus tard possible) ; s'il n'y en a pas, il ne bouge pas dans le menu et se congèle.
- */
-export function postponeDinner(db: Db, now: LocalNow): { dish: number | null; movedTo: IsoDate | null; replaced: number | null } {
-  const weekStart = mondayOf(now.date);
-  const week = readWeek(db, weekStart);
-  const dish = week?.menu[now.date]?.diner?.recipeId ?? null;
-  if (!week || dish === null) return { dish: null, movedTo: null, replaced: null };
-  const recipes = listRecipes(db);
-  const byId = new Map(recipes.map((r) => [r.id, r]));
-  const history = menuHistory(db, weekStart);
-  const base = freeSlot(week.menu, now.date, "diner");
-  const later = menuDays(db, weekStart, now).filter((d) => d.date > now.date).reverse();
-  for (const day of later) {
-    const replaced = base[day.date]?.diner?.recipeId ?? null;
-    if (replaced !== null && byId.get(replaced)?.batch_cooking !== false) continue;
-    const moved = choosePick({ menu: base, day, recipes, history, slot: "diner", recipeId: dish });
-    if (!moved) continue;
-    writeWeek(db, weekStart, moved, now, week.shopping);
-    repairWeek(db, weekStart, now);
-    return { dish, movedTo: day.date, replaced };
-  }
-  writeWeek(db, weekStart, base, now, week.shopping);
-  repairWeek(db, weekStart, now);
-  return { dish, movedTo: null, replaced: null };
-}
-
-/** Finalement à la maison : le plat revient ce soir, et le soir où il était passé retrouve le sien. */
-export function restoreDinner(db: Db, now: LocalNow, was: { dish: number | null; movedTo: IsoDate | null; replaced: number | null }): void {
-  const weekStart = mondayOf(now.date);
-  const week = readWeek(db, weekStart);
-  if (!week || was.dish === null) return;
-  let menu = putMeal(week.menu, now.date, "diner", was.dish);
-  if (was.movedTo && menu[was.movedTo]?.diner?.recipeId === was.dish)
-    menu = was.replaced === null ? freeSlot(menu, was.movedTo, "diner") : putMeal(menu, was.movedTo, "diner", was.replaced);
-  writeWeek(db, weekStart, menu, now, week.shopping);
-  repairWeek(db, weekStart, now);
 }

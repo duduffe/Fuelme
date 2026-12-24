@@ -212,6 +212,8 @@ export const SETTINGS_SCHEMA = {
   season_plan: z.object({ enabled: z.boolean(), start: isoDate, launch: isoDate, lossUntil: isoDate, race: isoDate }).default({ ...DEFAULT_SEASON }),
   /** Règles du lancement cochées, par jour. */
   launch_checks: z.record(isoDate, z.array(z.enum(LAUNCH_CHECKS))).default({}),
+  /** Semaine (son lundi) dont le menu s'est fait tout seul le vendredi à 18 h : une seule fois par semaine. */
+  menu_ready_week: isoDate.nullable().default(null),
   /** Consignes marquées « Fait », par jour (les prises, elles, sont dans le journal des repas) ; « soir » = « Journée suivie ». */
   steps_done: z.record(isoDate, z.array(z.string().max(60)).max(40)).default({}),
   /** Rappel quotidien de créatine (3 à 5 g), facultatif. */

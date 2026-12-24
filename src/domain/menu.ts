@@ -485,6 +485,19 @@ export function hardCandidates(recipes: readonly MenuRecipe[], day: MenuDay, slo
   );
 }
 
+export type Blocked = "allergie" | "bureau" | "trop_tard";
+
+/**
+ * Ce qui empêche un repas d'avoir lieu, même une fois les courses faites ; `null` : il se mange tel quel. La couleur du
+ * jour, la saison et les répétitions ne comptent plus là : les féculents s'ajustent, et ce qui est acheté se mange.
+ */
+export function mealBlocked(r: MenuRecipe, day: MenuDay, slot: MealSlot, usages: readonly Usage[]): Blocked | null {
+  if (r.egg_status === "athlete_seule" && (day.partnerPresent?.[slot] ?? isMain(slot))) return "allergie";
+  // Secours du bureau : acheté sur place, il n'a pas de boîte à préparer.
+  if (day.isOffice && OFFICE_SLOTS.includes(slot) && !(r.office_friendly && (r.is_sos || officeBoxReady(r, day, slot, usages)))) return "bureau";
+  return r.batch_cooking === true && r.storage && day.batchAgeDays !== undefined && (keepDays(r) ?? Infinity) < day.batchAgeDays ? "trop_tard" : null;
+}
+
 /** Surplus lipidique d'un jour : plus d'un repas dense (> 14 g) ou plats au-delà de 60 g (place pour 2 c. à s. d'huile crue). */
 function fatSurplus(recipe: MenuRecipe, sameDayOthers: readonly MenuRecipe[]): boolean {
   const total = sameDayOthers.reduce((s, r) => s + r.macros_athlete.fat_g, recipe.macros_athlete.fat_g);

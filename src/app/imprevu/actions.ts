@@ -6,7 +6,8 @@ import { z } from "zod";
 import { setFlash } from "@/server/flash";
 import { localNow, requireRole } from "@/server/guard";
 import { getDb } from "@/server/runtime";
-import { answerSurprise, saveSurpriseNote } from "@/server/surprise";
+import { answerSurprise } from "@/server/surprise";
+import { saveSurpriseNote } from "@/server/surpriseNote";
 import { getNotifier } from "@/server/telegram/notifier";
 
 /** Un imprévu choisi : la réponse s'affiche sur l'accueil, au-dessus de la consigne suivante. */

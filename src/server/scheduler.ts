@@ -15,6 +15,7 @@ import { getNotifier, setNotifier } from "./telegram/notifier";
 import { runNotifications } from "./telegram/runner";
 import { easeIfTired } from "./surprise";
 import { refreshUsual } from "./usual";
+import { runWeek } from "./weekReady";
 
 const g = globalThis as unknown as {
   __fuelmeTasks?: ScheduledTask[];
@@ -146,6 +147,13 @@ export function startScheduler(): void {
   } else {
     clearAthleteCalendar(getDb());
   }
+
+  // --- Menu de la semaine : prêt le vendredi à 18 h, réparé juste après chaque synchro ---
+  const week = async () => {
+    await runWeek(getDb(), getNotifier(), now());
+  };
+  g.__fuelmeTasks.push(cron.schedule("2,32 * * * *", week, { timezone: env.APP_TIMEZONE, name: "week-ready", noOverlap: true }));
+  later(() => void week().catch((e: Error) => console.error("[fuelme] menu de la semaine :", e.message)), 20_000);
 
   // --- Telegram (long-polling) ---
   if (!env.TELEGRAM_BOT_TOKEN) {

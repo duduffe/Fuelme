@@ -6,17 +6,17 @@ import { SLOT_LABEL } from "@/components/labels";
 import { TapButton } from "@/components/TapButton";
 import { Badge, Card, COLOR_DOT, COLOR_LABEL, formatDay } from "@/components/ui";
 import { parseWeek, WeekHeader } from "@/components/WeekNav";
-import { dayName, weekSteps } from "@/domain/weekNav";
+import { dayName, menuComing, weekSteps } from "@/domain/weekNav";
 import { ConfirmSubmit } from "@/components/ConfirmSubmit";
 import { addDays, isoWeekday, weekStart } from "@/domain/time";
 import { catalogSize, emptySlots, eveningWorkMin, isAssembly, overRepeatedSlots } from "@/domain/menu";
-import { keepDays } from "@/domain/riche";
 import { MEAL_SLOTS } from "@/domain/types";
 import { localNow } from "@/server/guard";
 import { getSetting } from "@/server/db/settings";
 import { officeDayInfo } from "@/server/plan";
 import { getDb } from "@/server/runtime";
-import { allergyConflicts, defaultMenuWeek, liveWeek, menuDays, menuHistory, staleSlots, weekProgress } from "@/server/services/menu";
+import { allergyConflicts, defaultMenuWeek, liveWeek, menuDays, weekProgress } from "@/server/services/menu";
+import { pendingRepairs } from "@/server/services/repair";
 import { listRecipes } from "@/server/services/recipes";
 import { listPurchases } from "@/server/services/purchases";
 import { listFridge } from "@/server/services/fridge";
@@ -35,6 +35,9 @@ import { guestCount, partySummary } from "@/domain/guests";
 
 export const dynamic = "force-dynamic";
 
+/** Pourquoi un repas ne peut plus avoir lieu tel quel. */
+const CHANGING_LABEL = { allergie: "Des œufs, et ton conjoint est là", bureau: "Pas prêt à emporter", trop_tard: "Ne se garde pas jusque-là" } as const;
+
 const hm = (min: number) => `${Math.floor(min / 60)} h ${String(min % 60).padStart(2, "0")}`;
 
 export default async function MenuPage({ searchParams }: { searchParams: Promise<{ w?: string }> }) {
@@ -47,7 +50,8 @@ export default async function MenuPage({ searchParams }: { searchParams: Promise
   const days = menuDays(db, week, now);
   const recipes = listRecipes(db);
   const byId = new Map(recipes.map((r) => [r.id, r]));
-  const stale = stored ? staleSlots(stored.menu, days, recipes, menuHistory(db, week)) : new Set<string>();
+  // Repas impossibles tels quels : l'appli les change toute seule, au plus tard la veille (`repairWeek`).
+  const changing = stored ? pendingRepairs(db, week, now) : new Map<string, keyof typeof CHANGING_LABEL>();
   const repeated = stored ? overRepeatedSlots(stored.menu, recipes, days) : new Set<string>();
   // Portion en plus : boîte bureau d'un plat du batch servi au-delà de son rendement (la dernière de la semaine).
   const extraBox = new Set<string>();
@@ -60,6 +64,7 @@ export default async function MenuPage({ searchParams }: { searchParams: Promise
     }
   const presences = Object.fromEntries(days.map((d) => [d.date, loadPresence(db, d.date)]));
   const canEdit = role === "athlete";
+  const coming = menuComing(week, now.date);
   // Toute la semaine en vacances : rien à générer.
   const away = days.every((d) => d.vacation);
   const leave = new Set(days.filter((d) => officeDayInfo(db, d.date).leave).map((d) => d.date));
@@ -87,17 +92,19 @@ export default async function MenuPage({ searchParams }: { searchParams: Promise
         );
       })()}
       {!stored && !away && (
-        <Card className="border-2 border-amber-400">
-          <h2 className="font-semibold">Étape 1 : générer le menu</h2>
+        <Card className={coming ? "" : "border-2 border-amber-400"}>
+          <h2 className="font-semibold">{coming ? "Ce menu se fera tout seul vendredi à 18 h" : "Étape 1 : générer le menu"}</h2>
           <p className="mt-1 text-sm">
-            {canEdit
-              ? "Fuelme choisit les repas de la semaine selon tes séances, le bureau, la présence du conjoint et le temps de batch. Tu pourras ensuite changer chaque plat."
-              : "Le menu de cette semaine n'est pas encore généré (profil Athlète)."}
+            {coming
+              ? "D'après tes séances, le bureau et ceux qui sont là. Tu n'as rien à faire."
+              : canEdit
+                ? "Fuelme choisit les repas de la semaine selon tes séances, le bureau, la présence du conjoint et le temps de batch. Tu pourras ensuite changer chaque plat."
+                : "Le menu de cette semaine n'est pas encore généré (profil Athlète)."}
           </p>
           {canEdit && (
             <form action={generateMenuAction} className="mt-3">
               <input type="hidden" name="week" value={week} />
-              <TapButton className="w-full bg-zinc-900 text-base text-white dark:bg-zinc-100 dark:text-zinc-900">✨ Générer le menu de la semaine</TapButton>
+              <TapButton className={`w-full ${coming ? "bg-zinc-100 dark:bg-zinc-800" : "bg-zinc-900 text-base text-white dark:bg-zinc-100 dark:text-zinc-900"}`}>{coming ? "Le faire maintenant" : "✨ Générer le menu de la semaine"}</TapButton>
             </form>
           )}
           {canEdit && (
@@ -189,7 +196,7 @@ export default async function MenuPage({ searchParams }: { searchParams: Promise
         <span aria-hidden className="text-zinc-400">›</span>
       </Link>
       <AllergyBanner
-        conflicts={days.flatMap((d) => allergyConflicts(db, d.date).map((c) => ({ slot: c.slot, date: d.date, title: `${c.recipe.title} (${d.date.slice(8)}/${d.date.slice(5, 7)})`, reason: c.reason })))}
+        conflicts={days.filter((d) => d.date === now.date).flatMap((d) => allergyConflicts(db, d.date).map((c) => ({ slot: c.slot, date: d.date, title: c.recipe.title, reason: c.reason })))}
         week={week}
         canEdit={canEdit}
       />
@@ -237,9 +244,9 @@ export default async function MenuPage({ searchParams }: { searchParams: Promise
           </Card>
         );
       })()}
-      {stale.size > 0 && (
-        <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-200">
-          ⚠ {stale.size} plat(s) ne correspondent plus au jour (couleur, Bureau, présence du conjoint) : utilise « Changer » ou régénère.
+      {changing.size > 0 && (
+        <p className="rounded-xl bg-sky-50 p-3 text-sm text-sky-900 dark:bg-sky-950 dark:text-sky-200">
+          {changing.size > 1 ? `${changing.size} repas ne conviennent plus` : "Un repas ne convient plus"} : Fuelme le{changing.size > 1 ? "s" : ""} change tout seul, au plus tard la veille. Tu n&apos;as rien à faire.
         </p>
       )}
       {repeated.size > 0 && (
@@ -320,20 +327,9 @@ export default async function MenuPage({ searchParams }: { searchParams: Promise
                       return g ? <span className={cls}>{text}</span> : null;
                     })()}
                     <div className="flex flex-wrap gap-1">
-                      {repeated.has(`${day.date}#${slot}`) && !stale.has(`${day.date}#${slot}`) && <Badge tone="warn">⚠ Trop répété</Badge>}
-                      {stale.has(`${day.date}#${slot}`) && (
-                        <Badge tone="warn">
-                          {recipe?.egg_status === "athlete_seule" && presences[day.date]![slot].present
-                            ? "⚠ Allergie : œufs avec conjoint"
-                            : day.travel && slot !== "diner" && !(slot === "dejeuner" && day.familyLunch)
-                              ? "Déplacement : hors maison"
-                              : recipe?.batch_cooking && recipe.storage && day.batchAgeDays !== undefined && (keepDays(recipe) ?? Infinity) < day.batchAgeDays
-                                ? `⚠ Se garde ${keepDays(recipe)} j : trop tard dans la semaine`
-                                : day.isOffice && slot === "dejeuner" && recipe?.batch_cooking === false && recipe.office_friendly && !isAssembly(recipe)
-                                  ? "⚠ Bureau : pas de boîte prête (à cuire la veille)"
-                                  : "⚠ Incompatible"}
-                        </Badge>
-                      )}
+                      {repeated.has(`${day.date}#${slot}`) && !changing.has(`${day.date}#${slot}`) && <Badge tone="warn">⚠ Trop répété</Badge>}
+                      {recipe && day.travel && slot !== "diner" && !(slot === "dejeuner" && day.familyLunch) && <Badge tone="neutral">Déplacement : repas dehors</Badge>}
+                      {changing.has(`${day.date}#${slot}`) && <Badge tone="neutral">{CHANGING_LABEL[changing.get(`${day.date}#${slot}`)!]} : il va changer</Badge>}
                       {pick?.manual && <Badge tone="neutral">Choix manuel</Badge>}
                       {pick?.relaxed.map((r) => <Badge key={r} tone="neutral">{RELAX_LABEL[r]}</Badge>)}
                     </div>

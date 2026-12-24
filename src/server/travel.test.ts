@@ -147,9 +147,12 @@ describe("mode Déplacement (SQLite)", () => {
     w.menu["2026-12-09"]!.dejeuner = { recipeId: q.id, relaxed: [] }; // mercredi, au Bureau : légal
     db.update(weeklyMenus).set({ meals: w.menu }).run();
     setWorkMode(db, "2026-12-09", "travel");
-    const outbox: { chatId: string }[] = [];
-    const notifier = { chatIds: { athlete: "1", conjoint: "2" }, transport: { send: async (chatId: string) => void outbox.push({ chatId }) } };
-    expect(await alertAllergyIfNeeded(db, notifier, { date: "2026-12-09", time: "08:00" })).toBe(true);
-    expect(outbox.map((o) => o.chatId).sort()).toEqual(["1", "2"]);
+    const outbox: { chatId: string; msg: { text: string } }[] = [];
+    const notifier = { chatIds: { athlete: "1", conjoint: "2" }, transport: { send: async (chatId: string, msg: { text: string }) => void outbox.push({ chatId, msg }) } };
+    // Le plat change tout seul, et le Conjoint, seul avec les enfants, est prévenu tout de suite.
+    await alertAllergyIfNeeded(db, notifier, { date: "2026-12-09", time: "08:00" });
+    expect(getWeek(db, WEEK)!.menu["2026-12-09"]!.dejeuner.recipeId).not.toBe(q.id);
+    expect(outbox.map((o) => o.chatId)).toEqual(["2"]);
+    expect(outbox[0]!.msg.text).toContain("« Quiche lorraine », qui contient des œufs");
   });
 });

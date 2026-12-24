@@ -94,10 +94,9 @@ export async function placeTreatAction(fd: FormData) {
   const day = date.parse(fd.get("date"));
   const slug = z.string().max(120).parse(fd.get("plat"));
   const res = placeTreat(getDb(), slug, day, localNow());
-  const name = (d: string) => formatDay(d, isoWeekday(d));
   await setFlash(
     res.ok
-      ? `🎁 ${res.title} : au dîner du ${name(day)}, courses mises à jour${res.broken.length ? `. Le déjeuner du ${res.broken.map(name).join(" et du ")} reprenait les restes du dîner remplacé : pense à le changer` : ""}`
+      ? `🎁 ${res.title} : au dîner du ${formatDay(day, isoWeekday(day))}, courses mises à jour`
       : res.message,
   );
   revalidatePath("/", "layout");

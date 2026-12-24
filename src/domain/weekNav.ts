@@ -1,8 +1,26 @@
-import { addDays, weekStart, type IsoDate } from "./time";
+import { addDays, clock, compareLocal, weekStart, type IsoDate, type LocalNow } from "./time";
 
 /**
  * Repères « quand » et « quoi faire » des pages Menu, Courses et Batch (fonctions pures, date injectée).
  */
+
+/**
+ * Le rythme de la semaine (Athlète, 24 décembre 2026 : ne plus rien avoir à décider), compté depuis son lundi : le menu
+ * se fait le vendredi soir, les courses le samedi, le batch le dimanche.
+ */
+export const WEEK_RHYTHM = {
+  menu: { daysBefore: 3, time: "18:00" },
+  shopping: { daysBefore: 2, time: "10:00" },
+  batch: { daysBefore: 1, time: "14:30" },
+} as const;
+export type WeekMoment = keyof typeof WEEK_RHYTHM;
+
+/** Semaine à venir dont le menu n'est pas encore fait : l'appli s'en charge le vendredi soir. */
+export const menuComing = (week: IsoDate, today: IsoDate): boolean => today <= addDays(week, -WEEK_RHYTHM.menu.daysBefore);
+
+/** Ce moment est-il passé, pour la semaine qui commence le lundi `week` ? */
+export const weekMomentPassed = (week: IsoDate, what: WeekMoment, now: LocalNow): boolean =>
+  compareLocal({ date: addDays(week, -WEEK_RHYTHM[what].daysBefore), time: WEEK_RHYTHM[what].time }, now) <= 0;
 
 const DAY_MS = 86_400_000;
 const daysBetween = (a: IsoDate, b: IsoDate) => Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / DAY_MS);
@@ -52,7 +70,7 @@ export function weekSteps(p: WeekProgress, week: IsoDate, today: IsoDate): { ste
   const shopped = p.hasMenu && p.toBuy === 0;
   const batchPast = today > batchDay;
   const state = (done: boolean, ready: boolean): WeekStep["state"] => (done ? "done" : ready ? "todo" : "later");
-  const menu = state(p.hasMenu, true);
+  const menu = state(p.hasMenu, !menuComing(week, today));
   const courses = state(shopped || (p.hasMenu && batchPast), p.hasMenu);
   const batch = state(p.hasMenu && (batchPast || !!p.batchEmpty), p.hasMenu && (shopped || today >= batchDay));
   const steps: WeekStep[] = [
@@ -61,7 +79,7 @@ export function weekSteps(p: WeekProgress, week: IsoDate, today: IsoDate): { ste
     { id: "batch", n: 3, label: "Batch", state: batch },
   ];
   const hint = !p.hasMenu
-    ? "Commence par générer le menu : les courses et le batch en découlent."
+    ? menuComing(week, today) ? `Rien à faire : ce menu se fera tout seul vendredi à ${clock(WEEK_RHYTHM.menu.time)}.` : "Commence par générer le menu : les courses et le batch en découlent."
     : courses === "todo"
       ? `Menu prêt. Ensuite : les courses (${p.toBuy} article${p.toBuy > 1 ? "s" : ""} à acheter).`
       : batch === "todo"

@@ -7,9 +7,10 @@ import { MEAL_SLOTS, type MealSlot } from "@/domain/types";
 import type { Db } from "../db/client";
 import { fridgeItems, mealLogs } from "../db/schema";
 import { listFridge } from "./fridge";
-import { eatNow, eatNowPlan, getWeek, liveWeek, menuDays, slotOver } from "./menu";
+import { eatNowPlan, getWeek, liveWeek, menuDays, slotOver } from "./menu";
 import { purchaseOverview } from "./purchases";
 import { listRecipes, type RecipeWithId } from "./recipes";
+import { eatNow } from "./repair";
 
 /** Lignes « Cuisiné » encore pleines de « Mon frigo ». */
 export const cookedRows = (db: Db): CookedRow[] =>

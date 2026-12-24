@@ -8,17 +8,17 @@ import { dishName } from "@/domain/plate";
 import type { SessionEval } from "@/domain/sessions";
 import { DINNER_OUT, inSession } from "@/domain/steps";
 import { canEase, eatenBy, fromTimeKey, remainingLine, sessionChangeLines, SURPRISE_RULES, surpriseChoices, type SurpriseState } from "@/domain/surprise";
-import { clock, isoWeekday, toMinutes, weekStart, type HHMM, type IsoDate, type LocalNow } from "@/domain/time";
+import { clock, isoWeekday, weekStart, type HHMM, type IsoDate, type LocalNow } from "@/domain/time";
 import { MEAL_SLOTS, type MealSlot } from "@/domain/types";
 import type { Db } from "./db/client";
-import { listSosRecipes } from "./db/recipes";
-import { getSetting, setSetting } from "./db/settings";
 import { isOfficeDay, recoveryOn } from "./plan";
 import { isDish, readyFoods } from "./services/cooked";
 import { adviceAfter, clearMealLog, dinnerOutOn, easyChoice, logExtra, logMeal, mealLogsFor, offPlanLogs, setBadNight, setCommuteMode, setDinnerOut, setEasy, setMealTime, setWorkMode } from "./services/day";
 import { loadFeeling, saveFeeling } from "./services/feeling";
-import { athleteRecipesForDate, loadMealPlan, postponeDinner, putRescue, repairWeek, restoreDinner } from "./services/menu";
+import { athleteRecipesForDate, loadMealPlan } from "./services/menu";
 import { getRecipe } from "./services/recipes";
+import { postponeDinner, putRescue, repairWeek, rescueDish, restoreDinner } from "./services/repair";
+import { saveSurpriseNote, type SurpriseAnswer } from "./surpriseNote";
 import { alertConjointIfDinnerChanged, fullWithAlerts, moveWithAlerts, unzapWithAlerts, zapWithAlerts } from "./telegram/alerts";
 import { loadContext } from "./telegram/context";
 import { notify, type Notifier } from "./telegram/notifier";
@@ -27,10 +27,6 @@ import { easedMessage } from "./telegram/stepMessages";
 import { isVacation } from "./vacations";
 
 /** Réponse à un imprévu : ce qui est noté, puis ce qui change. La consigne suivante s'affiche dessous. */
-export interface SurpriseAnswer {
-  title: string;
-  lines: string[];
-}
 export type SurpriseResult = ({ ok: true } & SurpriseAnswer) | { ok: false; error: string };
 
 const PLACES = {
@@ -133,8 +129,7 @@ async function answerNoDish(db: Db, notifier: Notifier | null, now: LocalNow, sl
   const office = isOfficeDay(db, now.date) && slot === "dejeuner";
   const current = athleteRecipesForDate(db, now.date)[slot];
   const spare = office ? undefined : readyFoods(db, now).find((f) => isDish(f) && !f.expired && f.left >= 1 && f.planned.length === 0 && f.recipe.id !== current?.id);
-  const sos = listSosRecipes(db).find((r) => r.sos_kind === (office ? "secours_bureau" : "placard_5min"));
-  const instead = spare?.recipe ?? sos;
+  const instead = spare?.recipe ?? rescueDish(db, office);
   if (!instead || instead.id === current?.id) {
     const res = logMeal(db, now.date, slot, "hors_plan", now);
     return res.ok ? { ok: true, title: `${slot === "dejeuner" ? "Déjeuner" : "Dîner"} à emporter`, lines: [DINNER_OUT] } : res;
@@ -220,14 +215,4 @@ export async function easeIfTired(db: Db, notifier: Notifier | null, now: LocalN
   await notify(notifier, "athlete", easedMessage(answer, undecided.map((e) => e.workout), now.date));
   await alertConjointIfDinnerChanged(db, notifier, now);
   return true;
-}
-
-/** La réponse reste sur l'accueil le temps de la lire et de l'appliquer. */
-const NOTE_SHOWN_MIN = 60;
-
-export const saveSurpriseNote = (db: Db, now: LocalNow, a: SurpriseAnswer) => setSetting(db, "surprise_note", { date: now.date, time: now.time, title: a.title.slice(0, 300), lines: a.lines });
-
-export function loadSurpriseNote(db: Db, now: LocalNow): SurpriseAnswer | null {
-  const n = getSetting(db, "surprise_note");
-  return n && n.date === now.date && toMinutes(now.time) - toMinutes(n.time) < NOTE_SHOWN_MIN ? { title: n.title, lines: n.lines } : null;
 }

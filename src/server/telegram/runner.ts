@@ -9,6 +9,7 @@ import { inSession, stepToSend } from "@/domain/steps";
 import { loadLaunch, loadMotivation, shortMotivationLines, STREAK_SENT_PREFIX, streakAlreadySent } from "../services/motivation";
 import { closingText, DAY_DONE, loadSteps, toClose, type DayContext } from "../services/steps";
 import { vacationFor } from "../vacations";
+import { runWeek } from "../weekReady";
 import type { Vacation } from "@/domain/vacation";
 import { dueNotifications, toSend, type DueNotification, type NotificationType } from "@/domain/notifications";
 import { addDays, weekStart, type LocalNow } from "@/domain/time";
@@ -182,13 +183,15 @@ function remember(db: Db, date: string, type: string, key: string | null) {
 
 /**
  * Alerte allergie : un repas partagé avec le conjoint (agenda ou bascule) tombe sur un plat
- * « Sans conjoint (autres plats avec œufs) ».
+ * « Sans conjoint (autres plats avec œufs) ». L'appli change d'abord le plat elle-même (`runWeek`) ; l'alerte ne part
+ * que si rien ne convient, ou pendant la séance de l'Athlète.
  * - Athlète : prévenue dès que le conflit apparaît (à toute heure), avec un bouton « Changer le plat ».
  * - Conjoint : prévenu si la carte de 17h30 est déjà partie (avant, la carte porte le bandeau).
  * Une fois par conflit et par destinataire ; à nouveau s'il réapparaît après avoir été résolu. `holdAthlete` : elle est
  * en séance, son alerte attend la fin.
  */
 export async function alertAllergyIfNeeded(db: Db, notifier: Notifier | null, now: LocalNow, holdAthlete = false): Promise<boolean> {
+  if (allergyConflicts(db, now.date).length > 0) await runWeek(db, notifier, now);
   const conflicts = allergyConflicts(db, now.date);
   const whereOf = (type: string) => and(eq(notificationsSent.date, now.date), eq(notificationsSent.type, type));
   if (conflicts.length === 0) {

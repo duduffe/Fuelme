@@ -336,7 +336,10 @@ describe("Mon frigo : plats « Cuisiné » au batch", () => {
     const menu = getWeek(db, WEEK)!.menu;
     expect(menu[found.now.date]!.diner.recipeId).toBe(found.id);
     expect(count(found.id)).toBe(n);
-    expect(menu[res.from!.date]![res.from!.slot].recipeId).toBe(res.moved ? old : null);
+    // Le repas d'où il vient n'est jamais laissé vide : le plat remplacé, ou le secours.
+    expect(menu[res.from!.date]![res.from!.slot].recipeId).toBe(res.later);
+    if (res.moved) expect(res.later).toBe(old);
+    expect(res.later).not.toBeNull();
   }, 20_000);
 
   it("« Reste à cuisiner » : la viande cochée ou pesée baisse quand on cuisine ou qu'on mange", () => {
