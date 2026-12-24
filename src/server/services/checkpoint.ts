@@ -3,7 +3,7 @@ import {
   autoRemoveStep, checkpointLines, checkpointView, decideCheckpoint, removeStep, OUTCOME_TEXT,
   type CheckpointAnswers, type CheckpointOutcome, type CheckpointState, type CheckpointView,
 } from "@/domain/checkpoint";
-import { seasonPhaseOn } from "@/domain/season";
+import { seasonGoal, seasonPhaseOn } from "@/domain/season";
 import type { IsoDate, LocalNow } from "@/domain/time";
 import type { Db } from "../db/client";
 import { getSetting, setSetting } from "../db/settings";
@@ -20,9 +20,10 @@ export interface CheckpointInfo {
 /** Point des 4 semaines à la date donnée : état enregistré, tendance réelle, lignes à afficher. */
 export function loadCheckpoint(db: Db, date: IsoDate): CheckpointInfo {
   const state = getSetting(db, "deficit_checkpoint");
-  const raw = checkpointView({ setting: getSetting(db, "body_goal"), state, measures: recentMeasures(db, date), date });
+  const season = getSetting(db, "season_plan");
+  const raw = checkpointView({ setting: seasonGoal(season, getSetting(db, "body_goal"), date), state, measures: recentMeasures(db, date), date });
   // Fin de prépa, course et récupération : le poids stable est voulu, aucune question.
-  const view = seasonPhaseOn(getSetting(db, "season_plan"), date)?.noDeficit ? { ...raw, due: false } : raw;
+  const view = seasonPhaseOn(season, date)?.noDeficit ? { ...raw, due: false } : raw;
   return { state, view, lines: checkpointLines(view, state) };
 }
 

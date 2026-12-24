@@ -13,6 +13,7 @@ import { publicOrigin, withingsRedirectUri } from "@/server/withings/oauth";
 import { lutealFor } from "@/server/plan";
 import { addDays } from "@/domain/time";
 import { GOAL_LABEL, nextMaintenanceWeek } from "@/domain/goal";
+import { seasonGoal } from "@/domain/season";
 import { logoutAction } from "../actions";
 import { saveSettingsAction } from "./actions";
 import { Connections } from "./Connections";
@@ -313,7 +314,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
             d&apos;endurance, la veille d&apos;une grosse séance ni les Jours Rouges ; environ 1 kg par mois. Entretien ou grosse charge : pas de
             déficit, Vert +20 g et Jaune +30 g de glucides.
             {goal.mode === "affiner" && <> Pause automatique : compétition dans les 7 jours, garde-fou récupération, énergie disponible basse sur 7 jours,
-            perte de plus de 0,5 % par semaine ; semaine d&apos;entretien le {nextMaintenanceWeek(goal.since, today).split("-").reverse().join("/")}, puis toutes les 8 semaines.</>}
+            perte de plus de 0,5 % par semaine ; semaine d&apos;entretien le {nextMaintenanceWeek(seasonGoal(season, goal, today).since, today).split("-").reverse().join("/")}, puis toutes les 8 semaines.</>}
           </p>
           <div className="mt-4 border-t border-zinc-100 pt-3 dark:border-zinc-800">
             <label className="flex min-h-11 items-center justify-between gap-3 text-sm font-semibold">

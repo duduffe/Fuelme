@@ -1,4 +1,5 @@
-import { addDays, type IsoDate } from "./time";
+import type { GoalSetting } from "./goal";
+import { addDays, weekStart, type IsoDate } from "./time";
 
 /**
  * Plan de saison jusqu'au triathlon de 24 h (validé par l'Athlète le 24 décembre 2026) : un lancement de 14 jours, une
@@ -75,6 +76,18 @@ export function seasonPhases(s: SeasonSetting): SeasonPhase[] {
 /** Étape en cours, `null` hors du plan (avant le début, ou plan désactivé). */
 export const seasonPhaseOn = (s: SeasonSetting, date: IsoDate): SeasonPhase | null =>
   s.enabled ? (seasonPhases(s).find((p) => p.from <= date && (p.to === null || date <= p.to)) ?? null) : null;
+
+/**
+ * Objectif « m'affiner » compté depuis le vrai début du déficit : le lancement, puis la reprise après la course. Le point
+ * des 4 semaines et les semaines d'entretien partent de ce lundi, sauf si la phase a été relancée plus tard à la main.
+ * Sans cela, le point comparerait le lancement aux pesées des fêtes, et la reprise aux semaines sans déficit.
+ */
+export function seasonGoal(s: SeasonSetting, goal: GoalSetting, date: IsoDate): GoalSetting {
+  if (!s.enabled) return goal;
+  const from = date <= s.lossUntil ? s.launch : addDays(s.race, SEASON_RULES.recoveryDays + 1);
+  const since = weekStart(from);
+  return since > goal.since ? { ...goal, since } : goal;
+}
 
 /** Baisse de poids surtout due à l'eau (lancement et semaine suivante). */
 export const waterLossOn = (s: SeasonSetting, date: IsoDate): boolean => s.enabled && date >= s.launch && date < addDays(s.launch, SEASON_RULES.waterDays);

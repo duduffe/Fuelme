@@ -1,4 +1,4 @@
-import { seasonPhaseOn, waterLossOn } from "@/domain/season";
+import { seasonGoal, seasonPhaseOn, waterLossOn } from "@/domain/season";
 import { and, count, gte, lte, eq, max } from "drizzle-orm";
 import { computeDayPlan, type DayPlan } from "@/domain/dayPlan";
 import { isRaceA } from "@/domain/riche";
@@ -123,7 +123,7 @@ export function goalFor(db: Db, date: IsoDate, now: LocalNow): Omit<GoalInput, "
   const season = getSetting(db, "season_plan");
   const phase = seasonPhaseOn(season, date);
   return {
-    setting: getSetting(db, "body_goal"),
+    setting: seasonGoal(season, getSetting(db, "body_goal"), date),
     deficitSteps: stepsOn(checkpoint, date) + (phase?.steps ?? 0),
     seasonPause: phase?.noDeficit ?? false,
     waterLoss: waterLossOn(season, date),
