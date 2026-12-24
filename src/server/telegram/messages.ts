@@ -1,11 +1,10 @@
 import { cookLine, type ConjointCard } from "@/domain/conjoint";
-import { mealCourses } from "@/domain/courses";
-import { dairyDessertG, officeBag } from "@/domain/daySummary";
-import { starchPortionG } from "@/domain/starchPortion";
+import { officeBag } from "@/domain/daySummary";
+import { plateOf, plateSides } from "@/domain/plate";
 import { BOTTLE_ML, formatDuration, fuelingText } from "@/domain/fuelingText";
 import { MOVEMENT_KEY, SHORT_LABEL, type CheckItem } from "@/domain/checklist";
 import type { EveningTask } from "@/domain/eveningTasks";
-import { STARCH_INFO, TRAVEL, clearWheyPowderG } from "@/domain/constants";
+import { TRAVEL, clearWheyPowderG } from "@/domain/constants";
 import { RECOVERY_RULES } from "@/domain/recovery";
 import { PAUSE_TEXT } from "@/domain/goal";
 import { menuReadyLine, weekReview, type WeeklySummary } from "@/domain/weeklySummary";
@@ -48,19 +47,19 @@ function sessionLine(e: SessionEval): string {
 
 function intakeLine(i: Intake, recipes: DayRecipes): string {
   const r = recipes[i.kind as MealSlot];
+  const plate = plateOf(i, r);
   const parts = [`${i.time} <b>${esc(i.label)}</b>`];
   if (i.protein.value > 0) parts.push(`${i.protein.value} g prot.`);
   if (i.carbsG > 0) parts.push(`${i.carbsG} g gluc.`);
-  if (i.starch) parts.push(r?.starch_included ? "plat complet (féculent inclus)" : `${starchPortionG(i.starch.value, r?.lego?.starch_options[0])} g ${r?.lego?.starch_options[0] ? esc(STARCH_INFO[r.lego.starch_options[0]].label.toLowerCase()) : "féculents"} cuits`);
+  if (i.starch) parts.push(plate.starch ? `${esc(plate.starch)}, poids cuit` : "plat complet (féculent inclus)");
   let line = parts.join(" · ");
   if (r) line += ` — ${esc(r.title)}`;
   const flags = [i.lowFat ? "pauvre en graisses" : null, i.cookedVegInsteadOfRaw ? "légumes cuits" : null].filter(Boolean);
   if (flags.length) line += ` (${flags.join(", ")})`;
   if (i.kind === "tampon" || i.kind === "tampon_seance" || i.kind === "pont") line += `\n    <i>${esc(i.notes[0] ?? "")}</i>`;
-  // Repas en deux temps au moins : entrée de crudités (note du plan), laitage ou fruit en dessert.
-  const c = mealCourses(i, r);
-  if (c.entree) line += "\n    <i>Entrée : crudités + huile de colza à cru</i>";
-  if (c.dessert) line += `\n    <i>${esc(c.dessert)}</i>`;
+  // Repas en deux temps au moins : entrée de crudités (note du plan), laitage ou compote en dessert ; huile et noix pesées.
+  const around = [plate.starter ? `Avec : ${plate.starter}` : null, plate.dessert ? `Dessert : ${plate.dessert}` : null, plate.nuts ? `En plus : ${plate.nuts}` : null].filter((x): x is string => x !== null);
+  for (const l of around) line += `\n    <i>${esc(l)}</i>`;
   return line;
 }
 
@@ -109,21 +108,18 @@ function shortSession(e: SessionEval): string {
   return `${w.startTime ?? `vers ${e.start}`} ${esc(w.title)} (${formatDuration(w.durationMin)})${mark}`;
 }
 
-/** « + 280 g de pâtes semi-complètes » (poids cuit), vide si le plat contient déjà son féculent. */
-function starchText(i: Intake | undefined, r: R | undefined): string {
-  if (!i?.starch || r?.starch_included) return "";
-  const kind = r?.lego?.starch_options[0];
-  return `${starchPortionG(i.starch.value, kind)} g de ${esc((kind ? STARCH_INFO[kind].label : "féculents").toLowerCase())}`;
-}
-
-/** Ce qu'il y a dans la prise : le plat et son féculent, ou la consigne du tampon / shaker sans son explication. */
+/**
+ * Ce qu'il y a dans la prise, en entier : le plat, son féculent, l'huile de l'entrée, le dessert et les noix (sans
+ * l'huile, une journée suivie par les messages passait sous 30 kcal/kg), ou la consigne du tampon / shaker sans son
+ * explication.
+ */
 function intakeContent(i: Intake, recipes: DayRecipes): string {
   const r = recipes[i.kind as MealSlot];
-  const starch = starchText(i, r);
-  if (r) return `${esc(r.title)}${starch ? ` + ${starch}` : ""}`;
+  const plate = plateOf(i, r);
+  if (r) return [r.title, ...plateSides(plate)].map(esc).join(" + ");
   if (i.kind === "shaker") return `${clearWheyPowderG(i.protein.value)} g de Clear Whey`;
   if (i.kind === "tampon" || i.kind === "tampon_seance" || i.kind === "pont") return esc(i.notes[0]?.split(" — ")[0] ?? "");
-  return starch || `${i.protein.value} g de protéines`;
+  return plate.starch ? esc(plate.starch) : `${i.protein.value} g de protéines`;
 }
 
 /** Une prise en une ligne : le créneau n'est écrit que si le contenu ne suffit pas à le reconnaître. */
@@ -142,7 +138,7 @@ function shortFuel(f: DayPlan["intraFueling"][number]): string {
  */
 export function bagMessage(date: string, items: readonly PackedItem[], day: "aujourd'hui" | "demain"): OutgoingMessage {
   const left = items.filter((i) => !i.packed).length;
-  const text = (i: PackedItem) => esc(i.text.replace(" (ou 1 yaourt, ou 20 g de fromage), pour la leucine", ", ou 1 yaourt").replace(" (poids cuit)", ""));
+  const text = (i: PackedItem) => esc(i.text.replace(" (poids cuit)", ""));
   const buttons = items.map((i): InlineButton => ({ text: `${i.packed ? "✅" : "☐"} ${i.label}`, callback_data: `bag:${i.packed ? "off" : "on"}:${date}:${i.key}` }));
   const rows: InlineButton[][] = [];
   for (let k = 0; k < buttons.length; k += 2) rows.push(buttons.slice(k, k + 2));
@@ -267,14 +263,13 @@ export function eveningBrief(
 ): OutgoingMessage {
   const tasks = (kind: EveningTask["kind"]) => tonight?.tasks.filter((t) => t.kind === kind) ?? [];
   const d = today.intakes.find((i) => i.kind === "diner");
-  const plate = card.athletePlate;
-  const starch = plate.starchG !== null ? `${plate.starchG} g de ${esc(plate.starchLabel?.toLowerCase() ?? "féculents")}` : null;
   const lines = [
     ...card.allergyAlerts.map((a) => `<b>${esc(a)}</b>\n`),
     `🌙 <b>Ce soir</b>${d ? ` · dîner à ${d.time}` : ""}`,
   ];
-  const dish = [card.familyBase.dish ? esc(card.familyBase.dish) : null, starch].filter(Boolean);
-  if (dish.length && !today.isTravelDay) lines.push(dish.join(" + "));
+  const plate = card.athletePlate;
+  const dish = [card.familyBase.dish, plate.starchG !== null ? `${plate.starchG} g de ${plate.starchLabel?.toLowerCase() ?? "féculents"}` : null, ...plate.sides].filter((x): x is string => !!x);
+  if (dish.length && !today.isTravelDay) lines.push(dish.map(esc).join(" + "));
   if (today.j1.active) lines.push("⬆️ Dîner renforcé pour la séance de demain");
   const care = [d?.cookedVegInsteadOfRaw ? "légumes cuits, pas de crudités" : null, d?.lowFat ? "peu de matières grasses" : null].filter(Boolean).join(", ");
   if (care) lines.push(`${care[0]!.toUpperCase()}${care.slice(1)}`);
@@ -315,12 +310,16 @@ export function preparationLines(tomorrow: DayPlan, card: ConjointCard, recipes:
     out.push(`🧳 Kit nomade : ${esc(TRAVEL.kit.replace(/^Kit nomade : /, ""))}`);
   } else if (office) {
     const r = recipes.dejeuner;
-    const starch = starchText(intake("dejeuner"), r);
+    const lunch = intake("dejeuner");
+    const plate = lunch ? plateOf(lunch, r) : null;
     const how = !boxTask ? "" : boxTask.min > 0 ? ` (à assembler ce soir, ≈ ${boxTask.min} min)` : " (garde une portion du dîner)";
-    out.push(`🍱 Boîte : ${r ? esc(r.title) : "pas de plat au menu"}${starch ? ` + ${starch}` : ""}${how}`);
-    const dessert = dairyDessertG(r);
-    if (dessert > 0) out.push(`🥛 Dessert : ${dessert} g de skyr ou 1 yaourt`);
-    const carry = (["petit_dejeuner", "collation"] as const).flatMap((slot) => (recipes[slot] ? [esc(recipes[slot].title)] : []));
+    out.push(`🍱 Boîte : ${r ? esc(r.title) : "pas de plat au menu"}${plate?.starch ? ` + ${esc(plate.starch)}` : ""}${how}`);
+    if (plate?.starter) out.push(`🥗 À part : ${esc(plate.starter)}`);
+    if (plate?.dessert) out.push(`🥛 Dessert : ${esc(plate.dessert)}`);
+    const carry = (["petit_dejeuner", "collation"] as const).flatMap((slot) => {
+      const meal = intake(slot);
+      return recipes[slot] && meal ? [[recipes[slot].title, plateOf(meal, recipes[slot]).nuts].filter((x): x is string => !!x).map(esc).join(" + ")] : [];
+    });
     if (carry.length) out.push(`🥡 À emporter : ${carry.join(" ; ")}`);
   }
   // Séance de demain sans horaire dans intervals.icu : l'heure des repas repose sur une supposition.
@@ -358,6 +357,7 @@ export function conjointMessage(card: ConjointCard, date: string, title = "🍽 
           `${a.starchG !== null ? `${a.starchG} g de ${esc(a.starchLabel?.toLowerCase() ?? "féculents")}, poids cuit · ` : ""}${a.proteinG} g de protéines`,
           ...(a.completeDish ? [esc(a.completeDish)] : []),
           ...(a.vegetables ? [esc(a.vegetables)] : []),
+          ...(a.sides.length ? [`En plus : ${a.sides.map(esc).join(", ")}`] : []),
           ...(a.lowFat ? ["Peu de matières grasses"] : []),
           ...(card.lateReturn ? [`⏰ Rentre tard (« ${esc(card.lateReturn.session)} » jusqu'à ${card.lateReturn.sessionEnd}) : dîner à <b>${card.lateReturn.dinnerTime}</b>, à garder au chaud`] : []),
         ]),

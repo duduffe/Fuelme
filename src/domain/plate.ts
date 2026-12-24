@@ -1,0 +1,49 @@
+import { STARCH_INFO } from "./constants";
+import { mealCourses } from "./courses";
+import type { Intake } from "./dayPlan";
+import { fatText } from "./fatBudget";
+import { starchPortionG, type StarchKind } from "./starchPortion";
+
+export type PlateRecipe = {
+  title: string;
+  starch_included?: boolean;
+  lego?: { starch_options?: readonly StarchKind[] };
+  ingredients?: readonly { name: string; quantity: number }[];
+  yield_athlete_meals?: number;
+} | null | undefined;
+
+/**
+ * L'assiette exacte d'une prise, à part le plat : l'accueil, les messages, le sac et la carte du dîner écrivent tous
+ * la même chose. Chaque élément est une quantité, jamais une fourchette ni une option.
+ */
+export interface Plate {
+  /** « crudités avec 1 c. à soupe d'huile de colza » ; l'huile seule quand il n'y a pas d'entrée. */
+  starter: string | null;
+  /** « 220 g de patate douce (rôtie) », poids cuit. */
+  starch: string | null;
+  /** « 50 g de skyr », « 1 compote ». */
+  dessert: string | null;
+  /** « 20 g de noix ». */
+  nuts: string | null;
+}
+
+type PlateIntake = Pick<Intake, "kind" | "notes" | "starch" | "fat">;
+
+/** Sans menu complet, l'huile du jour n'est pas calculée : l'entrée garde sa cuillère habituelle. */
+const DEFAULT_STARTER_OIL = { oilTbsp: 1, nutsG: 0 };
+
+export function plateOf(i: PlateIntake, r: PlateRecipe): Plate {
+  const { entree, dessert } = mealCourses(i, r);
+  const fat = i.fat === undefined && entree ? DEFAULT_STARTER_OIL : i.fat;
+  const oil = fat && fat.oilTbsp > 0 ? fatText({ oilTbsp: fat.oilTbsp, nutsG: 0 }) : null;
+  const kind = r?.lego?.starch_options?.[0];
+  return {
+    starter: entree ? `crudités${oil ? ` avec ${oil}` : ""}` : oil,
+    starch: !i.starch || r?.starch_included ? null : `${starchPortionG(i.starch.value, kind)} g de ${(kind ? STARCH_INFO[kind].label : "féculents").toLowerCase()}`,
+    dessert,
+    nuts: fat && fat.nutsG > 0 ? fatText({ oilTbsp: 0, nutsG: fat.nutsG }) : null,
+  };
+}
+
+/** Tout ce qui accompagne le plat, dans l'ordre où on le pose sur la table. */
+export const plateSides = (p: Plate): string[] => [p.starch, p.starter, p.dessert, p.nuts].filter((x): x is string => x !== null);

@@ -8,13 +8,13 @@ const DAIRY = { ingredients: [{ name: "skyr 0 % ou yaourt (dessert de l'Athlète
 const PLAIN = { ingredients: [{ name: "filets de poulet", quantity: 600 }], yield_athlete_meals: 3 };
 
 describe("repas en deux temps au moins : entrée, dessert ou fromage (Athlète, 12 décembre 2026)", () => {
-  it("entrée de crudités, laitage en dessert quand la fiche le prévoit ; sans entrée ni laitage : un fruit ou une compote", () => {
+  it("entrée de crudités, laitage en dessert quand la fiche le prévoit ; sans entrée ni laitage : une compote", () => {
     const withEntree = { kind: "dejeuner" as const, notes: ["Entrée : crudités + 1 c. à s. d'huile de colza à cru (Riché)"] };
     const without = { kind: "diner" as const, notes: ["Légumes cuits digestes à la place des crudités (anticipation J-1)"] };
     expect(mealCourses(withEntree, PLAIN)).toEqual({ entree: true, dessert: null });
-    expect(mealCourses(withEntree, DAIRY).dessert).toContain("50 g de skyr");
-    expect(mealCourses(without, PLAIN)).toEqual({ entree: false, dessert: "Dessert : 1 fruit mûr ou 1 compote sans sucres ajoutés" });
-    expect(mealCourses(without, DAIRY).dessert).toContain("20 g de fromage");
+    expect(mealCourses(withEntree, DAIRY).dessert).toBe("50 g de skyr");
+    expect(mealCourses(without, PLAIN)).toEqual({ entree: false, dessert: "1 compote sans sucres ajoutés" });
+    expect(mealCourses(without, DAIRY)).toEqual({ entree: false, dessert: "50 g de skyr" });
     // Petit-déjeuner, collation, tampon : rien.
     expect(mealCourses({ kind: "collation", notes: [] }, PLAIN)).toEqual({ entree: false, dessert: null });
   });

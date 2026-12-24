@@ -18,10 +18,10 @@ describe("carte Conjoint (3 blocs)", () => {
       athletePlate: {
         proteinG: 40, starchG: 150, starchLabel: "Patate douce (rôtie)", vegetables: "Crudités comme prévu", lowFat: false,
         completeDish: null, bread: "ou 100 g féculents + 20 g pain (ou 60 g pain seul)",
+        sides: ["crudités avec 1 c. à soupe d'huile de colza"],
       },
       tomorrowMorning: [],
       thisMorning: [],
-      oil: null,
       partnerAtDinner: true,
       athleteAway: false,
       allergyAlerts: [],
@@ -42,12 +42,23 @@ describe("carte Conjoint (3 blocs)", () => {
     expect(card.familyBase.dish).toBeNull();
   });
 
-  it("consigne huile et alerte allergie", () => {
+  it("l'huile et le dessert de l'assiette Athlète sont écrits à la quantité près", () => {
+    const base = computeDayPlan(planInput());
+    const withFat = (fat: { oilTbsp: number; nutsG: number }) => ({
+      ...base, intakes: base.intakes.map((i) => (i.kind === "diner" ? { ...i, fat: { slot: "diner" as const, fatG: 0, ...fat } } : i)),
+    });
+    const sides = (oilTbsp: number, nutsG: number) => buildConjointCard({ plan: withFat({ oilTbsp, nutsG }), dinner, tomorrow: {} }).athletePlate.sides;
+    expect(sides(1, 0)).toEqual(["crudités avec 1 c. à soupe d'huile de colza"]);
+    expect(sides(0, 0)).toEqual(["crudités"]);
+    const skyr = { ...dinner, ingredients: [{ name: "skyr 0 % ou yaourt (dessert de l'Athlète)", quantity: 50 }], yield_athlete_meals: 1 };
+    expect(buildConjointCard({ plan: withFat({ oilTbsp: 1, nutsG: 0 }), dinner: skyr, tomorrow: {} }).athletePlate.sides).toEqual(["crudités avec 1 c. à soupe d'huile de colza", "50 g de skyr"]);
+  });
+
+  it("alerte allergie", () => {
     const card = buildConjointCard({
-      plan: computeDayPlan(planInput()), dinner, tomorrow: {}, oil: { text: "Marge bons lipides : +20 g → ajouter ~2 c. à s." },
+      plan: computeDayPlan(planInput()), dinner, tomorrow: {},
       allergy: [{ slot: "diner", title: "Omelette" }],
     });
-    expect(card.oil).toContain("~2 c. à s.");
     expect(card.allergyAlerts).toEqual(["⚠️ ALLERGIE ŒUFS : « Omelette » (contient des œufs) prévu au dîner partagé — changer le plat"]);
   });
 });

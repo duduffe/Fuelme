@@ -29,6 +29,7 @@ import {
 } from "./constants";
 import { LUTEAL_RULES } from "./luteal";
 import { CHECKPOINT, stepCutG } from "./checkpoint";
+import type { FatPart } from "./fatBudget";
 import { goalPhase, maintenanceCarbs, type GoalInput, type GoalPhase } from "./goal";
 import { RECOVERY_RULES, recoveryStatus } from "./recovery";
 import { computeJ1, workoutsForTonightsDinner, type J1Result } from "./j1";
@@ -83,6 +84,11 @@ export interface Intake {
   starch: (GramTarget & { color: DayColor; bonusG?: number; topUpG?: number; cutG?: number }) | null;
   /** Repas pauvre en graisses (vidange gastrique avant grosse séance en Jour Rouge). */
   lowFat: boolean;
+  /**
+   * Huile et noix de cette prise, posées par `withFats` une fois les plats connus. `null` : rien à ajouter ;
+   * absent : menu incomplet, quantité inconnue.
+   */
+  fat?: FatPart | null;
   /** Règle J-1, ou séance dure dans les 24 h (cadre Riché) : légumes cuits digestes à la place des crudités. */
   cookedVegInsteadOfRaw: boolean;
   /** Cadre Riché : séance dure dans les 24 h (`preEffort`), compétition dans les 48 h (`raceSoon`) — titres. */

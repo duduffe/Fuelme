@@ -1,4 +1,5 @@
 import { breadLine, completeDishLine } from "./bread";
+import { plateOf } from "./plate";
 import { starchPortionG } from "./starchPortion";
 import { STARCH_INFO } from "./constants";
 import { formatQuantity } from "./shopping";
@@ -10,7 +11,8 @@ type R = Pick<Recipe, "title" | "reheat_steps" | "lego" | "cooked_veg_swap" | "c
   egg_status?: Recipe["egg_status"];
   starch_included?: boolean;
 } & Partial<Pick<Recipe, "batch_cooking" | "prep_active_min" | "temps_cuisson_autonome_min" | "steps_md" | "kind">> & {
-  ingredients?: readonly { base?: string | null }[];
+  ingredients?: readonly { base?: string | null; name?: string; quantity?: number }[];
+  yield_athlete_meals?: number;
 };
 
 /** Carte Conjoint (17h30) en 3 blocs fixes — affichée sur le tableau de bord et envoyée par Telegram. */
@@ -33,12 +35,12 @@ export interface ConjointCard {
     completeDish: string | null;
     /** Équivalence pain pour saucer (plat avec féculents Lego). */
     bread: string | null;
+    /** Entrée et son huile, dessert : quantités exactes, à poser à côté du plat. */
+    sides: string[];
   };
   tomorrowMorning: string[];
   /** À sortir du congélateur ce matin : le plat du dîner de ce soir (12 h de décongélation au frigo). */
   thisMorning: string[];
-  /** Consigne « Marge Huile Crue » du jour. */
-  oil: string | null;
   /** Le conjoint partage-t-il le dîner ce soir ? */
   partnerAtDinner: boolean;
   /** Athlète en déplacement ce soir : pas d'assiette Athlète à préparer. */
@@ -56,7 +58,6 @@ export function buildConjointCard(input: {
   plan: DayPlan;
   dinner: R | null;
   tomorrow: Partial<Record<MealSlot, R>>;
-  oil?: { text: string } | null;
   partnerAtDinner?: boolean;
   allergy?: readonly { slot: MealSlot; title: string }[];
   /** Portions de bases servies demain depuis le congélateur (plan de batch de la semaine). */
@@ -67,6 +68,8 @@ export function buildConjointCard(input: {
   const d = input.plan.intakes.find((i) => i.kind === "diner");
   const starch = input.dinner?.lego.starch_options[0];
   const complete = input.dinner?.starch_included ?? false;
+  const named = input.dinner?.ingredients?.flatMap(({ name, quantity }) => (name !== undefined && quantity !== undefined ? [{ name, quantity }] : []));
+  const plate = d && input.dinner ? plateOf(d, { ...input.dinner, ingredients: named }) : null;
   const vegetables = d?.cookedVegInsteadOfRaw
     ? `Légumes cuits à la place des crudités${input.dinner?.cooked_veg_swap ? ` : ${input.dinner.cooked_veg_swap}` : ""}`
     : input.dinner?.crudites
@@ -112,10 +115,10 @@ export function buildConjointCard(input: {
       lowFat: d?.lowFat ?? false,
       completeDish: complete ? completeDishLine(input.dinner?.lego.instructions) : null,
       bread: !complete && d?.starch ? breadLine(d.starch.value, starch) : null,
+      sides: plate ? [plate.starter, plate.dessert].filter((x): x is string => x !== null) : [],
     },
     tomorrowMorning,
     thisMorning: input.dinner && isFrozenDish(input.dinner) ? [`Ce matin : sortir « ${input.dinner.title} » du congélateur`] : [],
-    oil: input.oil?.text ?? null,
     partnerAtDinner: input.partnerAtDinner ?? true,
     athleteAway: input.plan.isTravelDay ?? false,
     dinnerHasEggs: input.dinner?.egg_status === "athlete_seule",

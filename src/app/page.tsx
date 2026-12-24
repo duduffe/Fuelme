@@ -26,7 +26,7 @@ import { adviceAfter, mealLogsFor, mealLogTimesFor, offPlanLogs } from "@/server
 import { treatFor } from "@/domain/treats";
 import { treatPlannedOn } from "@/server/services/treats";
 import { earnedRewards, loadLaunch, loadMotivation, mantraFor } from "@/server/services/motivation";
-import { allergyConflicts, athleteRecipesForDate, defaultMenuWeek, getWeek, oilAdviceFor, recipesForDate, weekProgress } from "@/server/services/menu";
+import { allergyConflicts, athleteRecipesForDate, defaultMenuWeek, getWeek, loadMealPlan, oilAdviceFor, recipesForDate, weekProgress } from "@/server/services/menu";
 import { dayName, weekName, weekSteps } from "@/domain/weekNav";
 import { loadPresence } from "@/server/partner";
 import { eveningKitchenFor } from "@/server/evening";
@@ -105,7 +105,7 @@ function ConjointCardView({ card }: { card: ConjointCard }) {
         {a.bread && <p className="text-xs text-zinc-500">Pour saucer : {a.bread}</p>}
         {a.vegetables && <p className="mt-1 text-sm">{a.vegetables}</p>}
         {a.lowFat && <p className="mt-1 text-sm">Pauvre en graisses (grosse séance demain matin)</p>}
-        {card.oil && <p className="mt-1 text-sm">🫒 {card.oil}</p>}
+        {a.sides.length > 0 && <p className="mt-1 text-sm">En plus : {a.sides.join(", ")}</p>}
         </>)}
       </Card>
       <Card>
@@ -189,10 +189,10 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
   const date = d && /^\d{4}-\d{2}-\d{2}$/.test(d) ? d : now.date;
   const tomorrow = addDays(date, 1);
 
-  const plan = loadDayPlan(db, date, now);
+  const plan = loadMealPlan(db, date, now);
   const vacation = vacationFor(db, date);
   const office = officeDayInfo(db, date);
-  const tomorrowPlan = loadDayPlan(db, tomorrow, now);
+  const tomorrowPlan = loadMealPlan(db, tomorrow, now);
   const monday = weekStart(date);
   const week: WeekDay[] = Array.from({ length: 7 }, (_, i) => {
     const day = addDays(monday, i);
@@ -227,7 +227,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
   const totals = dayTotals(plan, recipesToday);
   const conflicts = allergyConflicts(db, date).map((c) => ({ slot: c.slot, date, title: c.recipe.title, reason: c.reason }));
   const card = buildConjointCard({
-    plan, dinner: family.diner ?? null, tomorrow: recipesForDate(db, tomorrow), oil,
+    plan, dinner: family.diner ?? null, tomorrow: recipesForDate(db, tomorrow),
     partnerAtDinner: presence.diner.present, allergy: conflicts, ...baseThawFor(db, date),
   });
   const evening = plan.isTravelDay ? null : eveningKitchenFor(db, date, plan);
@@ -556,9 +556,9 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
 
           {oil && (
             <Card className={oil.status === "surplus" ? "border-amber-400 bg-amber-50 dark:bg-amber-950" : ""}>
-              <h2 className="font-semibold">{oil.status === "surplus" ? "⚠️ Surplus lipides" : "🫒 Marge Huile Crue"}</h2>
+              <h2 className="font-semibold">{oil.status === "surplus" ? "⚠️ Surplus lipides" : "🫒 Huile et noix du jour"}</h2>
               <p className="mt-1 text-sm">{oil.text}</p>
-              <p className="mt-1 text-xs text-zinc-500">Lipides des plats du jour : {oil.sumFatG} g (cible 75 g huile crue comprise, plafond 80 g)</p>
+              <p className="mt-1 text-xs text-zinc-500">Lipides des plats du jour : {String(oil.sumFatG).replace(".", ",")} g (cible {plan.targets.fatG.join("–")} g, huile et noix comprises)</p>
               {totals.complete ? (
                 <p className="mt-2 text-sm tabular-nums">
                   Bilan planifié : <strong>{totals.proteinG} g</strong> prot. (cible {totals.proteinTarget.join("–")}

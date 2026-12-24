@@ -5,8 +5,10 @@ import { PROTEIN } from "@/domain/constants";
 import { PROCESSED_MEAT_WEEK_MAX_G, processedMeatG } from "@/domain/menu";
 import { mealLeucineG } from "@/domain/recipe.lint";
 import { officeBag } from "@/domain/daySummary";
+import { fatText } from "@/domain/fatBudget";
 import { setSetting } from "../db/settings";
 import { loadContext } from "../telegram/context";
+import { esc } from "../telegram/format";
 import { eveningBrief, morningBrief, dayDetails } from "../telegram/messages";
 import { getWeek, athleteRecipesForDate } from "../services/menu";
 import { addWorkouts, auditWeek, dayName, freshDb } from "./harness.test-utils";
@@ -80,7 +82,22 @@ it("semaine réelle simulée : courses, batch, sac, repas et messages tiennent",
   // Repère OMS / PNNS : 150 g de viande transformée par semaine au plus, petits-déjeuners et collations compris.
   expect(charcuterie).toBeLessThanOrEqual(PROCESSED_MEAT_WEEK_MAX_G);
   const names = st.shopping.groups.flatMap((g) => g.items.map((i) => i.name)).join(" | ");
-  for (const needed of ["crudités pour les entrées", "huile de colza", "Clear Whey", "skyr 0 % ou yaourt"]) expect(names).toContain(needed);
+  for (const needed of ["crudités pour les entrées", "huile de colza", "cerneaux de noix", "Clear Whey", "skyr 0 % ou yaourt"]) expect(names).toContain(needed);
+  // Suivre les messages suffit : chaque cuillère d'huile et chaque poignée de noix que le bilan du jour compte est
+  // écrite dans la ligne de son repas le matin, et de nouveau le soir pour le dîner.
+  for (const d of a.days) {
+    const c = loadContext(db, d.date, { date: d.date, time: "06:30" });
+    const lines = morningBrief(c.plan, c.recipes, false).text.split("\n");
+    expect(c.oil?.parts.length, d.date).toBeGreaterThan(0);
+    for (const p of c.oil!.parts) {
+      const wanted = [{ oilTbsp: p.oilTbsp, nutsG: 0 }, { oilTbsp: 0, nutsG: p.nutsG }].map(fatText).filter((x) => x !== "");
+      const meal = lines.find((l) => l.includes(esc(c.recipes[p.slot]!.title)));
+      for (const w1 of wanted) expect(meal, `${d.date} ${p.slot}`).toContain(w1);
+      const evening = eveningBrief(c.plan, c.tomorrowPlan, c.card, c.tomorrowRecipes, [], c.tonight).text;
+      if (p.slot === "diner") for (const w1 of wanted) expect(evening.split("<b>Demain</b>")[0], `${d.date} soir`).toContain(w1);
+      if (c.plan.isOfficeDay && p.slot !== "diner") for (const w1 of wanted) expect(officeBag(c.plan, c.recipes).join("\n"), `${d.date} sac`).toContain(w1);
+    }
+  }
   // Sac du jeudi (Bureau, HIIT le matin, natation le soir) : le détail du matin porte tout ce qui se mange hors de la maison.
   const thu = loadContext(db, addDays(w, 3), { date: addDays(w, 3), time: "06:30" });
   const brief = dayDetails(thu.plan, thu.recipes).text;

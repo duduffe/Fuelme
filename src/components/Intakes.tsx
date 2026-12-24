@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { mealCourses } from "@/domain/courses";
+import { ENTREE_PREFIX } from "@/domain/courses";
+import { plateOf } from "@/domain/plate";
 import type { Intake } from "@/domain/dayPlan";
 import { mealAction } from "@/app/day-actions";
 import type { MealLogStatus } from "@/server/services/day";
@@ -41,7 +42,7 @@ export function IntakeRow({ i, logKey, date, log, loggedAt, canEdit, changeHref,
   offPlan?: { size: OffPlanSize; advice: OffPlanAdvice | null };
 }) {
   const starchKind = recipe?.lego?.starch_options?.[0] ?? null;
-  const { dessert } = mealCourses(i, recipe);
+  const plate = plateOf(i, recipe);
   const isMeal = i.kind !== "tampon" && i.kind !== "tampon_seance" && i.kind !== "shaker" && i.kind !== "pont";
   return (
     <li id={`prise-${logKey.replace("#", "-")}`} className={`scroll-mt-4 rounded-2xl border bg-white p-4 shadow-sm dark:bg-zinc-900 ${log ? "border-green-300 dark:border-green-900" : next ? "border-sky-500 ring-2 ring-sky-500/30" : "border-zinc-200 dark:border-zinc-800"}`}>
@@ -80,10 +81,12 @@ export function IntakeRow({ i, logKey, date, log, loggedAt, canEdit, changeHref,
       {presence && (i.kind === "dejeuner" || i.kind === "diner") && (
         <div className="mt-2"><PartnerToggle date={date} slot={i.kind} presence={presence} canEdit={canEdit} /></div>
       )}
-      {i.notes.map((n) => (recipe?.starch_included && n.startsWith("Vert entretien") ? n.replace(/ : \d+ g de féculents ce soir ;/, " :") : n)).map((n) => (
+      {plate.starter && <p className="mt-1 text-sm">Avec : {plate.starter}</p>}
+      {plate.dessert && <p className="mt-1 text-sm">Dessert : {plate.dessert}</p>}
+      {plate.nuts && <p className="mt-1 text-sm">En plus : {plate.nuts}</p>}
+      {i.notes.filter((n) => !n.startsWith(ENTREE_PREFIX)).map((n) => (recipe?.starch_included && n.startsWith("Vert entretien") ? n.replace(/ : \d+ g de féculents ce soir ;/, " :") : n)).map((n) => (
         <p key={n} className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">{n}</p>
       ))}
-      {dessert && <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">{dessert}</p>}
       {canEdit && (
         <form action={mealAction} className="mt-3 flex gap-1" aria-label="Cocher cette prise">
           <input type="hidden" name="date" value={date} />
