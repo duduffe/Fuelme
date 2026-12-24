@@ -10,6 +10,7 @@ import { generateWeekMenu, emptySlots, hardCandidates, isAssembly, isRiceMeal, m
 import { raceIssues, richeProfile } from "./riche";
 import { lintRecipe, mealLeucineG } from "./recipe.lint";
 import { RecipeFileSchema } from "./recipe.schema";
+import { normalizeText } from "./text";
 import { addDays } from "./time";
 import type { DayColor, MealSlot } from "./types";
 
@@ -72,6 +73,13 @@ describe("catalogue de départ (seed_recipes.json)", () => {
     const chicken = bySlug.get("poulet-airfry-paprika-citron")!;
     expect(chicken.macros_athlete.protein_g).toBeLessThanOrEqual(45);
     expect(chicken.ingredients.some((i) => i.name.startsWith(DAIRY_DESSERT_PREFIX))).toBe(true);
+  });
+
+  it("une fiche ne laisse pas choisir entre chaud et froid, et une base ne porte jamais le nom d'un produit du placard", () => {
+    for (const r of plain) expect(`${r.steps_md} ${r.reheat_steps ?? ""}`, r.slug).not.toMatch(/\b(?:ou|aussi) (?:froid|tiède)|\b(?:froide?s?|tièdes?) ou\b/i);
+    // « 150 g de sauce soja » : la sauce du batch se lisait comme la bouteille.
+    const bought = new Set(plain.flatMap((r) => r.ingredients.filter((i) => !i.base).map((i) => normalizeText(i.name))));
+    for (const r of plain) for (const i of r.ingredients) if (i.base) expect(bought.has(normalizeText(i.name)), `${r.slug} : ${i.name}`).toBe(false);
   });
 
   it("quatre déclencheurs de leucine par jour : chaque journée des menus générés a 4 prises au seuil", () => {

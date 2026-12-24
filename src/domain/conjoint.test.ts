@@ -15,7 +15,7 @@ describe("carte Conjoint (3 blocs)", () => {
   it("jour normal : plat, réchauffage, assiette Lego avec crudités", () => {
     const card = buildConjointCard({ plan: computeDayPlan(planInput()), dinner, tomorrow: {} });
     expect(card).toEqual({
-      familyBase: { dish: "Filet mignon basse température", reheat: "2 min au micro-ondes", cook: null },
+      familyBase: { dish: "Filet mignon basse température", reheat: "Pour réchauffer chaque assiette : 2 min au micro-ondes.", cook: null },
       lateReturn: null,
       athletePlate: {
         share: null, proteinG: 40, starchG: 150, starchLabel: "patate douce rôtie", starchFrom: null, vegetables: "Crudités comme prévu", lowFat: false,
@@ -31,6 +31,16 @@ describe("carte Conjoint (3 blocs)", () => {
       allergyAlerts: [],
       dinnerHasEggs: false,
     });
+  });
+  it("chaud ou froid : un seul ordre, écrit même quand la fiche n'en dit rien", () => {
+    const reheat = (over: object, serving?: Parameters<typeof buildConjointCard>[0]["serving"]) =>
+      buildConjointCard({ plan: computeDayPlan(planInput()), dinner: { ...dinner, ...over }, tomorrow: {}, serving }).familyBase.reheat;
+    expect(reheat({ reheat_steps: null })).toBe("Pour réchauffer chaque assiette : 2 min 30 au micro-ondes, couvert.");
+    expect(reheat({ reheat_steps: null, eaten_cold: true })).toBe("Ça se mange froid.");
+    expect(reheat({ reheat_steps: "3 min à l'Air Fry à 180 °C" })).toBe("Pour réchauffer : 3 min à l'Air Fry à 180 °C.");
+    // Un plat pour elle seule : il n'y a qu'une assiette.
+    expect(reheat({}, { ingredients: [], aside: null, mine: null, count: null })).toBe("Pour réchauffer : 2 min au micro-ondes.");
+    expect(reheat({ batch_cooking: false })).toBeNull();
   });
   it("resto sans la famille : le conjoint s'occupe du dîner, pas d'assiette de l'Athlète ; en famille, rien du tout", () => {
     const fresh = { ...dinner, batch_cooking: false, prep_active_min: 10, temps_cuisson_autonome_min: 5 };
@@ -79,6 +89,9 @@ describe("carte Conjoint (3 blocs)", () => {
     expect(from(dinner, "2026-12-01:dejeuner")).toBeNull();
     expect(from({ ...dinner, starch_included: true })).toBeNull();
     expect(from({ ...dinner, sos_kind: "placard_5min" })).toBeNull();
+    // Au frigo : à réchauffer à part seulement si le plat, lui, sort de la poêle.
+    const fridge = (over: object) => buildConjointCard({ plan: computeDayPlan(planInput()), dinner: { ...dinner, ...over }, tomorrow: {}, starchFrom: new Map([["2026-12-01:diner", "frigo"]]) }).athletePlate.starchFrom;
+    expect([fridge({}), fridge({ batch_cooking: false }), fridge({ batch_cooking: false, eaten_cold: true })]).toEqual([null, "au frigo : 1 min 30 au micro-ondes", null]);
   });
 
   it("l'huile et le dessert de l'assiette Athlète sont écrits à la quantité près", () => {
@@ -125,7 +138,7 @@ describe("plat complet hors-Lego sur la carte Conjoint", () => {
   it("cuisson du jour : « à cuisiner ce soir » avec la durée et les étapes, pas de réchauffage", () => {
     const fresh = { ...dinner, title: "Bœuf sauté au wok", batch_cooking: false, prep_active_min: 20, temps_cuisson_autonome_min: 0, steps_md: "1. Émincer.\n2. Saisir 2 min.\n\n3. Servir." };
     const card = buildConjointCard({ plan: computeDayPlan(planInput()), dinner: fresh, tomorrow: {} });
-    expect(card.familyBase).toEqual({ dish: "Bœuf sauté au wok", reheat: null, cook: { by: "athlete", at: "19:10", min: 20, steps: ["Émincer.", "Saisir 2 min.", "Servir."] } });
+    expect(card.familyBase).toEqual({ dish: "Bœuf sauté au wok", reheat: null, cook: { by: "athlete", at: "19:10", min: 20, steps: ["Émincer.", "Saisir 2 min.", "Servir."], fromBatch: false } });
     expect(cookLine(card.familyBase.cook!)).toBe("🍳 L'Athlète s'occupe du dîner (20 min) : rien à faire.");
     // Plat du batch : rien à cuisiner, seulement le réchauffage.
     expect(buildConjointCard({ plan: computeDayPlan(planInput()), dinner: { ...dinner, batch_cooking: true }, tomorrow: {} }).familyBase.cook).toBeNull();
@@ -146,9 +159,9 @@ describe("plat complet hors-Lego sur la carte Conjoint", () => {
       ingredients: [line({ name: "poulet rôti", quantity: 500, base: "base-poulet" }), line({ name: "riz", quantity: 80 }), line({ name: "poulet rôti", quantity: 75, base: "base-poulet", scope: "athlete" })],
     };
     const office = computeDayPlan(planInput({ office: { yesterday: false, today: true, tomorrow: false } }));
-    const card = buildConjointCard({ plan: office, dinner: plat, tomorrow: {}, baseTitles: new Map([["base-poulet", "Poulet rôti nature"]]) });
-    expect(card.familyBase.cook).toEqual({ by: "conjoint", at: "19:20", min: 10, steps: ["Il te faut : 575 g de poulet rôti, 80 g de riz.", "Réchauffer la sauce."], bases: ["Poulet rôti nature"] });
-    expect(cookLine(card.familyBase.cook!)).toBe("🍳 À 19 h 20, finis le dîner : 10 min, avec « Poulet rôti nature » préparé au batch.");
+    const card = buildConjointCard({ plan: office, dinner: plat, tomorrow: {} });
+    expect(card.familyBase.cook).toEqual({ by: "conjoint", at: "19:20", min: 10, steps: ["Il te faut : 575 g de poulet rôti, 80 g de riz.", "Réchauffer la sauce."], fromBatch: true });
+    expect(cookLine(card.familyBase.cook!)).toBe("🍳 À 19 h 20, finis le dîner : 10 min, avec les boîtes du batch.");
     // Le conjoint n'est pas là : c'est l'Athlète, en rentrant.
     expect(buildConjointCard({ plan: office, dinner: plat, tomorrow: {}, partnerAtDinner: false }).familyBase.cook?.by).toBe("athlete");
     // Les bases de demain ne le regardent que si l'Athlète n'est pas là.

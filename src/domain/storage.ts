@@ -23,15 +23,25 @@ export function withBag<T extends { starch_included?: boolean; sos_kind?: unknow
 }
 export const ownStarch = (d: { starch_included?: boolean; sos_kind?: unknown }): boolean => !!d.starch_included || !!d.sos_kind;
 
-/** Féculent qui n'attend pas au frigo : dans son sachet au congélateur, ou à cuire parce que le batch n'est pas encore fait. */
-export type StarchSource = "congelateur" | "a_cuire";
+/** Où attend le féculent d'un repas : au frigo, dans son sachet au congélateur, ou à cuire parce que le batch n'est pas encore fait. */
+export type StarchSource = "frigo" | "congelateur" | "a_cuire";
 export type StarchSources = ReadonlyMap<string, StarchSource>;
+
+/**
+ * Ce qu'il faut en dire au repas `key`. Celui du frigo se réchauffe dans l'assiette, avec le plat du batch : on n'en parle
+ * que si le plat, lui, sort de la poêle (`cookedNow`) et se mange chaud.
+ */
+export function starchSourceAt(d: { starch_included?: boolean; sos_kind?: unknown; eaten_cold?: boolean }, key: string, sources: StarchSources | undefined, cookedNow: boolean): StarchSource | undefined {
+  const source = ownStarch(d) ? undefined : sources?.get(key);
+  return source === "frigo" && (!cookedNow || d.eaten_cold) ? undefined : source;
+}
 
 /**
  * Comment le servir. Un sachet se réchauffe sans décongeler (Panasonic, 600 W : 150 g en 2 à 3 min, 300 g en 4 à 5) ; à
  * cuire, la durée compte l'eau qui chauffe.
  */
 export function starchSourceText(source: StarchSource, grams: number, kind: StarchKind = "riz_basmati"): string {
+  if (source === "frigo") return "au frigo : 1 min 30 au micro-ondes";
   if (source === "congelateur") return `au congélateur : ${Math.max(2, Math.ceil(grams / 60))} min au micro-ondes`;
   const { cookedPerRaw, cookMin } = STARCH_INFO[kind];
   return `à cuire : ${Math.round(grams / cookedPerRaw / 5) * 5} g avant cuisson, ${cookMin} min`;

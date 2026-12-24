@@ -63,6 +63,7 @@ describe("un lundi de bureau, muscu à 12 h 30", () => {
   it("le conjoint finit le dîner et garde sa boîte de demain ; seule, c'est elle, avant de servir", () => {
     const dinner = (over: Partial<StepsInput> = {}) => lines(at(daySteps({ ...input, ...over }), "19:30"));
     expect(lines(at(steps, "18:45"))).toEqual(["Ton conjoint finit le dîner (8 min)."]);
+    expect(dinner()[0]).toBe("Ton conjoint garde d'abord ta boîte de demain.");
     expect(dinner().filter((l) => /de côté/.test(l))).toEqual([]);
     expect(dinner({ partnerHome: false })[0]).toBe("Avant de servir, mets un quart du plat de côté : c'est ta boîte de demain.");
     expect(dinner().find((l) => /^Poulet/.test(l))).toMatch(/^Poulet miel-moutarde et légumes rôtis : un gros tiers du reste, avec \d+ g de patate douce rôtie\.$/);
@@ -306,6 +307,8 @@ describe("ce qu'il faut sortir", () => {
   it("poids, pièces et bouquets se lisent comme on les dit", () => {
     expect(neededText({ ingredients: [g("crevettes crues", 680), g("crevettes crues", 50, "athlete"), g("huile d'olive", 15), pc("ail", 2), pc("persil", 1), pc("concombre", 2), pc("œufs", 1), pc("ananas", 1), pc("wraps au blé complet", 1), g("skyr 0 % ou yaourt (dessert de l'Athlète)", 100, "athlete")] }))
       .toBe("730 g de crevettes crues, 15 g d'huile d'olive, 2 gousses d'ail, 1 bouquet de persil, 2 concombres, 1 œuf, 1 ananas, 1 wrap au blé complet");
+    expect(neededText({ ingredients: [pc("salade verte", 2), pc("citrons verts", 1), pc("citron vert", 2), pc("wraps semi-complets", 1), pc("barre protéinée de 45 g", 2), pc("yaourt nature", 2)] }))
+      .toBe("2 salades vertes, 1 citron vert, 2 citrons verts, 1 wrap semi-complet, 2 barres protéinées de 45 g, 2 yaourts nature");
   });
 });
 
@@ -520,6 +523,45 @@ describe("ce qui sort du congélateur", () => {
     expect(withBag(chili, "patate_douce")).toBe(chili);
     expect(withBag(chili, undefined)).toBe(chili);
     for (const own of [{ sos_kind: "placard_5min" }, { starch_included: true }]) expect(options({ ...chili, ...own }, "quinoa")[0]).toBe("patate_douce");
+  });
+
+  it("un plat déjà cuit est chaud ou froid, jamais au choix ; à plusieurs, la durée vaut pour une assiette", () => {
+    const shared = new Map([["2027-01-06:diner", { ingredients: [], aside: null, mine: 0.4, count: null }]]);
+    const dinner = (d: StepDish, over: Partial<StepsInput> = {}) => lines(daySteps(base(planOf("2027-01-06", false), { dishes: { diner: d }, ...over })).find((s) => s.id === "prise:diner"));
+    expect(dinner(CHILI)).toContain("Pour réchauffer : 2 min 30 au micro-ondes, couvert.");
+    expect(dinner(CHILI, { servings: shared })).toContain("Pour réchauffer chaque assiette : 2 min 30 au micro-ondes, couvert.");
+    // La fiche n'en dit rien.
+    expect(dinner(PORC)).toContain("Pour réchauffer : 2 min 30 au micro-ondes, couvert.");
+    expect(dinner({ ...PORC, eaten_cold: true })).toContain("Ça se mange froid.");
+    // Cuisiné ce soir : rien à réchauffer.
+    expect(dinner(COLIN).join(" ")).not.toMatch(/réchauffer|froid/);
+  });
+
+  it("féculent au frigo : réchauffé à part quand le plat sort de la poêle, avec l'assiette sinon", () => {
+    const starchFrom = new Map([["2027-01-06:diner", "frigo"]] as const);
+    const quinoa = (d: StepDish) => lines(daySteps(base(planOf("2027-01-06", false), { dishes: { diner: d }, starchFrom })).find((s) => s.id === "prise:diner")).find((l) => /patate douce|quinoa/.test(l));
+    expect(quinoa(COLIN)).toMatch(/, avec \d+ g de patate douce rôtie \(au frigo : 1 min 30 au micro-ondes\)\.$/);
+    expect(quinoa({ ...COLIN, eaten_cold: true })).toMatch(/patate douce rôtie\.$/);
+    expect(quinoa(PORC)).toMatch(/quinoa cuit\.$/);
+  });
+
+  it("une fournée du batch au petit-déjeuner : combien en manger, la veille dans le sac comme le matin", () => {
+    const muffins = dish(9, "Muffins d'omelette", { steps_md: "1. 20 min au four.\n2. Par portion : 3 muffins, 1 banane. Se mangent froids." });
+    const bag = officeBagItems(planOf("2027-01-05", true), { petit_dejeuner: muffins });
+    expect(lines(daySteps(base(planOf("2027-01-04", false), { tomorrow: { dishes: { petit_dejeuner: muffins }, bag } })).at(-1))[0]).toBe("Petit-déjeuner : Muffins d'omelette (3 muffins, 1 banane).");
+    expect(lines(daySteps(base(planOf("2027-01-05", true), { dishes: { petit_dejeuner: muffins } })).find((s) => s.id === "prise:petit_dejeuner")).slice(0, 2)).toEqual(["Dans ton sac : Muffins d'omelette.", "3 muffins, 1 banane."]);
+  });
+
+  it("la boîte d'un plat d'assemblage se remplit froide, la veille : tout est déjà cuit", () => {
+    const from = (name: string, quantity: number, slug: string) => ({ ...g(name, quantity), base: slug });
+    const bowl = dish(9, "Bowl poulet, légumes rôtis et pesto", {
+      batch_cooking: false, prep_active_min: 8, eaten_cold: true, ingredients: [from("poulet rôti nature", 150, "base-poulet"), from("pesto", 40, "pesto")],
+      steps_md: "1. Poulet et féculent : 2 min au micro-ondes par assiette.\n2. Pesto ajouté sur l'assiette.\n3. Boîte bureau : pesto dans un petit pot à part.",
+    });
+    const bag = officeBagItems(planOf("2027-01-05", true), { dejeuner: bowl });
+    const box = daySteps(base(planOf("2027-01-04", false), { tomorrow: { dishes: { dejeuner: bowl }, bag } })).at(-1)!.lines.find((l) => l.text.startsWith("Boîte du déjeuner"))!;
+    expect(box.text).toMatch(/^Boîte du déjeuner, 3 min : Bowl poulet, légumes rôtis et pesto, avec /);
+    expect(box.how).toEqual(["Il te faut : 150 g de poulet rôti nature, 40 g de pesto.", "Mets tout dans ta boîte, sans rien réchauffer.", "Pesto dans un petit pot à part."]);
   });
 
   it("une fiche à soi qui garde un geste pour le repas : il est dit à table", () => {

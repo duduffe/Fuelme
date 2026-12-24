@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { MenuPick, WeekMenu } from "./menu";
 import { RecipeSchema, type RecipeInput } from "./recipe.schema";
-import { asideText, fractionText, mealShares, servingOf, shareText, weekServings } from "./servings";
+import { asideText, fractionText, keptText, mealShares, servingOf, shareText, weekServings } from "./servings";
 import { DEFAULT_HOUSEHOLD, weekPreparations, type Preparation } from "./shopping";
 import { MEAL_SLOTS, type MealSlot } from "./types";
 
@@ -49,7 +49,8 @@ describe("ce qui se cuisine et se sert à un repas", () => {
     const dinner = s.get(`${WED}:diner`)!;
     expect(dinner.ingredients.slice(0, 2)).toEqual([{ name: "crevettes", quantity: 590, unit: "g" }, { name: "brocoli", quantity: 800, unit: "g" }]);
     expect(asideText(dinner.aside!, "ta boîte")).toBe("Avant de servir, mets un quart du plat de côté : c'est ta boîte de demain.");
-    expect(shareText(dinner)).toBe("un gros tiers du reste");
+    expect(`${shareText(dinner)}, ${keptText(dinner)}`).toBe("un gros tiers du reste, une fois un quart du plat gardé pour demain midi");
+    expect(keptText(s.get(`${THU}:dejeuner`))).toBeNull();
     // Sa boîte : tout est pour elle.
     expect(shareText(s.get(`${THU}:dejeuner`))).toBeNull();
   });

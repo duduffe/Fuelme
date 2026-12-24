@@ -130,7 +130,7 @@ export default async function CookRecipePage({ params, searchParams }: { params:
           {recipe.storage && (
             <p className="mt-1">📦 Se garde {recipe.storage.keeps_days} jours {STORAGE_LABEL[recipe.storage.mode]}{recipe.storage.thaw_lead_h > 0 ? ` ; à sortir du congélateur ${recipe.storage.thaw_lead_h} h avant` : ""}.</p>
           )}
-          {recipe.reheat_steps && <p className="mt-1">🔥 Pour réchauffer : {recipe.reheat_steps}</p>}
+          {recipe.reheat_steps ? <p className="mt-1">🔥 Pour réchauffer : {recipe.reheat_steps}</p> : recipe.eaten_cold && <p className="mt-1">❄️ Se mange froid.</p>}
         </section>
       )}
       {role === "athlete" && <RecipeFeedback id={recipe.id} rating={recipe.rating} retired={recipe.retired} seasons={recipe.seasons} isBase={isBase} />}

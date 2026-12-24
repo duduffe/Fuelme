@@ -245,7 +245,7 @@ export function starchSources(db: Db): Map<string, StarchSource> {
   };
   for (const key of Object.keys(getSetting(db, "starch_bags"))) {
     const date = key.slice(0, 10);
-    if (starchFrozenOn(date, batchDay(db, mondayOf(date)))) out.set(key, "congelateur");
+    out.set(key, starchFrozenOn(date, batchDay(db, mondayOf(date))) ? "congelateur" : "frigo");
   }
   const moved = getSetting(db, "batch_moved");
   if (moved && movedBatch(db, moved.week)) toCook(moved.week, moved.date);

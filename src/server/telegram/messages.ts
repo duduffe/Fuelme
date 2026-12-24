@@ -66,7 +66,7 @@ export function conjointMessage(card: ConjointCard, date: string, title = "🍽 
     ...(card.dinnerHasEggs && card.allergyAlerts.length === 0 ? ["🥚 <b>Plat contenant des œufs (prévu car tu es noté absent) : ne pas en manger.</b>"] : []),
     "",
     `<b>${esc(dish ?? "Pas de plat planifié")}</b>`,
-    ...(reheat ? [`♨️ ${esc(reheat)}`] : []),
+    ...(reheat ? [esc(reheat)] : []),
     ...(cook ? [esc(cookLine(cook)), ...(cook.by === "conjoint" ? cook.steps.map((l) => esc(l)) : [])] : []),
     ...(card.keepBox ? [`<b>${esc(card.keepBox)}</b>`] : []),
     "",

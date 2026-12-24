@@ -19,6 +19,18 @@ function spoons(ml: number): string | null {
   return `${Math.floor(half / 2)}${half % 2 ? " ½" : ""} c. à soupe`;
 }
 
+const STOP_RE = /^(?:de|du|des|au|aux|à|en|pour|avec|sans|et)$|^[dl]'|[^\p{L}-]/iu;
+const INVARIABLE_RE = /^(?:ananas|radis|maïs|pois|frais|gros|gris|épais|bio|nature|pita|[A-Z]{2,})$/;
+/** Le nom et ses adjectifs, jusqu'à la première préposition : « 2 salades vertes », « 1 wrap semi-complet », « 2 barres protéinées de 45 g ». */
+function inNumber(name: string, many: boolean): string {
+  const words = name.split(" ");
+  const stop = words.findIndex((w) => STOP_RE.test(w));
+  return words.map((w, k) => {
+    if ((stop >= 0 && k >= stop) || INVARIABLE_RE.test(w)) return w;
+    return many ? (/[sxz]$/.test(w) ? w : `${w}s`) : w.replace(/^(\p{L}[\p{L}-]{2,})s$/u, "$1");
+  }).join(" ");
+}
+
 /** « 305 g de skyr 0 % », « 1 pomme », « 2 gousses d'ail » : ce qu'il faut sortir, même produit additionné, sans le dessert. */
 export function ingredientTexts(list: readonly { name: string; quantity: number; unit: string }[]): string[] {
   const all = new Map<string, { name: string; quantity: number; unit: string }>();
@@ -34,6 +46,6 @@ export function ingredientTexts(list: readonly { name: string; quantity: number;
     const many = i.quantity > 1;
     const pack = PACKS.find((p) => p.re.test(i.name));
     if (pack) return `${fr(i.quantity)} ${pack.one}${many ? "s" : ""} ${de(i.name)}`;
-    return `${fr(i.quantity)} ${many ? i.name.replace(/^(\p{L}+[^sxz\s])(?=\s|$)/u, "$1s") : i.name.replace(/^(?!ananas\b)(\p{L}{3,})s\b/u, "$1")}`;
+    return `${fr(i.quantity)} ${inNumber(i.name, many)}`;
   });
 }

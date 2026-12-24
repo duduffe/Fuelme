@@ -95,7 +95,7 @@
     "keeps_days": 5,
     "thaw_lead_h": 0
    },
-   "reheat_steps": "Tranches couvertes, 2 min au micro-ondes (ou 10 min au four 150 °C)",
+   "reheat_steps": "2 min au micro-ondes, couvert",
    "steps_md": "1. Saisir le filet 2 min par face à la poêle fonte.\n2. Badigeonner de moutarde.\n3. Four 80 °C pendant 2 h 30 (cœur 62 °C).\n4. Trancher, mettre sous vide."
   },
   {
@@ -177,7 +177,7 @@
     "keeps_days": 4,
     "thaw_lead_h": 0
    },
-   "reheat_steps": "Se mangent froids",
+   "reheat_steps": null,
    "steps_md": "1. Mélanger œufs, skyr, farine, levure.\n2. Ajouter jambon et brocoli en dés.\n3. Four 180 °C, 35 min.\nContient des œufs : jamais pour le conjoint."
   },
   {
@@ -798,7 +798,7 @@
     "keeps_days": 2,
     "thaw_lead_h": 12
    },
-   "reheat_steps": "1 min 30 au micro-ondes (ou froid en salade)"
+   "reheat_steps": "1 min 30 au micro-ondes, couvert"
   },
   {
    "slug": "bolognaise-boeuf-5",
@@ -1630,7 +1630,8 @@
     "fat_g": 8,
     "leucine_g": 3.1
    },
-   "steps_md": "1. Légumes en dés, huile, sel : four 180 °C 30 min.\n2. Dinde en aiguillettes par-dessus, 15 min avant la fin.\n3. Se mange chaud ou froid.",
+   "reheat_steps": "2 min 30 au micro-ondes, couvert",
+   "steps_md": "1. Légumes en dés, huile, sel : four 180 °C 30 min.\n2. Dinde en aiguillettes par-dessus, 15 min avant la fin.",
    "oven_temp_c": 180,
    "kids_task": "Mélanger les légumes avec l'huile",
    "storage": {
@@ -1831,7 +1832,8 @@
     "fat_g": 7,
     "leucine_g": 3.5
    },
-   "steps_md": "1. Badigeonner le rôti de moutarde, herbes, huile, sel.\n2. Four 100 °C, 2 h (sonde : 68 °C à cœur), sans surveillance.\n3. Laisser reposer, trancher finement.\n4. Haricots verts au Varoma 20 min. Se mange chaud ou froid.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
+   "reheat_steps": "2 min au micro-ondes, couvert",
+   "steps_md": "1. Badigeonner le rôti de moutarde, herbes, huile, sel.\n2. Four 100 °C, 2 h (sonde : 68 °C à cœur), sans surveillance.\n3. Laisser reposer, trancher finement.\n4. Haricots verts au Varoma 20 min.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
    "oven_temp_c": 100,
    "kids_task": "Badigeonner le rôti au pinceau",
    "storage": {
@@ -2905,6 +2907,7 @@
     "fat_g": 11,
     "leucine_g": 3.6
    },
+   "reheat_steps": "3 min à l'Air Fry à 180 °C",
    "steps_md": "1. Pétrir farine, skyr, levure, sel (KitchenAid, 3 min) : pâte sans repos.\n2. Étaler 2 pizzas, coulis, jambon, champignons, mozzarella.\n3. Four 220 °C, 12 min (deux niveaux Dual Cook).\n4. Part Athlète : 1/5 des pizzas + jambon supplémentaire.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
    "oven_temp_c": 220,
    "starch_included": true,
@@ -4094,7 +4097,7 @@
     "fat_g": 6,
     "leucine_g": 3.5
    },
-   "steps_md": "1. Chauffer la sauce tomate 2 min à la sauteuse.\n2. Ajouter le poulet effiloché, 4 min à couvert.\n3. Légumes vapeur 2 min au micro-ondes.\n4. Boîte bureau : tout dans la même boîte, la veille au soir.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
+   "steps_md": "1. Chauffer la sauce tomate 2 min à la sauteuse.\n2. Ajouter le poulet effiloché, 4 min à couvert.\n3. Légumes vapeur : 2 min au micro-ondes par assiette.\n4. Boîte bureau : tout dans la même boîte, la veille au soir.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
    "kids_task": "Effilocher le poulet",
    "storage": {
     "mode": "frigo",
@@ -4250,7 +4253,7 @@
     "fat_g": 6,
     "leucine_g": 3.1
    },
-   "steps_md": "1. Chauffer la sauce champignons 2 min.\n2. Tranches de dinde dans la sauce, 3 min à couvert, sans bouillir.\n3. Légumes vapeur 2 min au micro-ondes.\n4. Boîte bureau : assembler la veille au soir.",
+   "steps_md": "1. Chauffer la sauce champignons 2 min.\n2. Tranches de dinde dans la sauce, 3 min à couvert, sans bouillir.\n3. Légumes vapeur : 2 min au micro-ondes par assiette.\n4. Boîte bureau : assembler la veille au soir.",
    "storage": {
     "mode": "frigo",
     "keeps_days": 3,
@@ -4334,7 +4337,7 @@
     "fat_g": 5,
     "leucine_g": 3.5
    },
-   "steps_md": "1. Chauffer la sauce citron-herbes 2 min.\n2. Tranches de dinde dans la sauce, 3 min à couvert.\n3. Légumes vapeur 2 min au micro-ondes.\n4. Très pauvre en graisses : le plat des veilles de séance dure.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
+   "steps_md": "1. Chauffer la sauce citron-herbes 2 min.\n2. Tranches de dinde dans la sauce, 3 min à couvert.\n3. Légumes vapeur : 2 min au micro-ondes par assiette.\n4. Très pauvre en graisses : le plat des veilles de séance dure.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
    "storage": {
     "mode": "frigo",
     "keeps_days": 3,
@@ -4419,7 +4422,7 @@
     "fat_g": 13,
     "leucine_g": 3.4
    },
-   "steps_md": "1. Porc effiloché et sauce barbecue à la sauteuse, 5 min.\n2. Légumes vapeur 2 min au micro-ondes.\n3. Version wrap pour les enfants (facultatif).\n4. Boîte bureau : assembler la veille au soir.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
+   "steps_md": "1. Porc effiloché et sauce barbecue à la sauteuse, 5 min.\n2. Légumes vapeur : 2 min au micro-ondes par assiette.\n3. Version wrap pour les enfants (facultatif).\n4. Boîte bureau : assembler la veille au soir.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
    "kids_task": "Mélanger le porc et la sauce",
    "storage": {
     "mode": "frigo",
@@ -4589,7 +4592,7 @@
     "fat_g": 8,
     "leucine_g": 3.5
    },
-   "steps_md": "1. Tiédir la sauce moutarde 2 min sans bouillir.\n2. Tranches de dinde, 3 min à couvert.\n3. Légumes vapeur 2 min au micro-ondes.\n4. Boîte bureau : assembler la veille au soir.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
+   "steps_md": "1. Tiédir la sauce moutarde 2 min sans bouillir.\n2. Tranches de dinde, 3 min à couvert.\n3. Légumes vapeur : 2 min au micro-ondes par assiette.\n4. Boîte bureau : assembler la veille au soir.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
    "storage": {
     "mode": "frigo",
     "keeps_days": 3,
@@ -4673,7 +4676,7 @@
     "fat_g": 7,
     "leucine_g": 3.5
    },
-   "steps_md": "1. Chauffer la sauce provençale 2 min.\n2. Poulet effiloché, 4 min à couvert.\n3. Légumes vapeur 2 min au micro-ondes.\n4. Boîte bureau : assembler la veille au soir.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
+   "steps_md": "1. Chauffer la sauce provençale 2 min.\n2. Poulet effiloché, 4 min à couvert.\n3. Légumes vapeur : 2 min au micro-ondes par assiette.\n4. Boîte bureau : assembler la veille au soir.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
    "storage": {
     "mode": "frigo",
     "keeps_days": 3,
@@ -4758,7 +4761,8 @@
     "fat_g": 13,
     "leucine_g": 3.5
    },
-   "steps_md": "1. Poulet et légumes vapeur 2 min au micro-ondes (ou froids).\n2. Pesto ajouté sur l'assiette, jamais chauffé.\n3. Féculent tiède à côté.\n4. Boîte bureau : pesto dans un petit pot à part.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
+   "reheat_steps": "2 min au micro-ondes, couvert ; ajoute le pesto froid",
+   "steps_md": "1. Poulet, légumes vapeur et féculent : 2 min au micro-ondes par assiette.\n2. Pesto ajouté sur l'assiette, jamais chauffé.\n3. Boîte bureau : pesto dans un petit pot à part.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
    "storage": {
     "mode": "frigo",
     "keeps_days": 3,
@@ -6213,7 +6217,7 @@
     "fat_g": 14,
     "leucine_g": 3.3
    },
-   "steps_md": "1. Four à 180 °C. Courgette pelée râpée et pressée, jambon en dés.\n2. Battre les œufs, ajouter courgette et jambon, poivrer.\n3. Répartir dans 12 moules à muffins en silicone, 20 min au four.\n4. Par portion : 3 muffins, 3 galettes de riz, 1 banane. Froids ou 45 s au micro-ondes.\n5. Sans gluten ni lait de vache. 3 jours au frais, ou congelés par 3.",
+   "steps_md": "1. Four à 180 °C. Courgette pelée râpée et pressée, jambon en dés.\n2. Battre les œufs, ajouter courgette et jambon, poivrer.\n3. Répartir dans 12 moules à muffins en silicone, 20 min au four.\n4. Par portion : 3 muffins, 3 galettes de riz, 1 banane. Se mangent froids.\n5. Sans gluten ni lait de vache. 3 jours au frais, ou congelés par 3.",
    "egg_status": "athlete_seule",
    "oven_temp_c": 180,
    "storage": {
@@ -6603,7 +6607,7 @@
     "keeps_days": 5,
     "thaw_lead_h": 0
    },
-   "steps_md": "1. Courgettes en gros dés ; tout étaler sur une grande plaque, légumes surgelés compris.\n2. Huile, herbes, sel ; mélanger à la main.\n3. Four 200 °C, 30 min, remuer une fois à mi-cuisson.\n4. Peser par repas, sous vide ; 2 min au micro-ondes, ou froids en bowl.",
+   "steps_md": "1. Courgettes en gros dés ; tout étaler sur une grande plaque, légumes surgelés compris.\n2. Huile, herbes, sel ; mélanger à la main.\n3. Four 200 °C, 30 min, remuer une fois à mi-cuisson.\n4. Peser par repas, sous vide ; 2 min au micro-ondes par assiette.",
    "oven_temp_c": 200,
    "kids_task": "Mélanger les légumes avec l'huile, à la main"
   },
@@ -6686,7 +6690,7 @@
   },
   {
    "slug": "sauce-skyr-citron-ciboulette",
-   "title": "Sauce froide skyr, citron et ciboulette (base)",
+   "title": "Sauce froide skyr-citron-ciboulette (base)",
    "kind": "base",
    "base_type": "sauce",
    "base_yield_g": 550,
@@ -6819,7 +6823,7 @@
   },
   {
    "slug": "sauce-soja-gingembre-citron",
-   "title": "Sauce soja, gingembre et citron (base)",
+   "title": "Sauce soja-gingembre-citron (base)",
    "kind": "base",
    "base_type": "sauce",
    "base_yield_g": 480,
@@ -6971,7 +6975,7 @@
     "fat_g": 4,
     "leucine_g": 3.4
    },
-   "steps_md": "1. Chauffer la sauce 2 min à la sauteuse.\n2. Ajouter les boulettes, 3 à 4 min à couvert, sans bouillir.\n3. Légumes vapeur 2 min au micro-ondes.\n4. Boîte bureau : assembler la veille au soir.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
+   "steps_md": "1. Chauffer la sauce 2 min à la sauteuse.\n2. Ajouter les boulettes, 3 à 4 min à couvert, sans bouillir.\n3. Légumes vapeur : 2 min au micro-ondes par assiette.\n4. Boîte bureau : assembler la veille au soir.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
    "kids_task": "Compter les boulettes par assiette",
    "storage": {
     "mode": "frigo",
@@ -7056,7 +7060,7 @@
     "fat_g": 5,
     "leucine_g": 3.5
    },
-   "steps_md": "1. Chauffer la sauce 2 min à la sauteuse.\n2. Ajouter les boulettes, 3 à 4 min à couvert, sans bouillir.\n3. Ratatouille 2 min au micro-ondes.\n4. Boîte bureau : assembler la veille au soir.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
+   "steps_md": "1. Chauffer la sauce 2 min à la sauteuse.\n2. Ajouter les boulettes, 3 à 4 min à couvert, sans bouillir.\n3. Ratatouille : 2 min au micro-ondes par assiette.\n4. Boîte bureau : assembler la veille au soir.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
    "storage": {
     "mode": "frigo",
     "keeps_days": 3,
@@ -7140,7 +7144,7 @@
     "fat_g": 5,
     "leucine_g": 3.5
    },
-   "steps_md": "1. Chauffer la sauce 2 min à la sauteuse.\n2. Ajouter les boulettes, 3 à 4 min à couvert, sans bouillir.\n3. Légumes vapeur 2 min au micro-ondes.\n4. Boîte bureau : assembler la veille au soir.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
+   "steps_md": "1. Chauffer la sauce 2 min à la sauteuse.\n2. Ajouter les boulettes, 3 à 4 min à couvert, sans bouillir.\n3. Légumes vapeur : 2 min au micro-ondes par assiette.\n4. Boîte bureau : assembler la veille au soir.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
    "storage": {
     "mode": "frigo",
     "keeps_days": 3,
@@ -7224,7 +7228,7 @@
     "fat_g": 7,
     "leucine_g": 3.5
    },
-   "steps_md": "1. Chauffer la sauce 2 min à la sauteuse.\n2. Ajouter les boulettes, 3 à 4 min à couvert, sans bouillir.\n3. Légumes rôtis 2 min au micro-ondes.\n4. Boîte bureau : assembler la veille au soir.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
+   "steps_md": "1. Chauffer la sauce 2 min à la sauteuse.\n2. Ajouter les boulettes, 3 à 4 min à couvert, sans bouillir.\n3. Légumes rôtis : 2 min au micro-ondes par assiette.\n4. Boîte bureau : assembler la veille au soir.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
    "storage": {
     "mode": "frigo",
     "keeps_days": 3,
@@ -7385,7 +7389,7 @@
     "fat_g": 7,
     "leucine_g": 3.1
    },
-   "steps_md": "1. Chauffer la sauce 2 min à la sauteuse.\n2. Ajouter le poulet effiloché, 3 à 4 min à couvert, sans bouillir.\n3. Légumes rôtis 2 min au micro-ondes.\n4. Boîte bureau : assembler la veille au soir.",
+   "steps_md": "1. Chauffer la sauce 2 min à la sauteuse.\n2. Ajouter le poulet effiloché, 3 à 4 min à couvert, sans bouillir.\n3. Légumes rôtis : 2 min au micro-ondes par assiette.\n4. Boîte bureau : assembler la veille au soir.",
    "kids_task": "Napper le poulet de sauce",
    "storage": {
     "mode": "frigo",
@@ -7441,7 +7445,7 @@
      "base": "base-legumes-wok-precuits"
     },
     {
-     "name": "sauce soja",
+     "name": "sauce soja-gingembre-citron",
      "quantity": 240,
      "unit": "g",
      "store": "gms",
@@ -7547,7 +7551,7 @@
     "fat_g": 6,
     "leucine_g": 3.5
    },
-   "steps_md": "1. Chauffer la sauce 2 min à la sauteuse.\n2. Ajouter le poulet effiloché, 3 à 4 min à couvert, sans bouillir.\n3. Ratatouille 2 min au micro-ondes.\n4. Boîte bureau : assembler la veille au soir.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
+   "steps_md": "1. Chauffer la sauce 2 min à la sauteuse.\n2. Ajouter le poulet effiloché, 3 à 4 min à couvert, sans bouillir.\n3. Ratatouille : 2 min au micro-ondes par assiette.\n4. Boîte bureau : assembler la veille au soir.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
    "storage": {
     "mode": "frigo",
     "keeps_days": 3,
@@ -7602,7 +7606,7 @@
      "base": "base-legumes-rotis-four"
     },
     {
-     "name": "sauce froide skyr",
+     "name": "sauce froide skyr-citron-ciboulette",
      "quantity": 360,
      "unit": "g",
      "store": "gms",
@@ -7631,7 +7635,8 @@
     "fat_g": 6,
     "leucine_g": 3.4
    },
-   "steps_md": "1. Le poulet effiloché et Légumes rôtis : 2 min au micro-ondes, ou froids.\n2. Sauce ajoutée froide sur l'assiette, jamais chauffée.\n3. Féculent tiède à côté.\n4. Boîte bureau : sauce dans un petit pot à part.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
+   "reheat_steps": "2 min au micro-ondes, couvert ; ajoute la sauce froide",
+   "steps_md": "1. Poulet effiloché, légumes rôtis et féculent : 2 min au micro-ondes par assiette.\n2. Sauce ajoutée froide sur l'assiette, jamais chauffée.\n3. Boîte bureau : sauce dans un petit pot à part.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
    "storage": {
     "mode": "frigo",
     "keeps_days": 3,
@@ -7707,7 +7712,7 @@
     "fat_g": 7,
     "leucine_g": 3.1
    },
-   "steps_md": "1. Chauffer la sauce 2 min à la sauteuse.\n2. Ajouter le poulet effiloché, 3 à 4 min à couvert, sans bouillir.\n3. Légumes vapeur 2 min au micro-ondes.\n4. Boîte bureau : assembler la veille au soir.",
+   "steps_md": "1. Chauffer la sauce 2 min à la sauteuse.\n2. Ajouter le poulet effiloché, 3 à 4 min à couvert, sans bouillir.\n3. Légumes vapeur : 2 min au micro-ondes par assiette.\n4. Boîte bureau : assembler la veille au soir.",
    "storage": {
     "mode": "frigo",
     "keeps_days": 3,
@@ -7791,7 +7796,7 @@
     "fat_g": 9,
     "leucine_g": 3.4
    },
-   "steps_md": "1. Chauffer la sauce 2 min à la sauteuse.\n2. Ajouter le poulet effiloché, 3 à 4 min à couvert, sans bouillir.\n3. Légumes rôtis 2 min au micro-ondes.\n4. Boîte bureau : assembler la veille au soir.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
+   "steps_md": "1. Chauffer la sauce 2 min à la sauteuse.\n2. Ajouter le poulet effiloché, 3 à 4 min à couvert, sans bouillir.\n3. Légumes rôtis : 2 min au micro-ondes par assiette.\n4. Boîte bureau : assembler la veille au soir.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
    "storage": {
     "mode": "frigo",
     "keeps_days": 3,
@@ -7875,7 +7880,7 @@
     "fat_g": 6,
     "leucine_g": 3.5
    },
-   "steps_md": "1. Chauffer la sauce 2 min à la sauteuse.\n2. Ajouter le poulet effiloché, 3 à 4 min à couvert, sans bouillir.\n3. Ratatouille 2 min au micro-ondes.\n4. Boîte bureau : assembler la veille au soir.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
+   "steps_md": "1. Chauffer la sauce 2 min à la sauteuse.\n2. Ajouter le poulet effiloché, 3 à 4 min à couvert, sans bouillir.\n3. Ratatouille : 2 min au micro-ondes par assiette.\n4. Boîte bureau : assembler la veille au soir.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
    "storage": {
     "mode": "frigo",
     "keeps_days": 3,
@@ -7959,7 +7964,7 @@
     "fat_g": 5,
     "leucine_g": 3.5
    },
-   "steps_md": "1. Chauffer la sauce 2 min à la sauteuse.\n2. Ajouter le poulet effiloché, 3 à 4 min à couvert, sans bouillir.\n3. Légumes vapeur 2 min au micro-ondes.\n4. Boîte bureau : assembler la veille au soir.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
+   "steps_md": "1. Chauffer la sauce 2 min à la sauteuse.\n2. Ajouter le poulet effiloché, 3 à 4 min à couvert, sans bouillir.\n3. Légumes vapeur : 2 min au micro-ondes par assiette.\n4. Boîte bureau : assembler la veille au soir.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
    "storage": {
     "mode": "frigo",
     "keeps_days": 3,
@@ -8014,7 +8019,7 @@
      "base": "base-legumes-wok-precuits"
     },
     {
-     "name": "sauce soja",
+     "name": "sauce soja-gingembre-citron",
      "quantity": 240,
      "unit": "g",
      "store": "gms",
@@ -8091,7 +8096,7 @@
      "base": "base-legumes-vapeur-fondants"
     },
     {
-     "name": "sauce froide skyr",
+     "name": "sauce froide skyr-citron-ciboulette",
      "quantity": 360,
      "unit": "g",
      "store": "gms",
@@ -8120,7 +8125,8 @@
     "fat_g": 4,
     "leucine_g": 3.5
    },
-   "steps_md": "1. Le poulet effiloché et Légumes vapeur : 2 min au micro-ondes, ou froids.\n2. Sauce ajoutée froide sur l'assiette, jamais chauffée.\n3. Féculent tiède à côté.\n4. Boîte bureau : sauce dans un petit pot à part.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
+   "reheat_steps": "2 min au micro-ondes, couvert ; ajoute la sauce froide",
+   "steps_md": "1. Poulet effiloché, légumes vapeur et féculent : 2 min au micro-ondes par assiette.\n2. Sauce ajoutée froide sur l'assiette, jamais chauffée.\n3. Boîte bureau : sauce dans un petit pot à part.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
    "storage": {
     "mode": "frigo",
     "keeps_days": 3,
@@ -8204,7 +8210,7 @@
     "fat_g": 8,
     "leucine_g": 3.4
    },
-   "steps_md": "1. Chauffer la sauce 2 min à la sauteuse.\n2. Ajouter les tranches de dinde, 3 à 4 min à couvert, sans bouillir.\n3. Légumes rôtis 2 min au micro-ondes.\n4. Boîte bureau : assembler la veille au soir.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
+   "steps_md": "1. Chauffer la sauce 2 min à la sauteuse.\n2. Ajouter les tranches de dinde, 3 à 4 min à couvert, sans bouillir.\n3. Légumes rôtis : 2 min au micro-ondes par assiette.\n4. Boîte bureau : assembler la veille au soir.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
    "storage": {
     "mode": "frigo",
     "keeps_days": 3,
@@ -8288,7 +8294,8 @@
     "fat_g": 14,
     "leucine_g": 3.4
    },
-   "steps_md": "1. Le poulet effiloché et Légumes rôtis : 2 min au micro-ondes, ou froids.\n2. Sauce ajoutée froide sur l'assiette, jamais chauffée.\n3. Féculent tiède à côté.\n4. Boîte bureau : sauce dans un petit pot à part.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
+   "reheat_steps": "2 min au micro-ondes, couvert ; ajoute le pesto froid",
+   "steps_md": "1. Poulet effiloché, légumes rôtis et féculent : 2 min au micro-ondes par assiette.\n2. Pesto ajouté froid sur l'assiette, jamais chauffé.\n3. Boîte bureau : pesto dans un petit pot à part.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
    "storage": {
     "mode": "frigo",
     "keeps_days": 3,
@@ -8371,7 +8378,7 @@
     "fat_g": 5,
     "leucine_g": 3.5
    },
-   "steps_md": "1. Chauffer la sauce 2 min à la sauteuse.\n2. Ajouter les tranches de dinde, 3 à 4 min à couvert, sans bouillir.\n3. Légumes vapeur 2 min au micro-ondes.\n4. Boîte bureau : assembler la veille au soir.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
+   "steps_md": "1. Chauffer la sauce 2 min à la sauteuse.\n2. Ajouter les tranches de dinde, 3 à 4 min à couvert, sans bouillir.\n3. Légumes vapeur : 2 min au micro-ondes par assiette.\n4. Boîte bureau : assembler la veille au soir.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
    "storage": {
     "mode": "frigo",
     "keeps_days": 3,
@@ -8455,7 +8462,7 @@
     "fat_g": 5,
     "leucine_g": 3.5
    },
-   "steps_md": "1. Chauffer la sauce 2 min à la sauteuse.\n2. Ajouter les tranches de dinde, 3 à 4 min à couvert, sans bouillir.\n3. Légumes vapeur 2 min au micro-ondes.\n4. Boîte bureau : assembler la veille au soir.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
+   "steps_md": "1. Chauffer la sauce 2 min à la sauteuse.\n2. Ajouter les tranches de dinde, 3 à 4 min à couvert, sans bouillir.\n3. Légumes vapeur : 2 min au micro-ondes par assiette.\n4. Boîte bureau : assembler la veille au soir.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
    "storage": {
     "mode": "frigo",
     "keeps_days": 3,
@@ -8539,7 +8546,7 @@
     "fat_g": 5,
     "leucine_g": 3.5
    },
-   "steps_md": "1. Chauffer la sauce 2 min à la sauteuse.\n2. Ajouter les boulettes, 3 à 4 min à couvert, sans bouillir.\n3. Ratatouille 2 min au micro-ondes.\n4. Boîte bureau : assembler la veille au soir.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
+   "steps_md": "1. Chauffer la sauce 2 min à la sauteuse.\n2. Ajouter les boulettes, 3 à 4 min à couvert, sans bouillir.\n3. Ratatouille : 2 min au micro-ondes par assiette.\n4. Boîte bureau : assembler la veille au soir.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
    "storage": {
     "mode": "frigo",
     "keeps_days": 3,
@@ -10180,7 +10187,7 @@
     "keeps_days": 2,
     "thaw_lead_h": 12
    },
-   "reheat_steps": "1 min 30 au micro-ondes (ou froid en salade)"
+   "reheat_steps": "1 min 30 au micro-ondes, couvert"
   },
   {
    "slug": "escalopes-dinde-citron-capres",
@@ -11139,7 +11146,8 @@
     "fat_g": 21,
     "leucine_g": 3.4
    },
-   "steps_md": "1. Courgettes en dés 6 min à la poêle, bien égoutter.\n2. Battre les œufs avec le cottage cheese, la ciboulette, sel.\n3. Tout dans un plat chemisé, four 180 °C, 25 min.\n4. Couper en parts : un repas + une boîte, froide ou tiède (3 jours au frais).",
+   "reheat_steps": "1 min 30 au micro-ondes, couvert",
+   "steps_md": "1. Courgettes en dés 6 min à la poêle, bien égoutter.\n2. Battre les œufs avec le cottage cheese, la ciboulette, sel.\n3. Tout dans un plat chemisé, four 180 °C, 25 min.\n4. Couper en parts : un repas + une boîte (3 jours au frais).",
    "oven_temp_c": 180,
    "kids_task": "Battre les œufs",
    "storage": {
@@ -11645,7 +11653,8 @@
     "fat_g": 9,
     "leucine_g": 3.4
    },
-   "steps_md": "1. Rôti dans un plat : huile, thym, sel.\n2. Four 200 °C, 35 min pour un rôti rosé de 800 g (sonde : 55 °C à cœur), sans y toucher ; reposer 10 min sous une feuille d'alu, trancher finement.\n3. Haricots verts au Varoma 20 min.\n4. Une cuillère de moutarde dans chaque boîte. Un dîner + deux boîtes : se mange aussi froid (sous vide, 5 jours).\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
+   "reheat_steps": "2 min au micro-ondes, couvert, sans le rôti ; il se mange froid, par-dessus",
+   "steps_md": "1. Rôti dans un plat : huile, thym, sel.\n2. Four 200 °C, 35 min pour un rôti rosé de 800 g (sonde : 55 °C à cœur), sans y toucher ; reposer 10 min sous une feuille d'alu, trancher finement.\n3. Haricots verts au Varoma 20 min.\n4. Une cuillère de moutarde dans chaque boîte. Un dîner + deux boîtes (sous vide, 5 jours).\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
    "oven_temp_c": 200,
    "kids_task": "Masser le rôti avec l'huile et le thym",
    "extra_tasks": [
@@ -11752,7 +11761,8 @@
     "fat_g": 13,
     "leucine_g": 3.3
    },
-   "steps_md": "1. Badigeonner le rôti de moutarde, sel, poivre.\n2. Dans un plat : carottes et oignons encore surgelés, bouillon, thym ; le rôti par-dessus.\n3. Four 180 °C, 1 h 10 pour 1 kg (sonde : 68 °C à cœur), sans y toucher ; reposer 10 min, trancher.\n4. Un dîner + deux boîtes (sous vide, 5 jours) ; se mange aussi froid.",
+   "reheat_steps": "2 min au micro-ondes, couvert",
+   "steps_md": "1. Badigeonner le rôti de moutarde, sel, poivre.\n2. Dans un plat : carottes et oignons encore surgelés, bouillon, thym ; le rôti par-dessus.\n3. Four 180 °C, 1 h 10 pour 1 kg (sonde : 68 °C à cœur), sans y toucher ; reposer 10 min, trancher.\n4. Un dîner + deux boîtes (sous vide, 5 jours).",
    "oven_temp_c": 180,
    "kids_task": "Badigeonner le rôti de moutarde au pinceau",
    "storage": {
@@ -14401,6 +14411,7 @@
     "fat_g": 10,
     "leucine_g": 3.4
    },
+   "reheat_steps": "1 min 30 au micro-ondes, couvert ; ajoute le tzatziki et les tomates cerises, froids",
    "steps_md": "1. Porc en cubes de 3 cm : huile, jus de citron, origan, sel.\n2. Air Fry 200 °C, 14 min, en secouant à mi-cuisson.\n3. Tzatziki : concombre râpé et pressé, skyr, ail, menthe.\n4. Garder le tzatziki et les tomates cerises à part. Un dîner + une boîte (frigo 3 jours).",
    "oven_temp_c": 200,
    "cooked_veg_swap": "Courgettes rôties à la place du concombre et des tomates crues",
@@ -16193,7 +16204,7 @@
     "fat_g": 8,
     "leucine_g": 3.1
    },
-   "steps_md": "1. Crevettes décongelées, 3 min à la poêle ; laisser tiédir.\n2. Sauce : jus des citrons verts, soja, huile.\n3. Mangue, concombre en demi-rondelles, salade, herbes.\n4. Mélanger, cacahuètes concassées. Se mange tiède ou froid.",
+   "steps_md": "1. Crevettes décongelées, 3 min à la poêle ; laisser tiédir.\n2. Sauce : jus des citrons verts, soja, huile.\n3. Mangue, concombre en demi-rondelles, salade, herbes.\n4. Mélanger, cacahuètes concassées. Se mange tiède.",
    "cooked_veg_swap": "Haricots verts vapeur à la place du concombre et de la salade",
    "kids_task": "Concasser les cacahuètes",
    "storage": {
@@ -16581,7 +16592,7 @@
     "keeps_days": 3,
     "thaw_lead_h": 0
    },
-   "reheat_steps": "2 min 30 au micro-ondes, couvert (sauce comprise)"
+   "reheat_steps": "2 min 30 au micro-ondes, couvert ; ajoute le chimichurri froid"
   },
   {
    "slug": "menemen-oeufs-tomate-poivron",
@@ -16939,7 +16950,7 @@
     "fat_g": 10,
     "leucine_g": 3.6
    },
-   "steps_md": "1. Lait et semoule 4 min à feu doux en remuant (ou 2 min 30 au micro-ondes, remuer à mi-temps).\n2. Hors du feu : whey nature, miel, fleur d'oranger.\n3. Orange en morceaux et pistaches. Se mange chaud ou froid, au bureau aussi."
+   "steps_md": "1. Lait et semoule 4 min à feu doux en remuant (ou 2 min 30 au micro-ondes, remuer à mi-temps).\n2. Hors du feu : whey nature, miel, fleur d'oranger.\n3. Orange en morceaux et pistaches. Se mange froid au bureau."
   },
   {
    "slug": "cottage-ananas-menthe",

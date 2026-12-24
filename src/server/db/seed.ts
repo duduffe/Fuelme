@@ -212,6 +212,26 @@ export const CATALOG_FIXES: readonly { id: string; slugs: readonly string[]; for
     id: "2026-12-secours-bureau-complet",
     slugs: ["sos-secours-bureau"],
   },
+  {
+    // 24 décembre 2026 : un plat déjà cuit se mange chaud ou froid, jamais « au choix ». Les deux minutes de micro-ondes
+    // d'un plat d'assemblage valent pour une assiette ; « 150 g de sauce soja » était la sauce du batch, pas la bouteille.
+    id: "2026-12-chaud-ou-froid",
+    slugs: [
+      "base-legumes-rotis-four", "boulettes-dinde-champignons-legumes-vapeur", "boulettes-dinde-poivrons-paprika-ratatouille", "boulettes-dinde-provencale-legumes-rotis",
+      "boulettes-dinde-tomate-basilic-legumes-vapeur", "boulettes-dinde-tomate-basilic-ratatouille", "bowl-dinde-legumes-rotis-pesto",
+      "bowl-dinde-legumes-vapeur-skyr-citron", "bowl-dinde-lentilles-legumes-rotis", "bowl-poulet-legumes-rotis-skyr-citron",
+      "bowl-poulet-pesto-legumes-vapeur", "crevettes-ail-persil-courgettes", "crevettes-citron-courgettes-petits-pois",
+      "dinde-citron-herbes-legumes-vapeur", "dinde-miel-moutarde-legumes-vapeur", "dinde-moutarde-ancienne-legumes-vapeur",
+      "dinde-poivrons-paprika-legumes-vapeur", "dinde-provencale-legumes-rotis", "dinde-sauce-champignons-legumes-vapeur",
+      "dinde-soja-gingembre-legumes-wok", "dinde-tomate-basilic-legumes-vapeur", "dinde-tomate-basilic-ratatouille",
+      "filet-mignon-basse-temp-moutarde", "frittata-courgettes-cottage", "muffins-omelette-jambon-courgette", "muffins-sales-jambon-brocoli",
+      "pizza-familiale-skyr-jambon", "porc-effiloche-barbecue-legumes-vapeur", "poulet-champignons-legumes-vapeur", "poulet-chimichurri-legumes-rotis",
+      "poulet-miel-moutarde-legumes-rotis", "poulet-moutarde-ancienne-legumes-rotis", "poulet-provencale-legumes-vapeur",
+      "poulet-ratatouille-citron-herbes", "poulet-soja-gingembre-legumes-wok", "poulet-tomate-basilic-legumes-vapeur",
+      "roti-boeuf-four-haricots-verts", "roti-dinde-basse-temp-herbes", "roti-porc-four-carottes-moutarde", "salade-crevettes-mangue-concombre",
+      "sauce-skyr-citron-ciboulette", "sauce-soja-gingembre-citron", "semoule-lait-fleur-oranger-pistaches", "souvlaki-porc-tzatziki",
+    ],
+  },
 ];
 
 export type CatalogFixResult = { updated: string[]; kept: string[] };

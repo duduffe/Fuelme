@@ -25,7 +25,6 @@ import { officeDayInfo } from "@/server/plan";
 import { getDb } from "@/server/runtime";
 import { adviceAfter, mealLogsFor, mealLogTimesFor, offPlanLogs } from "@/server/services/day";
 import { athleteRecipesForDate } from "@/server/services/menu";
-import { shareText } from "@/domain/servings";
 import { loadContext } from "@/server/telegram/context";
 import { vacationFor } from "@/server/vacations";
 import { BottomNav } from "./BottomNav";
@@ -66,11 +65,11 @@ function ConjointCardView({ card }: { card: ConjointCard }) {
         )}
         <h2 className="text-sm font-semibold uppercase tracking-wide text-zinc-500">1 · Socle commun famille</h2>
         <p className="mt-1 text-lg font-semibold">{card.familyBase.dish ?? "Pas de plat planifié (menu de la semaine)"}</p>
-        {card.familyBase.reheat && <p className="mt-1 text-sm">Réchauffage : {card.familyBase.reheat}</p>}
+        {card.familyBase.reheat && <p className="mt-1 text-sm">{card.familyBase.reheat}</p>}
         {card.familyBase.cook && (
           <div className="mt-2 text-sm">
             <p className="font-medium">{cookLine(card.familyBase.cook)}</p>
-            <ul className="mt-1 text-zinc-600 dark:text-zinc-300">{card.familyBase.cook.steps.map((l) => <li key={l}>{l}</li>)}</ul>
+            {card.familyBase.cook.by === "conjoint" && <ul className="mt-1 text-zinc-600 dark:text-zinc-300">{card.familyBase.cook.steps.map((l) => <li key={l}>{l}</li>)}</ul>}
           </div>
         )}
         {card.keepBox && <p className="mt-2 font-medium">{card.keepBox}</p>}
@@ -363,7 +362,7 @@ export async function DayDetail({ role, view, date, base }: { role: Role; view: 
                 <IntakeRow key={logKeys[t.k]} i={plan.intakes[t.k]!} logKey={logKeys[t.k]!} date={date} log={logs.get(logKeys[t.k]!)} loggedAt={logTimes.get(logKeys[t.k]!)} canEdit={canEdit} next={t.k === nextIndex} offPlan={offPlanFor(logKeys[t.k]!)}
                   changeHref={plan.intakes[t.k]!.kind in recipesToday && recipesToday[plan.intakes[t.k]!.kind as keyof typeof recipesToday] ? `/menu/choisir?w=${monday}&d=${date}&slot=${plan.intakes[t.k]!.kind}` : undefined}
                   recipe={plan.intakes[t.k]!.kind in recipesToday ? recipesToday[plan.intakes[t.k]!.kind as keyof typeof recipesToday] : undefined}
-                  share={shareText(servings.get(`${date}:${plan.intakes[t.k]!.kind}`))}
+                  serving={servings.get(`${date}:${plan.intakes[t.k]!.kind}`)}
                   presence={plan.intakes[t.k]!.kind in presence ? presence[plan.intakes[t.k]!.kind as keyof typeof presence] : undefined} />
               ),
             ])}

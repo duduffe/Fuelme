@@ -20,6 +20,7 @@ describe("au frigo ou au congélateur, compté depuis le jour du batch", () => {
     expect(storedFor(FRESH, "2027-01-06", "2027-01-05")).toBe(FRESH);
   });
   it("le féculent : ses minutes au micro-ondes, ou son poids cru et sa cuisson", () => {
+    expect(starchSourceText("frigo", 170)).toBe("au frigo : 1 min 30 au micro-ondes");
     expect(starchSourceText("congelateur", 60)).toBe("au congélateur : 2 min au micro-ondes");
     expect(starchSourceText("congelateur", 190)).toBe("au congélateur : 4 min au micro-ondes");
     expect(starchSourceText("a_cuire", 180, "quinoa")).toMatch(/^à cuire : \d+ g avant cuisson, 25 min$/);

@@ -18,14 +18,14 @@ describe("tâches du soir", () => {
     expect(r.tasks.map((t) => t.text)).toEqual([
       "Sortir 450 g de « Poulet rôti nature » du congélateur (pour demain)",
       "Dîner : finir « Poulet sauce tomate » avec « Poulet rôti nature », « Légumes vapeur » (≈ 10 min)",
-      "Assembler la boîte de demain : « Bowl poulet-légumes » avec « Poulet rôti nature », « Légumes vapeur » (≈ 5 min)",
+      "Assembler la boîte de demain : « Bowl poulet-légumes » avec « Poulet rôti nature », « Légumes vapeur » (≈ 3 min)",
     ]);
     // L'ordre, tel qu'il est écrit dans les consignes de la journée : sans « si », sans « environ ».
     expect(r.tasks.map((t) => t.order)).toEqual([
       "Sors 450 g de « Poulet rôti nature » du congélateur et mets-les au frigo.", undefined,
-      "Assemble ta boîte de demain : « Bowl poulet-légumes » avec « Poulet rôti nature », « Légumes vapeur », 5 min.",
+      "Assemble ta boîte de demain : « Bowl poulet-légumes » avec « Poulet rôti nature », « Légumes vapeur », 3 min.",
     ]);
-    expect(r.totalMin).toBe(15);
+    expect(r.totalMin).toBe(13);
     // Dîner et boîte ouvrent la vue « Cuisiner » de leur recette.
     expect(r.tasks.map((t) => t.recipeId)).toEqual([undefined, 1, 2]);
   });

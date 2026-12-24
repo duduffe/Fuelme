@@ -108,6 +108,8 @@ export function servingOf(p: Preparation, m: Meal, next: { p: Preparation; m: Me
 
 /** « Avant de servir, mets un quart du plat de côté : c'est ta boîte de demain. » */
 export const asideText = (aside: number, forWhat: "ta boîte" | "sa boîte" | "le déjeuner"): string => `Avant de servir, mets ${fractionText(aside)} du plat de côté : c'est ${forWhat} de demain.`;
+/** Ce qui est déjà gardé quand on se sert, pour la page du jour : « une fois un quart du plat gardé pour demain midi ». */
+export const keptText = (s: Pick<Serving, "aside"> | undefined): string | null => (s?.aside ? `une fois ${fractionText(s.aside)} du plat gardé pour demain midi` : null);
 /** « un tiers du plat », « un tiers du reste » une fois la boîte mise de côté ; `null` : tout est pour elle. */
 export const shareText = (s: Omit<Serving, "ingredients"> | undefined): string | null => (s?.mine ? (s.count ?? `${fractionText(s.mine)} du ${s.aside ? "reste" : "plat"}`) : null);
 

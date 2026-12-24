@@ -291,9 +291,9 @@ describe("carte du conjoint : qui finit le dîner", () => {
     };
     const text = (office: boolean) => {
       const plan = computeDayPlan(planInput({ office: { yesterday: false, today: office, tomorrow: false } }));
-      return conjointMessage(buildConjointCard({ plan, dinner: plat, tomorrow: {}, baseTitles: new Map([["b", "Poulet rôti nature"]]) }), plan.date).text;
+      return conjointMessage(buildConjointCard({ plan, dinner: plat, tomorrow: {} }), plan.date).text;
     };
-    expect(text(true)).toContain("🍳 À 19 h 20, finis le dîner : 10 min, avec « Poulet rôti nature » préparé au batch.\nIl te faut : 380 g de poulet rôti.\nRéchauffer la sauce.");
+    expect(text(true)).toContain("🍳 À 19 h 20, finis le dîner : 10 min, avec les boîtes du batch.\nIl te faut : 380 g de poulet rôti.\nRéchauffer la sauce.");
     expect(text(false)).toContain("🍳 L'Athlète s'occupe du dîner (10 min) : rien à faire.");
     expect(text(false)).not.toContain("Réchauffer la sauce");
   });

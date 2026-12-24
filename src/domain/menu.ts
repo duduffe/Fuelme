@@ -107,6 +107,9 @@ export const isAssembly = (r: MenuRecipe): boolean => r.kind !== "base" && r.bat
 export const eveningWorkMin = (r: MenuRecipe): number =>
   r.batch_cooking === false ? (r.prep_active_min ?? 0) + (r.temps_cuisson_autonome_min ?? 0) : 0;
 
+/** Poser un plat d'assemblage dans la boîte du bureau, la veille au soir : tout est déjà cuit, rien à réchauffer. */
+export const BOX_ASSEMBLY_MIN = 3;
+
 /** Féculent Lego à cuire pour un déjeuner / dîner de cette recette (`null` : plat complet). */
 const starchOf = (r: MenuRecipe): Starch | null => (r.starch_included ? null : (r.lego?.starch_options[0] ?? "riz_basmati"));
 

@@ -3,6 +3,7 @@ import { mealCourses } from "./courses";
 import type { Intake } from "./dayPlan";
 import { fatText } from "./fatBudget";
 import { starchPortionG, type StarchKind } from "./starchPortion";
+import { oneWay } from "./text";
 
 export type PlateRecipe = {
   title: string;
@@ -56,6 +57,17 @@ export function plateOf(i: PlateIntake, r: PlateRecipe): Plate {
     dessert,
     nuts: fat && fat.nutsG > 0 ? fatText({ oilTbsp: 0, nutsG: fat.nutsG }) : null,
   };
+}
+
+const DEFAULT_REHEAT = "2 min 30 au micro-ondes, couvert";
+/**
+ * Un plat déjà cuit, chaud ou froid : un seul ordre. La fiche le dit ; sans rien d'écrit, il se mange froid si c'est son
+ * cas, sinon il passe au micro-ondes. À plusieurs, la durée vaut pour une assiette.
+ */
+export function reheatText(r: { reheat_steps?: string | null; eaten_cold?: boolean }, shared: boolean): string {
+  if (!r.reheat_steps && r.eaten_cold) return "Ça se mange froid.";
+  const how = oneWay(r.reheat_steps || DEFAULT_REHEAT).replace(/\.$/, "");
+  return `Pour réchauffer${shared && how.includes("micro-ondes") ? " chaque assiette" : ""} : ${how}.`;
 }
 
 /** Tout ce qui accompagne le plat, dans l'ordre où on le pose sur la table. */

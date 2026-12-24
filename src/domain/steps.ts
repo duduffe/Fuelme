@@ -9,13 +9,14 @@ import { isReadyLunch } from "./fatBudget";
 import { hardBoiledEggs, type EveningTask } from "./eveningTasks";
 import { bottleOf, bottleText, formatDuration } from "./fuelingText";
 import { ingredientTexts } from "./ingredientText";
-import { dishName, plateOf, type PlateRecipe } from "./plate";
+import { BOX_ASSEMBLY_MIN, isAssembly, type MenuRecipe } from "./menu";
+import { dishName, plateOf, reheatText, type PlateRecipe } from "./plate";
 import { isRawProtein } from "./rawFood";
 import type { Recipe } from "./recipe.schema";
 import { asideText, shareText, type Serving, type Servings } from "./servings";
 import type { SessionEval } from "./sessions";
 import { freezeText } from "./shopping";
-import { mealKey, needsThaw, ownStarch, starchSourceText, type StarchSources } from "./storage";
+import { mealKey, needsThaw, starchSourceAt, starchSourceText, type StarchSources } from "./storage";
 import { normalizeText, oneWay } from "./text";
 import { addDays, clock, fromMinutes, isoWeekday, toMinutes, type HHMM } from "./time";
 import type { MealSlot } from "./types";
@@ -87,7 +88,7 @@ export interface BatchDay {
   running?: { n: number; total: number } | null;
 }
 
-export type StepDish = NonNullable<PlateRecipe> & Partial<Pick<Recipe, "batch_cooking" | "prep_active_min" | "temps_cuisson_autonome_min" | "reheat_steps" | "steps_md" | "storage" | "ingredients" | "sos_kind" | "appliance" | "extra_tasks">> & { id: number };
+export type StepDish = NonNullable<PlateRecipe> & Partial<Pick<Recipe, "batch_cooking" | "prep_active_min" | "temps_cuisson_autonome_min" | "eaten_cold" | "reheat_steps" | "steps_md" | "storage" | "ingredients" | "sos_kind" | "appliance" | "extra_tasks">> & { id: number };
 type Dishes = Partial<Record<MealSlot, StepDish | null | undefined>>;
 
 export interface StepsInput {
@@ -112,7 +113,7 @@ export interface StepsInput {
   dinnerOut?: boolean;
   /** Repas du jour notés « autre chose » : plus rien à cuisiner pour eux. */
   eatenOtherwise?: ReadonlySet<string>;
-  /** Repas (`mealKey`) dont le féculent n'attend pas au frigo. */
+  /** Où attend le féculent de chaque repas (`mealKey`). */
   starchFrom?: StarchSources;
   /** Quantités de chaque repas, part à garder et part de l'Athlète. Absent : celles de la fiche. */
   servings?: Servings;
@@ -170,9 +171,9 @@ export const madeTheNightBefore = (d: Pick<StepDish, "steps_md">): boolean => /\
 /** Minutes devant les fourneaux ; 0 pour un plat du batch. Les œufs durs sont déjà cuits de la veille. */
 const workMin = (d: StepDish) =>
   d.batch_cooking === false ? (d.prep_active_min ?? 0) + (hasBoiledEggs(d) ? 0 : (d.temps_cuisson_autonome_min ?? 0)) : 0;
-/** D'où sort le féculent de ce repas, s'il n'attend pas au frigo : « à cuire : 65 g avant cuisson, 25 min ». */
-function starchNote(d: StepDish, starchG: number, { starchFrom }: Pick<StepsInput, "starchFrom">, key: string): { text: string; min: number } | null {
-  const source = starchG > 0 && !ownStarch(d) ? starchFrom?.get(key) : undefined;
+/** D'où sort le féculent de ce repas, quand il faut le dire : « à cuire : 65 g avant cuisson, 25 min ». */
+function starchNote(d: StepDish, starchG: number, { starchFrom }: Pick<StepsInput, "starchFrom">, key: string, cookedNow: boolean): { text: string; min: number } | null {
+  const source = starchG > 0 ? starchSourceAt(d, key, starchFrom, cookedNow) : undefined;
   const kind = d.lego?.starch_options?.[0] ?? "riz_basmati";
   return source ? { text: starchSourceText(source, starchG, kind), min: source === "a_cuire" ? STARCH_INFO[kind].cookMin : 0 } : null;
 }
@@ -205,11 +206,19 @@ const stepsTonight = (d: StepDish, office: boolean): string[] =>
     .filter((t) => !(hasBoiledEggs(d) && /^(œ|oe)ufs? durs?\b.*\b10 min\b/i.test(t)))
     .map((t) => oneWay(capital(t.replace(/^la veille\s*:\s*/i, ""))))
     .filter((t) => t !== "");
+/** La boîte d'un plat d'assemblage : tout y va froid, la sauce à part quand la fiche le dit. */
+const boxSteps = (d: StepDish): string[] => [
+  "Mets tout dans ta boîte, sans rien réchauffer.",
+  ...parseSteps(d.steps_md).flatMap(({ text }) => (/petit pot/i.test(text) ? [capital(text.replace(/^bo[iî]te bureau\s*:\s*/i, ""))] : [])),
+];
 const stepsThisMorning = (d: StepDish): string[] => parseSteps(d.steps_md).map((s) => oneWay(s.text)).filter((t) => /\ble matin\b/i.test(t));
 export const withNeeds = (d: Pick<StepDish, "ingredients">, steps: readonly string[], serving?: Serving): string[] => {
   const needs = neededText(serving ?? d);
   return [...(needs ? [`Il te faut : ${needs}.`] : []), ...steps];
 };
+
+/** « Par portion : 3 muffins, 3 galettes de riz, 1 banane. » : ce qu'on mange d'une fournée du batch. */
+const portionOf = (d: StepDish): string | null => (d.batch_cooking === false ? null : (/\bpar (?:portion|collation)\s*:\s*([^.]+)\./i.exec(d.steps_md ?? "")?.[1] ?? null));
 
 /** Ce que la fiche garde pour le moment du repas ; les boîtes du catalogue sont complètes, celles d'une fiche à soi pas toujours. */
 const servingLines = (d: StepDish): StepLine[] =>
@@ -306,7 +315,7 @@ export function daySteps(input: StepsInput): Step[] {
       lines: [{ text: "Ton sac est prêt au frigo depuis hier soir." }, ...(input.trip && !bike ? [{ text: "Prends la voiture : tu fais les courses en rentrant." }] : [])],
     });
     const dinner = plan.intakes.find((i) => i.kind === "diner");
-    const min = dishes.diner && dinner ? Math.max(workMin(dishes.diner), starchNote(dishes.diner, plateOf(dinner, dishes.diner).starchG, input, mealKey(plan.date, "diner"))?.min ?? 0) : 0;
+    const min = dishes.diner && dinner ? Math.max(workMin(dishes.diner), starchNote(dishes.diner, plateOf(dinner, dishes.diner).starchG, input, mealKey(plan.date, "diner"), true)?.min ?? 0) : 0;
     const partner: StepLine[] = dishes.diner && input.partnerHome && !input.dinnerOut ? [{ text: min > 0 ? `Ton conjoint finit le dîner (${min} min).` : "Ton conjoint réchauffe le dîner." }] : [];
     const goHome = bike ? "Rentre à vélo" : "Rentre à la maison";
     const shaker = onTheWay && out.find((s) => s.kind === "prise" && s.time === onTheWay.end);
@@ -448,16 +457,18 @@ function mealLines(input: StepsInput, i: Intake, slot: MealSlot, sessions: reado
   const packed = plan.isOfficeDay && slot !== "diner";
   const serving = input.servings?.get(mealKey(plan.date, slot));
   const partnerCooks = slot === "diner" && plan.isOfficeDay && input.partnerHome;
-  // Le repas de demain se met de côté avant de servir, pas après ; quand le conjoint cuisine, sa carte le lui dit.
-  if (serving?.aside && !partnerCooks) lines.push({ text: asideText(serving.aside, input.tomorrow.bag.length > 0 ? "ta boîte" : "le déjeuner") });
+  // Le repas de demain se met de côté avant de servir, pas après ; quand le conjoint cuisine, sa carte lui dit combien.
+  const kept = input.tomorrow.bag.length > 0 ? "ta boîte" : "le déjeuner";
+  if (serving?.aside) lines.push({ text: partnerCooks ? `Ton conjoint garde d'abord ${kept} de demain.` : asideText(serving.aside, kept) });
   if (plate.starter) lines.push({ text: `${capital(plate.starter)}.` });
   if (!d) lines.push({ text: input.later ? "Le menu n'est pas encore prêt." : isMain(slot) ? `Rien au menu : touche « Un imprévu ? », puis « Pas de ${name} ».` : NOTHING_PLANNED[slot] });
   else if (packed && isReadyLunch(d)) lines.push({ text: `Achète près du bureau : ${neededText(d)}.`, recipeId: d.id });
   else {
     const cooked = packed || partnerCooks || (slot === "dejeuner" && input.lunchIsLeftover);
     // La boîte emportée est déjà complète ; à table, le féculent sort du congélateur, ou cuit en même temps que le plat.
-    const starch = packed ? null : starchNote(d, plate.starchG, input, mealKey(plan.date, slot));
-    const work = Math.max(cooked ? 0 : workMin(d), partnerCooks ? 0 : (starch?.min ?? 0));
+    const cookMin = cooked ? 0 : workMin(d);
+    const starch = packed ? null : starchNote(d, plate.starchG, input, mealKey(plan.date, slot), cookMin > 0);
+    const work = Math.max(cookMin, partnerCooks ? 0 : (starch?.min ?? 0));
     const night = !isMain(slot) && madeTheNightBefore(d);
     const side = plate.starch ? `${plate.starch}${starch ? ` (${starch.text})` : ""}` : null;
     const share = packed ? null : shareText(serving);
@@ -477,7 +488,9 @@ function mealLines(input: StepsInput, i: Intake, slot: MealSlot, sessions: reado
     } else if (night && !packed && how.length) line.how = how;
     line.text += ".";
     lines.push(line);
-    if (isMain(slot) && work === 0 && !partnerCooks && d.reheat_steps) lines.push({ text: `Pour réchauffer : ${oneWay(d.reheat_steps).replace(/\.$/, "")}.` });
+    const portion = isMain(slot) ? null : portionOf(d);
+    if (portion) lines.push({ text: `${capital(portion)}.` });
+    if (isMain(slot) && cookMin === 0 && !partnerCooks) lines.push({ text: reheatText(d, !packed && !!serving?.mine) });
     if (isMain(slot)) lines.push(...servingLines(d));
   }
   if (plate.dessert) lines.push({ text: `${capital(plate.dessert)}.` });
@@ -536,10 +549,13 @@ function tonight({ plan, tasks, tomorrow, dishes, starchFrom, servings, batch }:
     const slot = (["petit_dejeuner", "dejeuner", "collation"] as const).find((s) => s === b.key);
     const planned = slot && tomorrow.dishes[slot];
     const d = isReadyLunch(planned || null) ? null : planned;
-    const starch = d ? starchNote(d, b.starchG ?? 0, { starchFrom }, mealKey(addDays(plan.date, 1), slot!)) : null;
-    const min = Math.max(d && d.id !== dishes.diner?.id ? workMin(d) : 0, starch?.min ?? 0);
+    const starch = d ? starchNote(d, b.starchG ?? 0, { starchFrom }, mealKey(addDays(plan.date, 1), slot!), false) : null;
+    // Un plat d'assemblage est déjà cuit : il part froid dans la boîte, et se réchauffe au bureau.
+    const cold = !!d && isAssembly(d as MenuRecipe);
+    const min = Math.max(d && d.id !== dishes.diner?.id ? (cold ? BOX_ASSEMBLY_MIN : workMin(d)) : 0, starch?.min ?? 0);
     total += min;
-    lines.push({ text: `${min > 0 ? b.text.replace(" : ", `, ${min} min : `) : b.text}${starch ? ` (${starch.min ? starch.text : "au congélateur"})` : ""}.`, ...(d ? { recipeId: d.id } : {}), ...(d && min > 0 ? { how: withNeeds(d, stepsTonight(d, true), servings?.get(mealKey(addDays(plan.date, 1), slot!))) } : {}) });
+    const portion = d && slot !== "dejeuner" ? portionOf(d) : null;
+    lines.push({ text: `${min > 0 ? b.text.replace(" : ", `, ${min} min : `) : b.text}${portion ? ` (${portion})` : ""}${starch ? ` (${starch.min ? starch.text : "au congélateur"})` : ""}.`, ...(d ? { recipeId: d.id } : {}), ...(d && min > 0 ? { how: withNeeds(d, cold ? boxSteps(d) : stepsTonight(d, true), servings?.get(mealKey(addDays(plan.date, 1), slot!))) } : {}) });
   }
   if (!office)
     for (const slot of ["petit_dejeuner", "collation"] as const) {
