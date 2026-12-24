@@ -89,6 +89,18 @@ describe("type de journée : Jaune musculation ou Jaune endurance (17 décembre 
     expect(intake(rest, "dejeuner")?.starch?.value).toBe(110);
     expect(rest.targets.energy.plannedEa).toBeGreaterThanOrEqual(35);
   });
+  it.each([
+    ["marche de 60 min", wo({ discipline: "walk", durationMin: 60, title: "Marche", startTime: "10:30" })],
+    ["marche de 75 min", wo({ discipline: "walk", durationMin: 75, title: "Marche", startTime: "10:30" })],
+    ["home trainer facile de 60 min", wo({ discipline: "ride", durationMin: 60, title: "Home trainer facile", startTime: "17:30" })],
+  ])("%s sans TSS : le déficit reste, jamais sous 30 kcal/kg, même avec 1 ou 2 crans", (_, session) => {
+    for (const deficitSteps of [0, 1, 2]) {
+      const p = computeDayPlan(planInput({ workouts: { yesterday: [], today: [session], tomorrow: [] }, options: { goal: { setting: { mode: "affiner", since: "2026-11-30" }, deficitSteps } } }));
+      expect(p.classification.kind).toBe("vert");
+      expect(p.targets.energy.deficitKcal[0]).toBeGreaterThan(0);
+      expect(p.targets.energy.plannedEa).toBeGreaterThanOrEqual(30);
+    }
+  });
   it("musculation + séance d'endurance le même jour → Jaune endurance (pas de déficit)", () => {
     const ride = wo({ id: "r", discipline: "ride", durationMin: 60, tssPlanned: 60, startTime: "17:00" });
     const p = computeDayPlan(planInput({ workouts: { yesterday: [], today: [gym(), ride], tomorrow: [] } }));

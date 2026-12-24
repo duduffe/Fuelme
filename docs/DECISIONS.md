@@ -19,7 +19,7 @@ Ce document complète `SPEC_V1.md`. En cas de conflit, **ce document fait foi** 
 
 - Seuils appliqués sur le TSS exact (49,6 → Vert ; 115,4 → Rouge), arrondi seulement à l'affichage.
 - Intensité : `VO2(max)`, `Seuil(s)`, `VMA`, `PMA`, `Tempo`, `Sweet spot` / `Sweet-Spot`, `Z4`, `Z5` — titre + description, sans casse ni accents, mots entiers ; négations neutralisées (« sans Z4 », « pas de VMA »).
-- TSS absent ou à 0 → estimé **50 TSS/h** (endurance) ou **65 TSS/h** (intensité), badge « TSS estimé ».
+- TSS absent ou à 0 → estimé **50 TSS/h** (endurance) ou **65 TSS/h** (intensité), badge « TSS estimé ». Depuis le 24 décembre 2026 : **25 TSS/h** pour une marche (une randonnée reste à 50) et **40 TSS/h** pour un vélo dont le titre ou la description dit facile, tranquille, récup, Z1 ou Z2. Avant, 1 h de marche ou de home trainer facile sans charge connue passait la journée en Jaune endurance et retirait le déficit. Le plancher d'énergie s'applique toujours.
 - Vélotaf : vélo avec flag `commute`, ou titre `vélotaf|commute`, ou jour de Bureau + ≤ 35 min + départ entre **06h15–08h15** ou **17h00–20h30** (retour après une séance du soir) **sans mot-clé d'intensité** (un Home-Trainer VO2 de 30 min à 6h20 reste une séance).
 - Mouvement quotidien (exclu du TSS) : marche ≤ 45 min, ou course ≤ 25 min sans intensité.
 - Séance sans heure : présumée **matin (06h00)**, basculable en **Midi (12h15)** ou **Soir (18h00)** depuis le tableau de bord.
