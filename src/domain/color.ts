@@ -1,5 +1,5 @@
 import { COLOR_RULES, countsAsIntense, type DayKind } from "./constants";
-import type { SessionEval } from "./sessions";
+import { isBrickTitle, isRunWalk, type SessionEval } from "./sessions";
 import type { DayColor } from "./types";
 
 export interface DayClassification {
@@ -14,6 +14,21 @@ export interface DayClassification {
   intense: boolean;
   anyTssEstimated: boolean;
   reasons: string[];
+}
+
+/**
+ * Journée de sport facile : cardio court, doux, sans séance intense de 30 min ou plus. Un footing continu et un Brick
+ * n'en font jamais partie (dépense trop forte pour un Jour Vert) ; une course alternée avec de la marche, si.
+ */
+function isEasyDay(cardio: readonly SessionEval[], tss: number, durationMin: number): boolean {
+  const { maxDurationMin, maxTss, maxTssPerHour } = COLOR_RULES.easyDay;
+  if (durationMin > maxDurationMin || tss > maxTss || cardio.some(countsAsIntense)) return false;
+  return cardio.every((e) => {
+    const w = e.workout;
+    if (e.brickId !== null || w.discipline === "brick" || isBrickTitle(w)) return false;
+    if (w.discipline === "run" && !isRunWalk(w)) return false;
+    return w.durationMin < COLOR_RULES.intenseMinMin || (e.tss / w.durationMin) * 60 <= maxTssPerHour;
+  });
 }
 
 /**
@@ -38,12 +53,14 @@ export function classifyDay(evals: readonly SessionEval[]): DayClassification {
   if (reasons.length > 0) {
     color = "rouge";
   } else {
-    if (rawTss >= COLOR_RULES.jauneMinTss) reasons.push(`TSS cardio ${cardioTss} ≥ ${COLOR_RULES.jauneMinTss}`);
+    const easy = rawTss >= COLOR_RULES.jauneMinTss && isEasyDay(cardio, rawTss, cardioDurationMin);
+    if (rawTss >= COLOR_RULES.jauneMinTss && !easy) reasons.push(`TSS cardio ${cardioTss} ≥ ${COLOR_RULES.jauneMinTss}`);
     if (intense) reasons.push("Séance avec intensité");
     endurance = reasons.length > 0;
     const strengthMin = evals.filter((e) => e.category === "strength").reduce((s, e) => s + e.workout.durationMin, 0);
     if (strengthMin >= COLOR_RULES.strengthJauneMinMin) reasons.push(`Musculation ${strengthMin} min`);
     if (reasons.length > 0) color = "jaune";
+    else if (easy) reasons.push(`Sport facile : cardio ${cardioDurationMin} min, TSS ${cardioTss}`);
     else reasons.push(`TSS cardio ${cardioTss} < ${COLOR_RULES.jauneMinTss}, sans intensité`);
   }
   const kind: DayKind = color === "jaune" ? (endurance ? "jaune_endurance" : "jaune_force") : color;

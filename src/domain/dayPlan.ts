@@ -33,7 +33,7 @@ import { RECOVERY_RULES, recoveryStatus } from "./recovery";
 import { computeJ1, workoutsForTonightsDinner, type J1Result } from "./j1";
 import { hardEffortsOf, mealWindows, type MealWindow } from "./riche";
 import { hrvIsLow, movementSlotTiming, movementStatus, proposeMovement } from "./movement";
-import { cardioBlocks, categorize, effectiveStart, evaluateSessions, hasAssumedStart, type EffortBlock, type SessionEval } from "./sessions";
+import { cardioBlocks, categorize, effectiveStart, evaluateSessions, hasAssumedStart, isRunWalk, type EffortBlock, type SessionEval } from "./sessions";
 import { addDays, compareLocal, fromMinutes, isoWeekday, toMinutes, type HHMM, type IsoDate, type LocalNow } from "./time";
 import {
   MEAL_SLOTS,
@@ -311,10 +311,14 @@ export function plateCarbs(kind: DayKind, dinnerColor: DayColor): readonly [numb
  * est un repère du document des nutritionnistes, que les dépenses estimées à 7 kcal/min ne permettent pas de suivre
  * au jour près.
  * Journée suivie à la lettre : 4 prises + protéines et glucides d'effort, milieu des fourchettes de glucides
- * d'assiette et de lipides, fueling au bas de sa fourchette ; dépense à 7 kcal/min (musculation, cardio, vélotaf,
- * mouvement). Sous le plancher, on ajoute des féculents midi et soir, par 10 g, au plus 150 g par repas.
+ * d'assiette et de lipides, fueling au bas de sa fourchette ; dépense à 7 kcal/min (musculation, cardio, mouvement),
+ * 11 pour la course continue et 9 pour la marche/course (équations ACSM, coût net, vers 80 kg), 4 pour le vélotaf. Sous le plancher, on ajoute des féculents midi et soir, par 10 g, sans dépasser 480 g cuits par repas
+ * (450 auparavant sur un Jour Rouge). La limite porte sur le repas entier : un cran de déficit ne bloque plus l'appoint.
  */
-export const ENERGY_FLOOR = { eaMin: 32, defaultLeanMassKg: 50.4, kcalPerMin: 7, commuteMin: 50, commuteKcalPerMin: 4, stepG: 10, maxPerMealG: 150 } as const;
+export const ENERGY_FLOOR = { eaMin: 32, defaultLeanMassKg: 50.4, kcalPerMin: 7, commuteMin: 50, commuteKcalPerMin: 4, runKcalPerMin: 11, runWalkKcalPerMin: 9, stepG: 10, maxMealStarchG: 480 } as const;
+
+const sessionKcalPerMin = (w: Workout): number =>
+  w.discipline !== "run" ? ENERGY_FLOOR.kcalPerMin : isRunWalk(w) ? ENERGY_FLOOR.runWalkKcalPerMin : ENERGY_FLOOR.runKcalPerMin;
 
 export function energyTopUp(a: {
   sessions: readonly SessionEval[];
@@ -329,7 +333,10 @@ export function energyTopUp(a: {
   const minutes = (c: SessionEval["category"]) => a.sessions.filter((e) => e.category === c).reduce((t, e) => t + e.workout.durationMin, 0);
   const commute = Math.max(minutes("commute"), a.bike ? ENERGY_FLOOR.commuteMin : 0);
   // Vélotaf roulé tranquillement (Athlète, 17 décembre 2026) : 4 kcal/min au lieu de 7.
-  const spent = ENERGY_FLOOR.kcalPerMin * (minutes("cardio") + minutes("strength") + minutes("movement")) + ENERGY_FLOOR.commuteKcalPerMin * commute;
+  const effort = a.sessions
+    .filter((e) => e.category === "cardio" || e.category === "strength" || e.category === "movement")
+    .reduce((t, e) => t + sessionKcalPerMin(e.workout) * e.workout.durationMin, 0);
+  const spent = effort + ENERGY_FLOOR.commuteKcalPerMin * commute;
   const protein = a.intakes.reduce((t, i) => t + i.protein.value, 0);
   const effortCarbs = a.intakes.reduce((t, i) => t + i.carbsG, 0) + a.effortCarbsLowG;
   const mid = (r: readonly [number, number]) => (r[0] + r[1]) / 2;
@@ -338,8 +345,9 @@ export function energyTopUp(a: {
   const lego = a.intakes.filter((i) => i.starch).length;
   if (ea >= a.eaFloor || lego === 0) return { perMealG: 0, plannedEa: Math.round(ea * 10) / 10 };
   const carbsNeeded = ((a.eaFloor - ea) * a.leanMassKg) / 4;
+  const largestG = Math.max(...a.intakes.map((i) => i.starch?.value ?? 0));
   const perMeal = Math.min(
-    ENERGY_FLOOR.maxPerMealG,
+    Math.max(0, ENERGY_FLOOR.maxMealStarchG - largestG),
     Math.ceil(carbsNeeded / COOKED_STARCH_CARB_RATIO / lego / ENERGY_FLOOR.stepG) * ENERGY_FLOOR.stepG,
   );
   const plannedEa = ea + (4 * perMeal * lego * COOKED_STARCH_CARB_RATIO) / a.leanMassKg;

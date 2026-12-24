@@ -11,9 +11,10 @@ describe("bilan du jour planifié", () => {
     const plan = computeDayPlan(planInput({ workouts: { yesterday: [], today: [late], tomorrow: [] } }));
     const t = dayTotals(plan, { petit_dejeuner: r(40, 50), dejeuner: r(40, 20), collation: r(30, 25), diner: r(40, 20) });
     expect(t).toMatchObject({ complete: true, planned: 4, proteinG: 150, proteinTarget: [160, 175], effortProteinG: 40 });
-    // 115 g des recettes + (110 + 110) × 0,28 = 61,6
-    expect(t.carbsG).toBe(177);
-    expect(t.carbsTarget).toEqual([150, 180]);
+    // 115 g des recettes + (180 + 180) × 0,28 = 100,8 (110 g, + 70 g d'appoint pour 50 min de course)
+    expect(t.carbsG).toBe(216);
+    // La cible monte d'autant : (70 + 70) × 0,28 = 39 g.
+    expect(t.carbsTarget).toEqual([189, 219]);
   });
   it("menu incomplet : signalé (pas de faux déficit)", () => {
     const plan = computeDayPlan(planInput());
