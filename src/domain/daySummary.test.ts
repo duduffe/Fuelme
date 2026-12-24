@@ -68,7 +68,7 @@ describe("dans mon sac (Bureau)", () => {
   it("Bureau sans séance : repas à emporter et électrolytes, toujours ; pas de rappel d'eau", () => {
     const bag = officeBag(day("2026-12-16", true, []), recipes);
     expect(bag).toContain("Petit-déjeuner : Overnight oats");
-    expect(bag.some((l) => /^Boîte du déjeuner : Chili de dinde \+ \d+ g de riz basmati \(poids cuit\)$/.test(l))).toBe(true);
+    expect(bag.some((l) => /^Boîte du déjeuner : Chili de dinde, avec \d+ g de riz basmati cuit$/.test(l))).toBe(true);
     expect(bag).toContain("Collation : Skyr et compote");
     expect(bag.at(-1)).toBe("Électrolytes");
     expect(bag.join(" ")).not.toMatch(/gourde|eau\b/i);

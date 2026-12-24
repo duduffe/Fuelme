@@ -19,13 +19,16 @@ export type PlateRecipe = {
 export interface Plate {
   /** « carottes râpées avec 1 c. à soupe d'huile de colza » ; l'huile seule quand il n'y a pas d'entrée. */
   starter: string | null;
-  /** « 220 g de patate douce (rôtie) », poids cuit. */
+  /** « 220 g de patate douce rôtie », « 70 g de quinoa cuit » : toujours le poids dans l'assiette. */
   starch: string | null;
   /** « 50 g de skyr », « 1 compote ». */
   dessert: string | null;
   /** « 20 g de noix ». */
   nuts: string | null;
 }
+
+/** « Bircher suisse : avoine, pomme » se lit « Bircher suisse (avoine, pomme) » au milieu d'une phrase. */
+export const dishName = (title: string): string => title.replace(/^(.+?) : (.+)$/, "$1 ($2)");
 
 type PlateIntake = Pick<Intake, "kind" | "starter" | "starch" | "fat">;
 
@@ -39,7 +42,7 @@ export function plateOf(i: PlateIntake, r: PlateRecipe): Plate {
   const kind = r?.lego?.starch_options?.[0];
   return {
     starter: entree ? `${i.starter}${oil ? ` avec ${oil}` : ""}` : oil,
-    starch: !i.starch || r?.starch_included ? null : `${starchPortionG(i.starch.value, kind)} g de ${(kind ? STARCH_INFO[kind].label : "féculents").toLowerCase()}`,
+    starch: !i.starch || r?.starch_included ? null : `${starchPortionG(i.starch.value, kind)} g de ${kind ? STARCH_INFO[kind].cooked : "féculents cuits"}`,
     dessert,
     nuts: fat && fat.nutsG > 0 ? fatText({ oilTbsp: 0, nutsG: fat.nutsG }) : null,
   };

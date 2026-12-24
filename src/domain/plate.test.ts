@@ -17,9 +17,9 @@ const plain = { title: "Poulet", lego: { starch_options: ["riz_basmati"] } } sat
 describe("assiette exacte : ce qui accompagne le plat, sans fourchette ni option", () => {
   it("déjeuner complet : féculents, crudités et leur huile, dessert", () => {
     expect(plateOf(intake({ fat: fat(1, 0) }), chili)).toEqual({
-      starter: "carottes râpées avec 1 c. à soupe d'huile de colza", starch: "220 g de patate douce (rôtie)", dessert: "50 g de skyr", nuts: null,
+      starter: "carottes râpées avec 1 c. à soupe d'huile de colza", starch: "220 g de patate douce rôtie", dessert: "50 g de skyr", nuts: null,
     });
-    expect(plateSides(plateOf(intake({ fat: fat(1, 0) }), chili))).toEqual(["220 g de patate douce (rôtie)", "carottes râpées avec 1 c. à soupe d'huile de colza", "50 g de skyr"]);
+    expect(plateSides(plateOf(intake({ fat: fat(1, 0) }), chili))).toEqual(["220 g de patate douce rôtie", "carottes râpées avec 1 c. à soupe d'huile de colza", "50 g de skyr"]);
   });
 
   it("collation : les noix du jour, pesées", () => {
@@ -28,7 +28,7 @@ describe("assiette exacte : ce qui accompagne le plat, sans fourchette ni option
 
   it("avant une séance dure : pas de crudités ni d'huile, une compote en dessert", () => {
     expect(plateSides(plateOf(intake({ starter: undefined, fat: null }), plain))).toEqual([
-      "140 g de riz basmati", "1 compote sans sucres ajoutés",
+      "140 g de riz basmati cuit", "1 compote sans sucres ajoutés",
     ]);
   });
 

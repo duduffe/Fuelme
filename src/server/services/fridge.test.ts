@@ -143,18 +143,18 @@ describe("Mon frigo : tenu à jour par les courses et les repas", () => {
     expect(listFridge(db)).toEqual([]);
   });
 
-  it("crudité de l'entrée : nommée dans la liste, elle entre au frigo et chaque repas mangé en prend 100 g", () => {
+  it("crudité de l'entrée : nommée dans la liste, elle entre au frigo et chaque repas mangé en prend sa portion", () => {
     const { db, date } = planned();
-    const { buy } = cruditeFor(date, "diner");
+    const { buy, grams } = cruditeFor(date, "diner");
     const l = items(db).find((i) => i.name === buy)!;
-    expect(l.quantity).toBeGreaterThanOrEqual(100);
+    expect(l.quantity).toBeGreaterThanOrEqual(grams);
     toggleCart(db, WEEK, l.key, NOW);
     const left = () => listFridge(db).find((i) => i.name === buy)?.quantity;
     expect(left()).toBe(l.quantity);
     expect(logMeal(db, date, "diner", "valide", NOW)).toEqual({ ok: true });
     const starter = loadDayPlan(db, date, NOW).intakes.find((i) => i.kind === "diner")?.starter;
     expect(starter).toBeDefined();
-    expect(left()).toBe(l.quantity === 100 ? undefined : l.quantity! - 100);
+    expect(left()).toBe(l.quantity === grams ? undefined : l.quantity! - grams);
     // « Autre chose » : rien n'a été pris.
     logMeal(db, date, "diner", "hors_plan", NOW);
     expect(left()).toBe(l.quantity);

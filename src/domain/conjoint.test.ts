@@ -16,9 +16,9 @@ describe("carte Conjoint (3 blocs)", () => {
       familyBase: { dish: "Filet mignon basse température", reheat: "2 min au micro-ondes", cook: null },
       lateReturn: null,
       athletePlate: {
-        proteinG: 40, starchG: 150, starchLabel: "Patate douce (rôtie)", vegetables: "Crudités comme prévu", lowFat: false,
+        proteinG: 40, starchG: 150, starchLabel: "patate douce rôtie", vegetables: "Crudités comme prévu", lowFat: false,
         completeDish: null, bread: "ou 100 g féculents + 20 g pain (ou 60 g pain seul)",
-        sides: ["salade verte avec 1 c. à soupe d'huile de colza"],
+        sides: ["50 g de mâche avec 1 c. à soupe d'huile de colza"],
       },
       tomorrowMorning: [],
       thisMorning: [],
@@ -48,10 +48,10 @@ describe("carte Conjoint (3 blocs)", () => {
       ...base, intakes: base.intakes.map((i) => (i.kind === "diner" ? { ...i, fat: { slot: "diner" as const, fatG: 0, ...fat } } : i)),
     });
     const sides = (oilTbsp: number, nutsG: number) => buildConjointCard({ plan: withFat({ oilTbsp, nutsG }), dinner, tomorrow: {} }).athletePlate.sides;
-    expect(sides(1, 0)).toEqual(["salade verte avec 1 c. à soupe d'huile de colza"]);
-    expect(sides(0, 0)).toEqual(["salade verte"]);
+    expect(sides(1, 0)).toEqual(["50 g de mâche avec 1 c. à soupe d'huile de colza"]);
+    expect(sides(0, 0)).toEqual(["50 g de mâche"]);
     const skyr = { ...dinner, ingredients: [{ name: "skyr 0 % ou yaourt (dessert de l'Athlète)", quantity: 50 }], yield_athlete_meals: 1 };
-    expect(buildConjointCard({ plan: withFat({ oilTbsp: 1, nutsG: 0 }), dinner: skyr, tomorrow: {} }).athletePlate.sides).toEqual(["salade verte avec 1 c. à soupe d'huile de colza", "50 g de skyr"]);
+    expect(buildConjointCard({ plan: withFat({ oilTbsp: 1, nutsG: 0 }), dinner: skyr, tomorrow: {} }).athletePlate.sides).toEqual(["50 g de mâche avec 1 c. à soupe d'huile de colza", "50 g de skyr"]);
   });
 
   it("alerte allergie", () => {

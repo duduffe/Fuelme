@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CRUDITES_BY_SEASON, cruditeFor } from "./crudites";
+import { CRUDITES_BY_SEASON, cruditeFor, cruditeText } from "./crudites";
 import { addDays } from "./time";
 
 describe("crudité de l'entrée, nommée d'avance", () => {
@@ -8,6 +8,11 @@ describe("crudité de l'entrée, nommée d'avance", () => {
     expect(new Set(week("2027-01-04")).size).toBe(1);
     expect(week("2027-01-11")[0]).not.toBe(week("2027-01-04")[0]);
     expect(week("2027-01-18")[0]).toBe(week("2027-01-04")[0]);
+  });
+
+  it("semaine du 4 janvier : carottes râpées à midi, endives le soir, pesées", () => {
+    expect(cruditeText(cruditeFor("2027-01-04", "dejeuner"))).toBe("100 g de carottes râpées");
+    expect(cruditeText(cruditeFor("2027-01-10", "diner"))).toBe("80 g d'endives");
   });
 
   it("de saison, et jamais la même à midi et le soir", () => {

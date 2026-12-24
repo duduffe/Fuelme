@@ -35,10 +35,10 @@ describe("repas en deux temps au moins : entrée, dessert ou fromage (Athlète, 
     const plan = computeDayPlan(planInput({ date, now: { date, time: "05:00" }, office: { yesterday: false, today: true, tomorrow: false }, workouts: { yesterday: [], today: [wo({ date, discipline: "strength", durationMin: 20, title: "HIIT" }), wo({ date, discipline: "swim", durationMin: 60, startTime: "18:00" })], tomorrow: [] } }));
     const extras = weekExtras([{ plan, recipes: { dejeuner: PLAIN, diner: DAIRY } }]);
     const get = (n: string) => extras.find((e) => e.name.startsWith(n));
-    // Une crudité nommée par repas qui a une entrée, 100 g à chaque fois.
-    const starters = plan.intakes.flatMap((i) => (i.starter ? [cruditeFor(date, i.kind as "dejeuner" | "diner").buy] : []));
+    // Une crudité nommée par repas qui a une entrée, au poids de l'assiette.
+    const starters = plan.intakes.flatMap((i) => (i.starter ? [cruditeFor(date, i.kind as "dejeuner" | "diner")] : []));
     expect(starters.length).toBeGreaterThan(0);
-    for (const name of starters) expect(get(name)).toMatchObject({ quantity: 100, unit: "g", store: "grand_frais" });
+    for (const c of starters) expect(get(c.buy)).toMatchObject({ quantity: c.grams, unit: "g", store: "grand_frais" });
     expect(get("huile de colza")).toMatchObject({ quantity: 20, unit: "ml", pantry: true });
     // Le tampon n'a plus de protéines : seul le shaker de 40 g après la natation compte (49 g de poudre).
     expect(get("Clear Whey")?.quantity).toBe(49);

@@ -52,7 +52,7 @@ export interface ConjointCard {
 }
 
 /** Plat rangé au congélateur, ou à sortir à l'avance : à décongeler avant le repas. */
-const isFrozenDish = (r: R) => r.storage?.mode === "congelateur" || (r.storage?.thaw_lead_h ?? 0) > 0;
+export const isFrozenDish = (r: Partial<Pick<R, "storage">>) => r.storage?.mode === "congelateur" || (r.storage?.thaw_lead_h ?? 0) > 0;
 
 export function buildConjointCard(input: {
   plan: DayPlan;
@@ -110,7 +110,7 @@ export function buildConjointCard(input: {
     athletePlate: {
       proteinG: d?.protein.value ?? 0,
       starchG: complete || !d?.starch ? null : starchPortionG(d.starch.value, starch),
-      starchLabel: !complete && starch ? STARCH_INFO[starch].label : null,
+      starchLabel: !complete && starch ? STARCH_INFO[starch].cooked : null,
       vegetables,
       lowFat: d?.lowFat ?? false,
       completeDish: complete ? completeDishLine(input.dinner?.lego.instructions) : null,

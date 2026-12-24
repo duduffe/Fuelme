@@ -13,6 +13,8 @@ export interface EveningTask {
   text: string;
   /** Version courte, quand le message nomme déjà le plat (Telegram). */
   short?: string;
+  /** L'ordre exact, pour la liste des consignes de la journée (`daySteps`). */
+  order?: string;
   /** Minutes de cuisine (0 : réchauffage, portion en plus, sortie du congélateur). */
   min: number;
   /** Recette à ouvrir en vue « Cuisiner » (dîner, boîte). */
@@ -46,10 +48,10 @@ export function eveningTasks(input: {
 }): { tasks: EveningTask[]; totalMin: number } {
   const tasks: EveningTask[] = [];
   for (const b of input.frozenBases)
-    if (b.grams > 0) tasks.push({ kind: "decongeler", text: `Sortir ${formatQuantity(b.grams, "g")} de « ${b.title} » du congélateur (pour demain)`, min: 0 });
+    if (b.grams > 0) tasks.push({ kind: "decongeler", text: `Sortir ${formatQuantity(b.grams, "g")} de « ${b.title} » du congélateur (pour demain)`, order: `Sors ${formatQuantity(b.grams, "g")} de « ${b.title} » du congélateur et mets-les au frigo.`, min: 0 });
 
   for (const t of input.tomorrowFrozenMeat ?? [])
-    tasks.push({ kind: "decongeler", text: `Sortir du congélateur la viande de « ${t} » (demain), si tu l'as congelée à l'achat`, min: 0 });
+    tasks.push({ kind: "decongeler", text: `Sortir du congélateur la viande de « ${t} » (demain), si tu l'as congelée à l'achat`, order: `Sors la viande de « ${t} » du congélateur et mets-la au frigo.`, min: 0 });
 
   const d = input.dinner;
   if (d) {
@@ -63,26 +65,28 @@ export function eveningTasks(input: {
     tasks.push({
       kind: "minibatch",
       text: `Mini-batch : cuire ${formatQuantity(m.grams, "g")} de « ${m.title} » pour jeudi → dimanche (≈ ${m.activeMin} min${m.autonomousMin > 0 ? `, puis ${m.autonomousMin} min de cuisson seule` : ""}${(m.rounds ?? 1) > 1 ? `, en ${m.rounds} fournées` : ""}), puis peser et mettre sous vide`,
+      order: `« ${m.title} » : ${formatQuantity(m.grams, "g")}, ${m.activeMin} min de travail${m.autonomousMin > 0 ? ` puis ${m.autonomousMin} min de cuisson` : ""}${(m.rounds ?? 1) > 1 ? `, en ${m.rounds} fournées` : ""}. Pèse, puis mets sous vide pour jeudi à dimanche.`,
       min: m.activeMin,
     });
   if (input.midweekTomorrowProteins?.length)
     tasks.push({
       kind: "minibatch",
       text: `Mini-batch demain (${input.midweekTomorrowProteins.map((t) => `« ${t} »`).join(", ")}) : viande crue au frigo ce soir (la sortir du congélateur si tu l'as congelée)`,
+      order: `Sors la viande de ${input.midweekTomorrowProteins.map((t) => `« ${t} »`).join(", ")} du congélateur et mets-la au frigo.`,
       min: 0,
     });
 
   const l = input.tomorrowLunch;
   if (input.tomorrowOffice && l) {
-    if (d && l.id === d.id) tasks.push({ kind: "boite", text: `Boîte de demain : mettre une portion de « ${l.title} » de côté ce soir`, min: 0 });
+    if (d && l.id === d.id) tasks.push({ kind: "boite", text: `Boîte de demain : mettre une portion de « ${l.title} » de côté ce soir`, order: "Avant de servir, mets une portion de côté pour ta boîte de demain.", min: 0 });
     else if (isAssembly(l as MenuRecipe)) {
       const min = eveningWorkMin(l as MenuRecipe);
-      tasks.push({ kind: "boite", text: `Assembler la boîte de demain : « ${l.title} »${basesLine(l, input.baseTitles)} (≈ ${min} min)`, min, recipeId: l.id });
+      tasks.push({ kind: "boite", text: `Assembler la boîte de demain : « ${l.title} »${basesLine(l, input.baseTitles)} (≈ ${min} min)`, order: `Assemble ta boîte de demain : « ${l.title} »${basesLine(l, input.baseTitles)}, ${min} min.`, min, recipeId: l.id });
     }
   }
   const eggs = hardBoiledEggs(input.tomorrowMeals ?? []);
   if (eggs)
-    tasks.push({ kind: "oeufs", text: `Cuire ${eggs.count > 0 ? `${eggs.count} ` : "les "}œuf${eggs.count === 1 ? "" : "s"} dur${eggs.count === 1 ? "" : "s"} pour demain (${eggs.titles.map((t) => `« ${t} »`).join(", ")}) : 10 min à l'eau bouillante`, min: 0 });
+    tasks.push({ kind: "oeufs", text: `Cuire ${eggs.count > 0 ? `${eggs.count} ` : "les "}œuf${eggs.count === 1 ? "" : "s"} dur${eggs.count === 1 ? "" : "s"} pour demain (${eggs.titles.map((t) => `« ${t} »`).join(", ")}) : 10 min à l'eau bouillante`, order: `Cuis ${eggs.count > 0 ? `${eggs.count} ` : "les "}œuf${eggs.count === 1 ? "" : "s"} dur${eggs.count === 1 ? "" : "s"} : 10 min à l'eau bouillante.`, min: 0 });
   return { tasks, totalMin: tasks.reduce((s, t) => s + t.min, 0) };
 }
 

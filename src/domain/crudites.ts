@@ -10,16 +10,18 @@ export interface Crudite {
   name: string;
   /** Sur la liste de courses : « carottes ». */
   buy: string;
+  /** Portion d'une entrée. */
+  grams: number;
 }
 
-const CAROTTES: Crudite = { name: "carottes râpées", buy: "carottes" };
-const BETTERAVES: Crudite = { name: "betteraves en dés", buy: "betteraves cuites sous vide" };
-const ENDIVES: Crudite = { name: "endives", buy: "endives" };
-const MACHE: Crudite = { name: "mâche", buy: "mâche" };
-const RADIS: Crudite = { name: "radis", buy: "radis" };
-const CONCOMBRE: Crudite = { name: "concombre", buy: "concombre" };
-const SALADE: Crudite = { name: "salade verte", buy: "salade verte" };
-const TOMATES: Crudite = { name: "tomates", buy: "tomates" };
+const CAROTTES: Crudite = { name: "carottes râpées", buy: "carottes", grams: 100 };
+const BETTERAVES: Crudite = { name: "betteraves en dés", buy: "betteraves cuites sous vide", grams: 100 };
+const ENDIVES: Crudite = { name: "endives", buy: "endives", grams: 80 };
+const MACHE: Crudite = { name: "mâche", buy: "mâche", grams: 50 };
+const RADIS: Crudite = { name: "radis", buy: "radis", grams: 80 };
+const CONCOMBRE: Crudite = { name: "concombre", buy: "concombre", grams: 100 };
+const SALADE: Crudite = { name: "salade verte", buy: "salade verte", grams: 50 };
+const TOMATES: Crudite = { name: "tomates", buy: "tomates", grams: 100 };
 
 export const CRUDITES_BY_SEASON = {
   hiver: { dejeuner: [CAROTTES, BETTERAVES], diner: [ENDIVES, MACHE] },
@@ -35,5 +37,8 @@ const seasonOf = (date: IsoDate): keyof typeof CRUDITES_BY_SEASON =>
 export function cruditeFor(date: IsoDate, slot: "dejeuner" | "diner"): Crudite {
   const monday = isoWeekday(date) === 1 ? date : weekStart(date);
   const week = Math.round(Date.parse(`${monday}T12:00:00Z`) / (7 * 86_400_000));
-  return CRUDITES_BY_SEASON[seasonOf(monday)][slot][week % 2]!;
+  return CRUDITES_BY_SEASON[seasonOf(monday)][slot][(week + 1) % 2]!;
 }
+
+/** « 100 g de carottes râpées », « 80 g d'endives ». */
+export const cruditeText = (c: Pick<Crudite, "name" | "grams">): string => `${c.grams} g ${/^[aeiouyhéèêœ]/i.test(c.name) ? "d'" : "de "}${c.name}`;

@@ -205,6 +205,8 @@ export const SETTINGS_SCHEMA = {
   season_plan: z.object({ enabled: z.boolean(), start: isoDate, launch: isoDate, lossUntil: isoDate, race: isoDate }).default({ ...DEFAULT_SEASON }),
   /** Règles du lancement cochées, par jour. */
   launch_checks: z.record(isoDate, z.array(z.enum(LAUNCH_CHECKS))).default({}),
+  /** Consignes marquées « Fait », par jour (les prises, elles, sont dans le journal des repas) ; « soir » = « Journée suivie ». */
+  steps_done: z.record(isoDate, z.array(z.string().max(60)).max(40)).default({}),
   /** Rappel quotidien de créatine (3 à 5 g), facultatif. */
   creatine_reminder: z.object({ enabled: z.boolean(), doseG: z.number().min(3).max(5) }).default({ enabled: false, doseG: 3 }),
 } as const;

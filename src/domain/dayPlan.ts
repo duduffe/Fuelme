@@ -28,7 +28,7 @@ import {
   WALK,
   WEEKEND_BREAKFAST,
 } from "./constants";
-import { cruditeFor } from "./crudites";
+import { cruditeFor, cruditeText } from "./crudites";
 import { LUTEAL_RULES } from "./luteal";
 import { CHECKPOINT, stepCutG } from "./checkpoint";
 import type { FatPart } from "./fatBudget";
@@ -90,7 +90,7 @@ export interface Intake {
    * absent : menu incomplet, quantité inconnue.
    */
   fat?: FatPart | null;
-  /** Crudité de l'entrée, déjà choisie (« carottes râpées ») ; absente quand il n'y a pas d'entrée. */
+  /** Crudité de l'entrée, déjà choisie et pesée (« 100 g de carottes râpées ») ; absente quand il n'y a pas d'entrée. */
   starter?: string;
   /** Règle J-1, ou séance dure dans les 24 h (cadre Riché) : légumes cuits digestes à la place des crudités. */
   cookedVegInsteadOfRaw: boolean;
@@ -621,7 +621,7 @@ export function computeDayPlan(rawInput: DayPlanInput): DayPlan {
     }
     if (w?.raceSoon) meal.notes.push(`Approche de « ${w.raceSoon} » (Riché) : sans gluten, lait de vache ni pommes de terre (riz basmati)`);
     if ((meal.kind === "dejeuner" || meal.kind === "diner") && !w?.preEffort && !meal.cookedVegInsteadOfRaw && !travel)
-      meal.starter = cruditeFor(input.date, meal.kind).name;
+      meal.starter = cruditeText(cruditeFor(input.date, meal.kind));
   }
 
   // --- Phase lutéale : seulement les jours avec une séance cardio ou de musculation ---

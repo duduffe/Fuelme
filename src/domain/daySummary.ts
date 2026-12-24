@@ -1,7 +1,7 @@
 import { COMMUTE_RULES, STARCH_INFO, clearWheyPowderG } from "./constants";
 import type { DayPlan } from "./dayPlan";
 import { bottleText, formatDuration } from "./fuelingText";
-import { plateOf } from "./plate";
+import { dishName, plateOf } from "./plate";
 import type { Recipe } from "./recipe.schema";
 import type { SessionEval } from "./sessions";
 import type { HHMM } from "./time";
@@ -33,7 +33,7 @@ export function daySummary(plan: DayPlan, extra: { thawMorning?: readonly string
   return [...out, ...more.slice(0, 2)];
 }
 
-type BagRecipe = Pick<Recipe, "title"> & { starch_included?: boolean; lego?: { starch_options: readonly (keyof typeof STARCH_INFO)[] }; ingredients?: readonly { name: string; quantity: number }[]; yield_athlete_meals?: number };
+type BagRecipe = Pick<Recipe, "title"> & { starch_included?: boolean; lego?: { starch_options?: readonly (keyof typeof STARCH_INFO)[] }; ingredients?: readonly { name: string; quantity: number }[]; yield_athlete_meals?: number };
 
 /** Une chose à mettre dans le sac : clé stable, libellé court (bouton), texte complet. */
 export interface BagItem {
@@ -54,21 +54,21 @@ export function officeBagItems(plan: DayPlan, recipes: Partial<Record<MealSlot, 
   const plate = (slot: MealSlot) => { const i = intake(slot); return i ? plateOf(i, recipes[slot]) : null; };
   const withNuts = (slot: MealSlot) => { const nuts = plate(slot)?.nuts; return nuts ? `, avec ${nuts}` : ""; };
   const breakfast = recipes.petit_dejeuner;
-  if (breakfast) put("petit_dejeuner", "Petit-déj", `Petit-déjeuner : ${breakfast.title}${withNuts("petit_dejeuner")}`);
+  if (breakfast) put("petit_dejeuner", "Petit-déj", `Petit-déjeuner : ${dishName(breakfast.title)}${withNuts("petit_dejeuner")}`);
   const lunch = recipes.dejeuner;
   const side = plate("dejeuner");
-  if (lunch) put("dejeuner", "Boîte déjeuner", `Boîte du déjeuner : ${lunch.title}${lunch.starch_included ? " (plat complet)" : side?.starch ? ` + ${side.starch} (poids cuit)` : ""}`);
+  if (lunch) put("dejeuner", "Boîte déjeuner", `Boîte du déjeuner : ${dishName(lunch.title)}${lunch.starch_included ? " (plat complet)" : side?.starch ? `, avec ${side.starch}` : ""}`);
   else put("dejeuner", "Déjeuner", "Déjeuner : aucun plat prévu au menu");
   // L'huile voyage à part : les crudités restent croquantes.
   if (side?.starter) put("entree", intake("dejeuner")?.starter ? "Entrée" : "Huile", `Entrée du déjeuner : ${side.starter}${side.starter.includes("huile") ? ", dans un petit pot" : ""}`);
   if (side?.dessert) put("dessert", "Dessert", `Dessert du déjeuner : ${side.dessert}`);
   const snack = recipes.collation;
-  if (snack) put("collation", "Collation", `Collation : ${snack.title}${withNuts("collation")}`);
+  if (snack) put("collation", "Collation", `Collation : ${dishName(snack.title)}${withNuts("collation")}`);
   for (const [k, label] of [["tampon", "Avant séance"], ["tampon_seance", "Avant séance"], ["pont", "Entre 2 séances"]] as const) {
     const i = intake(k);
     const what = i?.notes[0]?.split(" — ")[0];
     // Le tampon pris à la maison avant le départ (7 h 00, vélotaf à 7 h 15) n'a rien à faire dans le sac.
-    if (i && what && i.time >= COMMUTE_RULES.outbound) put(k, label, `${i.label} de ${hour(i.time)} : ${what}`);
+    if (i && what && i.time >= COMMUTE_RULES.outbound) put(k, label, `${i.label}, à ${hour(i.time)} : ${what}`);
   }
   const shaker = intake("shaker");
   if (shaker) put("shaker", "Shaker + whey", `Shaker vide + ${clearWheyPowderG(shaker.protein.value)} g de Clear Whey (${shaker.protein.value} g de protéines), pour après la séance`);

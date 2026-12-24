@@ -353,15 +353,15 @@ export const STARCH_INFO = {
   // Durées « tout compris » : mise à ébullition de l'eau ou montée en vapeur + cuisson (vérifié en décembre 2026 :
   // la recette officielle du riz au Monsieur Cuisine cuit 200 g à la fois dans le panier, en 2 × 15 min ; le riz
   // de la semaine (souvent 600 à 800 g crus) se cuit donc en une fois à la casserole).
-  riz_basmati: { label: "Riz basmati", cookedPerRaw: 2.5, appliance: "plaque_induction", cookMin: 25, store: "gms", kcalPer100Cooked: 148, carbRatio: 0.33 },
-  pates_semi_completes: { label: "Pâtes semi-complètes", cookedPerRaw: 2.3, appliance: "plaque_induction", cookMin: 20, store: "gms", kcalPer100Cooked: 150, carbRatio: 0.28 },
+  riz_basmati: { label: "Riz basmati", cooked: "riz basmati cuit", cookedPerRaw: 2.5, appliance: "plaque_induction", cookMin: 25, store: "gms", kcalPer100Cooked: 148, carbRatio: 0.33 },
+  pates_semi_completes: { label: "Pâtes semi-complètes", cooked: "pâtes semi-complètes cuites", cookedPerRaw: 2.3, appliance: "plaque_induction", cookMin: 20, store: "gms", kcalPer100Cooked: 150, carbRatio: 0.28 },
   // Quinoa à la casserole (comme le riz) : le bol du Monsieur Cuisine reste libre pour les plats du batch.
-  quinoa: { label: "Quinoa", cookedPerRaw: 2.7, appliance: "plaque_induction", cookMin: 25, store: "gms", kcalPer100Cooked: 149, carbRatio: 0.28 },
-  lentilles: { label: "Lentilles", cookedPerRaw: 2.5, appliance: "monsieur_cuisine", cookMin: 35, store: "gms", kcalPer100Cooked: 125, carbRatio: 0.16 },
-  semoule: { label: "Semoule", cookedPerRaw: 2.5, appliance: "plaque_induction", cookMin: 10, store: "gms", kcalPer100Cooked: 164, carbRatio: 0.28 },
+  quinoa: { label: "Quinoa", cooked: "quinoa cuit", cookedPerRaw: 2.7, appliance: "plaque_induction", cookMin: 25, store: "gms", kcalPer100Cooked: 149, carbRatio: 0.28 },
+  lentilles: { label: "Lentilles", cooked: "lentilles cuites", cookedPerRaw: 2.5, appliance: "monsieur_cuisine", cookMin: 35, store: "gms", kcalPer100Cooked: 125, carbRatio: 0.16 },
+  semoule: { label: "Semoule", cooked: "semoule cuite", cookedPerRaw: 2.5, appliance: "plaque_induction", cookMin: 10, store: "gms", kcalPer100Cooked: 164, carbRatio: 0.28 },
   // Varoma : 800 g de pommes de terre en quartiers par fournée (tableau vapeur du robot), ~10 min de montée en vapeur + 20 min.
-  pomme_de_terre: { label: "Pommes de terre (vapeur)", cookedPerRaw: 1, appliance: "monsieur_cuisine_varoma", cookMin: 30, roundCookedG: 800, store: "grand_frais", kcalPer100Cooked: 80, carbRatio: 0.18 },
-  patate_douce: { label: "Patate douce (rôtie)", cookedPerRaw: 1, appliance: "air_fry", cookMin: 25, store: "grand_frais", kcalPer100Cooked: 85, carbRatio: 0.2 },
+  pomme_de_terre: { label: "Pommes de terre (vapeur)", cooked: "pommes de terre vapeur", cookedPerRaw: 1, appliance: "monsieur_cuisine_varoma", cookMin: 30, roundCookedG: 800, store: "grand_frais", kcalPer100Cooked: 80, carbRatio: 0.18 },
+  patate_douce: { label: "Patate douce (rôtie)", cooked: "patate douce rôtie", cookedPerRaw: 1, appliance: "air_fry", cookMin: 25, store: "grand_frais", kcalPer100Cooked: 85, carbRatio: 0.2 },
 } as const;
 
 /** Disponibilité énergétique (EA) : indicateur de tendance 7 jours, jamais une alerte quotidienne. */

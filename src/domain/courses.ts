@@ -15,7 +15,6 @@ import type { MealSlot } from "./types";
  * - sinon, quand il n'y a ni entrée ni laitage, un fruit mûr ou une compote (digeste avant l'effort).
  * Une seule réponse à chaque fois (24 décembre 2026) : du skyr, ou une compote ; plus de « ou ».
  */
-export const CRUDITES_PER_MEAL_G = 100;
 const MAIN: readonly string[] = ["dejeuner", "diner"];
 
 type CourseRecipe = { ingredients?: readonly { name: string; quantity: number }[]; yield_athlete_meals?: number } | null | undefined;
@@ -45,7 +44,8 @@ export function intakeExtras(date: IsoDate, i: Pick<Intake, "kind" | "starter"> 
   const out: IntakeExtra[] = [];
   const compotes = (quantity: number) => { if (quantity > 0) out.push({ name: COMPOTE, quantity, unit: "piece" }); };
   if (i.kind === "dejeuner" || i.kind === "diner") {
-    if (i.starter) out.push({ name: cruditeFor(date, i.kind).buy, quantity: CRUDITES_PER_MEAL_G, unit: "g" });
+    const crudite = i.starter ? cruditeFor(date, i.kind) : null;
+    if (crudite) out.push({ name: crudite.buy, quantity: crudite.grams, unit: "g" });
     const { dessert } = mealCourses(i, recipe);
     compotes(dessert && !dessert.includes("skyr") ? 1 : 0);
   } else if ((i.kind === "tampon" || i.kind === "tampon_seance") && i.carbsG) {
@@ -66,7 +66,7 @@ export interface ShoppingExtra { name: string; quantity: number; unit: ShoppingI
  */
 export function weekExtras(days: readonly { plan: Pick<DayPlan, "date" | "intakes" | "isTravelDay"> & Partial<Pick<DayPlan, "targets" | "intraFueling">>; recipes: Partial<Record<MealSlot, CourseRecipe & Partial<NonNullable<FatRecipe>>>> }[]): ShoppingExtra[] {
   /** Crudités et bananes par nom ; compotes à part, avec leur moment. */
-  const fresh = new Map<string, number>();
+  const fresh = new Map<string, { total: number; each: number }>();
   const compotes = { seances: 0, desserts: 0 };
   let wheyG = 0, oilMl = 0, nutsG = 0, syrupTbsp = 0;
   for (const { plan: base, recipes } of days) {
@@ -83,7 +83,7 @@ export function weekExtras(days: readonly { plan: Pick<DayPlan, "date" | "intake
     for (const i of plan.intakes) {
       for (const x of intakeExtras(plan.date, i, recipes[i.kind as MealSlot])) {
         if (x.name === COMPOTE) compotes[MAIN.includes(i.kind) ? "desserts" : "seances"] += x.quantity;
-        else fresh.set(x.name, (fresh.get(x.name) ?? 0) + x.quantity);
+        else fresh.set(x.name, { total: (fresh.get(x.name)?.total ?? 0) + x.quantity, each: x.quantity });
       }
       if (i.kind === "tampon" || i.kind === "tampon_seance" || i.kind === "shaker") wheyG += clearWheyPowderG(i.protein.value);
       else if (i.kind === "pont") syrupTbsp += RIDE_SWIM_CHAIN.bridgeSyrupTbsp;
@@ -92,8 +92,8 @@ export function weekExtras(days: readonly { plan: Pick<DayPlan, "date" | "intake
   const out: ShoppingExtra[] = [];
   for (const [name, n] of fresh)
     out.push(name === "banane"
-      ? { name, quantity: Math.ceil(n), unit: "piece", store: "grand_frais", pantry: false, source: "Avant les séances du matin (½ banane)" }
-      : { name, quantity: n, unit: "g", store: "grand_frais", pantry: false, source: `Entrées de l'Athlète : ${n / CRUDITES_PER_MEAL_G} repas × ${CRUDITES_PER_MEAL_G} g (compter plus pour la famille)` });
+      ? { name, quantity: Math.ceil(n.total), unit: "piece", store: "grand_frais", pantry: false, source: "Avant les séances du matin (½ banane)" }
+      : { name, quantity: n.total, unit: "g", store: "grand_frais", pantry: false, source: `Entrées de l'Athlète : ${n.total / n.each} repas × ${n.each} g (compter plus pour la famille)` });
   if (compotes.seances + compotes.desserts > 0)
     out.push({
       name: COMPOTE, quantity: compotes.seances + compotes.desserts, unit: "piece", store: "gms", pantry: false,

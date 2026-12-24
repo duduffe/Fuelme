@@ -97,7 +97,7 @@ function ConjointCardView({ card }: { card: ConjointCard }) {
         ) : (<>
         <p className="mt-1">
           <strong>{a.proteinG} g</strong> de protéines
-          {a.starchG !== null && <> · <strong>{a.starchG} g</strong> de {a.starchLabel?.toLowerCase() ?? "féculents"} cuits, pesés à part</>}
+          {a.starchG !== null && <> · <strong>{a.starchG} g</strong> de {a.starchLabel ?? "féculents cuits"}, pesés à part</>}
         </p>
         {a.completeDish && <p className="mt-1 text-sm font-medium">{a.completeDish}</p>}
         {a.bread && <p className="text-xs text-zinc-500">Pour saucer : {a.bread}</p>}

@@ -52,7 +52,7 @@ function intakeLine(i: Intake, recipes: DayRecipes): string {
   const parts = [`${i.time} <b>${esc(i.label)}</b>`];
   if (i.protein.value > 0) parts.push(`${i.protein.value} g prot.`);
   if (i.carbsG > 0) parts.push(`${i.carbsG} g gluc.`);
-  if (i.starch) parts.push(plate.starch ? `${esc(plate.starch)}, poids cuit` : "plat complet (féculent inclus)");
+  if (i.starch) parts.push(plate.starch ? esc(plate.starch) : "plat complet (féculent inclus)");
   let line = parts.join(" · ");
   if (r) line += ` — ${esc(r.title)}`;
   const flags = [i.lowFat ? "pauvre en graisses" : null, i.cookedVegInsteadOfRaw ? "légumes cuits" : null].filter(Boolean);
@@ -133,7 +133,7 @@ const shortIntake = (i: Intake, recipes: DayRecipes) =>
  */
 export function bagMessage(date: string, items: readonly PackedItem[], day: "aujourd'hui" | "demain"): OutgoingMessage {
   const left = items.filter((i) => !i.packed).length;
-  const text = (i: PackedItem) => esc(i.text.replace(" (poids cuit)", ""));
+  const text = (i: PackedItem) => esc(i.text);
   const buttons = items.map((i): InlineButton => ({ text: `${i.packed ? "✅" : "☐"} ${i.label}`, callback_data: `bag:${i.packed ? "off" : "on"}:${date}:${i.key}` }));
   const rows: InlineButton[][] = [];
   for (let k = 0; k < buttons.length; k += 2) rows.push(buttons.slice(k, k + 2));
@@ -263,7 +263,7 @@ export function eveningBrief(
     `🌙 <b>Ce soir</b>${d ? ` · dîner à ${d.time}` : ""}`,
   ];
   const plate = card.athletePlate;
-  const dish = [card.familyBase.dish, plate.starchG !== null ? `${plate.starchG} g de ${plate.starchLabel?.toLowerCase() ?? "féculents"}` : null, ...plate.sides].filter((x): x is string => !!x);
+  const dish = [card.familyBase.dish, plate.starchG !== null ? `${plate.starchG} g de ${plate.starchLabel ?? "féculents cuits"}` : null, ...plate.sides].filter((x): x is string => !!x);
   if (dish.length && !today.isTravelDay) lines.push(dish.map(esc).join(" + "));
   if (today.j1.active) lines.push("⬆️ Dîner renforcé pour la séance de demain");
   const care = [d?.cookedVegInsteadOfRaw ? "légumes cuits, pas de crudités" : null, d?.lowFat ? "peu de matières grasses" : null].filter(Boolean).join(", ");
@@ -349,7 +349,7 @@ export function conjointMessage(card: ConjointCard, date: string, title = "🍽 
     ...(card.athleteAway
       ? ["🧳 En déplacement ce soir : rien à préparer"]
       : [
-          `${a.starchG !== null ? `${a.starchG} g de ${esc(a.starchLabel?.toLowerCase() ?? "féculents")}, poids cuit · ` : ""}${a.proteinG} g de protéines`,
+          `${a.starchG !== null ? `${a.starchG} g de ${esc(a.starchLabel ?? "féculents cuits")} · ` : ""}${a.proteinG} g de protéines`,
           ...(a.completeDish ? [esc(a.completeDish)] : []),
           ...(a.vegetables ? [esc(a.vegetables)] : []),
           ...(a.sides.length ? [`En plus : ${a.sides.map(esc).join(", ")}`] : []),

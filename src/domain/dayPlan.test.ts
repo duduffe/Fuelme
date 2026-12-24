@@ -844,9 +844,9 @@ describe("cadre Riché dans le plan du jour", () => {
 
   it("jour calme : crudités en entrée au déjeuner et au dîner, rien au petit-déjeuner", () => {
     const p = computeDayPlan(planInput());
-    // Semaine du 30 novembre : une crudité d'automne, nommée d'avance.
-    expect(["carottes râpées", "betteraves en dés"]).toContain(intake(p, "dejeuner")?.starter);
-    expect(["salade verte", "mâche"]).toContain(intake(p, "diner")?.starter);
+    // Semaine du 30 novembre : une crudité d'automne, nommée et pesée d'avance.
+    expect(intake(p, "dejeuner")?.starter).toBe("100 g de betteraves en dés");
+    expect(intake(p, "diner")?.starter).toBe("50 g de mâche");
     expect(intake(p, "petit_dejeuner")?.starter).toBeUndefined();
   });
 
