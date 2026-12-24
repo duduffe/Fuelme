@@ -86,7 +86,9 @@ export default async function ProgressPage() {
           <p className="mt-2 rounded-xl bg-zinc-100 p-3 text-sm dark:bg-zinc-800">Ta courbe apparaîtra après ta première pesée, à noter plus bas.</p>
         )}
         {p.tapes.length > 0 && (
-          <ul className="mt-2 flex flex-col gap-1 text-sm" aria-label="Mensurations">
+          <>
+          <p className="mt-2 text-sm font-medium">Mensurations</p>
+          <ul className="mt-1 flex flex-col gap-1 text-sm" aria-label="Mensurations">
             {p.tapes.map(({ label, trend }) => (
               <li key={label} className="flex justify-between gap-3">
                 <span>{label}</span>
@@ -97,6 +99,7 @@ export default async function ProgressPage() {
               </li>
             ))}
           </ul>
+          </>
         )}
         {p.tapes.length > 1 && <p className="mt-1 text-xs text-zinc-500">Avec la musculation, la cuisse et le bras peuvent prendre un peu : regarde surtout la taille.</p>}
         {p.tapeHistory.length > 1 && (

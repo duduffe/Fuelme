@@ -32,7 +32,7 @@ export function loadProgress(db: Db, date: IsoDate, goal: GoalPhase, checkpoint:
     pace: pace(checkpoint.view.progress, goal.phase),
     tapes: TAPES.flatMap((t) => {
       const trend = tapeTrend(all, date, t.field);
-      return trend ? [{ label: t.label, trend }] : [];
+      return trend ? [{ label: t.short, trend }] : [];
     }),
     tapeHistory: all
       .filter((m) => TAPES.some((t) => m[t.field] != null))
