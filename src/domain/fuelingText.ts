@@ -30,7 +30,7 @@ export function fuelingText(f: Pick<IntraFueling, "title" | "carbsPerHour" | "to
     carbs: `Glucides : ${range(f.carbsPerHour)} g par heure, soit ${range(f.totalCarbsG)} g sur la séance (gels, boisson)`,
     /** Rappel quand ces glucides tiennent la journée au-dessus de la limite d'énergie. */
     energy: f.neededForEnergy
-      ? `Ces glucides comptent dans ton énergie du jour. Si tu ne les prends pas, ajoute ${missedStarchG(f.totalCarbsG[0])} g de féculents cuits au repas suivant.`
+      ? `Les glucides de la séance comptent dans ton énergie du jour. Sans eux, ajoute ${missedStarchG(f.totalCarbsG[0])} g de féculents cuits au repas suivant.`
       : null,
     sodium: `Sodium : ${fmtMg(perBottle[0])}–${fmtMg(perBottle[1])} mg dans chaque bidon de ${BOTTLE_ML} ml (${fmtMg(f.sodiumMgPerL[0])}–${fmtMg(f.sodiumMgPerL[1])} mg par litre)`,
     sodiumHelp:
