@@ -43,6 +43,9 @@ describe("EA journalière et tendance 7 jours", () => {
 
   it("dépense estimée à 7 kcal/min si l'activité n'a pas de calories", () => {
     expect(eaForDay({ date: "d", logged: [], exercise: [{ kcal: null, durationMin: 30 }] }, FFM).exerciseKcal).toBe(210);
+    // Course sans calories : 11 kcal/min, marche/course 9.
+    const run = (title: string) => eaForDay({ date: "d", logged: [], exercise: [{ kcal: null, durationMin: 30, discipline: "run", title }] }, FFM).exerciseKcal;
+    expect([run("Footing"), run("Marche/course")]).toEqual([330, 270]);
   });
 
   it("tendance : moyenne des jours complets, statut et comparaison à la semaine précédente", () => {

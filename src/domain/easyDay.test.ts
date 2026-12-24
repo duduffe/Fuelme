@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { classifyDay } from "./color";
 import { computeDayPlan } from "./dayPlan";
 import { planInput, wo } from "./fixtures.test-utils";
+import { fuelingText } from "./fuelingText";
 import { evaluateSessions, isRunWalk } from "./sessions";
 import type { Workout } from "./types";
 
@@ -31,6 +32,15 @@ describe("journée de sport facile", () => {
     expect(isRunWalk({ discipline: "run", title: "Run/Walk 3-1" })).toBe(true);
     expect(isRunWalk({ discipline: "run", title: "Footing sans marche" })).toBe(false);
     expect(kind(jog(60, { description: "10 min de marche pour s'échauffer" }))).toBe("jaune_endurance");
+  });
+
+  it("glucides pendant la séance : rappel seulement si le jour passait sous 30 sans eux", () => {
+    const fuel = (w: Workout) =>
+      computeDayPlan(planInput({ workouts: { yesterday: [], today: [w], tomorrow: [] }, options: { goal: { setting: { mode: "affiner", since: "2026-11-30" }, deficitSteps: 1 } } })).intraFueling;
+    expect(fuel(bike(60))).toEqual([]);
+    expect(fuelingText(fuel(bike(75))[0]!).energy).toContain("ajoute 180 g de féculents cuits au repas suivant");
+    // Séance intense de 75 min : Jaune endurance, il reste de la marge.
+    expect(fuelingText(fuel(bike(75, { title: "Seuil 3x10" }))[0]!).energy).toBeNull();
   });
 
   const days: [string, Workout[]][] = [

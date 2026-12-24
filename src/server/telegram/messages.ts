@@ -221,7 +221,7 @@ export function dayDetails(
   for (const f of plan.intraFueling)
   {
     const t = fuelingText({ ...f, title: esc(f.title) });
-    lines.push(`⚡ ${t.title}`, `   ${t.carbs}`, `   ${t.sodium}`);
+    lines.push(`⚡ ${t.title}`, `   ${t.carbs}`, `   ${t.sodium}`, ...(t.energy ? [`   ${t.energy}`] : []));
   }
   if (plan.isOfficeDay) {
     // Même contenu que « Dans mon sac » de l'appli (`officeBag`) : dessert laitier, tampons, shaker, glucides de séance, électrolytes.
@@ -451,7 +451,11 @@ export function sessionReminderMessage(r: SessionReminder, plan: DayPlan, now: L
   if (r.stage === "go") return { text: [`🚀 <b>C'est l'heure : ${esc(r.title)}</b>`, `Départ dans ${inLabel(inMin)} (${when})`, ...mantra].join("\n"), keyboard };
   const lines = [`⏰ <b>Dans ${inLabel(inMin)} : ${esc(r.title)}</b>`, when];
   const fuel = plan.intraFueling.find((f) => String(f.workoutId) === r.workoutId);
-  if (fuel) lines.push(`⚡ ${shortFuel(fuel)}`);
+  if (fuel) {
+    lines.push(`⚡ ${shortFuel(fuel)}`);
+    const { energy } = fuelingText(fuel);
+    if (energy) lines.push(energy);
+  }
   const before = plan.intakes.filter((i) => toMinutes(i.time) <= toMinutes(r.start) && toMinutes(i.time) >= toMinutes(now.time)).at(-1);
   if (before) lines.push(`🍽 Avant : ${esc(before.label)} à ${before.time}`);
   return { text: [...lines, ...mantra].join("\n"), keyboard };

@@ -3,6 +3,7 @@ import {
   DAY_TARGETS,
   FAT,
   INTAKE_SPACING,
+  EA_RULES,
   INTRA_FUELING,
   MEAL_SCHEDULE,
   BREAKFAST_BY_WEEKDAY,
@@ -103,6 +104,8 @@ export interface IntraFueling {
   totalCarbsG: [number, number];
   /** Durée du bloc d'effort (séances enchaînées comprises), en minutes. */
   durationMin: number;
+  /** Sans ces glucides, la journée prévue passerait sous 30 kcal/kg de masse maigre : à remplacer s'ils ne sont pas pris. */
+  neededForEnergy: boolean;
 }
 
 export interface DayPlan {
@@ -312,12 +315,14 @@ export function plateCarbs(kind: DayKind, dinnerColor: DayColor): readonly [numb
  * au jour près.
  * Journée suivie à la lettre : 4 prises + protéines et glucides d'effort, milieu des fourchettes de glucides
  * d'assiette et de lipides, fueling au bas de sa fourchette ; dépense à 7 kcal/min (musculation, cardio, mouvement),
- * 11 pour la course continue et 9 pour la marche/course (équations ACSM, coût net, vers 80 kg), 4 pour le vélotaf. Sous le plancher, on ajoute des féculents midi et soir, par 10 g, sans dépasser 480 g cuits par repas
+ * 11 pour la course continue et 9 pour la marche/course (équations ACSM, coût net, vers 80 kg), 4 pour le vélotaf.
+ * Sous le plancher, on ajoute des féculents midi et soir, par 10 g, sans dépasser 480 g cuits par repas
  * (450 auparavant sur un Jour Rouge). La limite porte sur le repas entier : un cran de déficit ne bloque plus l'appoint.
  */
 export const ENERGY_FLOOR = { eaMin: 32, defaultLeanMassKg: 50.4, kcalPerMin: 7, commuteMin: 50, commuteKcalPerMin: 4, runKcalPerMin: 11, runWalkKcalPerMin: 9, stepG: 10, maxMealStarchG: 480 } as const;
 
-const sessionKcalPerMin = (w: Workout): number =>
+/** Dépense nette estimée d'une séance sans calories mesurées. */
+export const sessionKcalPerMin = (w: Pick<Workout, "discipline" | "title">): number =>
   w.discipline !== "run" ? ENERGY_FLOOR.kcalPerMin : isRunWalk(w) ? ENERGY_FLOOR.runWalkKcalPerMin : ENERGY_FLOOR.runKcalPerMin;
 
 export function energyTopUp(a: {
@@ -810,6 +815,7 @@ export function computeDayPlan(rawInput: DayPlanInput): DayPlan {
         sodiumMgPerL: lutealApplied ? LUTEAL_RULES.sodiumMgPerL : INTRA_FUELING.sodiumMgPerL,
         totalCarbsG: [Math.round(h * INTRA_FUELING.carbsPerHour[0]), Math.round(h * INTRA_FUELING.carbsPerHour[1])],
         durationMin: b.durationMin,
+        neededForEnergy: false,
       };
     });
   const effortCarbsG = intraFueling.reduce<[number, number]>(
@@ -876,6 +882,9 @@ export function computeDayPlan(rawInput: DayPlanInput): DayPlan {
     const lunch = intakes.find((i) => i.kind === "dejeuner");
     lunch?.notes.push(`+${topUp.perMealG} g de féculents midi et soir : séance(s) du jour, pour ne pas descendre sous ${eaFloor} kcal/kg de masse maigre`);
   }
+  const leanMassKg = input.options?.leanMassKg ?? ENERGY_FLOOR.defaultLeanMassKg;
+  const withoutFueling = topUp.plannedEa - (4 * effortCarbsG[0]) / leanMassKg;
+  if (withoutFueling < EA_RULES.lowBelow) for (const f of intraFueling) f.neededForEnergy = true;
   const lego = intakes.filter((i) => i.starch).length;
   const plateCarbsG = shiftRange(basePlate, Math.round(topUp.perMealG * lego * COOKED_STARCH_CARB_RATIO));
 
