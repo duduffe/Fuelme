@@ -17,7 +17,7 @@ export type PlateRecipe = {
  * la même chose. Chaque élément est une quantité, jamais une fourchette ni une option.
  */
 export interface Plate {
-  /** « crudités avec 1 c. à soupe d'huile de colza » ; l'huile seule quand il n'y a pas d'entrée. */
+  /** « carottes râpées avec 1 c. à soupe d'huile de colza » ; l'huile seule quand il n'y a pas d'entrée. */
   starter: string | null;
   /** « 220 g de patate douce (rôtie) », poids cuit. */
   starch: string | null;
@@ -27,7 +27,7 @@ export interface Plate {
   nuts: string | null;
 }
 
-type PlateIntake = Pick<Intake, "kind" | "notes" | "starch" | "fat">;
+type PlateIntake = Pick<Intake, "kind" | "starter" | "starch" | "fat">;
 
 /** Sans menu complet, l'huile du jour n'est pas calculée : l'entrée garde sa cuillère habituelle. */
 const DEFAULT_STARTER_OIL = { oilTbsp: 1, nutsG: 0 };
@@ -38,7 +38,7 @@ export function plateOf(i: PlateIntake, r: PlateRecipe): Plate {
   const oil = fat && fat.oilTbsp > 0 ? fatText({ oilTbsp: fat.oilTbsp, nutsG: 0 }) : null;
   const kind = r?.lego?.starch_options?.[0];
   return {
-    starter: entree ? `crudités${oil ? ` avec ${oil}` : ""}` : oil,
+    starter: entree ? `${i.starter}${oil ? ` avec ${oil}` : ""}` : oil,
     starch: !i.starch || r?.starch_included ? null : `${starchPortionG(i.starch.value, kind)} g de ${(kind ? STARCH_INFO[kind].label : "féculents").toLowerCase()}`,
     dessert,
     nuts: fat && fat.nutsG > 0 ? fatText({ oilTbsp: 0, nutsG: fat.nutsG }) : null,

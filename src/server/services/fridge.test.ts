@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { cruditeFor } from "@/domain/crudites";
 import { fridgeName, goesToFridge } from "@/domain/fridge";
 import { MEAL_SLOTS } from "@/domain/types";
 import { clearMealLog, logMeal } from "./day";
@@ -6,6 +7,7 @@ import { adjustCooked, cookedDays, eatCookedNow, eatNowDishes, rawInFridge, read
 import { markCooked, setCookedDay, toggleCart, toggleSkipped, unmarkCooked } from "./fridgeSync";
 import { openDb, runMigrations } from "../db/client";
 import { loadSeedIfEmpty } from "../db/seed";
+import { loadDayPlan } from "../plan";
 import { addFoods, clearFridge, deleteFood, fridgeView, listFridge, setCartFood, weighMeat } from "./fridge";
 import { generateWeek, getWeek, liveWeek, menuDays, placeMeal, placementOptions, startManualWeek, toggleShoppingItem, weekProgress } from "./menu";
 import { addPurchase, listPurchases, purchaseOverview } from "./purchases";
@@ -134,11 +136,28 @@ describe("Mon frigo : tenu à jour par les courses et les repas", () => {
     expect(liveWeek(db, WEEK, NOW)!.shopping.checked).toEqual([]);
   });
 
-  it("placard et lignes vagues : cochés sans entrer dans le frigo", () => {
+  it("placard : coché sans entrer dans le frigo", () => {
     const { db } = planned();
-    for (const i of items(db).filter((x) => x.pantry || /^crudités pour/.test(x.name))) toggleCart(db, WEEK, i.key, NOW);
+    for (const i of items(db).filter((x) => x.pantry)) toggleCart(db, WEEK, i.key, NOW);
     expect(liveWeek(db, WEEK, NOW)!.shopping.checked.length).toBeGreaterThan(0);
     expect(listFridge(db)).toEqual([]);
+  });
+
+  it("crudité de l'entrée : nommée dans la liste, elle entre au frigo et chaque repas mangé en prend 100 g", () => {
+    const { db, date } = planned();
+    const { buy } = cruditeFor(date, "diner");
+    const l = items(db).find((i) => i.name === buy)!;
+    expect(l.quantity).toBeGreaterThanOrEqual(100);
+    toggleCart(db, WEEK, l.key, NOW);
+    const left = () => listFridge(db).find((i) => i.name === buy)?.quantity;
+    expect(left()).toBe(l.quantity);
+    expect(logMeal(db, date, "diner", "valide", NOW)).toEqual({ ok: true });
+    const starter = loadDayPlan(db, date, NOW).intakes.find((i) => i.kind === "diner")?.starter;
+    expect(starter).toBeDefined();
+    expect(left()).toBe(l.quantity === 100 ? undefined : l.quantity! - 100);
+    // « Autre chose » : rien n'a été pris.
+    logMeal(db, date, "diner", "hors_plan", NOW);
+    expect(left()).toBe(l.quantity);
   });
 
   it("repas mangé : ses ingrédients sortent ; la liste ne regonfle pas ; annulé ou « autre chose » : ils reviennent", () => {

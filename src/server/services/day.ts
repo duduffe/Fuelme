@@ -3,7 +3,7 @@ import { starchPortionG } from "@/domain/starchPortion";
 import { intakeLogKeys, type DayPlan } from "@/domain/dayPlan";
 import { isOffPlanSize, nextExtraKey, offPlanAdvice, type OffPlanAdvice, type OffPlanSize } from "@/domain/offPlan";
 import { addDays, type IsoDate, type LocalNow } from "@/domain/time";
-import type { MealSlot, MovementSlot, MovementStatus, SessionTiming } from "@/domain/types";
+import type { MealSlot, MovementStatus, SessionTiming } from "@/domain/types";
 import type { Db } from "../db/client";
 import type { WorkMode } from "@/domain/workMode";
 import type { CommuteMode } from "@/domain/constants";
@@ -72,9 +72,7 @@ export const setWorkMode = (db: Db, date: IsoDate, mode: WorkMode | null): Resul
 export const setCommuteMode = (db: Db, date: IsoDate, mode: CommuteMode | null): Result => (upsertDay(db, date, { commuteMode: mode }), OK);
 export const setOfficeDay = (db: Db, date: IsoDate, isOffice: boolean | null): Result =>
   setWorkMode(db, date, isOffice === null ? null : isOffice ? "office" : "remote");
-export const setMovementSlot = (db: Db, date: IsoDate, slot: MovementSlot | null): Result => (upsertDay(db, date, { movementSlot: slot }), OK);
 export const setMovementStatus = (db: Db, date: IsoDate, status: MovementStatus): Result => (upsertDay(db, date, { movementStatus: status }), OK);
-export const setTendonStiffness = (db: Db, date: IsoDate, on: boolean): Result => (upsertDay(db, date, { tendonStiffness: on }), OK);
 
 export const MEAL_LOG_STATUSES = ["valide", "portion_plus", "portion_moins", "hors_plan"] as const;
 export type MealLogStatus = (typeof MEAL_LOG_STATUSES)[number];
@@ -102,7 +100,7 @@ export function logMeal(db: Db, date: IsoDate, slot: string, status: MealLogStat
     .onConflictDoUpdate({ target: [mealLogs.date, mealLogs.slot], set: { status, snapshot, recipeId, updatedAt: new Date().toISOString() } })
     .run();
   // « Mon frigo » : les ingrédients du plat mangé en sortent ; « autre chose » ne prend rien.
-  syncMealFridge(db, date, slot, status === "hors_plan" ? null : recipeId, now);
+  syncMealFridge(db, date, slot, recipeId, now, undefined, status !== "hors_plan");
   return OK;
 }
 

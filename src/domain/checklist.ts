@@ -1,6 +1,6 @@
 import { intakeLogKeys, logKeyKind, type DayPlan, type IntakeKind } from "./dayPlan";
 
-/** Clé du mouvement du jour dans la liste à cocher (les prises gardent leur clé de journal). */
+/** Clé de la marche du jour dans la liste à cocher (les prises gardent leur clé de journal). */
 export const MOVEMENT_KEY = "mouvement";
 
 /** À faire, fait comme prévu, fait autrement (portion différente ou autre plat), passé pour aujourd'hui. */
@@ -18,15 +18,15 @@ export const SHORT_LABEL: Record<IntakeKind, string> = {
   dejeuner: "Déjeuner",
   collation: "Collation",
   diner: "Dîner",
-  tampon: "Tampon",
-  tampon_seance: "Mini-tampon",
+  tampon: "Avant séance",
+  tampon_seance: "Avant séance",
   shaker: "Shaker",
-  pont: "Pont liquide",
+  pont: "Entre 2 séances",
 };
 
 /**
- * Ce que l'Athlète peut cocher dans la journée : chaque prise du plan, puis le mouvement s'il n'est pas
- * couvert par une séance. Les séances n'y sont pas : elles se valident seules avec intervals.icu.
+ * Ce que l'Athlète peut cocher dans la journée : chaque prise du plan, puis la marche des jours sans séance ni
+ * vélotaf. Les séances n'y sont pas : elles se valident seules avec intervals.icu.
  */
 export function checkItems(plan: Pick<DayPlan, "intakes" | "movement">, logs: ReadonlyMap<string, string>): CheckItem[] {
   const keys = intakeLogKeys(plan.intakes);
@@ -38,6 +38,6 @@ export function checkItems(plan: Pick<DayPlan, "intakes" | "movement">, logs: Re
     return { key, label: `${SHORT_LABEL[i.kind]}${repeated ? ` ${i.time}` : ""}`, state: !log ? "todo" : log === "valide" ? "done" : "other" };
   });
   const m = plan.movement;
-  if (m.mode !== "covered") items.push({ key: MOVEMENT_KEY, label: "Mouvement", state: m.status === "done" ? "done" : m.status === "skipped" ? "skipped" : "todo" });
+  if (m.mode !== "covered") items.push({ key: MOVEMENT_KEY, label: "Marche", state: m.status === "done" ? "done" : m.status === "skipped" ? "skipped" : "todo" });
   return items;
 }

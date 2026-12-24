@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { ENTREE_PREFIX } from "@/domain/courses";
 import { plateOf } from "@/domain/plate";
 import type { Intake } from "@/domain/dayPlan";
 import { mealAction } from "@/app/day-actions";
@@ -84,7 +83,7 @@ export function IntakeRow({ i, logKey, date, log, loggedAt, canEdit, changeHref,
       {plate.starter && <p className="mt-1 text-sm">Avec : {plate.starter}</p>}
       {plate.dessert && <p className="mt-1 text-sm">Dessert : {plate.dessert}</p>}
       {plate.nuts && <p className="mt-1 text-sm">En plus : {plate.nuts}</p>}
-      {i.notes.filter((n) => !n.startsWith(ENTREE_PREFIX)).map((n) => (recipe?.starch_included && n.startsWith("Vert entretien") ? n.replace(/ : \d+ g de féculents ce soir ;/, " :") : n)).map((n) => (
+      {i.notes.map((n) => (recipe?.starch_included && n.startsWith("Vert entretien") ? n.replace(/ : \d+ g de féculents ce soir ;/, " :") : n)).map((n) => (
         <p key={n} className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">{n}</p>
       ))}
       {canEdit && (

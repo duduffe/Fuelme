@@ -1,18 +1,20 @@
-import { clearWheyPowderG, DAIRY_DESSERT_PREFIX } from "./constants";
+import { clearWheyPowderG, DAIRY_DESSERT_PREFIX, PRE_EFFORT_BUFFER, PRE_SESSION_BUFFER, RIDE_SWIM_CHAIN } from "./constants";
+import { cruditeFor } from "./crudites";
 import type { DayPlan, Intake } from "./dayPlan";
 import { FAT_BUDGET, withFats, type FatRecipe } from "./fatBudget";
+import { bottleOf, SYRUP } from "./fuelingText";
 import type { ShoppingItem, Store } from "./shopping";
+import type { IsoDate } from "./time";
 import type { MealSlot } from "./types";
 
 /**
  * « Que les repas soient bons et pas composés uniquement d'un plat complet, mais un repas avec entrée ou dessert
  * ou fromage » (Athlète, 12 décembre 2026). Déjeuner et dîner ont toujours au moins deux temps :
- * - l'entrée de crudités (note du plan, cadre Riché), sauf avant un effort ou en anticipation J-1 ;
+ * - l'entrée de crudités (`Intake.starter`, cadre Riché), sauf avant un effort ou en anticipation J-1 ;
  * - le laitage en dessert quand la fiche le prévoit pour la leucine (skyr, yaourt, ou fromage) ;
  * - sinon, quand il n'y a ni entrée ni laitage, un fruit mûr ou une compote (digeste avant l'effort).
  * Une seule réponse à chaque fois (24 décembre 2026) : du skyr, ou une compote ; plus de « ou ».
  */
-export const ENTREE_PREFIX = "Entrée : crudités";
 export const CRUDITES_PER_MEAL_G = 100;
 const MAIN: readonly string[] = ["dejeuner", "diner"];
 
@@ -24,12 +26,35 @@ export function dairyDessertG(r: CourseRecipe): number {
   return i ? Math.round(i.quantity / Math.max(1, r?.yield_athlete_meals ?? 1)) : 0;
 }
 
-export function mealCourses(intake: Pick<Intake, "kind" | "notes">, recipe: CourseRecipe): { entree: boolean; dessert: string | null } {
+export function mealCourses(intake: Pick<Intake, "kind" | "starter">, recipe: CourseRecipe): { entree: boolean; dessert: string | null } {
   if (!MAIN.includes(intake.kind)) return { entree: false, dessert: null };
-  const entree = intake.notes.some((n) => n.startsWith(ENTREE_PREFIX));
+  const entree = intake.starter !== undefined;
   const dairy = dairyDessertG(recipe);
   if (dairy > 0) return { entree, dessert: `${dairy} g de skyr` };
   return { entree, dessert: entree ? null : "1 compote sans sucres ajoutés" };
+}
+
+const COMPOTE = "compote sans sucres ajoutés (gourdes)";
+export interface IntakeExtra { name: string; quantity: number; unit: "g" | "piece" }
+
+/**
+ * Le frais qu'une prise demande en dehors de sa fiche : la crudité de l'entrée, la compote ou la demi-banane. Une
+ * seule source pour les deux bouts : acheté par `weekExtras`, sorti de « Mon frigo » quand la prise est mangée.
+ */
+export function intakeExtras(date: IsoDate, i: Pick<Intake, "kind" | "starter"> & Partial<Pick<Intake, "carbsG">>, recipe: CourseRecipe): IntakeExtra[] {
+  const out: IntakeExtra[] = [];
+  const compotes = (quantity: number) => { if (quantity > 0) out.push({ name: COMPOTE, quantity, unit: "piece" }); };
+  if (i.kind === "dejeuner" || i.kind === "diner") {
+    if (i.starter) out.push({ name: cruditeFor(date, i.kind).buy, quantity: CRUDITES_PER_MEAL_G, unit: "g" });
+    const { dessert } = mealCourses(i, recipe);
+    compotes(dessert && !dessert.includes("skyr") ? 1 : 0);
+  } else if ((i.kind === "tampon" || i.kind === "tampon_seance") && i.carbsG) {
+    // Avant une séance à jeun : ½ banane et 1 compote ; avant du cardio dans la journée : 1 compote (2 en phase lutéale).
+    const usual = i.kind === "tampon" ? PRE_EFFORT_BUFFER.carbs.carbsG : PRE_SESSION_BUFFER.cardio.carbsG;
+    if (i.kind === "tampon") out.push({ name: "banane", quantity: 0.5, unit: "piece" });
+    compotes(i.carbsG > usual ? 2 : 1);
+  }
+  return out;
 }
 
 export interface ShoppingExtra { name: string; quantity: number; unit: ShoppingItem["unit"]; store: Store; pantry: boolean; source: string }
@@ -37,10 +62,13 @@ export interface ShoppingExtra { name: string; quantity: number; unit: ShoppingI
 /**
  * Ce que le plan prescrit en dehors des fiches, à acheter aussi (Athlète : « que j'aurai bien de quoi faire les
  * courses ») : crudités des entrées, huile de colza à cru, noix, compotes des desserts, Clear Whey des tampons et des
- * shakers, compotes et bananes des tampons. Parts de l'Athlète seulement, comme les féculents Lego.
+ * shakers, compotes et bananes des tampons, sirop des gourdes de séance. Parts de l'Athlète seulement, comme les féculents Lego.
  */
-export function weekExtras(days: readonly { plan: Pick<DayPlan, "intakes" | "isTravelDay"> & Partial<Pick<DayPlan, "targets">>; recipes: Partial<Record<MealSlot, CourseRecipe & Partial<NonNullable<FatRecipe>>>> }[]): ShoppingExtra[] {
-  let entrees = 0, desserts = 0, wheyG = 0, compotes = 0, bananas = 0, oilMl = 0, nutsG = 0;
+export function weekExtras(days: readonly { plan: Pick<DayPlan, "date" | "intakes" | "isTravelDay"> & Partial<Pick<DayPlan, "targets" | "intraFueling">>; recipes: Partial<Record<MealSlot, CourseRecipe & Partial<NonNullable<FatRecipe>>>> }[]): ShoppingExtra[] {
+  /** Crudités et bananes par nom ; compotes à part, avec leur moment. */
+  const fresh = new Map<string, number>();
+  const compotes = { seances: 0, desserts: 0 };
+  let wheyG = 0, oilMl = 0, nutsG = 0, syrupTbsp = 0;
   for (const { plan: base, recipes } of days) {
     if (base.isTravelDay) continue;
     const plan = withFats(base, recipes);
@@ -48,29 +76,32 @@ export function weekExtras(days: readonly { plan: Pick<DayPlan, "intakes" | "isT
     // Menu incomplet : 2 c. à s. par jour, la dose habituelle.
     oilMl += plan.intakes.every((i) => i.fat === undefined) ? FAT_BUDGET.omega3MinG : fats.reduce((t, f) => t + f.oilTbsp * FAT_BUDGET.tablespoonG, 0);
     nutsG += fats.reduce((t, f) => t + f.nutsG, 0);
+    for (const f of plan.intraFueling ?? []) {
+      const b = bottleOf(f);
+      syrupTbsp += b.count * b.syrupTbsp;
+    }
     for (const i of plan.intakes) {
-      if (MAIN.includes(i.kind)) {
-        const c = mealCourses(i, recipes[i.kind as MealSlot]);
-        if (c.entree) entrees += 1;
-        if (c.dessert && !c.dessert.includes("skyr")) desserts += 1;
-      } else if (i.kind === "tampon" || i.kind === "tampon_seance") {
-        wheyG += clearWheyPowderG(i.protein.value);
-        // Tampon du matin avec glucides : ½ banane + compote ; mini-tampon avant du cardio : 1 compote.
-        if (i.carbsG > 0) compotes += 1;
-        if (i.kind === "tampon" && i.carbsG > 0) bananas += 0.5;
-      } else if (i.kind === "shaker") wheyG += clearWheyPowderG(i.protein.value);
+      for (const x of intakeExtras(plan.date, i, recipes[i.kind as MealSlot])) {
+        if (x.name === COMPOTE) compotes[MAIN.includes(i.kind) ? "desserts" : "seances"] += x.quantity;
+        else fresh.set(x.name, (fresh.get(x.name) ?? 0) + x.quantity);
+      }
+      if (i.kind === "tampon" || i.kind === "tampon_seance" || i.kind === "shaker") wheyG += clearWheyPowderG(i.protein.value);
+      else if (i.kind === "pont") syrupTbsp += RIDE_SWIM_CHAIN.bridgeSyrupTbsp;
     }
   }
   const out: ShoppingExtra[] = [];
-  if (entrees > 0) out.push({ name: "crudités pour les entrées (salade, carottes, tomates, concombre, endives)", quantity: entrees * CRUDITES_PER_MEAL_G, unit: "g", store: "grand_frais", pantry: false, source: `Entrées de l'Athlète : ${entrees} repas × ${CRUDITES_PER_MEAL_G} g (compter plus pour la famille)` });
-  if (bananas > 0) out.push({ name: "banane", quantity: Math.ceil(bananas), unit: "piece", store: "grand_frais", pantry: false, source: "Tampons du matin (½ banane)" });
-  if (compotes + desserts > 0)
+  for (const [name, n] of fresh)
+    out.push(name === "banane"
+      ? { name, quantity: Math.ceil(n), unit: "piece", store: "grand_frais", pantry: false, source: "Avant les séances du matin (½ banane)" }
+      : { name, quantity: n, unit: "g", store: "grand_frais", pantry: false, source: `Entrées de l'Athlète : ${n / CRUDITES_PER_MEAL_G} repas × ${CRUDITES_PER_MEAL_G} g (compter plus pour la famille)` });
+  if (compotes.seances + compotes.desserts > 0)
     out.push({
-      name: "compote sans sucres ajoutés (gourdes)", quantity: compotes + desserts, unit: "piece", store: "gms", pantry: false,
-      source: [compotes > 0 ? `Tampons avant séance : ${compotes}` : null, desserts > 0 ? `Desserts des repas sans entrée : ${desserts}` : null].filter(Boolean).join(" ; "),
+      name: COMPOTE, quantity: compotes.seances + compotes.desserts, unit: "piece", store: "gms", pantry: false,
+      source: [compotes.seances > 0 ? `Avant les séances : ${compotes.seances}` : null, compotes.desserts > 0 ? `Desserts des repas sans entrée : ${compotes.desserts}` : null].filter(Boolean).join(" ; "),
     });
   if (oilMl > 0) out.push({ name: "huile de colza vierge (à cru)", quantity: oilMl, unit: "ml", store: "gms", pantry: true, source: "Entrées et assaisonnement de la semaine" });
   if (nutsG > 0) out.push({ name: "cerneaux de noix", quantity: nutsG, unit: "g", store: "gms", pantry: true, source: "Bons lipides de la semaine, à la collation" });
+  if (syrupTbsp > 0) out.push({ name: `${SYRUP.name} (avec sucre, pas « zéro »)`, quantity: syrupTbsp * SYRUP.spoonMl, unit: "ml", store: "gms", pantry: true, source: "Gourdes des séances" });
   if (wheyG > 0) out.push({ name: "Clear Whey (tampons et shakers)", quantity: wheyG, unit: "g", store: "en_ligne", pantry: true, source: "Tampons et shakers de la semaine" });
   return out;
 }

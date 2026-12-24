@@ -3,7 +3,7 @@ import { openDb, runMigrations } from "../db/client";
 import { workouts } from "../db/schema";
 import { loadDayPlan } from "../plan";
 import {
-  clearMealLog, logMeal, mealLogsFor, setMovementSlot, setMovementStatus, setOfficeDay, setTendonStiffness,
+  clearMealLog, logMeal, mealLogsFor, setMovementStatus, setOfficeDay,
   setWorkoutTiming, unzapWorkout, zapWorkout,
 } from "./day";
 
@@ -80,12 +80,12 @@ describe("jour et mouvement", () => {
     setOfficeDay(db, TODAY, null);
     expect(loadDayPlan(db, TODAY, NOW).isOfficeDay).toBe(true);
   });
-  it("créneau, statut et raideur tendineuse", () => {
+  it("marche du jour sans séance ni vélotaf, marquée faite", () => {
     const { db } = setup();
-    setMovementSlot(db, TODAY, "apres_dejeuner");
-    setTendonStiffness(db, TODAY, true);
+    expect(loadDayPlan(db, TODAY, NOW).movement).toMatchObject({ mode: "covered", start: null });
+    setOfficeDay(db, TODAY, false);
     setMovementStatus(db, TODAY, "done");
-    expect(loadDayPlan(db, TODAY, NOW).movement).toMatchObject({ mode: "fast_walk", slot: "apres_dejeuner", status: "done" });
+    expect(loadDayPlan(db, TODAY, NOW).movement).toMatchObject({ mode: "walk", start: "11:00", status: "done" });
   });
 });
 

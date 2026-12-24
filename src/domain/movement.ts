@@ -1,7 +1,7 @@
-import { MOVEMENT_RULES, MOVEMENT_SLOT_START, NOTIFICATION_RULES, OFFICE_MORNING_MOVEMENT } from "./constants";
-import { isRunOrBrick, type SessionEval } from "./sessions";
-import { addDays, fromMinutes, toMinutes, type HHMM, type IsoDate } from "./time";
-import type { MealSlot, MovementMode, MovementSlot, MovementStatus, WellnessPoint, Workout } from "./types";
+import { MOVEMENT_RULES } from "./constants";
+import type { SessionEval } from "./sessions";
+import { addDays, type IsoDate } from "./time";
+import type { MovementMode, MovementStatus, WellnessPoint, Workout } from "./types";
 
 /**
  * VFC en baisse : VFC du jour < moyenne des 7 jours précédents − 1 écart-type.
@@ -24,24 +24,18 @@ export function hrvIsLow(series: readonly WellnessPoint[], date: IsoDate): boole
 
 export interface MovementProposal {
   mode: MovementMode;
-  reasons: string[];
+  reason: string;
 }
 
-export function proposeMovement(input: {
-  todayEvals: readonly SessionEval[];
-  yesterdayEvals: readonly SessionEval[];
-  hrvLow: boolean | null;
-  tendonStiffness: boolean;
-}): MovementProposal {
-  if (input.todayEvals.some(isRunOrBrick)) {
-    return { mode: "covered", reasons: ["Couvert par ta séance CAP/Brick"] };
-  }
-  const reasons: string[] = [];
-  if (input.yesterdayEvals.some(isRunOrBrick)) reasons.push("Séance CAP/Brick hier");
-  if (input.hrvLow === true) reasons.push("VFC en baisse");
-  if (input.tendonStiffness) reasons.push("Raideur tendineuse signalée");
-  if (reasons.length > 0) return { mode: "fast_walk", reasons };
-  return { mode: "run_walk", reasons: ["Aucune séance CAP/Brick hier ni aujourd'hui"] };
+/**
+ * Bouger : une seule consigne, déjà placée (Athlète, 24 décembre 2026 : ne plus rien avoir à décider). Une séance ou le
+ * vélotaf suffit pour la journée ; sinon, 30 min de marche à heure fixe (`WALK`). Une séance pas faite n'ajoute rien :
+ * la journée reste au repos. Avant : course / marche ou marche rapide « GLUT4 » de 15 à 20 min, créneau à choisir.
+ */
+export function proposeMovement(todayEvals: readonly SessionEval[], bikeCommute: boolean): MovementProposal {
+  if (todayEvals.some((e) => e.category !== "commute")) return { mode: "covered", reason: "Ta séance du jour suffit" };
+  if (bikeCommute) return { mode: "covered", reason: "Ton vélo du travail suffit" };
+  return { mode: "walk", reason: "Pas de séance ni de vélo aujourd'hui" };
 }
 
 /** Détection automatique : activité Run/Walk réalisée ≥ 12 min. */
@@ -56,22 +50,7 @@ export function movementDetected(today: readonly Workout[]): boolean {
 
 /** Choix manuel prioritaire ; sinon « fait » dès qu'une activité Run/Walk/Brick ≥ 12 min est réalisée
  *  (y compris la séance CAP/Brick qui « couvre » le défi : planifiée seulement, elle reste en attente). */
-export function movementStatus(manual: MovementStatus, today: readonly Workout[], _mode: MovementMode): MovementStatus {
+export function movementStatus(manual: MovementStatus, today: readonly Workout[]): MovementStatus {
   if (manual !== "pending") return manual;
   return movementDetected(today) ? "done" : "pending";
-}
-
-/**
- * Début du mouvement quotidien et heure du rappel selon le créneau choisi et les horaires des prises.
- * Jour de Bureau + Matin : avant le départ en vélotaf (le petit-déjeuner est pris au bureau).
- */
-export function movementSlotTiming(
-  slot: MovementSlot,
-  isOfficeDay: boolean,
-  mealTimes: Record<MealSlot, HHMM>,
-): { start: HHMM; reminder: HHMM } {
-  if (slot === "matin" && isOfficeDay) return { ...OFFICE_MORNING_MOVEMENT };
-  const rule = MOVEMENT_SLOT_START[slot];
-  const start = toMinutes(mealTimes[rule.after]) + rule.offsetMin;
-  return { start: fromMinutes(start), reminder: fromMinutes(start - NOTIFICATION_RULES.movementReminderLeadMin) };
 }

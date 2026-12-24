@@ -239,7 +239,7 @@ export function createBot(token: string, deps: BotDeps, botInfo?: UserFromGetMe,
     await ctx.editMessageReplyMarkup({ reply_markup: refreshChecks(rows, date, checks) }).catch(() => undefined);
   };
 
-  // Cocher / décocher une prise ou le mouvement. Hier reste possible : le dîner se coche parfois après minuit.
+  // Cocher / décocher une prise ou la marche. Hier reste possible : le dîner se coche parfois après minuit.
   bot.callbackQuery(CHECK_RE, async (ctx) => {
     const [, action, date, key] = ctx.match as unknown as [string, "on" | "off" | "alt" | "skip", string, string];
     const now = deps.now();
@@ -393,7 +393,7 @@ export function createBot(token: string, deps: BotDeps, botInfo?: UserFromGetMe,
 
 export const BOT_COMMANDS = [
   { command: "today", description: "Brief du jour (Athlète)" },
-  { command: "cocher", description: "Cocher mes prises et mon mouvement" },
+  { command: "cocher", description: "Cocher mes prises et ma marche" },
   { command: "autre", description: "J'ai mangé autre chose, ou un extra" },
   { command: "sac", description: "Check-list du sac de bureau" },
   { command: "conjoint", description: "Carte du dîner de ce soir" },

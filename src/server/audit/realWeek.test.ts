@@ -2,6 +2,7 @@ import { writeFileSync } from "node:fs";
 import { expect, it } from "vitest";
 import { addDays } from "@/domain/time";
 import { PROTEIN } from "@/domain/constants";
+import { cruditeFor } from "@/domain/crudites";
 import { PROCESSED_MEAT_WEEK_MAX_G, processedMeatG } from "@/domain/menu";
 import { mealLeucineG } from "@/domain/recipe.lint";
 import { officeBag } from "@/domain/daySummary";
@@ -82,7 +83,9 @@ it("semaine réelle simulée : courses, batch, sac, repas et messages tiennent",
   // Repère OMS / PNNS : 150 g de viande transformée par semaine au plus, petits-déjeuners et collations compris.
   expect(charcuterie).toBeLessThanOrEqual(PROCESSED_MEAT_WEEK_MAX_G);
   const names = st.shopping.groups.flatMap((g) => g.items.map((i) => i.name)).join(" | ");
-  for (const needed of ["crudités pour les entrées", "huile de colza", "cerneaux de noix", "Clear Whey", "skyr 0 % ou yaourt"]) expect(names).toContain(needed);
+  // Crudités : nommées d'avance (une pour les midis, une pour les soirs), plus de ligne « crudités pour les entrées ».
+  for (const needed of [cruditeFor(w, "dejeuner").buy, cruditeFor(w, "diner").buy, "huile de colza", "cerneaux de noix", "Clear Whey", "skyr 0 % ou yaourt"]) expect(names).toContain(needed);
+  expect(names).not.toContain("crudités");
   // Suivre les messages suffit : chaque cuillère d'huile et chaque poignée de noix que le bilan du jour compte est
   // écrite dans la ligne de son repas le matin, et de nouveau le soir pour le dîner.
   for (const d of a.days) {

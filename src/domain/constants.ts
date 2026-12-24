@@ -72,7 +72,9 @@ export const EVENING_OFFICE_SESSION = {
 /** Vélo / HT puis natation rapprochés : pas de repas solide entre les deux. */
 export const RIDE_SWIM_CHAIN = {
   maxGapMin: 45,
-  bridge: "Pont énergétique liquide : glucides fluides / gel, zéro gras ni fibres",
+  /** Liquide, sans gras ni fibres : 21 g de glucides. Une seule consigne (24 décembre 2026) ; avant : « glucides fluides ou gel ». */
+  bridge: "250 ml d'eau avec 2 c. à soupe de sirop de citron",
+  bridgeSyrupTbsp: 2,
 } as const;
 
 /** Collation tombant pendant une séance : avancée avant le début. */
@@ -251,7 +253,7 @@ export const PRE_EFFORT_BUFFER = {
    * Glucides seuls (17 décembre 2026 ; avant : 15 g de protéines, + 30 g de glucides avant le cardio). Les 4 prises
    * de 40 g couvrent les protéines ; ce qui compte avant une séance à jeun, ce sont 20 à 30 g de glucides.
    */
-  carbs: { carbsG: 30, content: "30 g de glucides : ½ banane + compote, ou boisson" },
+  carbs: { carbsG: 30, content: "½ banane et 1 compote", lutealContent: "½ banane et 2 compotes" },
 } as const;
 
 /**
@@ -280,8 +282,9 @@ export const PRE_SESSION_BUFFER = {
   minGapMin: 180,
   /** Pris 30–45 min avant la séance. */
   leadMin: 40,
-  light: { carbsG: 0, content: "15 g de protéines seules (18 g de Clear Whey ou 150 g de skyr)" },
-  cardio: { carbsG: 15, content: "15 g de protéines + 1 compote sans sucre ajouté (≈ 15–20 g de glucides)" },
+  /** 18 g de Clear Whey = 15 g de protéines ; 1 compote sans sucres ajoutés = 15 g de glucides environ. */
+  light: { carbsG: 0, content: "18 g de Clear Whey dans de l'eau", lutealContent: "18 g de Clear Whey dans de l'eau" },
+  cardio: { carbsG: 15, content: "18 g de Clear Whey dans de l'eau et 1 compote", lutealContent: "18 g de Clear Whey dans de l'eau et 2 compotes" },
 } as const;
 
 export const POST_EFFORT = {
@@ -381,22 +384,10 @@ export const EA_RULES = {
   fuelingCarbsPerHour: 40,
 } as const;
 
-/** Début présumé du mouvement quotidien selon le créneau choisi (rappel Telegram 30 min avant). */
-export const MOVEMENT_SLOT_START = {
-  /** Télétravail : terminé 30 min avant le petit-déjeuner (20 min de mouvement). */
-  matin: { after: "petit_dejeuner", offsetMin: -50 },
-  /** Course vers 12h15 : début 15 min avant le déjeuner, rappel 45 min avant le déjeuner. */
-  avant_dejeuner: { after: "dejeuner", offsetMin: -15 },
-  apres_dejeuner: { after: "dejeuner", offsetMin: 30 },
-  fin_journee: { after: "collation", offsetMin: 60 },
-  apres_diner: { after: "diner", offsetMin: 45 },
-} as const;
-
-/** Jour de Bureau, créneau Matin : mouvement AVANT le départ en vélotaf (07h15), rappel à 06h30. */
-export const OFFICE_MORNING_MOVEMENT = { start: "06:40" as HHMM, reminder: "06:30" as HHMM } as const;
+/** La marche des jours sans séance ni vélotaf : à 11 h, ou après le déjeuner un jour de Bureau. */
+export const WALK = { durationMin: 30, start: "11:00" as HHMM, officeAfterLunchMin: 30 } as const;
 
 export const NOTIFICATION_RULES = {
-  movementReminderLeadMin: 30,
   /** Après une coupure, une notification manquée n'est rattrapée que si elle a moins de 2 h de retard. */
   maxCatchUpMin: 120,
 } as const;

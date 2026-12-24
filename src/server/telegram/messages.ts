@@ -1,10 +1,10 @@
 import { cookLine, type ConjointCard } from "@/domain/conjoint";
 import { officeBag } from "@/domain/daySummary";
 import { plateOf, plateSides } from "@/domain/plate";
-import { BOTTLE_ML, formatDuration, fuelingText } from "@/domain/fuelingText";
+import { bottleText, formatDuration, fuelingText } from "@/domain/fuelingText";
 import { MOVEMENT_KEY, SHORT_LABEL, type CheckItem } from "@/domain/checklist";
 import type { EveningTask } from "@/domain/eveningTasks";
-import { TRAVEL, clearWheyPowderG } from "@/domain/constants";
+import { TRAVEL, WALK, clearWheyPowderG } from "@/domain/constants";
 import { RECOVERY_RULES } from "@/domain/recovery";
 import { PAUSE_TEXT } from "@/domain/goal";
 import { menuReadyLine, weekReview, type WeeklySummary } from "@/domain/weeklySummary";
@@ -29,7 +29,8 @@ export type DayRecipes = Partial<Record<MealSlot, R>>;
 
 const DAYS = ["", "lun.", "mar.", "mer.", "jeu.", "ven.", "sam.", "dim."];
 const dayLabel = (date: string) => `${DAYS[isoWeekday(date)]} ${Number(date.slice(8))}/${date.slice(5, 7)}`;
-const MOVEMENT = { run_walk: "Course/Marche ≤ 140 bpm", fast_walk: "Marche rapide GLUT4", covered: "Couvert par ta séance CAP/Brick" } as const;
+const hour = (t: string) => t.replace(":", " h ");
+const WALK_TEXT = `${WALK.durationMin} min de marche`;
 
 function sessionLine(e: SessionEval): string {
   const w = e.workout;
@@ -126,12 +127,6 @@ function intakeContent(i: Intake, recipes: DayRecipes): string {
 const shortIntake = (i: Intake, recipes: DayRecipes) =>
   `${i.time} ${recipes[i.kind as MealSlot] ? "" : `${SHORT_LABEL[i.kind]} : `}${intakeContent(i, recipes)}`;
 
-/** « 50–75 g de glucides (40–60 g par heure) · 250–375 mg de sodium par bidon de 500 ml ». */
-function shortFuel(f: DayPlan["intraFueling"][number]): string {
-  const mg = f.sodiumMgPerL.map((x) => Math.round((x * BOTTLE_ML) / 1000)) as [number, number];
-  return `${range(f.totalCarbsG)} g de glucides (${range(f.carbsPerHour)} g par heure) · ${range(mg)} mg de sodium par bidon de ${BOTTLE_ML} ml`;
-}
-
 /**
  * Check-list du sac de bureau : la liste complète de l'appli (`officeBagItems`), un élément par ligne, et un
  * bouton par élément. Le message se met à jour à chaque appui.
@@ -173,7 +168,7 @@ export function morningBrief(
   if (plan.isTravelDay) lines.push("", esc(TRAVEL.kit), esc(TRAVEL.anchors));
   lines.push("", "<b>Séances</b>", ...(plan.sessions.length ? plan.sessions.map(shortSession) : ["Aucune"]));
   const m = plan.movement;
-  if (m.mode !== "covered") lines.push(`🏃 Mouvement : ${MOVEMENT[m.mode].toLowerCase()}, 15 à 20 min`);
+  if (m.start) lines.push(`🚶 ${hour(m.start)} : ${WALK_TEXT}`);
   lines.push("", "<b>À manger</b>", ...plan.intakes.map((i) => shortIntake(i, recipes)));
   if (plan.j1.active) lines.push("⬆️ Dîner renforcé pour la séance de demain");
   if (extras.creatineG) lines.push(`💊 Créatine : ${String(extras.creatineG).replace(".", ",")} g`);
@@ -217,7 +212,7 @@ export function dayDetails(
   for (const f of plan.intraFueling)
   {
     const t = fuelingText({ ...f, title: esc(f.title) });
-    lines.push(`⚡ ${t.title}`, `   ${t.carbs}`, `   ${t.sodium}`, ...(t.energy ? [`   ${t.energy}`] : []));
+    lines.push(`⚡ ${t.title}`, `   ${t.bottle}`, ...(t.energy ? [`   ${t.energy}`] : []));
   }
   if (plan.isOfficeDay) {
     // Même contenu que « Dans mon sac » de l'appli (`officeBag`) : dessert laitier, tampons, shaker, glucides de séance, électrolytes.
@@ -225,14 +220,14 @@ export function dayDetails(
     lines.push("", "<b>Sac bureau</b>", ...bag);
   }
   const m = plan.movement;
-  lines.push("", `<b>Mouvement</b> : ${MOVEMENT[m.mode]}${m.mode !== "covered" ? " — 15 à 20 min" : ""}${m.status === "done" ? " ✅" : ""}`);
+  lines.push("", `<b>Bouger</b> : ${m.start ? `${hour(m.start)}, ${WALK_TEXT}` : m.reason}${m.start && m.status === "done" ? " ✅" : ""}`);
   if (extras.motivation?.length) lines.push("", ...extras.motivation.map(esc));
   return { text: lines.join("\n") };
 }
 
-export function movementReminder(plan: DayPlan, inMinutes = 30): OutgoingMessage {
+export function movementReminder(plan: DayPlan): OutgoingMessage {
   return {
-    text: `🏃 <b>Mouvement dans ${inMinutes} min</b>\n${MOVEMENT[plan.movement.mode]}, 15 à 20 min`,
+    text: `🚶 <b>Va marcher ${WALK.durationMin} min</b>`,
     keyboard: {
       inline_keyboard: [[
         checkButton(plan.date, { key: MOVEMENT_KEY, label: "Fait", state: "todo" }),
@@ -331,7 +326,7 @@ export function preparationLines(tomorrow: DayPlan, card: ConjointCard, recipes:
   }
   const shaker = intake("shaker");
   if (shaker && (office || tomorrow.isTravelDay)) out.push(`🥤 Shaker + ${clearWheyPowderG(shaker.protein.value)} g de Clear Whey`);
-  for (const f of tomorrow.intraFueling) out.push(`⚡ « ${esc(f.title)} » : ${shortFuel(f)}`);
+  for (const f of tomorrow.intraFueling) out.push(`⚡ « ${esc(f.title)} » : ${bottleText(f)}`);
   if (office) out.push("💧 Électrolytes");
   return out;
 }
@@ -390,7 +385,7 @@ export function zapAlert(
   for (const kind of ["tampon", "tampon_seance", "shaker", "pont"] as const) {
     const n0 = before.intakes.filter((i) => i.kind === kind).length;
     const n1 = after.intakes.filter((i) => i.kind === kind).length;
-    const label = { tampon: "Tampon avant la séance", tampon_seance: "Mini-tampon pré-séance", shaker: "Shaker post-effort", pont: "Pont liquide" }[kind];
+    const label = { tampon: "Avant la séance", tampon_seance: "Avant la séance", shaker: "Shaker après la séance", pont: "Entre les deux séances" }[kind];
     if (n1 < n0) lines.push(`${label} supprimé`);
     if (n1 > n0) lines.push(`${label} ajouté`);
   }
@@ -452,8 +447,8 @@ export function sessionReminderMessage(r: SessionReminder, plan: DayPlan, now: L
   const lines = [`⏰ <b>Dans ${inLabel(inMin)} : ${esc(r.title)}</b>`, when];
   const fuel = plan.intraFueling.find((f) => String(f.workoutId) === r.workoutId);
   if (fuel) {
-    lines.push(`⚡ ${shortFuel(fuel)}`);
-    const { energy } = fuelingText(fuel);
+    const { bottle, energy } = fuelingText(fuel);
+    lines.push(`⚡ ${bottle}`);
     if (energy) lines.push(energy);
   }
   const before = plan.intakes.filter((i) => toMinutes(i.time) <= toMinutes(r.start) && toMinutes(i.time) >= toMinutes(now.time)).at(-1);
@@ -564,7 +559,7 @@ export const tasteDoneMessage = (title: string, taste: Taste, planned: readonly 
 export const HELP_TEXT = [
   "<b>Fuelme</b> — commandes",
   "/today — ta journée en bref (Athlète)",
-  "/cocher — cocher tes prises et ton mouvement (Athlète)",
+  "/cocher — cocher tes prises et ta marche (Athlète)",
   "/autre — noter que tu as mangé autre chose, ou un extra (Athlète)",
   "/sac — check-list du sac de bureau (Athlète)",
   "/conjoint — carte du dîner de ce soir",

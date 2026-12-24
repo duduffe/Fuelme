@@ -73,9 +73,9 @@ describe("dans mon sac (Bureau)", () => {
     expect(bag.at(-1)).toBe("Électrolytes");
     expect(bag.join(" ")).not.toMatch(/gourde|eau\b/i);
   });
-  it("Bureau avec séance : glucides de la séance et shaker d'après séance dans le sac", () => {
+  it("Bureau avec séance : la gourde, avec sa recette, et le shaker d'après séance dans le sac", () => {
     const bag = officeBag(day("2026-12-15", true, [{ discipline: "ride", durationMin: 120, tssPlanned: 110, title: "Home-Trainer" }]), recipes);
-    expect(bag.some((l) => /^Pour « Home-Trainer » : \d+–\d+ g de glucides/.test(l))).toBe(true);
+    expect(bag).toContain("Pour « Home-Trainer », tes 2 gourdes, dans chacune : 500 ml d'eau, 4 c. à soupe de sirop de citron et 2 pincées de sel");
     // Séance du soir loin d'un repas : le shaker d'après séance part dans le sac.
     const evening = officeBag(day("2026-12-15", true, [{ discipline: "run", durationMin: 50, tssPlanned: 45, startTime: "18:00" }]), recipes);
     expect(evening.some((l) => l.startsWith("Shaker vide + "))).toBe(true);

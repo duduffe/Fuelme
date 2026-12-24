@@ -1,0 +1,39 @@
+import { isoWeekday, weekStart, type IsoDate } from "./time";
+
+/**
+ * L'entrée de crudités est nommée d'avance (Athlète, 24 décembre 2026 : ne plus rien avoir à décider) : une crudité
+ * pour les midis, une pour les soirs, la même toute la semaine (deux choses à acheter), et l'autre paire la semaine
+ * suivante. À midi, des légumes qui tiennent en boîte jusqu'au bureau. Saisons météorologiques, comme les recettes.
+ */
+export interface Crudite {
+  /** Dans l'assiette : « carottes râpées ». */
+  name: string;
+  /** Sur la liste de courses : « carottes ». */
+  buy: string;
+}
+
+const CAROTTES: Crudite = { name: "carottes râpées", buy: "carottes" };
+const BETTERAVES: Crudite = { name: "betteraves en dés", buy: "betteraves cuites sous vide" };
+const ENDIVES: Crudite = { name: "endives", buy: "endives" };
+const MACHE: Crudite = { name: "mâche", buy: "mâche" };
+const RADIS: Crudite = { name: "radis", buy: "radis" };
+const CONCOMBRE: Crudite = { name: "concombre", buy: "concombre" };
+const SALADE: Crudite = { name: "salade verte", buy: "salade verte" };
+const TOMATES: Crudite = { name: "tomates", buy: "tomates" };
+
+export const CRUDITES_BY_SEASON = {
+  hiver: { dejeuner: [CAROTTES, BETTERAVES], diner: [ENDIVES, MACHE] },
+  printemps: { dejeuner: [CAROTTES, RADIS], diner: [SALADE, CONCOMBRE] },
+  ete: { dejeuner: [TOMATES, CONCOMBRE], diner: [SALADE, TOMATES] },
+  automne: { dejeuner: [CAROTTES, BETTERAVES], diner: [SALADE, MACHE] },
+} as const satisfies Record<string, Record<"dejeuner" | "diner", readonly [Crudite, Crudite]>>;
+
+const seasonOf = (date: IsoDate): keyof typeof CRUDITES_BY_SEASON =>
+  (["hiver", "printemps", "ete", "automne"] as const)[Math.floor((Number(date.slice(5, 7)) % 12) / 3)]!;
+
+/** Crudité d'un déjeuner ou d'un dîner. La saison est celle du lundi : la semaine de courses ne change pas en route. */
+export function cruditeFor(date: IsoDate, slot: "dejeuner" | "diner"): Crudite {
+  const monday = isoWeekday(date) === 1 ? date : weekStart(date);
+  const week = Math.round(Date.parse(`${monday}T12:00:00Z`) / (7 * 86_400_000));
+  return CRUDITES_BY_SEASON[seasonOf(monday)][slot][week % 2]!;
+}

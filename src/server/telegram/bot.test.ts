@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { openDb, runMigrations } from "../db/client";
 import { loadSeedIfEmpty } from "../db/seed";
 import { dayOverrides, mealLogs, workoutOverrides, workouts } from "../db/schema";
-import { logMeal } from "../services/day";
+import { logMeal, setOfficeDay } from "../services/day";
 import { chooseMeal, mealCandidates, startManualWeek } from "../services/menu";
 import { getRecipe } from "../services/recipes";
 import { listFeelings } from "../services/feeling";
@@ -162,11 +162,12 @@ describe("bot Telegram", () => {
     const markup = (c: { payload: Record<string, unknown> } | undefined) => (c!.payload.reply_markup as { inline_keyboard: Rows }).inline_keyboard;
     const edits = (t: ReturnType<typeof setup>) => t.calls.filter((c) => c.method === "editMessageReplyMarkup");
 
-    it("/cocher : prises et mouvement ; un appui coche, un autre décoche, sans déplacer les autres boutons", async () => {
+    it("/cocher : prises et marche du jour ; un appui coche, un autre décoche, sans déplacer les autres boutons", async () => {
       const t = setup();
+      setOfficeDay(t.db, TODAY, false); // sans vélotaf ni séance : la marche est à faire
       await t.bot.handleUpdate(t.command(ATHLETE, "/cocher"));
       const rows = markup(t.calls[0]);
-      expect(rows.flat().map((b) => b.text)).toEqual(expect.arrayContaining(["☐ Petit-déj", "☐ Déjeuner", "☐ Dîner", "☐ Mouvement"]));
+      expect(rows.flat().map((b) => b.text)).toEqual(expect.arrayContaining(["☐ Petit-déj", "☐ Déjeuner", "☐ Dîner", "☐ Marche"]));
       const withOther = [...rows, [{ text: "📋 Détail", callback_data: `more:${TODAY}` }]];
       await t.bot.handleUpdate(t.press(ATHLETE, `chk:on:${TODAY}:dejeuner`, withOther));
       expect(t.db.select().from(mealLogs).all()).toMatchObject([{ date: TODAY, slot: "dejeuner", status: "valide" }]);

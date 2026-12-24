@@ -38,7 +38,7 @@ export function loadContext(db: Db, date: IsoDate, now: LocalNow) {
   // Mensurations : dans le brief du jour prévu seulement, si elles ne sont pas déjà notées.
   const tape = loadTapeReminder(db, date);
   const tapeToday = tape.due && tape.slot === date;
-  // Ce qui se coche depuis Telegram : prises et mouvement, avec leur état.
+  // Ce qui se coche depuis Telegram : prises et marche, avec leur état.
   const checks = checkItems(plan, mealLogsFor(db, date));
   return { checks, plan, tomorrowPlan, recipes, tomorrowRecipes, card, presence, oil, allergy, tonight, creatineG, tapeToday };
 }

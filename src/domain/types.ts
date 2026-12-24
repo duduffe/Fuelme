@@ -47,10 +47,7 @@ export interface Workout {
 export const MEAL_SLOTS = ["petit_dejeuner", "dejeuner", "collation", "diner"] as const;
 export type MealSlot = (typeof MEAL_SLOTS)[number];
 
-export const MOVEMENT_SLOTS = ["matin", "avant_dejeuner", "apres_dejeuner", "fin_journee", "apres_diner"] as const;
-export type MovementSlot = (typeof MOVEMENT_SLOTS)[number];
-
-export type MovementMode = "run_walk" | "fast_walk" | "covered";
+export type MovementMode = "walk" | "covered";
 export type MovementStatus = "pending" | "done" | "skipped";
 
 export interface WellnessPoint {

@@ -1,7 +1,6 @@
 import { getConfig } from "@/server/connections";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { eq } from "drizzle-orm";
 import { buildConjointCard, cookLine, type ConjointCard } from "@/domain/conjoint";
 import { dayTotals } from "@/domain/dayTotals";
 import { intakeLogKeys } from "@/domain/dayPlan";
@@ -15,7 +14,6 @@ import { SessionRow } from "@/components/Sessions";
 import { TapButton } from "@/components/TapButton";
 import { Badge, Card, COLOR_BG, COLOR_LABEL, formatDay } from "@/components/ui";
 import { WeekStrip, type WeekDay } from "@/components/WeekStrip";
-import { dayOverrides } from "@/server/db/schema";
 import { getSetting } from "@/server/db/settings";
 import { getEnv } from "@/server/env";
 import { localNow } from "@/server/guard";
@@ -202,7 +200,6 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
   const logs = mealLogsFor(db, date);
   const logTimes = mealLogTimesFor(db, date, env.APP_TIMEZONE);
   const feeling = loadFeeling(db, now.date);
-  const stiffness = db.select().from(dayOverrides).where(eq(dayOverrides.date, date)).get()?.tendonStiffness ?? false;
   const sync = getSetting(db, "intervals_sync_status");
   const syncConfigured = intervalsClientFromEnv(env) !== null;
   const canEdit = role === "athlete";
@@ -570,7 +567,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
             </Card>
           )}
 
-          <MovementCard plan={plan} tendonStiffness={stiffness} canEdit={canEdit} />
+          <MovementCard plan={plan} canEdit={canEdit} />
         </>
       )}
       <BottomNav active="/" />

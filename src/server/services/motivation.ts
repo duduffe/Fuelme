@@ -101,7 +101,7 @@ function loadDays(db: Db, from: IsoDate, to: IsoDate): StreakDay[] {
   return days;
 }
 
-/** Journées `from` → `to` vues par la série « Sport » : une séance faite (ni vélotaf) ou le mouvement du jour. */
+/** Journées `from` → `to` vues par la série « Sport » : une séance faite (ni vélotaf) ou la marche du jour. */
 function loadSportDays(db: Db, from: IsoDate, to: IsoDate): SportDay[] {
   const byDate = new Map<IsoDate, Workout[]>();
   for (const w of listWorkoutsBetween(db, from, to)) byDate.set(w.date, [...(byDate.get(w.date) ?? []), w]);
@@ -111,7 +111,7 @@ function loadSportDays(db: Db, from: IsoDate, to: IsoDate): SportDay[] {
   for (let date = from; date <= to; date = addDays(date, 1)) {
     const done = (byDate.get(date) ?? []).filter((w) => w.status === "completed");
     const active =
-      movementStatus(manual.get(date) ?? "pending", done, "run_walk") === "done" ||
+      movementStatus(manual.get(date) ?? "pending", done) === "done" ||
       (done.length > 0 && evaluateSessions(done, isOfficeDay(db, date)).some((e) => isSession(e.category)));
     days.push({ date, active, ...(vacationOn(vacations, date) ? { off: true } : {}) });
   }

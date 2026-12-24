@@ -10,7 +10,7 @@ import { LAUNCH_CHECKS } from "@/domain/season";
 import { toggleLaunchCheck } from "@/server/services/motivation";
 import { EXTRA_KEY, OFF_PLAN_SIZES } from "@/domain/offPlan";
 import { TASTE_EFFECT, TASTE_LABEL, TASTES } from "@/domain/recipeFeedback";
-import { MEAL_SLOTS, MOVEMENT_SLOTS, SESSION_TIMINGS } from "@/domain/types";
+import { MEAL_SLOTS, SESSION_TIMINGS } from "@/domain/types";
 import { getSetting } from "@/server/db/settings";
 import { setFlash } from "@/server/flash";
 import { getEnv } from "@/server/env";
@@ -19,7 +19,7 @@ import { intervalsClientFromEnv } from "@/server/intervals/fromEnv";
 import { runSync } from "@/server/intervals/sync";
 import { getDb } from "@/server/runtime";
 import {
-  clearMealLog, logExtra, logMeal, MEAL_LOG_STATUSES, setMovementSlot, setCommuteMode, setMovementStatus, setTendonStiffness, setWorkMode,
+  clearMealLog, logExtra, logMeal, MEAL_LOG_STATUSES, setCommuteMode, setMovementStatus, setWorkMode,
   setWorkoutTiming,
 } from "@/server/services/day";
 import { setTaste } from "@/server/services/tastes";
@@ -143,10 +143,7 @@ export async function feelingAction(fd: FormData) {
 export async function movementAction(fd: FormData) {
   await requireRole();
   const d = date.parse(fd.get("date"));
-  const kind = fd.get("kind");
-  if (kind === "slot") setMovementSlot(getDb(), d, z.enum(MOVEMENT_SLOTS).nullable().parse(fd.get("slot") || null));
-  else if (kind === "status") setMovementStatus(getDb(), d, z.enum(["pending", "done", "skipped"]).parse(fd.get("status")));
-  else if (kind === "stiffness") setTendonStiffness(getDb(), d, fd.get("on") === "1");
+  setMovementStatus(getDb(), d, z.enum(["pending", "done", "skipped"]).parse(fd.get("status")));
   done();
 }
 

@@ -25,8 +25,6 @@ export function planInput(over: Partial<DayPlanInput> = {}): DayPlanInput {
     workouts: { yesterday: [], today: [], tomorrow: [] },
     office: { yesterday: false, today: false, tomorrow: false },
     hrvSeries: [],
-    tendonStiffness: false,
-    movementSlot: null,
     movementManualStatus: "pending",
     ...over,
   };

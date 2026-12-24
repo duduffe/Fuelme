@@ -75,7 +75,7 @@ async function runOnce(db: Db, notifier: Notifier | null, now: LocalNow): Promis
         : n.type === "athlete_bag"
         ? bagMessage(now.date, bag, "aujourd'hui")
         : n.type === "athlete_movement"
-          ? movementReminder(ctx.plan, n.expires ? toMinutes(n.expires) - toMinutes(n.due) : 30)
+          ? movementReminder(ctx.plan)
           : n.type === "conjoint_evening"
             ? conjointMessage(ctx.card, now.date)
             : n.type === "weekly_summary"
@@ -85,7 +85,7 @@ async function runOnce(db: Db, notifier: Notifier | null, now: LocalNow): Promis
                 })()
               : eveningBrief(ctx.plan, ctx.tomorrowPlan, ctx.card, ctx.tomorrowRecipes, shortMotivationLines(db, ctx.plan, now, "soir"), ctx.tonight, ctx.checks, { tomorrowVacation: isVacation(db, addDays(now.date, 1)), askFeeling: loadFeeling(db, now.date).today === null });
     if (!(await notify(notifier, n.role, msg))) continue;
-    const payloadHash = n.type === "conjoint_evening" ? conjointSignature(ctx.plan) : (n.key ?? null);
+    const payloadHash = n.type === "conjoint_evening" ? conjointSignature(ctx.plan) : null;
     const sentAt = new Date().toISOString();
     db.insert(notificationsSent)
       .values({ date: now.date, type: n.type, payloadHash, sentAt })

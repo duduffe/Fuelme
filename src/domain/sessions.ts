@@ -186,14 +186,6 @@ export function evaluateSessions(workouts: readonly Workout[], isOfficeDay: bool
   return evals.sort((a, b) => toMinutes(a.start) - toMinutes(b.start));
 }
 
-/** Séances CAP ou Brick « réelles » (hors mouvement quotidien), non zappées. */
-export function isRunOrBrick(e: SessionEval): boolean {
-  return (
-    e.category === "cardio" &&
-    (e.brickId !== null || e.workout.discipline === "run" || e.workout.discipline === "brick" || isBrickTitle(e.workout))
-  );
-}
-
 /** Bloc d'effort cardio : une séance seule, ou les deux parties d'un Brick. */
 export interface EffortBlock {
   id: string;

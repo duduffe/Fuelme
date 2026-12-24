@@ -315,8 +315,8 @@ describe("rappels autour d'une séance", () => {
     await runNotifications(db, notifier, at(before(15)));
     await runNotifications(db, notifier, at(before(14)));
     expect(food()).toHaveLength(1);
-    expect(food()[0]!.msg.text).toContain(`<b>${tampon.time} · Tampon avant la séance</b>`);
-    expect(food()[0]!.msg.text).toContain("30 g de glucides");
+    expect(food()[0]!.msg.text).toContain(`<b>${tampon.time} · Avant la séance</b>`);
+    expect(food()[0]!.msg.text).toContain("½ banane et 1 compote");
 
     const other = setup();
     other.db.insert(workouts).values({ ...session, eventId: "m1", startTime: "06:30", title: "Renforcement", discipline: "strength", durationMin: 45, tssPlanned: 0 }).run();

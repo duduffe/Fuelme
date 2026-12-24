@@ -3,7 +3,7 @@ import { openDb, runMigrations } from "../db/client";
 import { loadSeedIfEmpty } from "../db/seed";
 import { workouts } from "../db/schema";
 import { listSosRecipes } from "../db/recipes";
-import { setMovementSlot, setOfficeDay } from "../services/day";
+import { setOfficeDay } from "../services/day";
 import { loadBag, packBagItem } from "../services/bag";
 import { generateWeek } from "../services/menu";
 import { unzapWithAlerts, zapWithAlerts } from "./alerts";
@@ -75,10 +75,11 @@ describe("notifications planifiées", () => {
     expect(outbox[1]!.msg.text).toContain("<b>Demain</b>");
   });
 
-  it("rappel mouvement 30 min avant le créneau, avec boutons Fait / Zappé", async () => {
+  it("marche de 11 h les jours sans séance ni vélotaf, avec boutons Fait / Zappé", async () => {
     const { db, outbox, notifier } = setup();
-    setMovementSlot(db, TODAY, "apres_dejeuner");
-    expect(await runNotifications(db, notifier, at("12:30"))).toEqual(["athlete_movement"]);
+    setOfficeDay(db, TODAY, false);
+    expect(await runNotifications(db, notifier, at("11:00"))).toEqual(["athlete_movement"]);
+    expect(outbox[0]!.msg.text).toBe("🚶 <b>Va marcher 30 min</b>");
     expect(outbox[0]!.msg.keyboard?.inline_keyboard[0]?.map((b) => b.callback_data)).toEqual([`chk:on:${TODAY}:mouvement`, `move:skip:${TODAY}`]);
   });
 

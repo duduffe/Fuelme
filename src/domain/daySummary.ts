@@ -1,6 +1,6 @@
 import { COMMUTE_RULES, STARCH_INFO, clearWheyPowderG } from "./constants";
 import type { DayPlan } from "./dayPlan";
-import { formatDuration } from "./fuelingText";
+import { bottleText, formatDuration } from "./fuelingText";
 import { plateOf } from "./plate";
 import type { Recipe } from "./recipe.schema";
 import type { SessionEval } from "./sessions";
@@ -8,7 +8,6 @@ import type { HHMM } from "./time";
 import type { DayColor, MealSlot } from "./types";
 
 const hour = (t: HHMM) => t.replace(":", " h ");
-const range = ([a, b]: readonly [number, number]) => (a === b ? `${a}` : `${a}–${b}`);
 const plural = (n: number, one: string, many: string) => `${n} ${n > 1 ? many : one}`;
 const COLOR_NAME: Record<DayColor, string> = { vert: "Jour Vert", jaune: "Jour Jaune", rouge: "Jour Rouge" };
 
@@ -61,11 +60,11 @@ export function officeBagItems(plan: DayPlan, recipes: Partial<Record<MealSlot, 
   if (lunch) put("dejeuner", "Boîte déjeuner", `Boîte du déjeuner : ${lunch.title}${lunch.starch_included ? " (plat complet)" : side?.starch ? ` + ${side.starch} (poids cuit)` : ""}`);
   else put("dejeuner", "Déjeuner", "Déjeuner : aucun plat prévu au menu");
   // L'huile voyage à part : les crudités restent croquantes.
-  if (side?.starter) put("entree", side.starter.startsWith("crudités") ? "Crudités" : "Huile", `Entrée du déjeuner : ${side.starter}${side.starter.includes("huile") ? ", dans un petit pot" : ""}`);
+  if (side?.starter) put("entree", intake("dejeuner")?.starter ? "Entrée" : "Huile", `Entrée du déjeuner : ${side.starter}${side.starter.includes("huile") ? ", dans un petit pot" : ""}`);
   if (side?.dessert) put("dessert", "Dessert", `Dessert du déjeuner : ${side.dessert}`);
   const snack = recipes.collation;
   if (snack) put("collation", "Collation", `Collation : ${snack.title}${withNuts("collation")}`);
-  for (const [k, label] of [["tampon", "Tampon"], ["tampon_seance", "Mini-tampon"], ["pont", "Pont liquide"]] as const) {
+  for (const [k, label] of [["tampon", "Avant séance"], ["tampon_seance", "Avant séance"], ["pont", "Entre 2 séances"]] as const) {
     const i = intake(k);
     const what = i?.notes[0]?.split(" — ")[0];
     // Le tampon pris à la maison avant le départ (7 h 00, vélotaf à 7 h 15) n'a rien à faire dans le sac.
@@ -73,7 +72,7 @@ export function officeBagItems(plan: DayPlan, recipes: Partial<Record<MealSlot, 
   }
   const shaker = intake("shaker");
   if (shaker) put("shaker", "Shaker + whey", `Shaker vide + ${clearWheyPowderG(shaker.protein.value)} g de Clear Whey (${shaker.protein.value} g de protéines), pour après la séance`);
-  for (const [n, f] of plan.intraFueling.entries()) put(`glucides_${n + 1}`, plan.intraFueling.length > 1 ? `Glucides séance ${n + 1}` : "Glucides séance", `Pour « ${f.title} » : ${range(f.totalCarbsG)} g de glucides (gels ou boisson)`);
+  for (const [n, f] of plan.intraFueling.entries()) put(`glucides_${n + 1}`, plan.intraFueling.length > 1 ? `Gourde séance ${n + 1}` : "Gourde", `Pour « ${f.title} », ${bottleText(f)}`);
   // Toujours dans le sac (« je prendrai des électrolytes dans mon sac, comme ça je serai toujours prête ») ; pas de rappel d'hydratation.
   put("electrolytes", "Électrolytes", "Électrolytes");
   return out;
