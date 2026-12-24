@@ -14,7 +14,7 @@ import { getSetting, setSetting } from "../db/settings";
 import { loadDayPlan } from "../plan";
 import { cookedDays, cookedKey, cookedRows, type CookingPart } from "./cooked";
 import { foodsForMeal, setCartFood, setMealUses, type StoredFood } from "./fridge";
-import { getWeek, liveWeek, mealNeeds, menuDays, toggleNotCooked, toggleShoppingItem, type ShoppingMark } from "./menu";
+import { getWeek, liveWeek, mealNeeds, menuDays, saveStarchBags, toggleNotCooked, toggleShoppingItem, type ShoppingMark } from "./menu";
 import { listPurchases } from "./purchases";
 import { listRecipes } from "./recipes";
 
@@ -205,6 +205,7 @@ const cookingRows = (week: IsoDate, { recipeId, part }: CookingTask) =>
 /** « Tout est cuisiné » : plats et bases du dimanche entrent dans « Mon frigo » ; le déroulé est refermé. */
 export function finishBatch(db: Db, week: IsoDate, now: LocalNow): number {
   if ((getSetting(db, "batch_done_week") ?? "") < week) setSetting(db, "batch_done_week", week);
+  saveStarchBags(db, week, now);
   return markCooked(db, week, "all", now);
 }
 

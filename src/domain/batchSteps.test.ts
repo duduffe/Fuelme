@@ -20,6 +20,10 @@ describe("les fiches du batch, une par une", () => {
     expect(orders.filter((o) => /frigo|congél|congelateur|J\+\d|sachets? de|(?:un|deux) dîner|leucine/i.test(o))).toEqual([]);
   });
 
+  it("la boîte est complète : rien à ajouter au moment du repas", () => {
+    expect(texts.flatMap(({ r, t }) => t.serving.map((text) => `${r.slug} : ${text}`))).toEqual([]);
+  });
+
   it("un ajout tombe toujours pendant la cuisson, et la cuisson ne dure jamais plus que dans le plan", () => {
     for (const { r, t } of texts)
       t.cookings.forEach((c, i) => {

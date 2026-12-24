@@ -11,6 +11,7 @@ import { shoppingExport, buildShoppingList, familyLunchDay, occurrenceMeatWeight
 import { addDays, isoWeekday, weekStart as mondayOf, type IsoDate, type LocalNow } from "@/domain/time";
 import { MEAL_SLOTS, type MealSlot } from "@/domain/types";
 import type { WeekProgress } from "@/domain/weekNav";
+import { mealKey, starchFrozenOn, withBag } from "@/domain/storage";
 import { affectedMeals, replacementExclusions, type AffectedMeal, type WeekMarks } from "@/domain/weekFixes";
 import type { Db } from "../db/client";
 import { weeklyMenus } from "../db/schema";
@@ -24,7 +25,7 @@ import { vacationOn } from "@/domain/vacation";
 import { withEnergy } from "@/domain/dayEnergy";
 import type { DayPlan } from "@/domain/dayPlan";
 import { dayFats, withFats } from "@/domain/fatBudget";
-import { getSetting } from "../db/settings";
+import { getSetting, setSetting } from "../db/settings";
 import { listRecipes, type RecipeWithId } from "./recipes";
 import { weekStock, weekStockFrom } from "./purchases";
 import { servedFresh, subtractFridge } from "@/domain/fridge";
@@ -192,21 +193,21 @@ export function menuHistory(db: Db, weekStart: IsoDate): MenuHistoryEntry[] {
 /** Pesées de féculents Lego de la semaine (déjeuner + dîner), avec le féculent de la recette choisie. */
 function weekStarch(db: Db, menu: WeekMenu, recipes: readonly RecipeWithId[], now: LocalNow): StarchMeal[] {
   const byId = new Map(recipes.map((r) => [r.id, r]));
+  const bags = getSetting(db, "starch_bags");
   const meals: StarchMeal[] = [];
   for (const date of Object.keys(menu)) {
     const day = loadDayPlan(db, date, now);
     // Déplacement : pas de féculents Lego Athlète à cuire ce jour-là (repas hors maison).
     if (day.isTravelDay) continue;
-    const dishes = Object.fromEntries(MEAL_SLOTS.flatMap((s) => { const r = byId.get(menu[date]![s].recipeId ?? -1); return r ? [[s, r]] : []; })) as Partial<Record<MealSlot, RecipeWithId>>;
+    const dishes = Object.fromEntries(MEAL_SLOTS.flatMap((s) => { const r = byId.get(menu[date]![s].recipeId ?? -1); return r ? [[s, withBag(r, bags[mealKey(date, s)])]] : []; })) as Partial<Record<MealSlot, RecipeWithId>>;
     const plan = withDishes(day, dishes);
     for (const slot of ["dejeuner", "diner"] as const) {
       const st = plan.intakes.find((i) => i.kind === slot)?.starch;
       // Bonus « Vert entretien » (décidé le matin même) exclu des courses.
       const grams = st ? st.value - (st.bonusG ?? 0) : 0;
-      const id = menu[date]![slot].recipeId;
       // Repas laissé vide (menu composé à la main) : aucun féculent à acheter ni à cuire.
-      if (id === null) continue;
-      const r = byId.get(id);
+      if (menu[date]![slot].recipeId === null) continue;
+      const r = dishes[slot];
       // Plat complet (féculent inclus) : aucun féculent Lego à acheter / cuire.
       if (r?.starch_included) continue;
       const kind = r?.lego.starch_options[0] ?? "riz_basmati";
@@ -216,6 +217,18 @@ function weekStarch(db: Db, menu: WeekMenu, recipes: readonly RecipeWithId[], no
   }
   return meals;
 }
+
+/** Fin du batch : le féculent cuit pour chaque repas de la semaine est noté, celui des jours passés oublié. */
+export function saveStarchBags(db: Db, week: IsoDate, now: LocalNow): void {
+  const menu = readWeek(db, week)?.menu;
+  if (!menu) return;
+  const kept = Object.entries(getSetting(db, "starch_bags")).filter(([k]) => k >= now.date && k < week);
+  setSetting(db, "starch_bags", Object.fromEntries([...kept, ...weekStarch(db, menu, listRecipes(db), now).map((m) => [mealKey(m.date, m.slot), m.starch] as const)]));
+}
+
+/** Repas dont le féculent attend dans un sachet au congélateur. */
+export const frozenStarchMeals = (db: Db): Set<string> =>
+  new Set(Object.keys(getSetting(db, "starch_bags")).filter((k) => starchFrozenOn(k.slice(0, 10))));
 
 /**
  * Mini-batch du mercredi (étape 4 bis) : temps libre du mercredi soir une fois comptés le dîner du
@@ -612,10 +625,11 @@ export function recipesForDate(db: Db, date: IsoDate): Partial<Record<MealSlot, 
   // Déplacement : petit-déjeuner, déjeuner et collation hors maison → non planifiés (même un ancien choix).
   const travel = officeDayInfo(db, date).travel;
   const familyLunch = travel && familyLunchDay(getSetting(db, "household"), date);
+  const bags = getSetting(db, "starch_bags");
   for (const s of MEAL_SLOTS) {
     if (travel && s !== "diner" && !(s === "dejeuner" && familyLunch)) continue;
     const r = day[s]?.recipeId != null ? byId.get(day[s]!.recipeId!) : undefined;
-    if (r) out[s] = r;
+    if (r) out[s] = withBag(r, bags[mealKey(date, s)]);
   }
   return out;
 }

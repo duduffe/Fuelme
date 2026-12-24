@@ -884,7 +884,7 @@
     "fat_g": 11,
     "leucine_g": 3.4
    },
-   "steps_md": "1. Mixer carottes et oignons au Monsieur Cuisine, faire revenir 5 min.\n2. Ajouter la viande, 5 min.\n3. Coulis, 20 min à 100 °C, vitesse 1.\n4. Répartir, parmesan au moment de servir.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
+   "steps_md": "1. Mixer carottes et oignons au Monsieur Cuisine, faire revenir 5 min.\n2. Ajouter la viande, 5 min.\n3. Coulis, 20 min à 100 °C, vitesse 1.\n4. Parmesan râpé par-dessus, dans chaque boîte.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
    "kids_task": "Éplucher les carottes",
    "storage": {
     "mode": "congelateur",
@@ -1629,7 +1629,7 @@
     "fat_g": 8,
     "leucine_g": 3.1
    },
-   "steps_md": "1. Légumes en dés, huile, sel : four 180 °C 30 min.\n2. Dinde en aiguillettes par-dessus, 15 min avant la fin.\n3. Assembler en bols avec les lentilles.\n4. Se mange chaud ou froid.",
+   "steps_md": "1. Légumes en dés, huile, sel : four 180 °C 30 min.\n2. Dinde en aiguillettes par-dessus, 15 min avant la fin.\n3. Se mange chaud ou froid.",
    "oven_temp_c": 180,
    "kids_task": "Mélanger les légumes avec l'huile",
    "storage": {
@@ -1752,6 +1752,14 @@
    "appliance": "four_basse_temp",
    "prep_active_min": 10,
    "temps_cuisson_autonome_min": 120,
+   "extra_tasks": [
+    {
+     "label": "Haricots verts vapeur (Varoma)",
+     "appliance": "monsieur_cuisine",
+     "prep_active_min": 5,
+     "temps_cuisson_autonome_min": 30
+    }
+   ],
    "batch_cooking": true,
    "servings_famille": 4,
    "yield_athlete_meals": 3,
@@ -1822,7 +1830,7 @@
     "fat_g": 7,
     "leucine_g": 3.5
    },
-   "steps_md": "1. Badigeonner le rôti de moutarde, herbes, huile, sel.\n2. Four 100 °C, 2 h (sonde : 68 °C à cœur), sans surveillance.\n3. Laisser reposer, trancher finement.\n4. Haricots verts réchauffés le jour même (3 min au micro-ondes). Se mange chaud ou froid.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
+   "steps_md": "1. Badigeonner le rôti de moutarde, herbes, huile, sel.\n2. Four 100 °C, 2 h (sonde : 68 °C à cœur), sans surveillance.\n3. Laisser reposer, trancher finement.\n4. Haricots verts au Varoma 20 min. Se mange chaud ou froid.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
    "oven_temp_c": 100,
    "kids_task": "Badigeonner le rôti au pinceau",
    "storage": {
@@ -11636,7 +11644,7 @@
     "fat_g": 9,
     "leucine_g": 3.4
    },
-   "steps_md": "1. Rôti dans un plat : huile, thym, sel.\n2. Four 200 °C, 35 min pour un rôti rosé de 800 g (sonde : 55 °C à cœur), sans y toucher ; reposer 10 min sous une feuille d'alu, trancher finement.\n3. Haricots verts au Varoma 20 min.\n4. Moutarde à table. Un dîner + deux boîtes : se mange aussi froid (sous vide, 5 jours).\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
+   "steps_md": "1. Rôti dans un plat : huile, thym, sel.\n2. Four 200 °C, 35 min pour un rôti rosé de 800 g (sonde : 55 °C à cœur), sans y toucher ; reposer 10 min sous une feuille d'alu, trancher finement.\n3. Haricots verts au Varoma 20 min.\n4. Une cuillère de moutarde dans chaque boîte. Un dîner + deux boîtes : se mange aussi froid (sous vide, 5 jours).\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
    "oven_temp_c": 200,
    "kids_task": "Masser le rôti avec l'huile et le thym",
    "extra_tasks": [
@@ -12261,7 +12269,7 @@
     "fat_g": 21,
     "leucine_g": 3.3
    },
-   "steps_md": "1. Lentilles, carottes et oignons encore surgelés : 30 min au Monsieur Cuisine (1 L d'eau chaude, 100 °C, sens inverse), égoutter.\n2. Andouillettes piquées, sur une grille au-dessus d'un plat : le gras tombe dedans, on le jette.\n3. Four 200 °C, 20 min.\n4. Moutarde à table, persil.\n5. Un dîner + une boîte (frigo 3 jours). Charcuterie grasse : proposée seulement quand des andouillettes ont été achetées.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
+   "steps_md": "1. Lentilles, carottes et oignons encore surgelés : 30 min au Monsieur Cuisine (1 L d'eau chaude, 100 °C, sens inverse), égoutter.\n2. Andouillettes piquées, sur une grille au-dessus d'un plat : le gras tombe dedans, on le jette.\n3. Four 200 °C, 20 min.\n4. Moutarde et persil, dans chaque boîte.\n5. Un dîner + une boîte (frigo 3 jours). Charcuterie grasse : proposée seulement quand des andouillettes ont été achetées.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
    "oven_temp_c": 200,
    "starch_included": true,
    "kids_task": "Rincer les lentilles",
@@ -12664,7 +12672,7 @@
     "fat_g": 6,
     "leucine_g": 3.3
    },
-   "steps_md": "1. Butternut et oignons encore surgelés, bouillon : 25 min à 100 °C dans le bol, puis mixer 1 min avec la crème.\n2. Pendant ce temps, poulet en lanières roulé dans le paprika, 6 min à la poêle.\n3. Servir le velouté en entrée, le poulet et le féculent ensuite.\n4. Garder le poulet à part du velouté. Un dîner + une boîte.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
+   "steps_md": "1. Butternut et oignons encore surgelés, bouillon : 25 min à 100 °C dans le bol, puis mixer 1 min avec la crème.\n2. Pendant ce temps, poulet en lanières roulé dans le paprika, 6 min à la poêle.\n3. Garder le poulet à part du velouté. Un dîner + une boîte.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
    "kids_task": "Appuyer sur le bouton du mixeur",
    "storage": {
     "mode": "frigo",
@@ -13375,10 +13383,10 @@
     "fat_g": 9,
     "leucine_g": 3.4
    },
-   "steps_md": "1. Poulet à l'Air Fry 200 °C, 16 min.\n2. Couper le poulet en tranches, les betteraves en dés.\n3. Sauce : skyr, moutarde, une cuillère d'eau.\n4. Dresser : mâche, betterave, poulet, noix, sauce à part. Se mange froid ; mâche à part dans la boîte.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
+   "steps_md": "1. Poulet à l'Air Fry 200 °C, 16 min.\n2. Couper le poulet en tranches, les betteraves en dés.\n3. Sauce : skyr, moutarde, une cuillère d'eau.\n4. Boîtes : betteraves, poulet et noix ; mâche à part, sauce à part. Se mange froid.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
    "oven_temp_c": 200,
    "cooked_veg_swap": "Betterave tiède et haricots verts vapeur à la place de la mâche",
-   "kids_task": "Dresser son assiette",
+   "kids_task": "Couper les betteraves en dés (couteau à bout rond)",
    "storage": {
     "mode": "frigo",
     "keeps_days": 3,
@@ -13802,7 +13810,7 @@
     "fat_g": 12,
     "leucine_g": 3.1
    },
-   "steps_md": "1. Poulet, ras el hanout et cannelle 5 min dans la Doufeu.\n2. Oignons et butternut encore surgelés, pruneaux, bouillon.\n3. Couvercle rempli de glaçons, 45 min à feu doux.\n4. Amandes concassées au moment de servir. Un dîner + deux boîtes ; se congèle très bien.",
+   "steps_md": "1. Poulet, ras el hanout et cannelle 5 min dans la Doufeu.\n2. Oignons et butternut encore surgelés, pruneaux, bouillon.\n3. Couvercle rempli de glaçons, 45 min à feu doux.\n4. Amandes concassées par-dessus, dans chaque boîte. Un dîner + deux boîtes ; se congèle très bien.",
    "kids_task": "Concasser les amandes",
    "storage": {
     "mode": "congelateur",
@@ -14511,7 +14519,7 @@
     "fat_g": 12,
     "leucine_g": 3.4
    },
-   "steps_md": "1. Bœuf haché, oignons, flocons d'avoine, sel : rouler une trentaine de petites boulettes (aucun liant à ajouter).\n2. Four 200 °C, 18 min.\n3. Sauce : bouillon et crème, 5 min à la casserole, aneth. Petits pois 5 min à l'eau.\n4. Au moment de servir, une cuillère d'airelles. Un dîner + deux boîtes ; se congèle très bien.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
+   "steps_md": "1. Bœuf haché, oignons, flocons d'avoine, sel : rouler une trentaine de petites boulettes (aucun liant à ajouter).\n2. Four 200 °C, 18 min.\n3. Sauce : bouillon et crème, 5 min à la casserole, aneth. Petits pois 5 min à l'eau.\n4. Une cuillère d'airelles dans chaque boîte. Un dîner + deux boîtes ; se congèle très bien.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
    "oven_temp_c": 200,
    "kids_task": "Rouler les boulettes",
    "storage": {
@@ -14624,7 +14632,7 @@
     "fat_g": 9,
     "leucine_g": 3.5
    },
-   "steps_md": "1. Bœuf haché, cumin, cannelle, la moitié de la coriandre, sel : former des petits rouleaux.\n2. Dans un plat : aubergines encore surgelées, oignons, tomates concassées ; kefta par-dessus.\n3. Four 200 °C, 30 min.\n4. Reste de coriandre au moment de servir. Un dîner + deux boîtes ; se congèle très bien.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
+   "steps_md": "1. Bœuf haché, cumin, cannelle, coriandre ciselée, sel : former des petits rouleaux.\n2. Dans un plat : aubergines encore surgelées, oignons, tomates concassées ; kefta par-dessus.\n3. Four 200 °C, 30 min.\n4. Un dîner + deux boîtes ; se congèle très bien.\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
    "oven_temp_c": 200,
    "kids_task": "Former les kefta",
    "storage": {
@@ -14745,7 +14753,7 @@
     "fat_g": 8,
     "leucine_g": 3.3
    },
-   "steps_md": "1. Marinade : jus de citron, ail, paprika fumé, origan, huile, sel ; en enrober le poulet.\n2. Poivrons encore surgelés et maïs sur la plaque, poulet par-dessus.\n3. Four 200 °C, 30 min, sans y toucher.\n4. Piment à table. Un dîner + deux boîtes (frigo 3 jours).\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
+   "steps_md": "1. Marinade : jus de citron, ail, paprika fumé, origan, huile, sel ; en enrober le poulet.\n2. Poivrons encore surgelés et maïs sur la plaque, poulet par-dessus.\n3. Four 200 °C, 30 min, sans y toucher.\n4. Un dîner + deux boîtes (frigo 3 jours).\nDessert de l'Athlète, pour la leucine : 50 g de skyr ou de fromage blanc (ou 1 yaourt nature, ou 20 g d'emmental).",
    "oven_temp_c": 200,
    "kids_task": "Badigeonner la marinade au pinceau",
    "storage": {
@@ -16403,7 +16411,7 @@
     "fat_g": 19,
     "leucine_g": 3.5
    },
-   "steps_md": "1. Lentilles dans 1 L d'eau chaude, haricots verts encore surgelés au Varoma : 30 min. Pendant ce temps, œufs durs 10 min à l'eau bouillante (casserole).\n2. Sauce : beurre de cacahuète, skyr, soja, jus de citron vert, un trait d'eau.\n3. Pousses de soja : 1 min à l'eau bouillante.\n4. Dresser : lentilles, haricots, pousses, œufs durs coupés en deux, sauce à part. Un dîner + une boîte, 3 jours au frais.",
+   "steps_md": "1. Lentilles dans 1 L d'eau chaude, haricots verts encore surgelés au Varoma : 30 min. Pendant ce temps, œufs durs 10 min à l'eau bouillante (casserole).\n2. Sauce : beurre de cacahuète, skyr, soja, jus de citron vert, un trait d'eau.\n3. Pousses de soja : 1 min à l'eau bouillante.\n4. Boîtes : lentilles, haricots, pousses, œufs durs coupés en deux ; sauce à part. Un dîner + une boîte, 3 jours au frais.",
    "starch_included": true,
    "kids_task": "Écaler les œufs durs",
    "storage": {

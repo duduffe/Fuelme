@@ -3,7 +3,7 @@ import { computeDayPlan, type DayPlan } from "./dayPlan";
 import { officeBagItems } from "./daySummary";
 import { planInput, wo } from "./fixtures.test-utils";
 import { batchTime, daySteps, inSession, neededText, nowAndNext, stepToSend, tripTime, vacationSteps, type BatchDay, type ShoppingTrip, type Step, type StepDish, type StepsInput } from "./steps";
-import { needsThaw } from "./storage";
+import { needsThaw, withBag } from "./storage";
 import { oneWay } from "./text";
 import { clock, toMinutes } from "./time";
 
@@ -397,5 +397,36 @@ describe("ce qui sort du congélateur", () => {
     expect(["2027-01-04", "2027-01-05", "2027-01-06", "2027-01-10"].map((d) => needsThaw(PORC, d))).toEqual([false, false, true, true]);
     expect(needsThaw(COLIN, "2027-01-04")).toBe(true);
     expect(needsThaw(POULET, "2027-01-07")).toBe(false);
+  });
+
+  it("à partir du jeudi, le sachet de féculent sort du congélateur : ses minutes à table, rien dans la boîte du bureau", () => {
+    const frozenStarch = new Set(["2027-01-07:dejeuner", "2027-01-07:diner"]);
+    const dishes = { dejeuner: CHILI, diner: PORC };
+    const meal = (office: boolean, over: Partial<StepsInput> = {}) =>
+      lines(daySteps(base(planOf("2027-01-07", office), { dishes, frozenStarch, ...over })).find((s) => s.id === "prise:dejeuner")).find((l) => l.includes("Chili"));
+    expect(meal(false)).toMatch(/^Chili doux de dinde, avec \d+ g de patate douce rôtie \(au congélateur : \d min au micro-ondes\)\.$/);
+    expect(meal(true)).toMatch(/^Ta boîte : Chili doux de dinde, avec \d+ g de patate douce rôtie\.$/);
+    expect(meal(false, { frozenStarch: new Set() })).toMatch(/patate douce rôtie\.$/);
+    // Un plat de placard cuit sa semoule lui-même.
+    expect(meal(false, { dishes: { dejeuner: { ...CHILI, sos_kind: "placard_5min" } } })).toMatch(/patate douce rôtie\.$/);
+    const bag = officeBagItems(planOf("2027-01-07", true), dishes);
+    const eve = lines(daySteps(base(planOf("2027-01-06", false), { frozenStarch, tomorrow: { dishes, bag } })).at(-1));
+    expect(eve.find((l) => l.startsWith("Boîte du déjeuner"))).toMatch(/patate douce rôtie \(au congélateur\)\.$/);
+  });
+
+  it("après le batch, un plat changé garde le féculent déjà cuit pour ce repas ; un plat de placard ou complet a le sien", () => {
+    const chili = { ...CHILI, lego: { starch_options: ["patate_douce" as const, "riz_basmati" as const] } };
+    const options = (d: Parameters<typeof withBag>[0], bag?: "quinoa" | "patate_douce") => withBag(d, bag).lego.starch_options;
+    expect(options(chili, "quinoa")).toEqual(["quinoa", "patate_douce", "riz_basmati"]);
+    expect(withBag(chili, "patate_douce")).toBe(chili);
+    expect(withBag(chili, undefined)).toBe(chili);
+    for (const own of [{ sos_kind: "placard_5min" }, { starch_included: true }]) expect(options({ ...chili, ...own }, "quinoa")[0]).toBe("patate_douce");
+  });
+
+  it("une fiche à soi qui garde un geste pour le repas : il est dit à table", () => {
+    const gratin = dish(9, "Gratin maison", { appliance: "four_180", temps_cuisson_autonome_min: 25, steps_md: "Four 200 °C, 25 min.\nServir avec un trait de citron." });
+    const dinner = (d: StepDish) => lines(daySteps(base(planOf("2027-01-06", false), { dishes: { diner: d } })).find((s) => s.id === "prise:diner"));
+    expect(dinner(gratin)).toContain("Servir avec un trait de citron.");
+    expect(dinner(PORC).join(" ")).not.toContain("Servir");
   });
 });

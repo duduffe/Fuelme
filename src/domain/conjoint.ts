@@ -1,18 +1,18 @@
-import { breadLine, completeDishLine } from "./bread";
+import { completeDishLine } from "./bread";
 import { plateOf } from "./plate";
 import { starchPortionG } from "./starchPortion";
 import { STARCH_INFO } from "./constants";
 import { formatQuantity } from "./shopping";
-import { isFrozenDish } from "./storage";
+import { frozenStarchText, mealKey, needsThaw, ownStarch } from "./storage";
 import type { DayPlan } from "./dayPlan";
 import type { Recipe } from "./recipe.schema";
-import { clock, fromMinutes, toMinutes, type HHMM } from "./time";
+import { addDays, clock, fromMinutes, toMinutes, type HHMM } from "./time";
 import type { MealSlot } from "./types";
 
-type R = Pick<Recipe, "title" | "reheat_steps" | "lego" | "cooked_veg_swap" | "crudites" | "storage"> & {
+type R = { id?: number } & Pick<Recipe, "title" | "reheat_steps" | "lego" | "cooked_veg_swap" | "crudites" | "storage"> & {
   egg_status?: Recipe["egg_status"];
   starch_included?: boolean;
-} & Partial<Pick<Recipe, "batch_cooking" | "prep_active_min" | "temps_cuisson_autonome_min" | "steps_md" | "kind">> & {
+} & Partial<Pick<Recipe, "sos_kind" | "batch_cooking" | "prep_active_min" | "temps_cuisson_autonome_min" | "steps_md" | "kind">> & {
   ingredients?: readonly { base?: string | null; name?: string; quantity?: number }[];
   yield_athlete_meals?: number;
 };
@@ -31,15 +31,16 @@ export interface ConjointCard {
     proteinG: number;
     starchG: number | null;
     starchLabel: string | null;
+    /** Le féculent est dans le sachet congelé de ce soir : « au congélateur : 3 min au micro-ondes ». */
+    starchFrom: string | null;
     vegetables: string | null;
     lowFat: boolean;
     /** Plat complet hors-Lego : « Plat complet (féculent inclus) — consigne » (pas de pesée). */
     completeDish: string | null;
-    /** Équivalence pain pour saucer (plat avec féculents Lego). */
-    bread: string | null;
     /** Entrée et son huile, dessert : quantités exactes, à poser à côté du plat. */
     sides: string[];
   };
+  /** À sortir du congélateur ce soir pour demain : seulement quand l'Athlète n'est pas là pour le faire. */
   tomorrowMorning: string[];
   /** À sortir du congélateur ce matin : le plat du dîner de ce soir (12 h de décongélation au frigo). */
   thisMorning: string[];
@@ -67,6 +68,8 @@ export function buildConjointCard(input: {
   frozenBases?: readonly { title: string; grams: number }[];
   /** Titres des bases par slug (plat d'assemblage : « à finir avec … »). */
   baseTitles?: ReadonlyMap<string, string>;
+  /** Repas (`mealKey`) dont le féculent attend dans un sachet au congélateur. */
+  frozenStarch?: ReadonlySet<string>;
 }): ConjointCard {
   const d = input.plan.intakes.find((i) => i.kind === "diner");
   const starch = input.dinner?.lego.starch_options[0];
@@ -80,15 +83,14 @@ export function buildConjointCard(input: {
       : null;
 
   const tomorrowMorning: string[] = [];
-  // Le dîner de demain se sort demain matin (`thisMorning` de demain), pas la veille au soir.
-  for (const [slot, r] of Object.entries(input.tomorrow) as [MealSlot, R][]) {
-    if (slot === "diner") continue;
-    if (isFrozenDish(r))
-      tomorrowMorning.push(`Sortir « ${r.title} » du congélateur ce soir (${{ petit_dejeuner: "petit-déjeuner", dejeuner: "déjeuner", collation: "collation", diner: "dîner" }[slot]})`);
+  if (input.plan.isTravelDay) {
+    // Le dîner de demain se sort demain matin (`thisMorning` de demain), pas la veille au soir.
+    for (const [slot, r] of Object.entries(input.tomorrow) as [MealSlot, R][])
+      if (slot !== "diner" && needsThaw(r, addDays(input.plan.date, 1)) && r.id !== input.dinner?.id)
+        tomorrowMorning.push(`Sortir « ${r.title} » du congélateur ce soir (${{ petit_dejeuner: "petit-déjeuner", dejeuner: "déjeuner", collation: "collation" }[slot]})`);
+    for (const b of input.frozenBases ?? [])
+      if (b.grams > 0) tomorrowMorning.push(`Sortir ${formatQuantity(b.grams, "g")} de « ${b.title} » du congélateur ce soir (base pour demain)`);
   }
-
-  for (const b of input.frozenBases ?? [])
-    if (b.grams > 0) tomorrowMorning.push(`Sortir ${formatQuantity(b.grams, "g")} de « ${b.title} » du congélateur ce soir (base pour demain)`);
 
   // Cuisson du jour : le plat n'est pas dans les boîtes du batch, il est à cuisiner ce soir.
   // Plat d'assemblage : à finir ce soir avec les bases préparées au batch.
@@ -118,14 +120,14 @@ export function buildConjointCard(input: {
       proteinG: d?.protein.value ?? 0,
       starchG: complete || !d?.starch ? null : starchPortionG(d.starch.value, starch),
       starchLabel: !complete && starch ? STARCH_INFO[starch].cooked : null,
+      starchFrom: plate?.starch && !ownStarch(input.dinner!) && input.frozenStarch?.has(mealKey(input.plan.date, "diner")) ? frozenStarchText(plate.starchG) : null,
       vegetables,
       lowFat: d?.lowFat ?? false,
       completeDish: complete ? completeDishLine(input.dinner?.lego.instructions) : null,
-      bread: !complete && d?.starch ? breadLine(d.starch.value, starch) : null,
       sides: plate ? [plate.starter, plate.dessert].filter((x): x is string => x !== null) : [],
     },
     tomorrowMorning,
-    thisMorning: input.dinner && isFrozenDish(input.dinner) ? [`Ce matin : sortir « ${input.dinner.title} » du congélateur`] : [],
+    thisMorning: input.dinner && needsThaw(input.dinner, input.plan.date) ? [`Ce matin : sortir « ${input.dinner.title} » du congélateur`] : [],
     partnerAtDinner: input.partnerAtDinner ?? true,
     athleteAway: input.dinnerOut === "seule" ? "resto" : input.plan.isTravelDay ? "deplacement" : null,
     familyOut: input.dinnerOut === "famille",

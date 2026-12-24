@@ -8,7 +8,7 @@ import { loadPresence } from "../partner";
 import { dinnerOutOn, mealLogsFor } from "../services/day";
 import { loadTapeReminder } from "../services/body";
 import { getSetting } from "../db/settings";
-import { allergyConflicts, athleteRecipesForDate, loadMealPlan, oilAdviceFor, recipesForDate } from "../services/menu";
+import { allergyConflicts, athleteRecipesForDate, frozenStarchMeals, loadMealPlan, oilAdviceFor, recipesForDate } from "../services/menu";
 
 /** Tout ce qu'il faut pour composer les messages et cartes d'une journée. */
 export function loadContext(db: Db, date: IsoDate, now: LocalNow) {
@@ -32,6 +32,7 @@ export function loadContext(db: Db, date: IsoDate, now: LocalNow) {
     dinnerOut: dinnerOut?.who ?? null,
     allergy: allergy.map((a) => ({ slot: a.slot, title: a.recipe.title })),
     ...baseThawFor(db, date),
+    frozenStarch: frozenStarchMeals(db),
   });
   // Tâches de cuisine du soir (Athlète) et temps disponible ; rien en déplacement.
   const tonight = plan.isTravelDay ? null : { ...eveningTasksFor(db, date), minutes: eveningKitchenFor(db, date, plan).minutes };

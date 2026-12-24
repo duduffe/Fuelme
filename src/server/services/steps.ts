@@ -9,7 +9,7 @@ import { getSetting, setSetting } from "../db/settings";
 import { loadContext } from "../telegram/context";
 import { isVacation } from "../vacations";
 import { logMeal, mealLogsFor, setMovementStatus } from "./day";
-import { athleteRecipesForDate } from "./menu";
+import { athleteRecipesForDate, frozenStarchMeals } from "./menu";
 import { cartAll, finishBatch } from "./fridgeSync";
 import { loadWeekTasks } from "./weekTasks";
 
@@ -50,6 +50,7 @@ export function loadSteps(db: Db, date: IsoDate, now: LocalNow, ctx: DayContext 
     tasks: ctx.tonight?.tasks ?? [],
     dinnerOut: ctx.dinnerOut !== null,
     eatenOtherwise: new Set([...logs].filter(([, status]) => status === "hors_plan").map(([slot]) => slot)),
+    frozenStarch: frozenStarchMeals(db),
     goMin,
     later: date > now.date,
     trip: tasks?.trip ?? null,

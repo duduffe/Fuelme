@@ -21,6 +21,7 @@ export interface Plate {
   starter: string | null;
   /** « 220 g de patate douce rôtie », « 70 g de quinoa cuit » : toujours le poids dans l'assiette. */
   starch: string | null;
+  starchG: number;
   /** « 50 g de skyr », « 1 compote ». */
   dessert: string | null;
   /** « 20 g de noix ». */
@@ -47,9 +48,11 @@ export function plateOf(i: PlateIntake, r: PlateRecipe): Plate {
   const fat = i.fat === undefined && entree ? DEFAULT_STARTER_OIL : i.fat;
   const oil = fat && fat.oilTbsp > 0 ? fatText({ oilTbsp: fat.oilTbsp, nutsG: 0 }) : null;
   const kind = r?.lego?.starch_options?.[0];
+  const starchG = !i.starch || r?.starch_included ? 0 : starchPortionG(i.starch.value, kind);
   return {
     starter: entree ? `${i.starter}${oil ? ` avec ${oil}` : ""}` : oil,
-    starch: !i.starch || r?.starch_included ? null : `${starchPortionG(i.starch.value, kind)} g de ${kind ? STARCH_INFO[kind].cooked : "féculents cuits"}`,
+    starch: starchG > 0 ? `${starchG} g de ${kind ? STARCH_INFO[kind].cooked : "féculents cuits"}` : null,
+    starchG,
     dessert,
     nuts: fat && fat.nutsG > 0 ? fatText({ oilTbsp: 0, nutsG: fat.nutsG }) : null,
   };

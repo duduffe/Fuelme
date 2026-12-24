@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { commuteAction, officeAction } from "@/app/day-actions";
 import { TRAVEL } from "@/domain/constants";
-import { buildConjointCard, cookLine, type ConjointCard } from "@/domain/conjoint";
+import { cookLine, type ConjointCard } from "@/domain/conjoint";
 import { intakeLogKeys } from "@/domain/dayPlan";
 import { daySummary, dayTimeline, officeBag } from "@/domain/daySummary";
 import { dayTotals } from "@/domain/dayTotals";
@@ -17,16 +17,15 @@ import { getConfig } from "@/server/connections";
 import { getSetting } from "@/server/db/settings";
 import { getEnv } from "@/server/env";
 import { eveningKitchenFor } from "@/server/evening";
-import { baseThawFor, eveningTasksFor } from "@/server/eveningTasks";
 import { readFlash } from "@/server/flash";
 import { localNow } from "@/server/guard";
 import { loadWeekDays } from "@/server/home";
 import { intervalsClientFromEnv } from "@/server/intervals/fromEnv";
-import { loadPresence } from "@/server/partner";
 import { officeDayInfo } from "@/server/plan";
 import { getDb } from "@/server/runtime";
 import { adviceAfter, mealLogsFor, mealLogTimesFor, offPlanLogs } from "@/server/services/day";
-import { allergyConflicts, athleteRecipesForDate, loadMealPlan, oilAdviceFor, recipesForDate } from "@/server/services/menu";
+import { athleteRecipesForDate } from "@/server/services/menu";
+import { loadContext } from "@/server/telegram/context";
 import { vacationFor } from "@/server/vacations";
 import { BottomNav } from "./BottomNav";
 import { DayHeader } from "./DayHeader";
@@ -81,23 +80,20 @@ function ConjointCardView({ card }: { card: ConjointCard }) {
         ) : (<>
         <p className="mt-1">
           <strong>{a.proteinG} g</strong> de protéines
-          {a.starchG !== null && <> · <strong>{a.starchG} g</strong> de {a.starchLabel ?? "féculents cuits"}, pesés à part</>}
+          {a.starchG !== null && <> · <strong>{a.starchG} g</strong> de {a.starchLabel ?? "féculents cuits"}{a.starchFrom ? ` (${a.starchFrom})` : ", pesés à part"}</>}
         </p>
         {a.completeDish && <p className="mt-1 text-sm font-medium">{a.completeDish}</p>}
-        {a.bread && <p className="text-xs text-zinc-500">Pour saucer : {a.bread}</p>}
         {a.vegetables && <p className="mt-1 text-sm">{a.vegetables}</p>}
         {a.lowFat && <p className="mt-1 text-sm">Pauvre en graisses (grosse séance demain matin)</p>}
         {a.sides.length > 0 && <p className="mt-1 text-sm">En plus : {a.sides.join(", ")}</p>}
         </>)}
       </Card>
-      <Card>
-        <h2 className="text-sm font-semibold uppercase tracking-wide text-zinc-500">3 · Demain matin</h2>
-        {card.tomorrowMorning.length ? (
+      {card.tomorrowMorning.length > 0 && (
+        <Card>
+          <h2 className="text-sm font-semibold uppercase tracking-wide text-zinc-500">3 · Avant de dormir</h2>
           <ul className="mt-1 list-disc pl-5">{card.tomorrowMorning.map((t) => <li key={t}>{t}</li>)}</ul>
-        ) : (
-          <p className="mt-1 text-sm text-zinc-500">Rien à sortir du congélateur.</p>
-        )}
-      </Card>
+        </Card>
+      )}
     </>
   );
 }
@@ -170,10 +166,10 @@ export async function DayDetail({ role, view, date, base }: { role: Role; view: 
   const now = localNow();
   const tomorrow = addDays(date, 1);
 
-  const plan = loadMealPlan(db, date, now);
+  // Les mêmes données que les messages Telegram : la carte du dîner dit partout la même chose (resto, déplacement, féculents).
+  const { plan, tomorrowPlan, recipes: recipesToday, presence, oil, card, tonight, allergy } = loadContext(db, date, now);
   const vacation = vacationFor(db, date);
   const office = officeDayInfo(db, date);
-  const tomorrowPlan = loadMealPlan(db, tomorrow, now);
   const monday = weekStart(date);
   const week = loadWeekDays(db, date, now, [plan, tomorrowPlan]);
   const logs = mealLogsFor(db, date);
@@ -184,18 +180,9 @@ export async function DayDetail({ role, view, date, base }: { role: Role; view: 
   const zappable = (day: string) => day === now.date || day === addDays(now.date, 1);
   const c = plan.classification;
   const flash = await readFlash();
-  const family = recipesForDate(db, date);
-  const recipesToday = athleteRecipesForDate(db, date);
-  const presence = loadPresence(db, date);
-  const oil = oilAdviceFor(db, date, plan);
   const totals = dayTotals(plan, recipesToday);
-  const conflicts = allergyConflicts(db, date).map((c) => ({ slot: c.slot, date, title: c.recipe.title, reason: c.reason }));
-  const card = buildConjointCard({
-    plan, dinner: family.diner ?? null, tomorrow: recipesForDate(db, tomorrow),
-    partnerAtDinner: presence.diner.present, allergy: conflicts, ...baseThawFor(db, date),
-  });
-  const evening = plan.isTravelDay ? null : eveningKitchenFor(db, date, plan);
-  const tonight = evening ? eveningTasksFor(db, date) : { tasks: [], totalMin: 0 };
+  const conflicts = allergy.map((a) => ({ slot: a.slot, date, title: a.recipe.title, reason: a.reason }));
+  const evening = tonight && <EveningCard k={eveningKitchenFor(db, date, plan)} plan={tonight} />;
   const pauses = plan.targets.energy.goal.reasons.filter((r) => r !== "reglage");
   const logKeys = intakeLogKeys(plan.intakes);
   // Écarts du jour : le conseil « et maintenant » suit seulement le dernier (à l'heure près), aujourd'hui.
@@ -367,7 +354,7 @@ export async function DayDetail({ role, view, date, base }: { role: Role; view: 
           <ul className="flex flex-col gap-3" aria-label="Chronologie du jour">
             {timeline.flatMap((t) => [
               // « Ce soir en cuisine » : à sa place dans la journée, juste avant le dîner (pas en tête le matin).
-              ...(evening && !t.session && plan.intakes[t.k]!.kind === "diner" ? [<li key="soir"><EveningCard k={evening} plan={tonight} /></li>] : []),
+              ...(evening && !t.session && plan.intakes[t.k]!.kind === "diner" ? [<li key="soir">{evening}</li>] : []),
               t.session ? (
                 <SessionRow key={`s-${t.session.workout.id}`} e={t.session} canEdit={canEdit} canZap={zappable(date)} timeline fueling={fuelingFor(t.session.workout.id)} />
               ) : (
@@ -381,7 +368,7 @@ export async function DayDetail({ role, view, date, base }: { role: Role; view: 
           {date <= now.date && (canEdit || offPlan.some((l) => isExtraKey(l.key))) && (
             <ExtrasCard date={date} extras={offPlan.filter((l) => isExtraKey(l.key)).map((l) => ({ ...l, advice: offPlanFor(l.key)?.advice ?? null }))} canEdit={canEdit} />
           )}
-          {evening && !plan.intakes.some((i) => i.kind === "diner") && <EveningCard k={evening} plan={tonight} />}
+          {!plan.intakes.some((i) => i.kind === "diner") && evening}
 
           <Card>
             <h2 className="mb-2 font-semibold">Séances de demain</h2>

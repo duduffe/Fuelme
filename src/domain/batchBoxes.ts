@@ -1,6 +1,6 @@
 import { isProteinLine, lineFactor, type Preparation, type Starch } from "./shopping";
-import { FRIDGE_UNTIL_WEEKDAY, needsThaw } from "./storage";
-import { isoWeekday, weekdayName, type IsoDate } from "./time";
+import { needsThaw, starchFrozenOn } from "./storage";
+import { weekdayName, type IsoDate } from "./time";
 import type { MealSlot } from "./types";
 
 /** Une boîte du batch : pour quel repas, quelle part, et où elle va. */
@@ -89,7 +89,7 @@ export function baseBoxes(b: { fridgeByDate: Record<IsoDate, number>; frozenByDa
 export function starchBoxes(meals: readonly StarchMeal[]): Box[] {
   const sorted = [...meals].filter((m) => m.cookedG > 0).sort((a, b) => a.date.localeCompare(b.date) || a.slot.localeCompare(b.slot));
   const at = (m: StarchMeal) => `${weekdayName(m.date)} ${WHEN[m.slot]}`;
-  const inFridge = (m: StarchMeal) => isoWeekday(m.date) <= FRIDGE_UNTIL_WEEKDAY.starch;
+  const inFridge = (m: StarchMeal) => !starchFrozenOn(m.date);
   const fridge = sorted.filter(inFridge);
   const names = fridge.map(at);
   return [

@@ -16,8 +16,8 @@ describe("carte Conjoint (3 blocs)", () => {
       familyBase: { dish: "Filet mignon basse température", reheat: "2 min au micro-ondes", cook: null },
       lateReturn: null,
       athletePlate: {
-        proteinG: 40, starchG: 150, starchLabel: "patate douce rôtie", vegetables: "Crudités comme prévu", lowFat: false,
-        completeDish: null, bread: "ou 100 g féculents + 20 g pain (ou 60 g pain seul)",
+        proteinG: 40, starchG: 150, starchLabel: "patate douce rôtie", starchFrom: null, vegetables: "Crudités comme prévu", lowFat: false,
+        completeDish: null,
         sides: ["50 g de mâche avec 1 c. à soupe d'huile de colza"],
       },
       tomorrowMorning: [],
@@ -42,11 +42,27 @@ describe("carte Conjoint (3 blocs)", () => {
     expect(card.athletePlate).toMatchObject({ starchG: 390, vegetables: "Légumes cuits à la place des crudités : Haricots verts vapeur" });
   });
 
-  it("demain matin : ce qu'il faut sortir du congélateur", () => {
-    const frozen = { ...dinner, title: "Bœuf Doufeu", storage: { mode: "congelateur" as const, keeps_days: 60, thaw_lead_h: 12 } };
-    const card = buildConjointCard({ plan: computeDayPlan(planInput()), dinner: null, tomorrow: { dejeuner: frozen, diner: dinner } });
-    expect(card.tomorrowMorning).toEqual(["Sortir « Bœuf Doufeu » du congélateur ce soir (déjeuner)"]);
-    expect(card.familyBase.dish).toBeNull();
+  it("à sortir ce soir pour demain : seulement quand l'Athlète est en déplacement, jamais un plat resté au frigo ni le plat de ce soir", () => {
+    const frozen = { ...dinner, id: 1, title: "Bœuf Doufeu", storage: { mode: "congelateur" as const, keeps_days: 60, thaw_lead_h: 12 } };
+    const morning = (over: Parameters<typeof planInput>[0], tonight: typeof frozen | null = null) =>
+      buildConjointCard({ plan: computeDayPlan(planInput(over)), dinner: tonight, tomorrow: { dejeuner: frozen, diner: frozen } }).tomorrowMorning;
+    const away = { travel: { today: true, tomorrow: false } };
+    expect(morning({ date: "2026-12-02", ...away })).toEqual(["Sortir « Bœuf Doufeu » du congélateur ce soir (déjeuner)"]);
+    // Elle est là : c'est sur sa journée à elle, pas à faire deux fois.
+    expect(morning({ date: "2026-12-02" })).toEqual([]);
+    // Demain est un lundi : le plat du batch est au frigo.
+    expect(morning({ date: "2026-12-06", ...away })).toEqual([]);
+    // Le déjeuner de demain est le reste de ce soir.
+    expect(morning({ date: "2026-12-02", ...away }, frozen)).toEqual([]);
+  });
+
+  it("sachet de féculent congelé de ce soir : où il est et ses minutes ; ni pour un plat complet, ni pour un plat de placard", () => {
+    const from = (d: typeof dinner & { starch_included?: boolean; sos_kind?: "placard_5min" }, frozen = "2026-12-01:diner") =>
+      buildConjointCard({ plan: computeDayPlan(planInput()), dinner: d, tomorrow: {}, frozenStarch: new Set([frozen]) }).athletePlate.starchFrom;
+    expect(from(dinner)).toBe("au congélateur : 3 min au micro-ondes");
+    expect(from(dinner, "2026-12-01:dejeuner")).toBeNull();
+    expect(from({ ...dinner, starch_included: true })).toBeNull();
+    expect(from({ ...dinner, sos_kind: "placard_5min" })).toBeNull();
   });
 
   it("l'huile et le dessert de l'assiette Athlète sont écrits à la quantité près", () => {
@@ -74,7 +90,7 @@ describe("plat complet hors-Lego sur la carte Conjoint", () => {
   it("pas de pesée de féculents ni d'équivalence pain : « Plat complet (féculent inclus) » + consigne", () => {
     const pizza = { ...dinner, title: "Pizza familiale au Skyr", starch_included: true, lego: { starch_options: [], instructions: "2 parts + salade" } };
     const card = buildConjointCard({ plan: computeDayPlan(planInput()), dinner: pizza, tomorrow: {} });
-    expect(card.athletePlate).toMatchObject({ starchG: null, starchLabel: null, bread: null, completeDish: "Plat complet (féculent inclus) — 2 parts + salade" });
+    expect(card.athletePlate).toMatchObject({ starchG: null, starchLabel: null, completeDish: "Plat complet (féculent inclus) — 2 parts + salade" });
   });
 
   it("séance du soir qui repousse le dîner : le Conjoint voit le retour tardif et l'heure du dîner de l'Athlète", () => {
@@ -105,23 +121,21 @@ describe("plat complet hors-Lego sur la carte Conjoint", () => {
       ingredients: [{ base: "base-poulet" }, { base: null }, { base: "base-poulet" }],
     };
     const office = computeDayPlan(planInput({ office: { yesterday: false, today: true, tomorrow: false } }));
-    const card = buildConjointCard({
-      plan: office, dinner: plat, tomorrow: {},
-      baseTitles: new Map([["base-poulet", "Poulet rôti nature"]]),
-      frozenBases: [{ title: "Bœuf mijoté nature", grams: 450 }, { title: "Rien", grams: 0 }],
-    });
+    const card = buildConjointCard({ plan: office, dinner: plat, tomorrow: {}, baseTitles: new Map([["base-poulet", "Poulet rôti nature"]]) });
     expect(card.familyBase.cook).toEqual({ by: "conjoint", at: "19:20", min: 10, steps: ["Réchauffer la sauce."], bases: ["Poulet rôti nature"] });
     expect(cookLine(card.familyBase.cook!)).toBe("🍳 À 19 h 20, finis le dîner : 10 min, avec « Poulet rôti nature » préparé au batch.");
     // Le conjoint n'est pas là : c'est l'Athlète, en rentrant.
     expect(buildConjointCard({ plan: office, dinner: plat, tomorrow: {}, partnerAtDinner: false }).familyBase.cook?.by).toBe("athlete");
-    expect(card.tomorrowMorning).toEqual(["Sortir 450 g de « Bœuf mijoté nature » du congélateur ce soir (base pour demain)"]);
+    // Les bases de demain ne le regardent que si l'Athlète n'est pas là.
+    const frozenBases = [{ title: "Bœuf mijoté nature", grams: 450 }, { title: "Rien", grams: 0 }];
+    const travel = computeDayPlan(planInput({ travel: { today: true, tomorrow: false } }));
+    expect(buildConjointCard({ plan: office, dinner: plat, tomorrow: {}, frozenBases }).tomorrowMorning).toEqual([]);
+    expect(buildConjointCard({ plan: travel, dinner: plat, tomorrow: {}, frozenBases }).tomorrowMorning).toEqual(["Sortir 450 g de « Bœuf mijoté nature » du congélateur ce soir (base pour demain)"]);
   });
-  it("plat congelé au dîner : à sortir le matin même, pas la veille au soir ; le déjeuner reste la veille", () => {
+  it("plat congelé au dîner : à sortir le matin même ; le lundi et le mardi, le plat du batch est encore au frigo", () => {
     const frozenDinner = { ...dinner, title: "Chili congelé", storage: { mode: "congelateur" as const, keeps_days: 90, thaw_lead_h: 12 } };
-    const today = buildConjointCard({ plan: computeDayPlan(planInput()), dinner: frozenDinner, tomorrow: {} });
-    expect(today.thisMorning).toEqual(["Ce matin : sortir « Chili congelé » du congélateur"]);
-    const eve = buildConjointCard({ plan: computeDayPlan(planInput()), dinner, tomorrow: { diner: frozenDinner, dejeuner: frozenDinner } });
-    expect(eve.thisMorning).toEqual([]);
-    expect(eve.tomorrowMorning).toEqual(["Sortir « Chili congelé » du congélateur ce soir (déjeuner)"]);
+    const morning = (date: string) => buildConjointCard({ plan: computeDayPlan(planInput({ date })), dinner: frozenDinner, tomorrow: {} }).thisMorning;
+    expect(morning("2026-12-02")).toEqual(["Ce matin : sortir « Chili congelé » du congélateur"]);
+    expect(morning("2026-12-01")).toEqual([]);
   });
 });

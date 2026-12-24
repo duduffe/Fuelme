@@ -1,6 +1,7 @@
 import { DEFAULT_REWARDS } from "@/domain/motivation";
 import { DEFAULT_SEASON, LAUNCH_CHECKS } from "@/domain/season";
 import { GARMENT_FITS } from "@/domain/progress";
+import { STARCHES } from "@/domain/recipe.schema";
 import { WEEK_TARGETS } from "@/domain/weekGoals";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
@@ -219,6 +220,8 @@ export const SETTINGS_SCHEMA = {
   /** Dernière semaine (son lundi) dont les courses, puis le batch, sont faits. */
   shopping_done_week: isoDate.nullable().default(null),
   batch_done_week: isoDate.nullable().default(null),
+  /** Féculent mis en boîte au batch pour chaque repas (« 2027-01-07:diner ») : il reste le sien si le plat change. */
+  starch_bags: z.record(z.string().regex(/^\d{4}-\d{2}-\d{2}:(dejeuner|diner)$/), z.enum(STARCHES)).default({}),
   /** Consignes marquées « Fait », par jour (les prises, elles, sont dans le journal des repas) ; « soir » = « Journée suivie ». */
   steps_done: z.record(isoDate, z.array(z.string().max(60)).max(40)).default({}),
   /** Rappel quotidien de créatine (3 à 5 g), facultatif. */

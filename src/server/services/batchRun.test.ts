@@ -1,12 +1,14 @@
+import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { LocalNow } from "@/domain/time";
 import { openDb, runMigrations } from "../db/client";
 import { loadSeedIfEmpty } from "../db/seed";
-import { getSetting } from "../db/settings";
+import { recipes } from "../db/schema";
+import { getSetting, setSetting } from "../db/settings";
 import { doneInBatch, loadBatch, startBatch, undoInBatch } from "./batchRun";
 import { cookedDays, cookedKey } from "./cooked";
 import { finishBatch, toggleSkipped } from "./fridgeSync";
-import { generateWeek } from "./menu";
+import { frozenStarchMeals, generateWeek, liveWeek, recipesForDate } from "./menu";
 import { listRecipes } from "./recipes";
 import { loadSteps } from "./steps";
 
@@ -92,6 +94,26 @@ describe("le batch en cours, gardé sur le serveur", () => {
     expect(step().done).toBe(true);
     b.undo();
     expect(b.live()).toMatchObject({ n: 7, finished: false });
+  });
+
+  it("le féculent cuit pour un repas reste le sien si le plat change : rien à recuire, rien à racheter", () => {
+    const b = sunday();
+    const starches = () => ({ lundi: recipesForDate(b.db, WEEK).diner!.lego.starch_options[0], batch: liveWeek(b.db, WEEK, SUNDAY)!.batch.starches!.map((s) => s.starch) });
+    const change = (kind: "quinoa" | "semoule") => b.db.update(recipes).set({ lego: { starch_options: [kind], instructions: "" } }).where(eq(recipes.slug, FILET)).run();
+    change("quinoa");
+    expect(starches()).toEqual({ lundi: "quinoa", batch: ["quinoa"] });
+    finishBatch(b.db, WEEK, SUNDAY);
+    change("semoule");
+    expect(starches()).toEqual({ lundi: "quinoa", batch: ["quinoa"] });
+  });
+
+  it("à partir du jeudi, les sachets sont au congélateur ; ceux d'une semaine finie sont oubliés au batch suivant", () => {
+    const b = sunday();
+    setSetting(b.db, "starch_bags", { "2027-01-02:diner": "semoule", "2027-01-03:diner": "semoule", "2027-01-06:diner": "quinoa", "2027-01-07:diner": "quinoa" });
+    expect([...frozenStarchMeals(b.db)]).toEqual(["2027-01-02:diner", "2027-01-03:diner", "2027-01-07:diner"]);
+    finishBatch(b.db, WEEK, SUNDAY);
+    // Le dîner de ce soir garde le sien.
+    expect(getSetting(b.db, "starch_bags")).toEqual({ "2027-01-03:diner": "semoule", "2027-01-04:diner": "patate_douce", "2027-01-05:dejeuner": "patate_douce" });
   });
 
   it("« Fais sans ce plat » : ses étapes disparaissent, le reste continue", () => {

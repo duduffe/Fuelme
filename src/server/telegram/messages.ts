@@ -72,7 +72,7 @@ export function conjointMessage(card: ConjointCard, date: string, title = "🍽 
     ...(card.athleteAway
       ? [card.athleteAway === "resto" ? "Au resto ce soir : rien à préparer" : "🧳 En déplacement ce soir : rien à préparer"]
       : [
-          `${a.starchG !== null ? `${a.starchG} g de ${esc(a.starchLabel ?? "féculents cuits")} · ` : ""}${a.proteinG} g de protéines`,
+          `${a.starchG !== null ? `${a.starchG} g de ${esc(a.starchLabel ?? "féculents cuits")}${a.starchFrom ? ` (${a.starchFrom})` : ""} · ` : ""}${a.proteinG} g de protéines`,
           ...(a.completeDish ? [esc(a.completeDish)] : []),
           ...(a.vegetables ? [esc(a.vegetables)] : []),
           ...(a.sides.length ? [`En plus : ${a.sides.map(esc).join(", ")}`] : []),
