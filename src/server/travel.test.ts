@@ -78,7 +78,7 @@ describe("mode Déplacement (SQLite)", () => {
     generateWeek(db, WEEK, NOW);
     setWorkMode(db, "2026-12-09", "travel");
     const travelDay = loadContext(db, "2026-12-09", { date: "2026-12-09", time: "06:15" });
-    expect(travelDay.card.athleteAway).toBe(true);
+    expect(travelDay.card.athleteAway).toBe("deplacement");
     expect(conjointMessage(travelDay.card, "2026-12-09").text).toContain("En déplacement ce soir : rien à préparer");
     const text = (date: string) => loadSteps(db, date, { date, time: "06:15" }).steps;
     const away = JSON.stringify(text("2026-12-09"));

@@ -66,7 +66,7 @@ describe("point des 4 semaines depuis SQLite", () => {
   it("perte trop rapide après un cran : le cran se retire à la pesée", () => {
     const db = fresh();
     setSetting(db, "deficit_checkpoint", { steps: 1, nextFrom: addDays(D, 28), pauseUntil: null, last: null, autoRemovedOn: null, log: [{ date: addDays(D, -20), steps: 1 }] });
-    weigh(db, D, 14, (i) => (i < 7 ? 80 : 79.4));
+    weigh(db, D, 28, (i) => 80 - 0.07 * i);
     expect(autoRemoveAfterMeasure(db, D)).toBe(true);
     expect(getSetting(db, "deficit_checkpoint")).toMatchObject({ steps: 0, autoRemovedOn: D });
     expect(autoRemoveAfterMeasure(db, D)).toBe(false);

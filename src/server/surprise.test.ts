@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { surpriseChoices } from "@/domain/surprise";
 import { openDb, runMigrations } from "./db/client";
 import { loadSeedIfEmpty } from "./db/seed";
-import { workouts } from "./db/schema";
+import { wellness, workouts } from "./db/schema";
 import { dishName } from "@/domain/plate";
 import { mealLogsFor } from "./services/day";
 import { loadEaTrend } from "./services/ea";
@@ -10,8 +10,10 @@ import { generateWeek, getWeek, putRescue, recipesForDate } from "./services/men
 import { loadMotivation } from "./services/motivation";
 import { listRecipes } from "./services/recipes";
 import { closeDay, loadSteps } from "./services/steps";
-import { answerSurprise, loadSurpriseNote, saveSurpriseNote } from "./surprise";
+import { answerSurprise, easeIfTired, loadSurpriseNote, saveSurpriseNote } from "./surprise";
 import { loadContext } from "./telegram/context";
+import type { Notifier } from "./telegram/notifier";
+import { addDays } from "@/domain/time";
 
 const D = "2026-12-08"; // mardi, Bureau
 const at = (time: string) => ({ date: D, time });
@@ -150,6 +152,35 @@ describe("un imprévu ?", () => {
     expect(await answer(`full:${id}`, "07:05")).toMatchObject({ ok: true, title: "« Muscu » en entier" });
     expect(session()).toMatchObject({ durationMin: 40 });
     expect(await answer(`full:${id}`, "07:06")).toMatchObject({ ok: false });
+  });
+  it("données du matin dans le rouge : la séance s'allège toute seule, une fois, avec un message ; la complète reste un choix", async () => {
+    const { db, id, answer } = setup();
+    const session = () => loadContext(db, D, at("06:30")).plan.sessions.find((e) => e.workout.id === String(id))!.workout;
+    const sent: { chatId: string; text: string; buttons: string[] }[] = [];
+    const n: Notifier = { chatIds: { athlete: "1", conjoint: "2" }, transport: { send: async (chatId, msg) => void sent.push({ chatId, text: msg.text, buttons: (msg.keyboard?.inline_keyboard ?? []).flat().map((b) => ("callback_data" in b ? b.callback_data! : "")) }) } };
+    const night = (sleepSecs: number, hrv: number) => {
+      const rows = Array.from({ length: 7 }, (_, k) => ({ date: addDays(D, k - 7), hrv: 60, restingHr: 50, sleepSecs: 7.5 * 3600 }));
+      db.delete(wellness).run();
+      db.insert(wellness).values([...rows, { date: D, hrv, restingHr: 51, sleepSecs }]).run();
+    };
+    // Une nuit courte seule ne suffit pas ; avant 5 h, la nuit n'est pas finie.
+    night(4.5 * 3600, 60);
+    expect(await easeIfTired(db, n, at("06:30"))).toBe(false);
+    night(4.5 * 3600, 35);
+    expect(await easeIfTired(db, n, at("04:30"))).toBe(false);
+    expect(await easeIfTired(db, n, at("12:40"))).toBe(false);
+    expect(session()).toMatchObject({ durationMin: 40 });
+    expect(await easeIfTired(db, n, at("06:30"))).toBe(true);
+    expect(session()).toMatchObject({ durationMin: 25, eased: { durationMin: 40 } });
+    expect(sent).toMatchObject([{ chatId: "1", buttons: [`full:${id}:${D}`] }]);
+    expect(sent[0]!.text).toContain("<b>Tu as mal récupéré cette nuit : séance plus douce</b>\n« Muscu » : 25 min au lieu de 40, charges légères, moitié des séries.\nRien à rattraper.");
+    expect(loadSurpriseNote(db, at("06:45"))?.title).toBe("Tu as mal récupéré cette nuit : séance plus douce");
+    expect(await easeIfTired(db, n, at("07:00"))).toBe(false);
+    // Séance complète choisie : l'appli n'y revient plus.
+    expect(await answer(`full:${id}`, "07:05")).toMatchObject({ ok: true });
+    expect(await easeIfTired(db, n, at("07:30"))).toBe(false);
+    expect(session()).toMatchObject({ durationMin: 40 });
+    expect(sent).toHaveLength(1);
   });
   it("choix inconnu ou périmé : rien ne change", async () => {
     const { db, id, answer } = setup();

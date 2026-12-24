@@ -137,9 +137,9 @@ export function decideCheckpoint(state: CheckpointState, answers: CheckpointAnsw
   return done("cran", { ...withSteps(base, state.steps + 1, addDays(date, 1)), nextFrom: addDays(date, CHECKPOINT.everyDays) });
 }
 
-/** Perte plus rapide que 0,5 % par semaine avec un cran actif : un cran se retire (au plus un toutes les 2 semaines). */
-export function autoRemoveStep(state: CheckpointState, weightPctPerWeek: number | null, date: IsoDate): CheckpointState | null {
-  if (state.steps <= 0 || weightPctPerWeek === null || weightPctPerWeek >= -CHECKPOINT.maxLossPctPerWeek) return null;
+/** Perte plus rapide que 0,5 % par semaine (`lossPctPerWeek`) avec un cran actif : un cran se retire (au plus un toutes les 2 semaines). */
+export function autoRemoveStep(state: CheckpointState, lossPctPerWeek: number | null, date: IsoDate): CheckpointState | null {
+  if (state.steps <= 0 || lossPctPerWeek === null || lossPctPerWeek >= -CHECKPOINT.maxLossPctPerWeek) return null;
   if (state.autoRemovedOn && date < addDays(state.autoRemovedOn, CHECKPOINT.autoRemoveEveryDays)) return null;
   return { ...withSteps(state, state.steps - 1, addDays(date, 1)), autoRemovedOn: date };
 }

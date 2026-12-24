@@ -62,6 +62,27 @@ export function weightTrend(m: readonly BodyMeasure[], date: IsoDate): WeightTre
   return { averageKg: round1(averageKg), previousKg: round1(previousKg), pctPerWeek: Math.round(((averageKg - previousKg) / previousKg) * 1000) / 10 };
 }
 
+/** Rythme de la perte : la semaine face à celle d'il y a 3 semaines, sinon 4, sinon 2 ; 2 pesées par semaine suffisent. */
+export const LOSS_PACE = { weeksBack: [3, 4, 2], minWeighIns: 2 } as const;
+
+/**
+ * Rythme de la perte en % par semaine (négatif = perte), pour la pause « perte trop rapide » (24 décembre 2026). D'une
+ * semaine à l'autre, l'eau seule fait bouger la balance de plus de 0,5 % : on compare donc à 3 semaines d'écart.
+ * `since` : aucune pesée plus ancienne (la baisse du lancement est surtout de l'eau). `null` : trop tôt pour juger.
+ */
+export function lossPctPerWeek(m: readonly BodyMeasure[], date: IsoDate, since: IsoDate | null = null): number | null {
+  const firstDay = (to: IsoDate) => addDays(to, -(BODY_TREND.windowDays - 1));
+  const last = weightsBetween(m, firstDay(date), date);
+  if (last.length < LOSS_PACE.minWeighIns) return null;
+  for (const weeks of LOSS_PACE.weeksBack) {
+    const to = addDays(date, -7 * weeks);
+    if (since !== null && firstDay(to) < since) continue;
+    const then = weightsBetween(m, firstDay(to), to);
+    if (then.length >= LOSS_PACE.minWeighIns) return Math.round(((avg(last) - avg(then)) / avg(then) / weeks) * 10_000) / 100;
+  }
+  return null;
+}
+
 export type TapeField = "waistCm" | "hipsCm" | "thighCm" | "armCm";
 
 /** Mensurations au mètre ruban : nom, et où placer le mètre. */

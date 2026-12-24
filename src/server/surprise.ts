@@ -1,26 +1,30 @@
 import { SHORT_LABEL } from "@/domain/checklist";
 import type { CommuteMode } from "@/domain/constants";
+import type { DayPlan } from "@/domain/dayPlan";
 import { easyText } from "@/domain/easySession";
 import type { Feeling } from "@/domain/feeling";
 import { EXTRA_KEY, isExtraKey, isOffPlanSize, OFF_PLAN_LABEL, SKIPPED, SKIPPED_BREAKFAST } from "@/domain/offPlan";
 import { dishName } from "@/domain/plate";
-import { DINNER_OUT } from "@/domain/steps";
+import type { SessionEval } from "@/domain/sessions";
+import { DINNER_OUT, inSession } from "@/domain/steps";
 import { canEase, eatenBy, fromTimeKey, remainingLine, sessionChangeLines, SURPRISE_RULES, surpriseChoices, type SurpriseState } from "@/domain/surprise";
 import { clock, isoWeekday, toMinutes, weekStart, type HHMM, type IsoDate, type LocalNow } from "@/domain/time";
 import { MEAL_SLOTS, type MealSlot } from "@/domain/types";
 import type { Db } from "./db/client";
 import { listSosRecipes } from "./db/recipes";
 import { getSetting, setSetting } from "./db/settings";
-import { isOfficeDay } from "./plan";
+import { isOfficeDay, recoveryOn } from "./plan";
 import { isDish, readyFoods } from "./services/cooked";
-import { adviceAfter, clearMealLog, dinnerOutOn, logExtra, logMeal, mealLogsFor, offPlanLogs, setBadNight, setCommuteMode, setDinnerOut, setEasy, setMealTime, setWorkMode } from "./services/day";
+import { adviceAfter, clearMealLog, dinnerOutOn, easyChoice, logExtra, logMeal, mealLogsFor, offPlanLogs, setBadNight, setCommuteMode, setDinnerOut, setEasy, setMealTime, setWorkMode } from "./services/day";
 import { loadFeeling, saveFeeling } from "./services/feeling";
 import { athleteRecipesForDate, loadMealPlan, postponeDinner, putRescue, repairWeek, restoreDinner } from "./services/menu";
 import { getRecipe } from "./services/recipes";
 import { alertConjointIfDinnerChanged, fullWithAlerts, moveWithAlerts, unzapWithAlerts, zapWithAlerts } from "./telegram/alerts";
 import { loadContext } from "./telegram/context";
-import type { Notifier } from "./telegram/notifier";
+import { notify, type Notifier } from "./telegram/notifier";
 import { alertAllergyIfNeeded } from "./telegram/runner";
+import { easedMessage } from "./telegram/stepMessages";
+import { isVacation } from "./vacations";
 
 /** Réponse à un imprévu : ce qui est noté, puis ce qui change. La consigne suivante s'affiche dessous. */
 export interface SurpriseAnswer {
@@ -175,20 +179,47 @@ function waiting(db: Db, replaced: number | null, date: IsoDate): string[] {
   return r ? [`« ${dishName(r.title)} », prévu ${dayName(date)}, attend une autre semaine : laisse sa viande ou son poisson au congélateur.`] : [];
 }
 
+const REST_WELL = "Pas de café après 14 h, et au lit à 22 h.";
+
+/** Séances restantes en version facile, et ce que ça change à table depuis `before`. */
+function easeSessions(db: Db, now: LocalNow, before: DayPlan, sessions: readonly SessionEval[]): string[] {
+  for (const e of sessions) setEasy(db, Number(e.workout.id), true);
+  const after = loadMealPlan(db, now.date, now);
+  const eased = after.sessions.filter((e) => e.workout.eased).map((e) => `${easyText(e.workout)}.`);
+  return [
+    ...(eased.length ? [...eased, "Rien à rattraper."] : ["Ta séance ne change pas."].slice(before.sessions.length ? 0 : 1)),
+    ...sessionChangeLines(before, after, athleteRecipesForDate(db, now.date), eatenBy(before, now, loggedKeys(db, now)), { dejeuner: "Déjeuner", diner: "Ce soir" }, after.isOfficeDay),
+    REST_WELL,
+  ];
+}
+
 /** Très mauvaise nuit : la version facile de la séance, un dîner un peu plus copieux, rien à rattraper. */
 async function answerBadNight(db: Db, notifier: Notifier | null, now: LocalNow): Promise<SurpriseResult> {
   const before = loadMealPlan(db, now.date, now);
   setBadNight(db, now.date, true);
-  for (const e of canEase(before, now)) setEasy(db, Number(e.workout.id), true);
-  const after = loadMealPlan(db, now.date, now);
-  const eased = after.sessions.filter((e) => e.workout.eased).map((e) => `${easyText(e.workout)}.`);
-  const lines = [
-    ...(eased.length ? [...eased, "Rien à rattraper."] : ["Ta séance ne change pas."].slice(before.sessions.length ? 0 : 1)),
-    ...sessionChangeLines(before, after, athleteRecipesForDate(db, now.date), eatenBy(before, now, loggedKeys(db, now)), { dejeuner: "Déjeuner", diner: "Ce soir" }, after.isOfficeDay),
-    "Pas de café après 14 h, et au lit à 22 h.",
-  ];
+  const lines = easeSessions(db, now, before, canEase(before, now));
   await alertConjointIfDinnerChanged(db, notifier, now);
   return { ok: true, title: "Mauvaise nuit : journée plus douce", lines };
+}
+
+/** Avant cette heure, la nuit n'est pas finie : les données du matin ne disent encore rien. */
+const MORNING_FROM: HHMM = "05:00";
+
+/**
+ * Données du matin dans le rouge (2 signaux sur 3 : sommeil, variabilité, cœur au repos) : la séance passe d'office en
+ * version facile, avec un seul message. « Je fais ma séance complète » la remet, et l'appli n'y revient plus.
+ */
+export async function easeIfTired(db: Db, notifier: Notifier | null, now: LocalNow): Promise<boolean> {
+  if (now.time < MORNING_FROM || isVacation(db, now.date) || !recoveryOn(db, now.date).maintenance) return false;
+  const before = loadMealPlan(db, now.date, now);
+  if (inSession(before, now.time)) return false;
+  const undecided = canEase(before, now).filter((e) => easyChoice(db, Number(e.workout.id)) === null);
+  if (!undecided.length) return false;
+  const answer = { title: "Tu as mal récupéré cette nuit : séance plus douce", lines: easeSessions(db, now, before, undecided) };
+  saveSurpriseNote(db, now, answer);
+  await notify(notifier, "athlete", easedMessage(answer, undecided.map((e) => e.workout), now.date));
+  await alertConjointIfDinnerChanged(db, notifier, now);
+  return true;
 }
 
 /** La réponse reste sur l'accueil le temps de la lire et de l'appliquer. */

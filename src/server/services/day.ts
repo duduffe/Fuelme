@@ -69,6 +69,10 @@ export function setEasy(db: Db, workoutId: number, easy: boolean): Result {
   return OK;
 }
 
+/** Version facile déjà choisie, ou refusée ; `null` : rien n'a encore été décidé pour cette séance. */
+export const easyChoice = (db: Db, workoutId: number): boolean | null =>
+  db.select().from(workoutOverrides).where(eq(workoutOverrides.workoutId, workoutId)).get()?.easy ?? null;
+
 /** Moment présumé (Matin / Midi / Soir) d'une séance planifiée sans heure. */
 export function setWorkoutTiming(db: Db, workoutId: number, timing: SessionTiming | null): Result {
   const w = workoutRow(db, workoutId);

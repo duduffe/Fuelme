@@ -30,6 +30,6 @@ export function easyText(w: Pick<Workout, "title" | "discipline" | "durationMin"
 
 /** Dans la consigne de la séance : pourquoi elle est plus douce, et comment la faire. */
 export function easyOrder(w: Pick<Workout, "discipline" | "eased">): string {
-  if (w.discipline === "walk") return `À la place de « ${w.eased!.title} » : ta nuit a été trop courte. Rien à rattraper.`;
-  return `${w.discipline === "strength" ? "Version courte : charges légères, la moitié des séries." : "Version courte, sans forcer."} Ta nuit a été trop courte. Rien à rattraper.`;
+  if (w.discipline === "walk") return `À la place de « ${w.eased!.title} » : tu as mal récupéré cette nuit. Rien à rattraper.`;
+  return `${w.discipline === "strength" ? "Version courte : charges légères, la moitié des séries." : "Version courte, sans forcer."} Tu as mal récupéré cette nuit. Rien à rattraper.`;
 }

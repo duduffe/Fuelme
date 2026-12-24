@@ -9,7 +9,7 @@ describe("la version facile après une mauvaise nuit", () => {
     const hiit = easySession(wo({ ...day, discipline: "strength", title: "HIIT", durationMin: 20, tssPlanned: 20, startTime: "07:45" }))!;
     expect(hiit).toMatchObject({ title: "Marche", discipline: "walk", durationMin: 20, tssPlanned: null, startTime: "07:45", eased: { title: "HIIT", durationMin: 20 } });
     expect(easyText(hiit)).toBe("20 min de marche à la place de « HIIT »");
-    expect(easyOrder(hiit)).toBe("À la place de « HIIT » : ta nuit a été trop courte. Rien à rattraper.");
+    expect(easyOrder(hiit)).toBe("À la place de « HIIT » : tu as mal récupéré cette nuit. Rien à rattraper.");
     expect(easySession(wo({ ...day, discipline: "ride", title: "VO2 5x4", durationMin: 60, tssPlanned: 70 }))).toMatchObject({ discipline: "walk", durationMin: 20 });
   });
   it("muscu et endurance : même heure, plus courtes, charge au prorata", () => {

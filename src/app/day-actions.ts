@@ -14,6 +14,7 @@ import { getEnv } from "@/server/env";
 import { localNow, requireRole } from "@/server/guard";
 import { intervalsClientFromEnv } from "@/server/intervals/fromEnv";
 import { runSync } from "@/server/intervals/sync";
+import { easeIfTired } from "@/server/surprise";
 import { getDb } from "@/server/runtime";
 import {
   clearMealLog, logExtra, logMeal, MEAL_LOG_STATUSES, setCommuteMode, setMovementStatus, setWorkMode,
@@ -161,6 +162,7 @@ export async function syncAction() {
   const messages: string[] = [];
   if (client) {
     const s = await runSync(db, client, now);
+    await easeIfTired(db, getNotifier(), now);
     messages.push(s?.ok ? `Séances : ${s.message}` : `Échec séances : ${s?.message ?? "inconnu"}`);
   }
   if (env.GARMIN_PERSONAL_API_KEY) {

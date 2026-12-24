@@ -53,12 +53,19 @@ describe("suivi « m'affiner » depuis SQLite", () => {
     expect(listMeasures(db, "2026-12-01", "2026-12-31")[0]).not.toHaveProperty("retention");
   });
 
-  it("perte de plus de 0,5 % par semaine : déficit en pause, glucides d'entretien", () => {
+  it("perte de plus de 0,5 % par semaine sur 3 semaines : déficit en pause, glucides d'entretien ; une seule semaine ne suffit pas", () => {
     const db = fresh();
     const before = loadDayPlan(db, NOW.date, NOW);
     expect(before.targets.energy).toMatchObject({ deficitKcal: [450, 450], goal: { phase: "affiner" } });
-    for (let i = 0; i < 14; i++) saveMeasure(db, { date: addDays("2026-12-03", i), weightKg: i < 7 ? 80 : 79.4, waistCm: null, hipsCm: null });
-    expect(goalFor(db, NOW.date, NOW).weightTrendPctPerWeek).toBe(-0.8);
+    const weigh = (kg: (week: number) => number) => {
+      // Trois pesées par semaine, sur 4 semaines.
+      for (let week = 0; week < 4; week++) for (const day of [0, 2, 4]) saveMeasure(db, { date: addDays("2026-11-19", 7 * week + day), weightKg: kg(week), waistCm: null, hipsCm: null });
+    };
+    weigh((week) => (week < 3 ? 80 : 79.2));
+    expect(goalFor(db, NOW.date, NOW).lossPctPerWeek).toBe(-0.33);
+    expect(loadDayPlan(db, NOW.date, NOW).targets.energy.goal.phase).toBe("affiner");
+    weigh((week) => 80 - 0.5 * week);
+    expect(goalFor(db, NOW.date, NOW).lossPctPerWeek).toBe(-0.62);
     const after = loadDayPlan(db, NOW.date, NOW);
     expect(after.targets.energy).toMatchObject({ deficitKcal: [0, 0], goal: { phase: "entretien", reasons: ["perte_rapide"] } });
     expect(after.intakes.find((i) => i.kind === "dejeuner")?.starch?.value).toBeGreaterThan(before.intakes.find((i) => i.kind === "dejeuner")!.starch!.value);

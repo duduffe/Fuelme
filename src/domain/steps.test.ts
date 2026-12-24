@@ -301,9 +301,9 @@ describe("un imprévu, dans les consignes", () => {
   it("version facile : la séance dit pourquoi et comment", () => {
     const walk = daySteps(base(planOf("2027-01-07", false, [{ ...HIIT, title: "Marche", discipline: "walk", tssPlanned: null, eased: { title: "HIIT", durationMin: 20 } }])));
     expect(walk.find((s) => s.kind === "seance")).toMatchObject({ title: "Pars marcher" });
-    expect(lines(walk.find((s) => s.kind === "seance"))).toEqual(["20 min, jusqu'à 8 h 05.", "À la place de « HIIT » : ta nuit a été trop courte. Rien à rattraper."]);
+    expect(lines(walk.find((s) => s.kind === "seance"))).toEqual(["20 min, jusqu'à 8 h 05.", "À la place de « HIIT » : tu as mal récupéré cette nuit. Rien à rattraper."]);
     const gym = daySteps(base(planOf(MONDAY, true, [{ ...MUSCU, durationMin: 25, eased: { title: "Musculation", durationMin: 40 } }])));
-    expect(lines(gym.find((s) => s.kind === "seance"))[1]).toBe("Version courte : charges légères, la moitié des séries. Ta nuit a été trop courte. Rien à rattraper.");
+    expect(lines(gym.find((s) => s.kind === "seance"))[1]).toBe("Version courte : charges légères, la moitié des séries. Tu as mal récupéré cette nuit. Rien à rattraper.");
   });
   it("petit-déjeuner pas pris : ce qu'il faut ajouter est écrit au déjeuner et à la collation", () => {
     const steps = daySteps(base(planOf("2027-01-10", false, [], { breakfastSkipped: true }), { dishes: { dejeuner: CHILI, collation: COTTAGE } }));

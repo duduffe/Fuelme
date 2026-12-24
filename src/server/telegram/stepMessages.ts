@@ -2,6 +2,7 @@ import type { DayPlan } from "@/domain/dayPlan";
 import { nowAndNext, type Step } from "@/domain/steps";
 import { SURPRISE_GROUPS, surpriseChoices, type SurpriseChoice, type SurpriseGroup, type SurpriseState } from "@/domain/surprise";
 import { clock, type HHMM, type IsoDate, type LocalNow } from "@/domain/time";
+import type { Workout } from "@/domain/types";
 import type { DaySteps } from "../services/steps";
 import { dayLabel } from "./messages";
 import { esc, MAX_MESSAGE_CHARS, truncate, type InlineButton, type OutgoingMessage } from "./format";
@@ -62,6 +63,15 @@ export function thenNextLines(day: DaySteps, time: HHMM): string[] {
   const { now, next } = nowAndNext(day.steps, time, day.done);
   const s = now ?? next;
   return s ? ["", `<b>${now ? "Maintenant" : "Ensuite"} · ${clock(s.time)} · ${esc(s.title)}</b>`, ...linesOf(s, false)] : [];
+}
+
+/** Séance allégée d'office : ce qui change, et le retour à la séance complète en un geste. */
+export function easedMessage(a: { title: string; lines: readonly string[] }, sessions: readonly Pick<Workout, "id" | "title">[], date: IsoDate): OutgoingMessage {
+  const full = (w: Pick<Workout, "id" | "title">) => ({
+    text: sessions.length === 1 ? "Je fais ma séance complète" : truncate(`Je fais « ${w.title} » en entier`, 60),
+    callback_data: `full:${w.id}:${date}`,
+  });
+  return { text: [`<b>${esc(a.title)}</b>`, ...a.lines.map(esc)].join("\n"), keyboard: { inline_keyboard: sessions.map((w) => [full(w)]) } };
 }
 
 type SurpriseInput = readonly [plan: DayPlan, tomorrow: DayPlan, now: LocalNow, state: SurpriseState];

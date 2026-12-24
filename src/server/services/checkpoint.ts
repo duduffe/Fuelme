@@ -1,4 +1,3 @@
-import { weightTrend } from "@/domain/bodyTrend";
 import {
   autoRemoveStep, checkpointLines, checkpointView, decideCheckpoint, removeStep, OUTCOME_TEXT,
   type CheckpointAnswers, type CheckpointOutcome, type CheckpointState, type CheckpointView,
@@ -9,7 +8,7 @@ import type { Db } from "../db/client";
 import { getSetting, setSetting } from "../db/settings";
 import { loadDayPlan } from "../plan";
 import { loadEaTrend } from "./ea";
-import { recentMeasures } from "./body";
+import { lossRate, recentMeasures } from "./body";
 
 export interface CheckpointInfo {
   state: CheckpointState;
@@ -40,9 +39,9 @@ export function answerCheckpoint(db: Db, now: LocalNow, answers: CheckpointAnswe
   return { ok: true, outcome: res.outcome, text: OUTCOME_TEXT[res.outcome] };
 }
 
-/** Après une pesée : perte plus rapide que 0,5 % par semaine avec un cran actif → un cran se retire. */
+/** Après une pesée : perte plus rapide que 0,5 % par semaine, sur 3 semaines, avec un cran actif → un cran se retire. */
 export function autoRemoveAfterMeasure(db: Db, date: IsoDate): boolean {
-  const next = autoRemoveStep(getSetting(db, "deficit_checkpoint"), weightTrend(recentMeasures(db, date), date)?.pctPerWeek ?? null, date);
+  const next = autoRemoveStep(getSetting(db, "deficit_checkpoint"), lossRate(db, date), date);
   if (!next) return false;
   setSetting(db, "deficit_checkpoint", next);
   return true;

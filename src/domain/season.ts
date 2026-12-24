@@ -92,6 +92,16 @@ export function seasonGoal(s: SeasonSetting, goal: GoalSetting, date: IsoDate): 
 /** Baisse de poids surtout due à l'eau (lancement et semaine suivante). */
 export const waterLossOn = (s: SeasonSetting, date: IsoDate): boolean => s.enabled && date >= s.launch && date < addDays(s.launch, SEASON_RULES.waterDays);
 
+/**
+ * Premier jour où la balance montre la perte elle-même, et plus l'eau : après les 14 jours du lancement, ou à la reprise
+ * qui suit la course. Aucune pesée plus ancienne ne sert à juger une « perte trop rapide ». `null` : pas de limite.
+ */
+export function steadyFrom(s: SeasonSetting, date: IsoDate): IsoDate | null {
+  if (!s.enabled || date < s.launch) return null;
+  const again = addDays(s.race, SEASON_RULES.recoveryDays + 1);
+  return date >= again ? again : addDays(s.launch, SEASON_RULES.launchDays);
+}
+
 /** Dates cohérentes, sinon le message à afficher. */
 export function validateSeason(s: SeasonSetting): string | null {
   if (s.start > s.launch) return "Plan : le lancement doit suivre le début";
