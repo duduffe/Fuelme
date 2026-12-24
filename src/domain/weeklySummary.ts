@@ -6,6 +6,8 @@ import { goalCount, type WeekGoal, type WeekGoalId } from "./weekGoals";
 /** Bilan du dimanche (Telegram, avant le batch) : jours CLOS de la semaine seulement. */
 export interface SummaryDay {
   date: IsoDate;
+  /** Au moins un repas noté, à la main ou par « Journée suivie ». */
+  noted: boolean;
   /** Protéines des plats validés (macros figées × portion), hors protéines d'effort. */
   mealProteinG: number;
   /** Le plan du jour (recalculé) prévoyait une fenêtre post-effort (shaker ou repas post-effort). */
@@ -16,6 +18,8 @@ export interface SummaryDay {
 
 export interface WeeklySummary {
   days: number;
+  /** Jours sans aucun repas noté : « Journée suivie » oublié. */
+  forgottenDays: number;
   proteinDays: number;
   postEffortDays: number;
   postEffortHeldDays: number;
@@ -29,6 +33,7 @@ export interface WeeklySummary {
 export function weeklySummary(days: readonly SummaryDay[], ea: WeeklySummary["ea"], goals: WeekGoal[] = []): WeeklySummary {
   return {
     days: days.length,
+    forgottenDays: days.filter((d) => !d.noted).length,
     proteinDays: days.filter((d) => d.mealProteinG >= PROTEIN.dayHeldFromG).length,
     postEffortDays: days.filter((d) => d.postEffortPlanned).length,
     postEffortHeldDays: days.filter((d) => d.postEffortPlanned && d.postEffortHeld).length,
@@ -78,7 +83,10 @@ export function weekReview(s: WeeklySummary): WeekReview {
     : s.ea.status === "basse"
       ? "Énergie disponible basse : mange davantage autour de tes séances, c'est la priorité"
       : s.days > 0 && s.proteinDays / s.days < 4 / 7
-        ? "Protéines : coche tes 4 prises à 40 g, en commençant par le petit-déjeuner"
+        ? // Soirs oubliés : ce sont eux qui manquent au compte, pas les protéines.
+          (s.proteinDays + s.forgottenDays) / s.days >= 4 / 7
+          ? `Touche « Journée suivie » chaque soir : ${s.forgottenDays === 1 ? "1 soir oublié" : `${s.forgottenDays} soirs oubliés`} cette semaine`
+          : "Protéines : mange la portion prévue à chaque repas, en commençant par le petit-déjeuner"
         : complete && !complete.reached
           ? `Journées à 4 prises : ${goalCount(complete)}. Une de plus suffit pour progresser`
           : s.postEffortHeldDays < s.postEffortDays

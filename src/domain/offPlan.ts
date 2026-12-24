@@ -1,4 +1,5 @@
 import type { DayPlan, Intake } from "./dayPlan";
+import { clock } from "./time";
 import { MEAL_SLOTS, type MealSlot } from "./types";
 
 /**
@@ -24,7 +25,6 @@ export function nextExtraKey(used: Iterable<string>): string | null {
 }
 
 const NAME: Record<MealSlot, string> = { petit_dejeuner: "petit-déjeuner", dejeuner: "déjeuner", collation: "collation", diner: "dîner" };
-const clock = (t: string) => t.replace(/^0/, "").replace(":", " h ");
 const isMain = (i: Pick<Intake, "kind">) => (MEAL_SLOTS as readonly string[]).includes(i.kind);
 
 /** Repas qui nourrit une séance (juste après, avant une séance dure, Jour Rouge ou veille de grosse séance). */

@@ -20,7 +20,7 @@ import { loadPresence } from "../partner";
 import { guestsLookup } from "../guests";
 import { isVacation, loadVacations } from "../vacations";
 import { vacationOn } from "@/domain/vacation";
-import { oilMargin } from "@/domain/fatBudget";
+import { dayFats, withFats } from "@/domain/fatBudget";
 import { getSetting } from "../db/settings";
 import { listRecipes, type RecipeWithId } from "./recipes";
 import { weekStock, weekStockFrom } from "./purchases";
@@ -143,17 +143,11 @@ export function allergyConflicts(db: Db, date: IsoDate): { slot: MealSlot; recip
   });
 }
 
-/** Marge Huile Crue du jour (plats planifiés), `null` sans menu. */
-export function oilAdviceFor(
-  db: Db,
-  date: IsoDate,
-  plan: { intakes: readonly { kind: string; lowFat: boolean }[]; targets?: { fatG: readonly [number, number] } },
-) {
-  const recipes = athleteRecipesForDate(db, date);
-  const fat = Object.fromEntries(MEAL_SLOTS.filter((s) => recipes[s]).map((s) => [s, recipes[s]!.macros_athlete.fat_g]));
-  const low = MEAL_SLOTS.filter((s) => plan.intakes.find((i) => i.kind === s)?.lowFat);
-  return oilMargin(fat, low, plan.targets?.fatG);
-}
+/** Huile et noix du jour (plats planifiés), `null` sans menu. */
+export const oilAdviceFor = (db: Db, date: IsoDate, plan: Parameters<typeof dayFats>[0]) => dayFats(plan, athleteRecipesForDate(db, date));
+
+/** Plan du jour avec, sur chaque repas, son huile et ses noix : celui que lisent l'accueil, les messages et le sac. */
+export const loadMealPlan = (db: Db, date: IsoDate, now: LocalNow) => withFats(loadDayPlan(db, date, now), athleteRecipesForDate(db, date));
 
 /** Repas des jours de vacances masqués : plus de courses, de batch, de rappel ni de carte ces jours-là. */
 function hideVacations(db: Db, menu: WeekMenu): WeekMenu {
@@ -299,7 +293,7 @@ function derive(db: Db, menu: WeekMenu, recipes: readonly RecipeWithId[], now: L
   const byRecipeId = new Map(recipes.map((r) => [r.id, r]));
   const extras = weekExtras(dates.filter((date) => !isVacation(db, date)).map((date) => ({
     plan: loadDayPlan(db, date, now),
-    recipes: Object.fromEntries((["dejeuner", "diner"] as const).map((slot) => [slot, byRecipeId.get(menu[date]![slot].recipeId ?? -1) ?? null])),
+    recipes: Object.fromEntries(MEAL_SLOTS.map((slot) => [slot, byRecipeId.get(menu[date]![slot].recipeId ?? -1) ?? null])),
   })));
   // Viande déjà achetée (« J'ai acheté ») : retirée de la liste.
   const list = buildShoppingList({ preparations, starchCookedG, bases, extras, ...(monday ? { stock: weekStock(db, monday) } : {}) });

@@ -89,11 +89,9 @@ describe("mode vacances", () => {
     const run = async (date: string, times: string[]) => {
       for (const time of times) await runNotifications(db, notifier, { date, time });
     };
-    const all = ["06:15", "09:00", "12:45", "17:30", "18:00", "18:01"];
-    await run("2026-12-07", ["18:00"]);
-    const eve = sent.find((s) => s.role === "athlete" && s.text.includes("Ce soir"))!;
-    expect(eve.text).toContain("🏖 vacances");
-    expect(eve.text).not.toContain("À préparer");
+    const all = ["06:15", "09:55", "10:10", "12:45", "17:30", "18:00", "18:01"];
+    await run("2026-12-07", ["20:00"]);
+    expect(sent.at(-1)!.text).toContain("Demain, vacances");
     sent.length = 0;
     await run("2026-12-08", all);
     expect(sent.map((s) => s.role)).toEqual(["athlete"]);
@@ -101,7 +99,7 @@ describe("mode vacances", () => {
     sent.length = 0;
     await run("2026-12-09", all);
     expect(sent.every((s) => s.role === "athlete")).toBe(true);
-    expect(sent.filter((s) => s.text.includes("Footing")).length).toBeGreaterThan(0);
+    expect(sent.filter((s) => s.text.includes("Footing")).map((s) => s.text.split("\n")[0])).toEqual(["<b>9 h 55 · Pars courir</b>"]);
     expect(sent.filter((s) => !s.text.includes("Footing")).map((s) => s.text.split("\n")[0])).toEqual(["🧳 <b>Demain, on reprend</b>"]);
   }, 20_000);
 });
@@ -123,14 +121,11 @@ describe("faim et énergie", () => {
     expect(reasons("2026-12-16")).toContain("faim_energie");
     expect(reasons("2026-12-17")).not.toContain("faim_energie");
   });
-  it("question posée dans le message du soir, une fois répondue elle n'y est plus", async () => {
+  it("plus de question dans les messages : la réponse se donne dans « Un imprévu ? »", async () => {
     const db = setup();
     const a = recorder();
-    await runNotifications(db, a.notifier, { date: MONDAY, time: "18:00" });
-    expect(a.sent.flatMap((s) => s.buttons)).toContain(`feel:ok:${MONDAY}`);
-    saveFeeling(db, "2026-12-08", "ok");
-    const b = recorder();
-    await runNotifications(db, b.notifier, { date: "2026-12-08", time: "18:00" });
-    expect(b.sent.flatMap((s) => s.buttons).some((x) => x.startsWith("feel:"))).toBe(false);
+    for (const time of ["16:30", "18:45", "19:30", "20:00"]) await runNotifications(db, a.notifier, { date: MONDAY, time });
+    expect(a.sent.length).toBeGreaterThan(3);
+    expect(a.sent.flatMap((s) => s.buttons).some((x) => x.startsWith("feel:"))).toBe(false);
   });
 });

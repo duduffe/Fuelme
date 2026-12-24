@@ -72,7 +72,9 @@ export const EVENING_OFFICE_SESSION = {
 /** Vélo / HT puis natation rapprochés : pas de repas solide entre les deux. */
 export const RIDE_SWIM_CHAIN = {
   maxGapMin: 45,
-  bridge: "Pont énergétique liquide : glucides fluides / gel, zéro gras ni fibres",
+  /** Liquide, sans gras ni fibres : 21 g de glucides. Une seule consigne (24 décembre 2026) ; avant : « glucides fluides ou gel ». */
+  bridge: "250 ml d'eau avec 2 c. à soupe de sirop de citron",
+  bridgeSyrupTbsp: 2,
 } as const;
 
 /** Collation tombant pendant une séance : avancée avant le début. */
@@ -251,7 +253,7 @@ export const PRE_EFFORT_BUFFER = {
    * Glucides seuls (17 décembre 2026 ; avant : 15 g de protéines, + 30 g de glucides avant le cardio). Les 4 prises
    * de 40 g couvrent les protéines ; ce qui compte avant une séance à jeun, ce sont 20 à 30 g de glucides.
    */
-  carbs: { carbsG: 30, content: "30 g de glucides : ½ banane + compote, ou boisson" },
+  carbs: { carbsG: 30, content: "½ banane et 1 compote", lutealContent: "½ banane et 2 compotes" },
 } as const;
 
 /**
@@ -280,8 +282,9 @@ export const PRE_SESSION_BUFFER = {
   minGapMin: 180,
   /** Pris 30–45 min avant la séance. */
   leadMin: 40,
-  light: { carbsG: 0, content: "15 g de protéines seules (18 g de Clear Whey ou 150 g de skyr)" },
-  cardio: { carbsG: 15, content: "15 g de protéines + 1 compote sans sucre ajouté (≈ 15–20 g de glucides)" },
+  /** 18 g de Clear Whey = 15 g de protéines ; 1 compote sans sucres ajoutés = 15 g de glucides environ. */
+  light: { carbsG: 0, content: "18 g de Clear Whey dans de l'eau", lutealContent: "18 g de Clear Whey dans de l'eau" },
+  cardio: { carbsG: 15, content: "18 g de Clear Whey dans de l'eau et 1 compote", lutealContent: "18 g de Clear Whey dans de l'eau et 2 compotes" },
 } as const;
 
 export const POST_EFFORT = {
@@ -350,15 +353,15 @@ export const STARCH_INFO = {
   // Durées « tout compris » : mise à ébullition de l'eau ou montée en vapeur + cuisson (vérifié en décembre 2026 :
   // la recette officielle du riz au Monsieur Cuisine cuit 200 g à la fois dans le panier, en 2 × 15 min ; le riz
   // de la semaine (souvent 600 à 800 g crus) se cuit donc en une fois à la casserole).
-  riz_basmati: { label: "Riz basmati", cookedPerRaw: 2.5, appliance: "plaque_induction", cookMin: 25, store: "gms", kcalPer100Cooked: 148, carbRatio: 0.33 },
-  pates_semi_completes: { label: "Pâtes semi-complètes", cookedPerRaw: 2.3, appliance: "plaque_induction", cookMin: 20, store: "gms", kcalPer100Cooked: 150, carbRatio: 0.28 },
+  riz_basmati: { label: "Riz basmati", cooked: "riz basmati cuit", cookedPerRaw: 2.5, appliance: "plaque_induction", cookMin: 25, store: "gms", kcalPer100Cooked: 148, carbRatio: 0.33 },
+  pates_semi_completes: { label: "Pâtes semi-complètes", cooked: "pâtes semi-complètes cuites", cookedPerRaw: 2.3, appliance: "plaque_induction", cookMin: 20, store: "gms", kcalPer100Cooked: 150, carbRatio: 0.28 },
   // Quinoa à la casserole (comme le riz) : le bol du Monsieur Cuisine reste libre pour les plats du batch.
-  quinoa: { label: "Quinoa", cookedPerRaw: 2.7, appliance: "plaque_induction", cookMin: 25, store: "gms", kcalPer100Cooked: 149, carbRatio: 0.28 },
-  lentilles: { label: "Lentilles", cookedPerRaw: 2.5, appliance: "monsieur_cuisine", cookMin: 35, store: "gms", kcalPer100Cooked: 125, carbRatio: 0.16 },
-  semoule: { label: "Semoule", cookedPerRaw: 2.5, appliance: "plaque_induction", cookMin: 10, store: "gms", kcalPer100Cooked: 164, carbRatio: 0.28 },
+  quinoa: { label: "Quinoa", cooked: "quinoa cuit", cookedPerRaw: 2.7, appliance: "plaque_induction", cookMin: 25, store: "gms", kcalPer100Cooked: 149, carbRatio: 0.28 },
+  lentilles: { label: "Lentilles", cooked: "lentilles cuites", cookedPerRaw: 2.5, appliance: "monsieur_cuisine", cookMin: 35, store: "gms", kcalPer100Cooked: 125, carbRatio: 0.16 },
+  semoule: { label: "Semoule", cooked: "semoule cuite", cookedPerRaw: 2.5, appliance: "plaque_induction", cookMin: 10, store: "gms", kcalPer100Cooked: 164, carbRatio: 0.28 },
   // Varoma : 800 g de pommes de terre en quartiers par fournée (tableau vapeur du robot), ~10 min de montée en vapeur + 20 min.
-  pomme_de_terre: { label: "Pommes de terre (vapeur)", cookedPerRaw: 1, appliance: "monsieur_cuisine_varoma", cookMin: 30, roundCookedG: 800, store: "grand_frais", kcalPer100Cooked: 80, carbRatio: 0.18 },
-  patate_douce: { label: "Patate douce (rôtie)", cookedPerRaw: 1, appliance: "air_fry", cookMin: 25, store: "grand_frais", kcalPer100Cooked: 85, carbRatio: 0.2 },
+  pomme_de_terre: { label: "Pommes de terre (vapeur)", cooked: "pommes de terre vapeur", cookedPerRaw: 1, appliance: "monsieur_cuisine_varoma", cookMin: 30, roundCookedG: 800, store: "grand_frais", kcalPer100Cooked: 80, carbRatio: 0.18 },
+  patate_douce: { label: "Patate douce (rôtie)", cooked: "patate douce rôtie", cookedPerRaw: 1, appliance: "air_fry", cookMin: 25, store: "grand_frais", kcalPer100Cooked: 85, carbRatio: 0.2 },
 } as const;
 
 /** Disponibilité énergétique (EA) : indicateur de tendance 7 jours, jamais une alerte quotidienne. */
@@ -381,22 +384,10 @@ export const EA_RULES = {
   fuelingCarbsPerHour: 40,
 } as const;
 
-/** Début présumé du mouvement quotidien selon le créneau choisi (rappel Telegram 30 min avant). */
-export const MOVEMENT_SLOT_START = {
-  /** Télétravail : terminé 30 min avant le petit-déjeuner (20 min de mouvement). */
-  matin: { after: "petit_dejeuner", offsetMin: -50 },
-  /** Course vers 12h15 : début 15 min avant le déjeuner, rappel 45 min avant le déjeuner. */
-  avant_dejeuner: { after: "dejeuner", offsetMin: -15 },
-  apres_dejeuner: { after: "dejeuner", offsetMin: 30 },
-  fin_journee: { after: "collation", offsetMin: 60 },
-  apres_diner: { after: "diner", offsetMin: 45 },
-} as const;
-
-/** Jour de Bureau, créneau Matin : mouvement AVANT le départ en vélotaf (07h15), rappel à 06h30. */
-export const OFFICE_MORNING_MOVEMENT = { start: "06:40" as HHMM, reminder: "06:30" as HHMM } as const;
+/** La marche des jours sans séance ni vélotaf : à 11 h, ou après le déjeuner un jour de Bureau. */
+export const WALK = { durationMin: 30, start: "11:00" as HHMM, officeAfterLunchMin: 30 } as const;
 
 export const NOTIFICATION_RULES = {
-  movementReminderLeadMin: 30,
   /** Après une coupure, une notification manquée n'est rattrapée que si elle a moins de 2 h de retard. */
   maxCatchUpMin: 120,
 } as const;

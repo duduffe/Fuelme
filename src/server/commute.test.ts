@@ -7,7 +7,8 @@ import { loadPresence } from "./partner";
 import { commuteFor, loadDayPlan } from "./plan";
 import { setCommuteMode, setWorkMode } from "./services/day";
 import { loadContext } from "./telegram/context";
-import { athleteKeyboard, eveningBrief, morningBrief } from "./telegram/messages";
+import { loadSteps } from "./services/steps";
+import { modeLabel } from "./telegram/messages";
 
 const fresh = () => {
   const h = openDb(":memory:");
@@ -41,18 +42,15 @@ describe("transport Vélotaf / Voiture (SQLite + Telegram)", () => {
     expect(loadDayPlan(db, THU, { date: THU, time: "05:00" }).commute).toBeNull();
   });
 
-  it("brief de 06h15 (transport + bouton) et message de 18h00 la veille (transport + collation avancée)", () => {
+  it("les consignes suivent le transport ; la collation avancée avant la séance du soir", () => {
     const db = fresh();
     db.insert(workouts).values({ eventId: "sw", date: THU, startTime: "18:00", title: "Natation", discipline: "swim", durationMin: 60, tssPlanned: 40 }).run();
-    const morning = loadContext(db, THU, { date: THU, time: "06:15" });
-    const brief = morningBrief(morning.plan, morning.recipes, false);
-    expect(brief.text).toContain("Bureau 🏢 · 🚲 Vélotaf");
-    expect(brief.text).toContain("16:00 ");
-    expect(athleteKeyboard(morning.plan, false).inline_keyboard.at(-1)?.map((b) => b.callback_data)).toEqual([`office:tt:${THU}`, `commute:voiture:${THU}`]);
+    const steps = () => loadSteps(db, THU, { date: THU, time: "06:15" }).steps;
+    expect(steps().map((s) => s.title)).toContain("Pars à vélo");
+    expect(steps().find((s) => s.id === "prise:collation")?.time).toBe("16:00");
+    expect(modeLabel(loadContext(db, THU, { date: THU, time: "06:15" }).plan)).toBe("Bureau 🏢 · 🚲 Vélotaf");
     setCommuteMode(db, THU, "voiture");
-    const eve = loadContext(db, "2026-12-09", { date: "2026-12-09", time: "18:00" });
-    const msg = eveningBrief(eve.plan, eve.tomorrowPlan, eve.card, eve.tomorrowRecipes).text;
-    expect(msg).toContain("Bureau 🏢 · 🚗 Voiture");
-    expect(msg).toContain("Collation avancée à <b>16:00</b>");
+    expect(steps().map((s) => s.title)).toContain("Pars au bureau");
+    expect(modeLabel(loadContext(db, THU, { date: THU, time: "06:15" }).plan)).toBe("Bureau 🏢 · 🚗 Voiture");
   });
 });

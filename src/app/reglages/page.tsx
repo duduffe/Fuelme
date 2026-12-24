@@ -193,12 +193,12 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
 
         <Card id="notifications">
           <h2 className="font-semibold">Notifications Telegram</h2>
-                    <div className="mt-3 grid grid-cols-3 gap-3">
+          <p className="text-sm text-zinc-500">Un message par consigne, à son heure. Aucun pendant une séance.</p>
+          <div className="mt-3 grid grid-cols-2 gap-3">
             {(
               [
-                ["notify_athlete_morning", "Athlète matin"],
-                ["notify_conjoint", "Conjoint"],
-                ["notify_athlete_evening", "Athlète soir"],
+                ["notify_athlete_morning", "Réveil, jours de bureau"],
+                ["notify_conjoint", "Carte du Conjoint"],
               ] as const
             ).map(([key, label]) => (
               <label key={key} className="flex flex-col gap-1 text-sm">
@@ -207,6 +207,10 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
               </label>
             ))}
           </div>
+          <label className="mt-3 flex items-center justify-between gap-3 text-sm">
+            <span>Départ en séance : minutes avant l&apos;heure</span>
+            <input type="number" name="session_go_min" min={0} max={30} step={1} defaultValue={getSetting(db, "session_go_min")} required className={`${input} w-24`} />
+          </label>
           <div className="mt-3 grid grid-cols-2 gap-3">
             <label className="flex flex-col gap-1 text-sm">
               Bilan de la semaine
@@ -235,9 +239,9 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
 
         <Card id="motivation">
           <h2 className="font-semibold">Motivation</h2>
-          <p className="text-sm text-zinc-500">Séries de réussites, plaisirs à gagner, rappels et mantras (tableau de bord et Telegram).</p>
+          <p className="text-sm text-zinc-500">Séries de réussites, plaisirs à gagner et mantras.</p>
           <label className="mt-3 flex min-h-11 items-center justify-between gap-3 text-sm">
-            Mantras dans les messages et sur le tableau de bord
+            Un mantra au départ de chaque séance
             <input type="checkbox" name="mantras_enabled" defaultChecked={getSetting(db, "mantras_enabled")} className="h-6 w-6" />
           </label>
           <p className="mt-3 text-sm font-semibold">Mes objectifs de la semaine</p>
@@ -256,19 +260,6 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
             Vêtement repère, essayé une fois par mois
             <input type="text" name="garment_label" minLength={2} maxLength={60} required defaultValue={getSetting(db, "garment").label} className={input} />
           </label>
-          <p className="mt-3 text-sm font-semibold">Rappels Telegram (minutes avant, 0 = aucun)</p>
-          {(
-            [
-              ["intake_reminder_min", "Quoi manger, avant une prise liée à une séance", 60, 5],
-              ["session_reminder_min", "Séance : je me prépare", 180, 5],
-              ["session_go_min", "Séance : c'est l'heure, en route", 30, 1],
-            ] as const
-          ).map(([key, label, max, step]) => (
-            <label key={key} className="mt-2 flex items-center justify-between gap-3 text-sm">
-              <span>{label}</span>
-              <input type="number" name={key} min={0} max={max} step={step} defaultValue={getSetting(db, key)} required className={`${input} w-24`} />
-            </label>
-          ))}
           <label className="mt-4 flex flex-col gap-1 text-sm">
             <span className="font-semibold">Minuteur de cuisine : nom du raccourci iPhone (facultatif)</span>
             <input type="text" name="iphone_timer_shortcut" maxLength={60} defaultValue={getSetting(db, "iphone_timer_shortcut")} placeholder="Minuteur FuelMe" className={input} />
@@ -286,7 +277,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
           <p className="mt-1 text-xs text-zinc-500">
             Gagnés avec la série « Repas » : les 4 prises validées chaque jour. La série « Sport » est comptée à part.
             Un jour manqué par semaine est pardonné, et les repas libres du plan comptent comme des prises validées.
-            Telegram t&apos;annonce le matin ce qui est en jeu et te félicite une fois le palier atteint.
+            La consigne du soir annonce le plaisir en jeu ; Telegram te félicite une fois le palier atteint.
           </p>
           <label className="mt-3 flex flex-col gap-1 text-sm">
             Mes mantras (un par ligne)

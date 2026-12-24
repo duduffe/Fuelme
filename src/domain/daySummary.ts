@@ -1,14 +1,13 @@
-import { COMMUTE_RULES, DAIRY_DESSERT_PREFIX, STARCH_INFO, clearWheyPowderG } from "./constants";
+import { COMMUTE_RULES, STARCH_INFO, clearWheyPowderG } from "./constants";
 import type { DayPlan } from "./dayPlan";
-import { formatDuration } from "./fuelingText";
+import { bottleText, formatDuration } from "./fuelingText";
+import { dishName, plateOf } from "./plate";
 import type { Recipe } from "./recipe.schema";
 import type { SessionEval } from "./sessions";
-import { starchPortionG } from "./starchPortion";
 import type { HHMM } from "./time";
 import type { DayColor, MealSlot } from "./types";
 
 const hour = (t: HHMM) => t.replace(":", " h ");
-const range = ([a, b]: readonly [number, number]) => (a === b ? `${a}` : `${a}–${b}`);
 const plural = (n: number, one: string, many: string) => `${n} ${n > 1 ? many : one}`;
 const COLOR_NAME: Record<DayColor, string> = { vert: "Jour Vert", jaune: "Jour Jaune", rouge: "Jour Rouge" };
 
@@ -34,13 +33,7 @@ export function daySummary(plan: DayPlan, extra: { thawMorning?: readonly string
   return [...out, ...more.slice(0, 2)];
 }
 
-type BagRecipe = Pick<Recipe, "title"> & { starch_included?: boolean; lego?: { starch_options: readonly (keyof typeof STARCH_INFO)[] }; ingredients?: readonly { name: string; quantity: number }[]; yield_athlete_meals?: number };
-
-/** Laitage en dessert de l'Athlète (complément de leucine du catalogue) : grammes par repas, 0 s'il n'y en a pas. */
-export function dairyDessertG(r: Pick<BagRecipe, "ingredients" | "yield_athlete_meals"> | null | undefined): number {
-  const i = r?.ingredients?.find((x) => x.name.startsWith(DAIRY_DESSERT_PREFIX));
-  return i ? Math.round(i.quantity / Math.max(1, r?.yield_athlete_meals ?? 1)) : 0;
-}
+type BagRecipe = Pick<Recipe, "title"> & { starch_included?: boolean; lego?: { starch_options?: readonly (keyof typeof STARCH_INFO)[] }; ingredients?: readonly { name: string; quantity: number }[]; yield_athlete_meals?: number };
 
 /** Une chose à mettre dans le sac : clé stable, libellé court (bouton), texte complet. */
 export interface BagItem {
@@ -58,27 +51,28 @@ export function officeBagItems(plan: DayPlan, recipes: Partial<Record<MealSlot, 
   const out: BagItem[] = [];
   const put = (key: string, label: string, text: string) => out.push({ key, label, text });
   const intake = (k: string) => plan.intakes.find((i) => i.kind === k);
+  const plate = (slot: MealSlot) => { const i = intake(slot); return i ? plateOf(i, recipes[slot]) : null; };
+  const withNuts = (slot: MealSlot) => { const nuts = plate(slot)?.nuts; return nuts ? `, avec ${nuts}` : ""; };
   const breakfast = recipes.petit_dejeuner;
-  if (breakfast) put("petit_dejeuner", "Petit-déj", `Petit-déjeuner : ${breakfast.title}`);
+  if (breakfast) put("petit_dejeuner", "Petit-déj", `Petit-déjeuner : ${dishName(breakfast.title)}${withNuts("petit_dejeuner")}`);
   const lunch = recipes.dejeuner;
-  const starch = intake("dejeuner")?.starch;
-  const kind = lunch?.lego?.starch_options[0];
-  if (lunch)
-    put("dejeuner", "Boîte déjeuner", `Boîte du déjeuner : ${lunch.title}${lunch.starch_included ? " (plat complet)" : starch ? ` + ${starchPortionG(starch.value, kind)} g de ${(kind ? STARCH_INFO[kind].label : "féculents").toLowerCase()} (poids cuit)` : ""}`);
+  const side = plate("dejeuner");
+  if (lunch) put("dejeuner", "Boîte déjeuner", `Boîte du déjeuner : ${dishName(lunch.title)}${lunch.starch_included ? " (plat complet)" : side?.starch ? `, avec ${side.starch}` : ""}`);
   else put("dejeuner", "Déjeuner", "Déjeuner : aucun plat prévu au menu");
-  const dessert = dairyDessertG(lunch);
-  if (dessert > 0) put("dessert", "Dessert", `Dessert du déjeuner : ${dessert} g de skyr ou de fromage blanc (ou 1 yaourt, ou 20 g de fromage), pour la leucine`);
+  // L'huile voyage à part : les crudités restent croquantes.
+  if (side?.starter) put("entree", intake("dejeuner")?.starter ? "Entrée" : "Huile", `Entrée du déjeuner : ${side.starter}${side.starter.includes("huile") ? ", dans un petit pot" : ""}`);
+  if (side?.dessert) put("dessert", "Dessert", `Dessert du déjeuner : ${side.dessert}`);
   const snack = recipes.collation;
-  if (snack) put("collation", "Collation", `Collation : ${snack.title}`);
-  for (const [k, label] of [["tampon", "Tampon"], ["tampon_seance", "Mini-tampon"], ["pont", "Pont liquide"]] as const) {
+  if (snack) put("collation", "Collation", `Collation : ${dishName(snack.title)}${withNuts("collation")}`);
+  for (const [k, label] of [["tampon", "Avant séance"], ["tampon_seance", "Avant séance"], ["pont", "Entre 2 séances"]] as const) {
     const i = intake(k);
     const what = i?.notes[0]?.split(" — ")[0];
     // Le tampon pris à la maison avant le départ (7 h 00, vélotaf à 7 h 15) n'a rien à faire dans le sac.
-    if (i && what && i.time >= COMMUTE_RULES.outbound) put(k, label, `${i.label} de ${hour(i.time)} : ${what}`);
+    if (i && what && i.time >= COMMUTE_RULES.outbound) put(k, label, `${i.label}, à ${hour(i.time)} : ${what}`);
   }
   const shaker = intake("shaker");
   if (shaker) put("shaker", "Shaker + whey", `Shaker vide + ${clearWheyPowderG(shaker.protein.value)} g de Clear Whey (${shaker.protein.value} g de protéines), pour après la séance`);
-  for (const [n, f] of plan.intraFueling.entries()) put(`glucides_${n + 1}`, plan.intraFueling.length > 1 ? `Glucides séance ${n + 1}` : "Glucides séance", `Pour « ${f.title} » : ${range(f.totalCarbsG)} g de glucides (gels ou boisson)`);
+  for (const [n, f] of plan.intraFueling.entries()) put(`glucides_${n + 1}`, plan.intraFueling.length > 1 ? `Gourde séance ${n + 1}` : "Gourde", `Pour « ${f.title} », ${bottleText(f)}`);
   // Toujours dans le sac (« je prendrai des électrolytes dans mon sac, comme ça je serai toujours prête ») ; pas de rappel d'hydratation.
   put("electrolytes", "Électrolytes", "Électrolytes");
   return out;

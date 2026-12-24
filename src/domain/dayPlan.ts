@@ -25,15 +25,18 @@ import {
   type CommuteMode,
   type GramTarget,
   type MealSchedule,
+  WALK,
   WEEKEND_BREAKFAST,
 } from "./constants";
+import { cruditeFor, cruditeText } from "./crudites";
 import { LUTEAL_RULES } from "./luteal";
 import { CHECKPOINT, stepCutG } from "./checkpoint";
+import type { FatPart } from "./fatBudget";
 import { goalPhase, maintenanceCarbs, type GoalInput, type GoalPhase } from "./goal";
 import { RECOVERY_RULES, recoveryStatus } from "./recovery";
 import { computeJ1, workoutsForTonightsDinner, type J1Result } from "./j1";
 import { hardEffortsOf, mealWindows, type MealWindow } from "./riche";
-import { hrvIsLow, movementSlotTiming, movementStatus, proposeMovement } from "./movement";
+import { movementStatus, proposeMovement } from "./movement";
 import { cardioBlocks, categorize, effectiveStart, evaluateSessions, hasAssumedStart, isRunWalk, type EffortBlock, type SessionEval } from "./sessions";
 import { addDays, compareLocal, fromMinutes, isoWeekday, toMinutes, type HHMM, type IsoDate, type LocalNow } from "./time";
 import {
@@ -41,7 +44,6 @@ import {
   type DayColor,
   type MealSlot,
   type MovementMode,
-  type MovementSlot,
   type MovementStatus,
   type WellnessPoint,
   type Workout,
@@ -83,6 +85,13 @@ export interface Intake {
   starch: (GramTarget & { color: DayColor; bonusG?: number; topUpG?: number; cutG?: number }) | null;
   /** Repas pauvre en graisses (vidange gastrique avant grosse séance en Jour Rouge). */
   lowFat: boolean;
+  /**
+   * Huile et noix de cette prise, posées par `withFats` une fois les plats connus. `null` : rien à ajouter ;
+   * absent : menu incomplet, quantité inconnue.
+   */
+  fat?: FatPart | null;
+  /** Crudité de l'entrée, déjà choisie et pesée (« 100 g de carottes râpées ») ; absente quand il n'y a pas d'entrée. */
+  starter?: string;
   /** Règle J-1, ou séance dure dans les 24 h (cadre Riché) : légumes cuits digestes à la place des crudités. */
   cookedVegInsteadOfRaw: boolean;
   /** Cadre Riché : séance dure dans les 24 h (`preEffort`), compétition dans les 48 h (`raceSoon`) — titres. */
@@ -144,7 +153,8 @@ export interface DayPlan {
       goal: GoalPhase;
     };
   };
-  movement: { mode: MovementMode; reasons: string[]; slot: MovementSlot | null; status: MovementStatus };
+  /** `start` : heure de la marche du jour, `null` quand une séance ou le vélotaf suffit. */
+  movement: { mode: MovementMode; reason: string; start: HHMM | null; status: MovementStatus };
   /** Garde-fou récupération : « Vert entretien » (dîner à 160 g de féculents). */
   recovery: { maintenance: boolean; degraded: string[] };
   /** Phase lutéale appliquée (jour avec séance cardio ou musculation). */
@@ -174,8 +184,6 @@ export interface DayPlanInput {
   hrvSeries: readonly WellnessPoint[];
   /** Compétitions des jours suivants non couvertes par `workouts.tomorrow` (J+2), pour la fenêtre Riché de 48 h. */
   upcomingRaces?: readonly UpcomingRace[];
-  tendonStiffness: boolean;
-  movementSlot: MovementSlot | null;
   movementManualStatus: MovementStatus;
   schedules?: { office: MealSchedule; remote: MealSchedule };
   options?: DayPlanOptions;
@@ -383,16 +391,8 @@ export function computeDayPlan(rawInput: DayPlanInput): DayPlan {
   const tomorrowSchedule = scheduleFor(input.office.tomorrow, addDays(input.date, 1));
 
   // Vélotaf détecté seulement les jours de Bureau en vélo (en voiture, un HT court reste une séance).
-  const bikeYesterday = input.office.yesterday && input.commuteAround?.yesterday !== "voiture";
   const bikeTomorrow = input.office.tomorrow && input.commuteAround?.tomorrow !== "voiture";
   const sessions = evaluateSessions(input.workouts.today, bike);
-  // Hier : une séance seulement planifiée et jamais synchronisée comme réalisée n'a pas eu lieu
-  // (sauf si « hier » est encore dans le futur, ex. génération du menu de la semaine suivante).
-  const yesterdayDate = addDays(input.date, -1);
-  const yesterdayEvals = evaluateSessions(
-    input.workouts.yesterday.filter((w) => w.status === "completed" || yesterdayDate >= input.now.date),
-    bikeYesterday,
-  );
   const tomorrowForDinner = evaluateSessions(
     workoutsForTonightsDinner(input.workouts.tomorrow, input.date),
     bikeTomorrow,
@@ -406,13 +406,8 @@ export function computeDayPlan(rawInput: DayPlanInput): DayPlan {
   const dinnerColor = j1.active ? upgradeColor(color) : color;
 
   // --- Mouvement quotidien ---
-  const proposal = proposeMovement({
-    todayEvals: sessions,
-    yesterdayEvals,
-    hrvLow: hrvIsLow(input.hrvSeries, input.date),
-    tendonStiffness: input.tendonStiffness,
-  });
-  const movementState = movementStatus(input.movementManualStatus, input.workouts.today, proposal.mode);
+  const proposal = proposeMovement(sessions, bike);
+  const movementState = movementStatus(input.movementManualStatus, input.workouts.today);
 
   // --- Repas principaux ---
   const intakes: Intake[] = MEAL_SLOTS.map((slot) => {
@@ -422,8 +417,6 @@ export function computeDayPlan(rawInput: DayPlanInput): DayPlan {
     const cookedVeg = slot === "diner" && j1.active;
     if (cookedVeg) notes.push("Légumes cuits digestes à la place des crudités (anticipation J-1)");
     if (slot === "diner" && j1.active && j1.reason) notes.push(j1.reason);
-    if (slot === "dejeuner" && input.movementSlot === "apres_dejeuner")
-      notes.push("Mouvement juste après : alléger graisses et crudités (reportées au dîner)");
     if (slot === "collation" && bike) notes.push("Goûter pré-côte avant le vélotaf retour");
     if (travel) notes.push("Hors maison (déplacement) : protéines d'abord, puis légumes, puis glucides");
     return {
@@ -627,9 +620,8 @@ export function computeDayPlan(rawInput: DayPlanInput): DayPlan {
       meal.notes.push(`Avant « ${w.preEffort} » (Riché) : fruit mûr peu acide (banane, kaki) ou compote`);
     }
     if (w?.raceSoon) meal.notes.push(`Approche de « ${w.raceSoon} » (Riché) : sans gluten, lait de vache ni pommes de terre (riz basmati)`);
-    const movesAfter = meal.kind === "dejeuner" && input.movementSlot === "apres_dejeuner";
-    if (main && !w?.preEffort && !meal.cookedVegInsteadOfRaw && !travel && !movesAfter)
-      meal.notes.push("Entrée : crudités + 1 c. à s. d'huile de colza à cru (Riché)");
+    if ((meal.kind === "dejeuner" || meal.kind === "diner") && !w?.preEffort && !meal.cookedVegInsteadOfRaw && !travel)
+      meal.starter = cruditeText(cruditeFor(input.date, meal.kind));
   }
 
   // --- Phase lutéale : seulement les jours avec une séance cardio ou de musculation ---
@@ -649,22 +641,19 @@ export function computeDayPlan(rawInput: DayPlanInput): DayPlan {
       id: e.workout.id as string | null,
       needed: e.intense || e.workout.durationMin > PRE_EFFORT_BUFFER.easyMaxMin || breakfast - toMinutes(e.end) > PRE_EFFORT_BUFFER.breakfastWithinMin,
     }));
-  // Vélotaf aller et mouvement du matin ne demandent pas de tampon, mais s'ils passent avant une séance qui en
-  // demande un, le tampon se prend avant eux.
+  // Le vélotaf aller ne demande pas de tampon, mais s'il passe avant une séance qui en demande un, le tampon se prend avant lui.
   if (bike && toMinutes(COMMUTE_RULES.outbound) < breakfast)
     preBreakfast.push({ start: toMinutes(COMMUTE_RULES.outbound), title: "Vélotaf aller", id: null, needed: false });
-  if (input.movementSlot === "matin" && proposal.mode !== "covered" && movementState === "pending")
-    preBreakfast.push({ start: toMinutes(movementSlotTiming("matin", input.office.today, schedule).start), title: "Mouvement du matin", id: null, needed: false });
   const first = preBreakfast.sort((a, b) => a.start - b.start)[0];
   const demanding = preBreakfast.find((p) => p.needed);
   if (first && demanding) {
     const kind = PRE_EFFORT_BUFFER.carbs;
     const carbs = lutealApplied ? Math.min(LUTEAL_RULES.bufferMaxCarbsG, kind.carbsG + LUTEAL_RULES.bufferExtraCarbsG) : kind.carbsG;
-    const content = lutealApplied ? `${kind.content} ; phase lutéale : ${carbs} g de glucides au total` : kind.content;
+    const content = lutealApplied ? kind.lutealContent : kind.content;
     intakes.push({
       kind: "tampon",
       time: fromMinutes(first.start - PRE_EFFORT_BUFFER.leadMin),
-      label: "Tampon avant la séance",
+      label: "Avant la séance",
       protein: { value: 0, range: [0, 0] },
       carbsG: carbs,
       starch: null,
@@ -684,7 +673,7 @@ export function computeDayPlan(rawInput: DayPlanInput): DayPlan {
     intakes.push({
       kind: "pont",
       time: sp.bridge.time,
-      label: "Pont énergétique liquide",
+      label: "Entre les deux séances",
       protein: { value: 0, range: [0, 0] },
       carbsG: 0,
       starch: null,
@@ -755,23 +744,10 @@ export function computeDayPlan(rawInput: DayPlanInput): DayPlan {
       const inSpan = sessions.filter((e) => sp.starts.includes(e.start) && (e.category === "cardio" || e.category === "strength"));
       return { start: toMinutes(sp.start), title: sp.title, id: sp.lastId, cardio: inSpan.some((e) => e.category === "cardio" || e.intense) };
     }),
-    // Mouvement : course / marche (run_walk) seulement, jamais une simple marche rapide (fast_walk).
+    // Petite course (≤ 25 min) seulement, jamais une simple marche.
     ...sessions
       .filter((e) => e.category === "movement" && e.workout.discipline !== "walk")
       .map((e) => ({ start: toMinutes(e.start), title: e.workout.title, id: e.workout.id as string | null, cardio: e.intense })),
-    ...(input.movementSlot && proposal.mode === "run_walk" && movementState === "pending"
-      ? [{
-          start: toMinutes(movementSlotTiming(input.movementSlot, input.office.today, {
-            petit_dejeuner: intakes.find((i) => i.kind === "petit_dejeuner")?.time ?? schedule.petit_dejeuner,
-            dejeuner: intakes.find((i) => i.kind === "dejeuner")?.time ?? schedule.dejeuner,
-            collation: intakes.find((i) => i.kind === "collation")?.time ?? schedule.collation,
-            diner: intakes.find((i) => i.kind === "diner")?.time ?? schedule.diner,
-          }).start),
-          title: "Mouvement (course / marche)",
-          id: null as string | null,
-          cardio: false,
-        }]
-      : []),
   ].sort((a, b) => a.start - b.start);
   for (const s of between) {
     // La séance qui a fait avancer la collation est couverte par celle-ci (pas de mini-tampon en plus).
@@ -786,7 +762,7 @@ export function computeDayPlan(rawInput: DayPlanInput): DayPlan {
     intakes.push({
       kind: "tampon_seance",
       time: fromMinutes(s.start - PRE_SESSION_BUFFER.leadMin),
-      label: "Mini-tampon pré-séance",
+      label: "Avant la séance",
       protein: PROTEIN.buffer,
       carbsG: carbs,
       starch: null,
@@ -794,7 +770,7 @@ export function computeDayPlan(rawInput: DayPlanInput): DayPlan {
       cookedVegInsteadOfRaw: false,
       officeFriendlyRequired: false,
       postEffort: false,
-      notes: [`${kind.content}${carbs !== kind.carbsG ? ` (phase lutéale : ${carbs} g de glucides)` : ""} — 30–45 min avant « ${s.title} » (dernière prise il y a ${Math.floor((s.start - last) / 60)} h ${String((s.start - last) % 60).padStart(2, "0")})`],
+      notes: [`${carbs !== kind.carbsG ? kind.lutealContent : kind.content} — 30–45 min avant « ${s.title} » (dernière prise il y a ${Math.floor((s.start - last) / 60)} h ${String((s.start - last) % 60).padStart(2, "0")})`],
       workoutId: s.id,
       locked: false,
     });
@@ -822,12 +798,6 @@ export function computeDayPlan(rawInput: DayPlanInput): DayPlan {
     (acc, f) => [acc[0] + f.totalCarbsG[0], acc[1] + f.totalCarbsG[1]],
     [0, 0],
   );
-
-  // « ½ HiPRO » : proposé seulement si l'autre moitié de la bouteille a sa place dans la journée (une deuxième prise
-  // à 15 g le même jour). Sinon on n'ouvre pas une bouteille pour en laisser la moitié : Clear Whey seule.
-  const HALF = " (ou ½ HiPRO à boire)";
-  if (intakes.filter((x) => x.notes.some((n) => n.includes(HALF))).length < 2)
-    for (const x of intakes) x.notes = x.notes.map((n) => n.replace(HALF, ""));
 
   // --- Objectif « m'affiner » / entretien (phase de saison et pauses automatiques) ---
   const goal: GoalPhase = goalPhase({
@@ -920,8 +890,8 @@ export function computeDayPlan(rawInput: DayPlanInput): DayPlan {
     },
     movement: {
       mode: proposal.mode,
-      reasons: proposal.reasons,
-      slot: input.movementSlot,
+      reason: proposal.reason,
+      start: proposal.mode === "covered" ? null : input.office.today ? fromMinutes(mealTime("dejeuner") + WALK.officeAfterLunchMin) : WALK.start,
       status: movementState,
     },
     recovery: { maintenance, degraded: maintenance ? rec.degraded : [] },

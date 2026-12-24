@@ -1,7 +1,7 @@
 import { and, eq, gte, like, lte } from "drizzle-orm";
 import type { DayPlan } from "@/domain/dayPlan";
 import {
-  dayComplete, isComeback, mealStreak, pickMantra, remainingToday, sportWeeks, stakeFor, stakeLines,
+  dayComplete, isComeback, mealStreak, pickMantra, remainingToday, sportWeeks, stakeFor,
   type Mantra, type MantraMoment, type Reward, type SportDay, type SportWeeks, type Stake, type Streak, type StreakDay,
 } from "@/domain/motivation";
 import { movementStatus } from "@/domain/movement";
@@ -101,7 +101,7 @@ function loadDays(db: Db, from: IsoDate, to: IsoDate): StreakDay[] {
   return days;
 }
 
-/** Journées `from` → `to` vues par la série « Sport » : une séance faite (ni vélotaf) ou le mouvement du jour. */
+/** Journées `from` → `to` vues par la série « Sport » : une séance faite (ni vélotaf) ou la marche du jour. */
 function loadSportDays(db: Db, from: IsoDate, to: IsoDate): SportDay[] {
   const byDate = new Map<IsoDate, Workout[]>();
   for (const w of listWorkoutsBetween(db, from, to)) byDate.set(w.date, [...(byDate.get(w.date) ?? []), w]);
@@ -111,7 +111,7 @@ function loadSportDays(db: Db, from: IsoDate, to: IsoDate): SportDay[] {
   for (let date = from; date <= to; date = addDays(date, 1)) {
     const done = (byDate.get(date) ?? []).filter((w) => w.status === "completed");
     const active =
-      movementStatus(manual.get(date) ?? "pending", done, "run_walk") === "done" ||
+      movementStatus(manual.get(date) ?? "pending", done) === "done" ||
       (done.length > 0 && evaluateSessions(done, isOfficeDay(db, date)).some((e) => isSession(e.category)));
     days.push({ date, active, ...(vacationOn(vacations, date) ? { off: true } : {}) });
   }
@@ -198,33 +198,17 @@ export function mantraFor(db: Db, plan: DayPlan, moment: MantraMoment): Mantra |
 }
 
 /**
- * Motivation complète, pour « Détail » dans Telegram (texte brut, à échapper) : séries en cours, enjeu du
- * jour (« si je fais bien ma journée, je complète la série et je gagne X ») le matin et avant les
- * séances, puis le mantra. Les félicitations partent à part, une fois la série complétée.
- */
-export function motivationLines(db: Db, plan: DayPlan, now: LocalNow, moment: MantraMoment): string[] {
-  const m = loadMotivation(db, now);
-  const out: string[] = [];
-  const lines = ([["Repas", m.meals, "jours"], ["Sport", m.sport, "semaines"]] as const).filter(([, s]) => s.current >= 2).map(([label, s, unit]) => `${label} : ${s.current} ${unit}`);
-  if (lines.length) out.push(`🔥 Séries · ${lines.join(" · ")}`);
-  if (!m.offPlanToday && (moment !== "soir" || !m.stake.todayDone)) out.push(...stakeLines(m.stake, m.remaining));
-  const mantra = mantraFor(db, plan, moment);
-  if (mantra) out.push(`💬 « ${mantra.text} »`);
-  return out;
-}
-
-/**
- * Version courte pour les notifications : la série en cours ou le plaisir à gagner aujourd'hui (une ligne au
- * plus ; rien avant une séance), puis le mantra. Le reste est dans « Détail » et dans l'appli.
+ * Une ligne de motivation, avec le message qui la porte : le soir, la série ou le plaisir que la journée fait gagner ;
+ * avant la séance, un mantra ; avec le bilan du dimanche (« matin »), les deux.
  */
 export function shortMotivationLines(db: Db, plan: DayPlan, now: LocalNow, moment: MantraMoment): string[] {
   const out: string[] = [];
   if (moment !== "seance") {
     const { stake, meals, offPlanToday } = loadMotivation(db, now);
-    if (stake.today && !stake.todayDone && !offPlanToday) out.push(`🎁 Tes 4 prises aujourd'hui = ${stake.today.reward}`);
+    if (stake.today && !stake.todayDone && !offPlanToday) out.push(`🎁 Journée suivie = ${stake.today.reward}`);
     else if (meals.current >= 2) out.push(`🔥 Série repas : ${meals.current} jours`);
   }
-  const mantra = mantraFor(db, plan, moment);
+  const mantra = moment === "soir" ? null : mantraFor(db, plan, moment);
   if (mantra) out.push(`💬 « ${mantra.text} »`);
   return out;
 }

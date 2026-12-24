@@ -5,7 +5,8 @@ import { workouts } from "./db/schema";
 import { setSetting } from "./db/settings";
 import { goalFor, loadDayPlan } from "./plan";
 import { listMeasures, saveMeasure } from "./services/body";
-import { briefFrom, dayDetails, morningBrief, weeklySummaryMessage } from "./telegram/messages";
+import { loadSteps } from "./services/steps";
+import { weeklySummaryMessage } from "./telegram/messages";
 import { loadContext } from "./telegram/context";
 
 const fresh = () => {
@@ -34,14 +35,14 @@ describe("suivi « m'affiner » depuis SQLite", () => {
     expect(saveMeasure(db, { date: "2026-12-27", weightKg: null, waistCm: null, hipsCm: null, armCm: 31 })).toEqual({ ok: true });
   });
 
-  it("brief du matin : mensurations le jour prévu seulement, plus rien une fois notées", () => {
+  it("mensurations dans la première consigne du jour prévu seulement, plus rien une fois notées", () => {
     const db = fresh();
-    const brief = (date: string) => briefFrom(loadContext(db, date, { date, time: "06:15" })).text;
-    expect(brief("2026-12-25")).not.toContain("Mensurations");
-    expect(brief("2026-12-26")).toContain("Mensurations ce matin");
-    expect(brief("2026-12-27")).not.toContain("Mensurations");
+    const first = (date: string) => loadSteps(db, date, { date, time: "06:15" }).steps[0]!;
+    const asked = (date: string) => JSON.stringify(first(date).lines).includes("tes 4 mesures");
+    expect(["2026-12-25", "2026-12-26", "2026-12-27"].map(asked)).toEqual([false, true, false]);
+    expect(first("2026-12-26").link).toEqual({ label: "Noter mes mesures", href: "/progres#mesures" });
     saveMeasure(db, { date: "2026-12-26", weightKg: null, waistCm: 90, hipsCm: null });
-    expect(brief("2026-12-26")).not.toContain("Mensurations");
+    expect(asked("2026-12-26")).toBe(false);
   });
 
   it("rétention d'eau : la mesure est gardée mais marquée, et la case se décoche", () => {
@@ -61,7 +62,6 @@ describe("suivi « m'affiner » depuis SQLite", () => {
     const after = loadDayPlan(db, NOW.date, NOW);
     expect(after.targets.energy).toMatchObject({ deficitKcal: [0, 0], goal: { phase: "entretien", reasons: ["perte_rapide"] } });
     expect(after.intakes.find((i) => i.kind === "dejeuner")?.starch?.value).toBeGreaterThan(before.intakes.find((i) => i.kind === "dejeuner")!.starch!.value);
-    expect(dayDetails(after, {}).text).toContain("Pas de déficit : perte de poids plus rapide que 0,5 % par semaine");
   });
 
   it("compétition A dans les 7 jours, ou réglage « entretien » : pas de déficit", () => {
@@ -73,14 +73,13 @@ describe("suivi « m'affiner » depuis SQLite", () => {
     expect(loadDayPlan(db2, NOW.date, NOW).targets.energy).toMatchObject({ deficitKcal: [0, 0], goal: { reasons: ["reglage"] } });
   });
 
-  it("rappel de créatine dans le brief du matin (facultatif) ; suivi dans le bilan du dimanche", () => {
+  it("créatine avec le petit-déjeuner (facultatif) ; suivi dans le bilan du dimanche", () => {
     const db = fresh();
     const ctx = loadContext(db, NOW.date, NOW);
     expect(ctx.creatineG).toBeNull();
     setSetting(db, "creatine_reminder", { enabled: true, doseG: 3 });
-    const on = loadContext(db, NOW.date, NOW);
-    expect(morningBrief(on.plan, on.recipes, false, { creatineG: on.creatineG }).text).toContain("💊 Créatine : 3 g");
-    const summary = { days: 6, proteinDays: 5, postEffortDays: 3, postEffortHeldDays: 3, goals: [], ea: { status: "moderee" as const, average: 36, previousAverage: 35 } };
+    expect(loadSteps(db, NOW.date, NOW).steps.find((s) => s.id === "prise:petit_dejeuner")!.lines.at(-1)!.text).toBe("Avec 3 g de créatine.");
+    const summary = { days: 6, forgottenDays: 0, proteinDays: 5, postEffortDays: 3, postEffortHeldDays: 3, goals: [], ea: { status: "moderee" as const, average: 36, previousAverage: 35 } };
     const msg = weeklySummaryMessage(summary, true, [], ["Tour de taille : 90,5 cm"]).text;
     expect(msg).toContain("📏 <b>Suivi</b>");
     expect(msg).toContain("Tour de taille : 90,5 cm");

@@ -65,7 +65,6 @@ export const SETTINGS_SCHEMA = {
   car_default_weekdays: z.array(z.number().int().min(1).max(7)).default([]),
   meal_schedule_remote: MealScheduleSchema.default(MEAL_SCHEDULE.remote),
   notify_athlete_morning: hhmm.default("06:15"),
-  notify_athlete_evening: hhmm.default("18:00"),
   notify_conjoint: hhmm.default("17:30"),
   /** Bilan de la semaine sur Telegram (1 = lundi … 7 = dimanche), avant le batch. */
   weekly_summary_day: z.number().int().min(1).max(7).default(7),
@@ -129,20 +128,18 @@ export const SETTINGS_SCHEMA = {
     }),
   /** Mini-batch du mercredi soir (bases du jeudi au dimanche) quand le temps du soir le permet. */
   midweek_batch: z.boolean().default(true),
-  /** Motivation : mantras dans les messages et sur le tableau de bord. */
+  /** Motivation : mantras sur l'accueil et avec le départ en séance. */
   mantras_enabled: z.boolean().default(true),
   /** Mantras personnels de l'Athlète (un jour sur deux le matin et avant les séances). */
   custom_mantras: z.array(z.string().trim().min(3).max(200)).max(40).default([]),
-  /** Rappel Telegram avant chaque séance prévue (minutes ; 0 = pas de rappel). */
-  session_reminder_min: z.number().int().min(0).max(180).default(60),
-  /** Rappel « c'est l'heure, en route » juste avant la séance (minutes ; 0 = pas de rappel). */
+  /** Départ en séance : la consigne « Pars à… » arrive tant de minutes avant l'heure de la séance. */
   session_go_min: z.number().int().min(0).max(30).default(5),
   /** Minuteurs de cuisine en cours (vue « Cuisiner ») : message Telegram à l'heure de fin, même écran verrouillé. */
   cook_timers: z.array(z.object({ key: z.string().max(80), label: z.string().max(300), endsAt: z.number().int() })).max(20).default([]),
   /** Nom du raccourci iPhone (app Raccourcis) qui lance le minuteur de l'Horloge ; vide = désactivé. */
   iphone_timer_shortcut: z.string().trim().max(60).default(""),
-  /** Rappel « quoi manger » avant une prise liée à une séance (minutes ; 0 = pas de rappel). */
-  intake_reminder_min: z.number().int().min(0).max(60).default(15),
+  /** Dernier imprévu : la réponse reste une heure sur l'accueil. */
+  surprise_note: z.object({ date: isoDate, time: hhmm, title: z.string().max(300), lines: z.array(z.string().max(600)).max(20) }).nullable().default(null),
   /** Plaisirs gagnés par palier de la série « Repas ». */
   streak_rewards: z
     .array(z.object({ at: z.number().int().min(1).max(365), reward: z.string().trim().min(2).max(120) }))
@@ -205,6 +202,8 @@ export const SETTINGS_SCHEMA = {
   season_plan: z.object({ enabled: z.boolean(), start: isoDate, launch: isoDate, lossUntil: isoDate, race: isoDate }).default({ ...DEFAULT_SEASON }),
   /** Règles du lancement cochées, par jour. */
   launch_checks: z.record(isoDate, z.array(z.enum(LAUNCH_CHECKS))).default({}),
+  /** Consignes marquées « Fait », par jour (les prises, elles, sont dans le journal des repas) ; « soir » = « Journée suivie ». */
+  steps_done: z.record(isoDate, z.array(z.string().max(60)).max(40)).default({}),
   /** Rappel quotidien de créatine (3 à 5 g), facultatif. */
   creatine_reminder: z.object({ enabled: z.boolean(), doseG: z.number().min(3).max(5) }).default({ enabled: false, doseG: 3 }),
 } as const;

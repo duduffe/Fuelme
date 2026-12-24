@@ -1,14 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
-  congratulation, DEFAULT_REWARDS, formatRewards, intakeReminders, intakeRemindersToSend, isComeback, isSessionIntake, MANTRAS, mantraThemes, mealStreak,
-  nextReward, parseCustomMantras, parseRewards, pickMantra, remainingToday, remindersToSend, rewardAt, sessionReminders, sportWeeks, stakeFor, stakeLines,
+  congratulation, DEFAULT_REWARDS, formatRewards, isComeback, MANTRAS, mantraThemes, mealStreak,
+  nextReward, parseCustomMantras, parseRewards, pickMantra, remainingToday, rewardAt, sportWeeks, stakeFor, streakLine,
   type SportDay, type StreakDay,
 } from "./motivation";
-import { computeDayPlan } from "./dayPlan";
-import { planInput } from "./fixtures.test-utils";
 import { addDays } from "./time";
-import { evaluateSessions } from "./sessions";
-import { wo } from "./fixtures.test-utils";
 
 const OFFICE = { isOfficeDay: true, hasSession: true };
 const HOME = { isOfficeDay: false, hasSession: false };
@@ -148,94 +144,29 @@ describe("plaisirs à gagner (série « Repas »)", () => {
     expect(mealStreak([day(-1), day(0)], TODAY, [{ at: 2, reward: "Sieste" }]).milestone).toBe(2);
   });
 
-  it("enjeu du jour : « si je fais bien ma journée, je complète la série et je gagne X »", () => {
+  it("enjeu du jour : le plaisir que la journée fait gagner, ou la distance du prochain", () => {
     const week = [-6, -5, -4, -3, -2, -1].map((o) => day(o));
     const today = day(0, 1);
     const stake = stakeFor(meals(...week, today), DEFAULT_REWARDS);
     expect(stake).toMatchObject({ reach: 7, todayDone: false, today: DEFAULT_REWARDS[2], next: { at: 10, inDays: 4 } });
-    expect(stakeLines(stake, remainingToday(today))).toEqual([
-      `🎯 Tes 4 prises aujourd'hui (3 prises à valider) = série de 7 jours complétée → 🎁 ${DEFAULT_REWARDS[2]!.reward}`,
-    ]);
+    expect(remainingToday(today)).toEqual(["3 prises à valider"]);
     // Pas de palier aujourd'hui : on annonce le prochain plaisir et la distance.
     const early = stakeFor(meals(day(-1), today), DEFAULT_REWARDS);
     expect(early).toMatchObject({ reach: 2, today: null, next: { at: 3, inDays: 2 } });
-    expect(stakeLines(early, ["3 prises à valider"])).toEqual([
-      "🎯 Tes 4 prises aujourd'hui (3 prises à valider) = 2 jours de série",
-      `🎁 Encore 2 jours à 4 prises pour gagner : ${DEFAULT_REWARDS[0]!.reward}`,
-    ]);
     // Journée déjà complète : plus rien à annoncer.
-    expect(stakeLines(stakeFor(meals(...week, day(0)), DEFAULT_REWARDS), [])).toEqual([]);
+    expect(stakeFor(meals(...week, day(0)), DEFAULT_REWARDS).todayDone).toBe(true);
+    expect(remainingToday(day(0))).toEqual([]);
   });
 });
 
-describe("rappels de séance", () => {
-  const sessions = evaluateSessions([
-    wo({ id: "a", title: "Natation seuils", discipline: "swim", startTime: "18:00", durationMin: 60 }),
-    wo({ id: "b", title: "Renforcement", discipline: "strength", startTime: "06:30", durationMin: 45, status: "completed" }),
-    wo({ id: "c", title: "Footing", discipline: "run", startTime: null, durationMin: 40, timingOverride: "midi" }),
-    wo({ id: "d", title: "Sortie zappée", discipline: "ride", startTime: "20:00", durationMin: 60, status: "skipped" }),
-  ], false);
-
-  const LEADS = { prepMin: 60, goMin: 5 };
-
-  it("1 h avant puis 5 min avant chaque séance encore à faire ; rien pour les séances réalisées ou zappées ; 0 = étape désactivée", () => {
-    const r = sessionReminders({ sessions }, LEADS);
-    expect(r.filter((x) => x.stage === "prep").map((x) => x.title).sort()).toEqual(["Footing", "Natation seuils"]);
-    expect(r).toHaveLength(4);
-    expect(r.find((x) => x.title === "Natation seuils" && x.stage === "prep")).toMatchObject({ due: "17:00", start: "18:00", timed: true });
-    expect(r.find((x) => x.title === "Natation seuils" && x.stage === "go")).toMatchObject({ due: "17:55", start: "18:00" });
-    expect(r.find((x) => x.title === "Footing")!.timed).toBe(false);
-    expect(sessionReminders({ sessions }, { prepMin: 0, goMin: 0 })).toEqual([]);
-    expect(sessionReminders({ sessions }, { prepMin: 60, goMin: 0 }).every((x) => x.stage === "prep")).toBe(true);
-  });
-
-  it("envoi : chaque étape une seule fois, jamais après le début ; en retard, seul le « départ » part", () => {
-    const r = sessionReminders({ sessions }, LEADS).filter((x) => x.title === "Natation seuils");
-    const at = (time: string, sent: string[] = []) => remindersToSend(r, TODAY, { date: TODAY, time }, new Set(sent)).map((x) => x.stage);
-    expect([at("16:59"), at("17:00"), at("17:45"), at("18:00")]).toEqual([[], ["prep"], ["prep"], []]);
-    expect(at("17:10", [r.find((x) => x.stage === "prep")!.id])).toEqual([]);
-    expect(at("17:55", [r.find((x) => x.stage === "prep")!.id])).toEqual(["go"]);
-    expect(at("17:57")).toEqual(["go"]); // serveur redémarré tard : pas de « dans 1 h » à 3 min du départ
-    expect(at("17:57", r.map((x) => x.id))).toEqual([]);
-    expect(remindersToSend(r, TODAY, { date: addDays(TODAY, 1), time: "17:10" }, new Set())).toEqual([]);
-  });
-});
-
-describe("rappel « quoi manger » avant une prise liée à une séance", () => {
-  const plan = computeDayPlan(planInput({
-    office: { yesterday: false, today: true, tomorrow: false },
-    workouts: {
-      yesterday: [], tomorrow: [],
-      today: [
-        wo({ id: "m", title: "Renforcement", discipline: "strength", startTime: "06:30", durationMin: 45 }),
-        wo({ id: "h", title: "Home-Trainer", discipline: "ride", startTime: "18:00", durationMin: 60 }),
-      ],
-    },
-  }));
-
-  it("concerne les prises d'effort et les repas liés à une séance, pas un repas ordinaire", () => {
-    expect(isSessionIntake({ kind: "tampon", postEffort: false, lowFat: false, notes: [] })).toBe(true);
-    expect(isSessionIntake({ kind: "shaker", postEffort: true, lowFat: false, notes: [] })).toBe(true);
-    expect(isSessionIntake({ kind: "diner", postEffort: true, lowFat: false, notes: [] })).toBe(true);
-    expect(isSessionIntake({ kind: "collation", postEffort: false, lowFat: false, notes: ["Avancée à 16:00 : avant « Home-Trainer »"] })).toBe(true);
-    expect(isSessionIntake({ kind: "dejeuner", postEffort: false, lowFat: false, notes: [] })).toBe(false);
-    const kinds = intakeReminders(plan, 15).map((r) => r.intake.kind);
-    expect(kinds).toContain("tampon");
-    expect(kinds).toContain("shaker");
-    expect(intakeReminders(plan, 0)).toEqual([]);
-  });
-
-  it("15 min avant la prise, une seule fois, pas si elle est déjà validée ni une fois l'heure passée", () => {
-    const r = intakeReminders(plan, 15).filter((x) => x.intake.kind === "tampon");
-    const time = r[0]!.intake.time;
-    const [h, m] = time.split(":").map(Number) as [number, number];
-    const hhmm = (min: number) => `${String(Math.floor(min / 60)).padStart(2, "0")}:${String(min % 60).padStart(2, "0")}`;
-    const t = h * 60 + m;
-    const at = (min: number, sent: string[] = [], logged: string[] = []) =>
-      intakeRemindersToSend(r, TODAY, { date: TODAY, time: hhmm(min) }, new Set(sent), new Set(logged)).length;
-    expect(r[0]!.due).toBe(hhmm(t - 15));
-    expect([at(t - 16), at(t - 15), at(t), at(t + 1)]).toEqual([0, 1, 1, 0]);
-    expect(at(t - 10, ["tampon"])).toBe(0);
-    expect(at(t - 10, [], ["tampon"])).toBe(0);
+describe("la motivation de l'accueil, en une ligne", () => {
+  const rewards = [{ at: 3, reward: "Un bain chaud, avec un livre" }, { at: 7, reward: "Gambas ou bœuf au menu (au choix)" }];
+  const line = (current: number, todayDone: boolean) => streakLine({ current }, stakeFor({ current, todayDone }, rewards));
+  it("où en est la série, et le plaisir le plus proche ; du plaisir, la première idée seulement", () => {
+    expect(line(0, false)).toBe("Dans 3 jours suivis, tu gagnes : un bain chaud.");
+    expect(line(1, true)).toBe("Série repas : 1 jour. Encore 2 et tu gagnes : un bain chaud.");
+    expect(line(2, false)).toBe("Encore aujourd'hui et tu gagnes : un bain chaud.");
+    expect(line(3, true)).toBe("Série repas : 3 jours. Tu as gagné : un bain chaud.");
+    expect(line(4, true)).toBe("Série repas : 4 jours. Encore 3 et tu gagnes : gambas.");
   });
 });

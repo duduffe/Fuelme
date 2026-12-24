@@ -181,6 +181,12 @@ export const CATALOG_FIXES: readonly { id: string; slugs: readonly string[]; for
     id: "2026-12-plats-complets-jours-verts",
     slugs: ["salade-lentilles-oeufs-durs-skyr", "gratin-oeufs-durs-brocoli-lentilles", "oeufs-durs-provencale-haricots-blancs", "shakshuka-haricots-blancs", "omelette-champignons-lentilles"],
   },
+  {
+    // 24 décembre 2026, « je n'ai plus de décision à prendre » : une consigne garde la première façon de faire écrite sur
+    // la fiche ; pour les pousses de soja, c'était « crues ».
+    id: "2026-12-pousses-de-soja-cuites",
+    slugs: ["gado-gado-oeufs-durs-cacahuete"],
+  },
 ];
 
 export type CatalogFixResult = { updated: string[]; kept: string[] };

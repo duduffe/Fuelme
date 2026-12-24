@@ -9,7 +9,8 @@ import { loadDayPlan, officeDayInfo } from "./plan";
 import { setOfficeDay, setWorkMode } from "./services/day";
 import { generateWeek, liveWeek, menuDays } from "./services/menu";
 import { loadContext } from "./telegram/context";
-import { eveningBrief, morningBrief, conjointMessage } from "./telegram/messages";
+import { loadSteps } from "./services/steps";
+import { conjointMessage } from "./telegram/messages";
 
 const fresh = () => {
   const h = openDb(":memory:");
@@ -72,22 +73,20 @@ describe("mode Déplacement (SQLite)", () => {
     expect(rizWith(db)).toBeLessThan(before);
   });
 
-  it("carte Conjoint, brief 06h15 et préparation de 18h00", () => {
+  it("carte Conjoint ; consignes du déplacement et de sa veille", () => {
     const db = fresh();
     generateWeek(db, WEEK, NOW);
     setWorkMode(db, "2026-12-09", "travel");
     const travelDay = loadContext(db, "2026-12-09", { date: "2026-12-09", time: "06:15" });
     expect(travelDay.card.athleteAway).toBe(true);
     expect(conjointMessage(travelDay.card, "2026-12-09").text).toContain("En déplacement ce soir : rien à préparer");
-    expect(morningBrief(travelDay.plan, travelDay.recipes, false).text).toContain("3 Ancreurs");
-    const eve = loadContext(db, "2026-12-08", { date: "2026-12-08", time: "18:00" });
-    const msg = eveningBrief(eve.plan, eve.tomorrowPlan, eve.card, eve.tomorrowRecipes).text;
-    expect(msg).toContain("Kit nomade");
-    expect(msg).not.toContain("🍱");
-    // Veille d'un jour de Bureau : boîte pesée avec le grammage de féculents de demain.
-    const eve2 = loadContext(db, "2026-12-09", { date: "2026-12-09", time: "18:00" });
-    const msg2 = eveningBrief(eve2.plan, eve2.tomorrowPlan, eve2.card, eve2.tomorrowRecipes).text;
-    expect(msg2).toMatch(/🍱 Boîte.*(\+ \d+ g de |pas de plat au menu)/);
+    const text = (date: string) => loadSteps(db, date, { date, time: "06:15" }).steps;
+    const away = JSON.stringify(text("2026-12-09"));
+    expect(away).toContain("Emporte ton shaker, de la Clear Whey");
+    expect(away).toContain("mange les protéines d'abord, puis les légumes, puis les féculents");
+    // Veille du déplacement : pas de boîte ; veille d'un jour de Bureau : la boîte, pesée.
+    expect(JSON.stringify(text("2026-12-08").at(-1))).not.toContain("Boîte du déjeuner");
+    expect(JSON.stringify(text("2026-12-09").at(-1))).toMatch(/Boîte du déjeuner : .*, avec \d+ g de |aucun plat prévu/);
     expect(loadDayPlan(db, "2026-12-10", NOW).isTravelDay).toBe(false);
   });
 

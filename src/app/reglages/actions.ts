@@ -60,7 +60,6 @@ export async function saveSettingsAction(fd: FormData) {
       setSetting(db, "car_default_weekdays", fd.getAll("car").map(Number).sort());
       setSetting(db, "meal_schedule_remote", schedule("remote"));
       setSetting(db, "notify_athlete_morning", String(fd.get("notify_athlete_morning")));
-      setSetting(db, "notify_athlete_evening", String(fd.get("notify_athlete_evening")));
       setSetting(db, "notify_conjoint", String(fd.get("notify_conjoint")));
       setSetting(db, "weekly_summary_day", Number(fd.get("weekly_summary_day") ?? 7));
       setSetting(db, "weekly_summary_time", String(fd.get("weekly_summary_time")));
@@ -101,10 +100,8 @@ export async function saveSettingsAction(fd: FormData) {
       setSetting(db, "season_plan", season);
       setSetting(db, "creatine_reminder", { enabled: fd.get("creatine_enabled") === "on", doseG: Number(fd.get("creatine_dose_g") ?? 3) });
       setSetting(db, "mantras_enabled", fd.get("mantras_enabled") === "on");
-      setSetting(db, "session_reminder_min", Number(fd.get("session_reminder_min") ?? 60));
       setSetting(db, "session_go_min", Number(fd.get("session_go_min") ?? 5));
       setSetting(db, "iphone_timer_shortcut", String(fd.get("iphone_timer_shortcut") ?? ""));
-      setSetting(db, "intake_reminder_min", Number(fd.get("intake_reminder_min") ?? 15));
       const target = (k: "completeDays" | "weighIns") => Number(fd.get(`week_${k}`) ?? getSetting(db, "week_targets")[k]);
       setSetting(db, "week_targets", { completeDays: target("completeDays"), weighIns: target("weighIns") });
       const garment = getSetting(db, "garment");

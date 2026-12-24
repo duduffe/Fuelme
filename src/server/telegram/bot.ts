@@ -1,13 +1,11 @@
-import { motivationLines, shortMotivationLines } from "../services/motivation";
 import { Bot, type Context } from "grammy";
-import { isOfficeDay } from "../plan";
 import type { BotConfig } from "grammy";
 type UserFromGetMe = NonNullable<BotConfig<FuelmeContext>["botInfo"]>;
 import type { LocalNow } from "@/domain/time";
 import type { Db } from "../db/client";
 import { listSosRecipes } from "../db/recipes";
 import { loadBag, packBagItem } from "../services/bag";
-import { adviceAfter, clearMealLog, logExtra, logMeal, mealLogsFor, offPlanLogs, setCommuteMode, setMovementStatus, setOfficeDay } from "../services/day";
+import { adviceAfter, clearMealLog, logExtra, logMeal, mealLogsFor, offPlanLogs, setMovementStatus } from "../services/day";
 import { allergyConflicts, athleteRecipesForDate, recipesForDate, swapMeal } from "../services/menu";
 import { addDays, weekStart } from "@/domain/time";
 import { MOVEMENT_KEY, SHORT_LABEL } from "@/domain/checklist";
@@ -17,15 +15,17 @@ import { MEAL_SLOTS, type MealSlot } from "@/domain/types";
 import { eq } from "drizzle-orm";
 import { notificationsSent } from "../db/schema";
 import { setTaste } from "../services/tastes";
-import { unzapWithAlerts, zapWithAlerts } from "./alerts";
+import { answerSurprise, type SurpriseAnswer } from "../surprise";
 import { loadContext } from "./context";
 import { FEELING_LABEL, type Feeling } from "@/domain/feeling";
 import { loadFeeling, saveFeeling } from "../services/feeling";
 import { vacationFor } from "../vacations";
-import { esc, splitMessage, truncate, type InlineKeyboard, type OutgoingMessage } from "./format";
-import { CHECK_RE, refreshChecks, skippedKeyboard } from "./checkKeyboard";
+import { esc, splitMessage, type InlineKeyboard, type OutgoingMessage } from "./format";
+import { DAY_DONE, loadSteps, markStep } from "../services/steps";
+import { dayStepsMessage, STEP_RE, surpriseMessage, thenNextLines } from "./stepMessages";
+import { CHECK_RE, refreshChecks } from "./checkKeyboard";
 import { readyFoods } from "../services/cooked";
-import { bagMessage, briefFrom, checklistMessage, conjointMessage, dayDetails, HELP_TEXT, offPlanDoneMessage, offPlanPickMessage, offPlanSizeMessage, sosMessage, tasteDoneMessage, tasteMessage, vacationMessage, zappable } from "./messages";
+import { bagMessage, checklistMessage, conjointMessage, HELP_TEXT, modeLabel, offPlanDoneMessage, offPlanPickMessage, offPlanSizeMessage, sosMessage, tasteDoneMessage, tasteMessage, vacationMessage } from "./messages";
 import type { Notifier, Transport } from "./notifier";
 
 type Role = "athlete" | "conjoint";
@@ -50,8 +50,6 @@ function askTasteOnce(db: Db, date: string, recipeId: number): boolean {
   db.insert(notificationsSent).values({ date, type, payloadHash: null, sentAt: new Date().toISOString() }).run();
   return true;
 }
-
-const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 const opts = (keyboard?: InlineKeyboard) => ({
   parse_mode: "HTML" as const,
@@ -116,15 +114,27 @@ export function createBot(token: string, deps: BotDeps, botInfo?: UserFromGetMe,
     const now = deps.now();
     return { now, ...loadContext(deps.getDb(), now.date, now) };
   };
+  /** Après un imprévu, la consigne en cours ou la suivante : la journée reprend là. */
+  const thenNext = (msg: OutgoingMessage): OutgoingMessage => {
+    const now = deps.now();
+    return { ...msg, text: [msg.text, ...thenNextLines(loadSteps(deps.getDb(), now.date, now), now.time)].join("\n") };
+  };
+  const today = (c = context()): OutgoingMessage => {
+    const vacation = vacationFor(deps.getDb(), c.now.date);
+    return vacation ? vacationMessage(vacation, c.plan.sessions) : dayStepsMessage(loadSteps(deps.getDb(), c.now.date, c.now, c), modeLabel(c.plan));
+  };
 
   bot.command(["start", "aide", "help"], (ctx) => reply(ctx, { text: HELP_TEXT }));
 
   bot.command("today", async (ctx) => {
-    if (ctx.role !== "athlete") return reply(ctx, { text: "Le brief du jour est réservé au profil Athlète. Essaie /conjoint." });
+    if (ctx.role !== "athlete") return reply(ctx, { text: "La journée est réservée au profil Athlète. Essaie /conjoint." });
+    return reply(ctx, today());
+  });
+
+  bot.command("imprevu", (ctx) => {
+    if (ctx.role !== "athlete") return reply(ctx, { text: "Réservé au profil Athlète. Essaie /conjoint." });
     const c = context();
-    const vacation = vacationFor(deps.getDb(), c.now.date);
-    if (vacation) return reply(ctx, vacationMessage(vacation, c.plan.sessions));
-    return reply(ctx, briefFrom(c, shortMotivationLines(deps.getDb(), c.plan, c.now, "matin")));
+    return reply(ctx, surpriseMessage(c.plan, c.tomorrowPlan, c.now));
   });
 
   bot.command("cocher", (ctx) => {
@@ -133,11 +143,11 @@ export function createBot(token: string, deps: BotDeps, botInfo?: UserFromGetMe,
     return reply(ctx, checklistMessage(c.now.date, c.checks));
   });
 
-  bot.command("autre", (ctx) => {
-    if (ctx.role !== "athlete") return reply(ctx, { text: "Noter un repas est réservé au profil Athlète. Essaie /conjoint." });
+  const otherMeal = () => {
     const c = context();
-    return reply(ctx, offPlanPickMessage(c.now.date, c.checks.filter((x) => isMainMeal(x.key) && x.state === "todo")));
-  });
+    return offPlanPickMessage(c.now.date, c.checks.filter((x) => isMainMeal(x.key) && x.state === "todo"));
+  };
+  bot.command("autre", (ctx) => reply(ctx, ctx.role === "athlete" ? otherMeal() : { text: "Noter un repas est réservé au profil Athlète. Essaie /conjoint." }));
 
   /** Message du sac d'un jour, `null` si ce n'est pas un jour de Bureau. */
   const bagFor = (date: string) => {
@@ -160,7 +170,8 @@ export function createBot(token: string, deps: BotDeps, botInfo?: UserFromGetMe,
     return reply(ctx, conjointMessage(c.card, c.now.date));
   });
 
-  bot.command("sos", (ctx) => reply(ctx, sosMessage(listSosRecipes(deps.getDb()), readyFoods(deps.getDb(), deps.now()))));
+  const sos = () => sosMessage(listSosRecipes(deps.getDb()), readyFoods(deps.getDb(), deps.now()));
+  bot.command("sos", (ctx) => reply(ctx, sos()));
 
   // --- Boutons inline (profil Athlète uniquement) ---
   bot.on("callback_query:data", async (ctx, next) => {
@@ -171,64 +182,42 @@ export function createBot(token: string, deps: BotDeps, botInfo?: UserFromGetMe,
     await next();
   });
 
-  const zap = async (ctx: FuelmeContext, workoutId: number) => {
-    const c = context();
-    // Bouton d'un ancien message : la séance doit encore être zappable maintenant.
-    if (!zappable(c.plan, c.tomorrowPlan).some((e) => Number(e.workout.id) === workoutId)) {
-      await ctx.answerCallbackQuery({ text: "Cette séance n'est plus zappable", show_alert: true });
-      return;
-    }
-    const res = await zapWithAlerts(deps.getDb(), deps.notifier(), workoutId, c.now, { notifyAthlete: false });
-    if (!res.ok) {
-      await ctx.answerCallbackQuery({ text: res.error, show_alert: true });
-      return;
-    }
-    await ctx.answerCallbackQuery({ text: "Séance zappée" });
-    await reply(ctx, {
-      ...res.message,
-      text: res.message.text + (res.conjointAlerted ? "\n\n📨 Conjoint prévenu (dîner modifié)" : ""),
-    });
-  };
+  // « Journée suivie », ou « Fait » sur une consigne. Hier reste possible.
+  bot.callbackQuery(STEP_RE, async (ctx) => {
+    const [, date, id] = ctx.match as unknown as [string, string, string];
+    if (!markStep(deps.getDb(), date, id, deps.now())) return stale(ctx);
+    await ctx.answerCallbackQuery({ text: id === DAY_DONE ? "Bravo, c'est noté" : "Fait ✅" });
+    const rows = (ctx.callbackQuery.message?.reply_markup?.inline_keyboard ?? []).map((row) =>
+      row.map((b) => ("callback_data" in b && b.callback_data === ctx.callbackQuery.data ? { text: `${b.text}, c'est noté`, callback_data: "noop" } : b)));
+    return void (await ctx.editMessageReplyMarkup({ reply_markup: { inline_keyboard: rows } }).catch(() => undefined));
+  });
 
-  bot.callbackQuery(/^zap(?::d:(\d{4}-\d{2}-\d{2}))?$/, async (ctx) => {
-    const c = context();
-    if (ctx.match[1] !== undefined && ctx.match[1] !== c.now.date) return stale(ctx);
-    const list = zappable(c.plan, c.tomorrowPlan);
-    if (list.length === 0) return ctx.answerCallbackQuery({ text: "Aucune séance à zapper", show_alert: true });
-    if (list.length === 1 && ctx.match[1] !== undefined) return zap(ctx, Number(list[0]!.workout.id));
+  // « Un imprévu ? » : même depuis un ancien message, la liste est celle d'aujourd'hui.
+  bot.callbackQuery(/^surprise:/, async (ctx) => {
     await ctx.answerCallbackQuery();
-    return reply(ctx, {
-      text: "Quelle séance zapper ?",
-      keyboard: {
-        inline_keyboard: [
-          ...list.map((e) => [{
-            text: truncate(`${e.workout.date === c.now.date ? "Aujourd'hui" : "Demain"} ${e.start} · ${e.workout.title}`, 60),
-            callback_data: `zap:${e.workout.id}`,
-          }]),
-          [{ text: "Annuler", callback_data: "zap:cancel" }],
-        ],
-      },
-    });
-  });
-
-  bot.callbackQuery("zap:cancel", async (ctx) => {
-    await ctx.answerCallbackQuery({ text: "Rien n'a été zappé" });
-    await ctx.editMessageText("Aucune séance zappée.").catch(() => undefined);
-  });
-
-  bot.callbackQuery(/^zap:(\d+)$/, (ctx) => zap(ctx, Number(ctx.match[1])));
-
-  // Rattrapage d'un zap : la séance doit être encore zappée, et prévue aujourd'hui ou demain.
-  bot.callbackQuery(/^unzap:(\d+)$/, async (ctx) => {
     const c = context();
-    const id = Number(ctx.match[1]);
-    const zapped = [...c.plan.sessions, ...c.tomorrowPlan.sessions].some((e) => Number(e.workout.id) === id && e.workout.status === "skipped");
-    if (!zapped) return ctx.answerCallbackQuery({ text: "Cette séance n'est plus zappée", show_alert: true });
-    const res = await unzapWithAlerts(deps.getDb(), deps.notifier(), id, c.now, { notifyAthlete: false });
+    return reply(ctx, surpriseMessage(c.plan, c.tomorrowPlan, c.now));
+  });
+  bot.callbackQuery(/^other:/, async (ctx) => {
+    await ctx.answerCallbackQuery();
+    return reply(ctx, otherMeal());
+  });
+  bot.callbackQuery(/^sos:/, async (ctx) => {
+    await ctx.answerCallbackQuery();
+    return reply(ctx, sos());
+  });
+
+  /** Réponse à un imprévu : ce qui est noté, ce qui change, puis la consigne suivante. */
+  const answerText = (a: SurpriseAnswer): OutgoingMessage => thenNext({ text: [`✓ <b>${esc(a.title)}</b>`, ...a.lines.map(esc)].join("\n") });
+
+  // Séance annulée, ou finalement faite : elle doit encore être au programme d'aujourd'hui ou de demain matin.
+  bot.callbackQuery(/^(zap|unzap):(\d+)$/, async (ctx) => {
+    const undo = ctx.match[1] === "unzap";
+    const res = await answerSurprise(deps.getDb(), deps.notifier(), deps.now(), ctx.match[0]);
     if (!res.ok) return ctx.answerCallbackQuery({ text: res.error, show_alert: true });
-    await ctx.answerCallbackQuery({ text: "Séance rétablie" });
-    await ctx.editMessageReplyMarkup().catch(() => undefined);
-    return reply(ctx, { ...res.message, text: res.message.text + (res.conjointAlerted ? "\n\n📨 Conjoint prévenu (dîner modifié)" : "") });
+    await ctx.answerCallbackQuery({ text: "C'est noté" });
+    if (undo) await ctx.editMessageReplyMarkup().catch(() => undefined);
+    return reply(ctx, { ...answerText(res), ...(undo ? {} : { keyboard: { inline_keyboard: [[{ text: "Finalement, je la fais", callback_data: `unzap:${ctx.match[2]}` }]] } }) });
   });
 
   /** Met à jour les cases du message d'où vient l'appui (sans effet si rien ne change). */
@@ -239,30 +228,21 @@ export function createBot(token: string, deps: BotDeps, botInfo?: UserFromGetMe,
     await ctx.editMessageReplyMarkup({ reply_markup: refreshChecks(rows, date, checks) }).catch(() => undefined);
   };
 
-  // Cocher / décocher une prise ou le mouvement. Hier reste possible : le dîner se coche parfois après minuit.
+  // Cocher / décocher une prise ou la marche (/cocher). Hier reste possible : le dîner se coche parfois après minuit.
   bot.callbackQuery(CHECK_RE, async (ctx) => {
-    const [, action, date, key] = ctx.match as unknown as [string, "on" | "off" | "alt" | "skip", string, string];
+    const [, action, date, key] = ctx.match as unknown as [string, "on" | "off", string, string];
     const now = deps.now();
     if (date !== now.date && date !== addDays(now.date, -1)) return stale(ctx);
     const db = deps.getDb();
-    if (action === "skip") {
-      // Une prise zappée n'est pas une prise mangée : elle reste non cochée (ni apport, ni série).
-      clearMealLog(db, date, key);
-      await ctx.answerCallbackQuery({ text: "Zappé" });
-      return void (await ctx.editMessageReplyMarkup({ reply_markup: skippedKeyboard(date, key) }).catch(() => undefined));
-    }
     if (key === MOVEMENT_KEY) setMovementStatus(db, date, action === "off" ? "pending" : "done");
     else if (action === "off") clearMealLog(db, date, key);
     // « on » ne remplace jamais un choix déjà fait dans l'appli (portion, autre plat).
-    else if (action === "alt" || !mealLogsFor(db, date).has(key)) {
-      // « Autre » appuyé deux fois : la taille déjà notée est gardée.
-      const known = action === "alt" && mealLogsFor(db, date).get(key) === "hors_plan";
-      const res = known ? { ok: true } : logMeal(db, date, key, action === "alt" ? "hors_plan" : "valide", now);
+    else if (!mealLogsFor(db, date).has(key)) {
+      const res = logMeal(db, date, key, "valide", now);
       if (!res.ok) return ctx.answerCallbackQuery({ text: "Cette prise n'est plus au plan : tape /cocher pour la liste à jour", show_alert: true });
     }
-    await ctx.answerCallbackQuery({ text: action === "off" ? "Décoché" : action === "alt" ? "Noté : autre chose que prévu" : "Coché ✅" });
+    await ctx.answerCallbackQuery({ text: action === "off" ? "Décoché" : "Coché ✅" });
     await refresh(ctx, date);
-    if (action === "alt" && isMainMeal(key)) return reply(ctx, offPlanSizeMessage(date, key, mealLabel(key)));
     if (action === "on" && (key === "dejeuner" || key === "diner")) {
       // Plat jamais noté : une seule question par plat, juste après le repas.
       const dish = athleteRecipesForDate(db, date)[key];
@@ -292,17 +272,13 @@ export function createBot(token: string, deps: BotDeps, botInfo?: UserFromGetMe,
     return void (await ctx.editMessageText(msg.text, opts()).catch(() => reply(ctx, msg)));
   });
 
-  bot.callbackQuery(/^feel:(ok|faim|fatigue|les_deux):(\d{4}-\d{2}-\d{2})$/, async (ctx) => {
-    const [, feeling, date] = ctx.match as unknown as [string, Feeling, string];
+  bot.callbackQuery(/^(feel:(?:faim|fatigue)):(\d{4}-\d{2}-\d{2})$/, async (ctx) => {
     const now = deps.now();
-    if (date !== now.date && date !== addDays(now.date, -1)) return stale(ctx);
-    saveFeeling(deps.getDb(), date, feeling);
-    await ctx.answerCallbackQuery({ text: "Noté, merci" });
-    // La question disparaît du message, les cases à cocher restent.
-    const rows = ctx.callbackQuery.message?.reply_markup?.inline_keyboard ?? [];
-    const rest = rows.filter((r) => !r.some((b) => "callback_data" in b && b.callback_data?.startsWith("feel:")));
-    await ctx.editMessageReplyMarkup({ reply_markup: { inline_keyboard: rest } }).catch(() => undefined);
-    return reply(ctx, { text: [`<b>${FEELING_LABEL[feeling]}</b>`, ...loadFeeling(deps.getDb(), date).advice.map(esc)].join("\n") });
+    if (ctx.match[2] !== now.date) return stale(ctx);
+    const res = await answerSurprise(deps.getDb(), deps.notifier(), now, ctx.match[1]!);
+    if (!res.ok) return stale(ctx);
+    await ctx.answerCallbackQuery({ text: "C'est noté" });
+    return reply(ctx, answerText(res));
   });
 
   bot.callbackQuery(/^taste:(adore|correct|bof|jamais):(\d+)$/, async (ctx) => {
@@ -314,49 +290,27 @@ export function createBot(token: string, deps: BotDeps, botInfo?: UserFromGetMe,
     return void (await ctx.editMessageText(msg.text, opts()).catch(() => reply(ctx, msg)));
   });
 
-  // Check-list du sac (aujourd'hui ou demain) : ouverte depuis un brief, puis cochée sur place.
-  bot.callbackQuery(/^bag:(show|on|off):(\d{4}-\d{2}-\d{2})(?::([a-z_]+\d*))?$/, async (ctx) => {
-    const [, action, date, key] = ctx.match as unknown as [string, "show" | "on" | "off", string, string | undefined];
+  // Check-list du sac (/sac), aujourd'hui ou demain : cochée sur place.
+  bot.callbackQuery(/^bag:(on|off):(\d{4}-\d{2}-\d{2}):([a-z_]+\d*)$/, async (ctx) => {
+    const [, action, date, key] = ctx.match as unknown as [string, "on" | "off", string, string];
     const now = deps.now();
     if (date !== now.date && date !== addDays(now.date, 1)) return stale(ctx);
-    const known = action === "show" || (key !== undefined && packBagItem(deps.getDb(), date, key, action === "on", now));
+    const known = packBagItem(deps.getDb(), date, key, action === "on", now);
     const msg = bagFor(date);
     if (!msg) return ctx.answerCallbackQuery({ text: "Pas de Bureau ce jour-là : pas de sac à préparer", show_alert: true });
     await ctx.answerCallbackQuery(known ? undefined : { text: "Le contenu du sac a changé, la liste est à jour" });
-    if (action === "show") return reply(ctx, msg);
     return void (await ctx.editMessageText(msg.text, opts(msg.keyboard)).catch(() => undefined));
   });
 
-  bot.callbackQuery(/^more:(\d{4}-\d{2}-\d{2})$/, async (ctx) => {
-    if (ctx.match[1] !== deps.now().date) return stale(ctx);
-    await ctx.answerCallbackQuery();
-    const c = context();
-    return reply(ctx, dayDetails(c.plan, c.recipes, { oil: c.oil, creatineG: c.creatineG, motivation: motivationLines(deps.getDb(), c.plan, c.now, "matin") }));
-  });
-
-  /** Mode de la journée changé : le brief est remplacé sur place (renvoyé si Telegram refuse la modification). */
-  const updateBrief = async (ctx: FuelmeContext) => {
-    const c = context();
-    const brief = briefFrom(c, shortMotivationLines(deps.getDb(), c.plan, c.now, "matin"));
-    await ctx.editMessageText(brief.text, opts(brief.keyboard)).catch(() => reply(ctx, brief));
-  };
-
-  bot.callbackQuery(/^office:tt:(\d{4}-\d{2}-\d{2})$/, async (ctx) => {
-    const date = ctx.match[1]!;
-    if (!DATE_RE.test(date) || date !== deps.now().date) return stale(ctx);
-    setOfficeDay(deps.getDb(), date, false);
-    await ctx.answerCallbackQuery({ text: "Passé en Télétravail" });
-    return updateBrief(ctx);
-  });
-
-  bot.callbackQuery(/^commute:(velotaf|voiture):(\d{4}-\d{2}-\d{2})$/, async (ctx) => {
-    const date = ctx.match[2]!;
-    if (!DATE_RE.test(date) || date !== deps.now().date) return stale(ctx);
-    if (!isOfficeDay(deps.getDb(), date)) return stale(ctx); // plus un jour de Bureau
-    const mode = ctx.match[1] as "velotaf" | "voiture";
-    setCommuteMode(deps.getDb(), date, mode);
-    await ctx.answerCallbackQuery({ text: mode === "voiture" ? "Passé en Voiture" : "Passé en Vélotaf" });
-    return updateBrief(ctx);
+  // Bureau, maison, déplacement, vélo, voiture : la journée se recale, et la consigne suivante s'affiche.
+  bot.callbackQuery(/^(office:(?:tt|bureau|deplacement)|commute:(?:velotaf|voiture)):(\d{4}-\d{2}-\d{2})$/, async (ctx) => {
+    const now = deps.now();
+    if (ctx.match[2] !== now.date) return stale(ctx);
+    const res = await answerSurprise(deps.getDb(), deps.notifier(), now, ctx.match[1]!);
+    if (!res.ok) return stale(ctx);
+    await ctx.answerCallbackQuery({ text: "C'est noté" });
+    const msg = answerText(res);
+    return void (await ctx.editMessageText(msg.text, opts()).catch(() => reply(ctx, msg)));
   });
 
   // « Changer le plat » depuis une alerte allergie (repas du jour uniquement).
@@ -377,24 +331,19 @@ export function createBot(token: string, deps: BotDeps, botInfo?: UserFromGetMe,
     });
   });
 
-  bot.callbackQuery(/^move:(done|skip):(\d{4}-\d{2}-\d{2})$/, async (ctx) => {
-    if (ctx.match[2] !== deps.now().date) return stale(ctx);
-    const status = ctx.match[1] === "done" ? "done" : "skipped";
-    setMovementStatus(deps.getDb(), ctx.match[2]!, status);
-    await ctx.answerCallbackQuery({ text: status === "done" ? "Bravo ✅" : "Noté" });
-    return void (await ctx.editMessageReplyMarkup().catch(() => undefined));
-  });
-
-  bot.on("callback_query:data", (ctx) => ctx.answerCallbackQuery());
+  // Bouton d'une ancienne version, ou déjà utilisé.
+  bot.callbackQuery("noop", (ctx) => ctx.answerCallbackQuery());
+  bot.on("callback_query:data", (ctx) => stale(ctx));
 
   bot.catch((err) => console.error("[fuelme] Telegram :", err.error instanceof Error ? err.error.message : err.error));
   return bot;
 }
 
 export const BOT_COMMANDS = [
-  { command: "today", description: "Brief du jour (Athlète)" },
-  { command: "cocher", description: "Cocher mes prises et mon mouvement" },
+  { command: "today", description: "Toute ma journée, consigne par consigne" },
+  { command: "imprevu", description: "Un imprévu ? Voici la suite" },
   { command: "autre", description: "J'ai mangé autre chose, ou un extra" },
+  { command: "cocher", description: "Corriger ce qui est noté aujourd'hui" },
   { command: "sac", description: "Check-list du sac de bureau" },
   { command: "conjoint", description: "Carte du dîner de ce soir" },
   { command: "sos", description: "Fiches secours" },

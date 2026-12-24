@@ -1,12 +1,15 @@
 import { describe, expect, it } from "vitest";
+import { sessionChangeLines } from "@/domain/surprise";
 import { openDb, runMigrations } from "./db/client";
 import { mealLogs, weeklyMenus } from "./db/schema";
 import { loadSeedIfEmpty } from "./db/seed";
+import { loadDayPlan } from "./plan";
 import { logMeal } from "./services/day";
 import { generateWeek, getWeek, liveWeek } from "./services/menu";
 import { listRecipes, saveRecipe } from "./services/recipes";
 import { loadContext } from "./telegram/context";
-import { conjointMessage, dayDetails } from "./telegram/messages";
+import { loadSteps } from "./services/steps";
+import { conjointMessage } from "./telegram/messages";
 
 const WEEK = "2026-12-07";
 const NOW = { date: "2026-12-04", time: "18:00" };
@@ -46,15 +49,15 @@ describe("plat complet hors-Lego (SQLite + Telegram)", () => {
     expect((db.select().from(mealLogs).get()!.snapshot as { starch: unknown }).starch).toBeNull();
 
     const ctx = loadContext(db, "2026-12-08", { date: "2026-12-08", time: "06:15" });
-    expect(dayDetails(ctx.plan, ctx.recipes).text).toContain("plat complet (féculent inclus)");
+    expect(loadSteps(db, "2026-12-08", { date: "2026-12-08", time: "06:15" }).steps.find((s) => s.id === "prise:diner")!.lines.map((l) => l.text)).toContain("Pizza familiale au Skyr.");
     const card = conjointMessage(ctx.card, "2026-12-08").text;
     expect(card).toContain("Plat complet (féculent inclus) — 2 parts + salade");
     expect(card).not.toContain("poids cuit");
-    const { zapAlert } = await import("./telegram/messages");
-    const { loadDayPlan } = await import("./plan");
+    // Séance annulée : rien à repeser dans un plat complet.
     const p = loadDayPlan(db, "2026-12-08", { date: "2026-12-08", time: "06:15" });
-    const changed = { ...p, intakes: p.intakes.map((i) => (i.kind === "diner" && i.starch ? { ...i, starch: { ...i.starch, value: 160 } } : i)) };
-    expect(zapAlert("Seuil", changed, p, "aujourd'hui", "zap", new Set(["diner"])).text).not.toContain("féculents cuits");
-    expect(zapAlert("Seuil", changed, p).text).toContain("féculents cuits");
+    const more = { ...p, intakes: p.intakes.map((i) => (i.kind === "diner" && i.starch ? { ...i, starch: { ...i.starch, value: i.starch.value + 60 } } : i)) };
+    const lines = (dish: typeof pizza | null) => sessionChangeLines(more, p, { diner: dish }, new Set(), { dejeuner: "Déjeuner", diner: "Ce soir" });
+    expect(lines(pizza)).toEqual([]);
+    expect(lines(null)[0]).toMatch(/^Ce soir : \d+ g de féculents cuits au lieu de \d+ g\.$/);
   });
 });

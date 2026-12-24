@@ -17,7 +17,7 @@ describe("offPlanAdvice : la suite après un écart", () => {
   });
   it("dîner Vert après un copieux : protéines et légumes, féculents selon la faim", () => {
     const a = offPlanAdvice({ ...base, size: "copieux", logged: new Set(["dejeuner", "collation"]) });
-    expect(a.next).toContain("dîner à 20 h 00");
+    expect(a.next).toContain("dîner à 20 h");
     expect(a.tips[0]).toContain("féculents selon ta faim");
   });
   it("repas qui nourrit une séance (Rouge, J-1, post-effort) : portion entière, même après un copieux", () => {

@@ -19,7 +19,7 @@ const TIMING_LABEL = { matin: "Matin", midi: "Midi", soir: "Soir" } as const;
  */
 export function SessionRow({ e, canEdit, canZap, timeline = false, fueling = null }: {
   e: SessionEval; canEdit: boolean; canZap: boolean; timeline?: boolean;
-  fueling?: { carbs: string; sodium: string; sodiumHelp: string; energy: string | null } | null;
+  fueling?: { bottle: string; why: string; energy: string | null } | null;
 }) {
   const w = e.workout;
   const skipped = w.status === "skipped";
@@ -61,13 +61,9 @@ export function SessionRow({ e, canEdit, canZap, timeline = false, fueling = nul
           )}
           {fueling && !skipped && w.status !== "completed" && (
             <div className="mt-2 text-sm">
-              <p className="font-medium">⚡ À prendre pendant la séance</p>
-              <p>{fueling.carbs}</p>
-              <p>{fueling.sodium}</p>
-              <details className="text-xs opacity-80">
-                <summary className="flex min-h-9 cursor-pointer items-center">Comment doser le sodium ?</summary>
-                <p>{fueling.sodiumHelp}</p>
-              </details>
+              <p className="font-medium">⚡ Pendant la séance</p>
+              <p>{fueling.bottle}</p>
+              <p className="text-xs opacity-80">{fueling.why}</p>
             </div>
           )}
           {fueling?.energy && !skipped && <p className="mt-1 text-sm">{fueling.energy}</p>}

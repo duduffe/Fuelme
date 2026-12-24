@@ -2,12 +2,17 @@ import { writeFileSync } from "node:fs";
 import { expect, it } from "vitest";
 import { addDays } from "@/domain/time";
 import { PROTEIN } from "@/domain/constants";
+import { cruditeFor } from "@/domain/crudites";
 import { PROCESSED_MEAT_WEEK_MAX_G, processedMeatG } from "@/domain/menu";
 import { mealLeucineG } from "@/domain/recipe.lint";
 import { officeBag } from "@/domain/daySummary";
+import { fatText } from "@/domain/fatBudget";
+import { dishName } from "@/domain/plate";
 import { setSetting } from "../db/settings";
 import { loadContext } from "../telegram/context";
-import { eveningBrief, morningBrief, dayDetails } from "../telegram/messages";
+import { loadSteps } from "../services/steps";
+import { conjointMessage } from "../telegram/messages";
+import { stepMessage } from "../telegram/stepMessages";
 import { getWeek, athleteRecipesForDate } from "../services/menu";
 import { addWorkouts, auditWeek, dayName, freshDb } from "./harness.test-utils";
 
@@ -54,10 +59,9 @@ it("semaine réelle simulée : courses, batch, sac, repas et messages tiennent",
     }
     out.push(`  plats: P${P} G${C} L${F}`);
     const mc = loadContext(db, d.date, { date: d.date, time: "06:30" });
-    out.push(`  --- BRIEF MATIN\n${morningBrief(mc.plan, mc.recipes, false, { allergy: mc.card.allergyAlerts, thawMorning: mc.card.thisMorning }).text.replace(/^/gm, "    ")}`);
+    out.push(`  --- CONSIGNES\n${loadSteps(db, d.date, { date: d.date, time: "05:00" }).steps.map((s) => stepMessage(s, d.date).text).join("\n\n").replace(/^/gm, "    ")}`);
     out.push(`  --- SAC (appli)\n${officeBag(mc.plan, mc.recipes).map((x) => "    " + x).join("\n")}`);
-    const ec = loadContext(db, d.date, { date: d.date, time: "18:00" });
-    out.push(`  --- BRIEF SOIR\n${eveningBrief(ec.plan, ec.tomorrowPlan, ec.card, ec.tomorrowRecipes, [], ec.tonight).text.replace(/^/gm, "    ")}`);
+    out.push(`  --- CARTE CONJOINT\n${conjointMessage(mc.card, d.date).text.replace(/^/gm, "    ")}`);
   }
   if (process.env.SIM_OUT) writeFileSync(process.env.SIM_OUT, out.join("\n"));
   // Rien ne manque : boîtes, restes, allergie, fraîcheur, bases, décongélation, appareils, soirs, courses.
@@ -80,11 +84,34 @@ it("semaine réelle simulée : courses, batch, sac, repas et messages tiennent",
   // Repère OMS / PNNS : 150 g de viande transformée par semaine au plus, petits-déjeuners et collations compris.
   expect(charcuterie).toBeLessThanOrEqual(PROCESSED_MEAT_WEEK_MAX_G);
   const names = st.shopping.groups.flatMap((g) => g.items.map((i) => i.name)).join(" | ");
-  for (const needed of ["crudités pour les entrées", "huile de colza", "Clear Whey", "skyr 0 % ou yaourt"]) expect(names).toContain(needed);
-  // Sac du jeudi (Bureau, HIIT le matin, natation le soir) : le détail du matin porte tout ce qui se mange hors de la maison.
-  const thu = loadContext(db, addDays(w, 3), { date: addDays(w, 3), time: "06:30" });
-  const brief = dayDetails(thu.plan, thu.recipes).text;
-  const bag = brief.slice(brief.indexOf("Sac bureau"));
-  for (const line of officeBag(thu.plan, thu.recipes)) expect(bag, line).toContain(line.replace(/&/g, "&amp;"));
-  for (const needed of ["Petit-déjeuner", "Boîte du déjeuner", "Collation", "Shaker vide", "Électrolytes"]) expect(bag).toContain(needed);
+  // Crudités : nommées d'avance (une pour les midis, une pour les soirs), plus de ligne « crudités pour les entrées ».
+  for (const needed of [cruditeFor(w, "dejeuner").buy, cruditeFor(w, "diner").buy, "huile de colza", "cerneaux de noix", "Clear Whey", "skyr 0 % ou yaourt"]) expect(names).toContain(needed);
+  expect(names).not.toContain("crudités");
+  // Suivre les consignes suffit : chaque cuillère d'huile et chaque poignée de noix que le bilan du jour compte est
+  // écrite avec son repas, et le sac de la veille porte tout ce qui se mange hors de la maison.
+  for (const d of a.days) {
+    const c = loadContext(db, d.date, { date: d.date, time: "06:30" });
+    const steps = loadSteps(db, d.date, { date: d.date, time: "05:00" }).steps;
+    expect(c.oil?.parts.length, d.date).toBeGreaterThan(0);
+    for (const p of c.oil!.parts) {
+      const wanted = [{ oilTbsp: p.oilTbsp, nutsG: 0 }, { oilTbsp: 0, nutsG: p.nutsG }].map(fatText).filter((x) => x !== "");
+      const meal = steps.find((s) => s.logKeys.includes(p.slot))!.lines.map((l) => l.text).join("\n");
+      expect(meal, `${d.date} ${p.slot}`).toContain(dishName(c.recipes[p.slot]!.title));
+      for (const w1 of wanted) expect(meal, `${d.date} ${p.slot}`).toContain(w1);
+      if (c.plan.isOfficeDay && p.slot !== "diner") for (const w1 of wanted) expect(officeBag(c.plan, c.recipes).join("\n"), `${d.date} sac`).toContain(w1);
+    }
+    // Aucune consigne ne laisse le choix, ni n'arrive pendant une séance ou avant le réveil d'un jour sans bureau.
+    for (const s of steps) {
+      const text = [s.title, ...s.lines.flatMap((l) => [l.text, ...(l.how ?? [])])].join("\n");
+      expect(text, `${d.date} ${s.time}`).not.toMatch(/\bou\b|au choix|\d\s*[–-]\s*\d+ ?g\b/);
+      expect(c.plan.sessions.some((e) => e.category !== "commute" && s.time > e.start && s.time < e.end), `${d.date} ${s.time}`).toBe(false);
+      if (!c.plan.isOfficeDay) expect(s.time >= "07:00", `${d.date} ${s.time}`).toBe(true);
+    }
+  }
+  // Sac du jeudi (Bureau, HIIT le matin, natation le soir), préparé le mercredi soir : rien n'y manque.
+  const thursday = addDays(w, 3);
+  const thu = loadContext(db, thursday, { date: thursday, time: "06:30" });
+  const evening = loadSteps(db, addDays(w, 2), { date: addDays(w, 2), time: "05:00" }).steps.at(-1)!.lines.map((l) => l.text.replace(/, \d+ min : /, " : ")).join("\n");
+  for (const line of officeBag(thu.plan, thu.recipes).filter((l) => !l.startsWith("Électrolytes"))) expect(evening, line).toContain(line);
+  for (const needed of ["Petit-déjeuner", "Boîte du déjeuner", "Collation", "Shaker vide"]) expect(evening).toContain(needed);
 }, 120_000);

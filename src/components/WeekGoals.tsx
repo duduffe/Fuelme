@@ -1,4 +1,3 @@
-import Link from "next/link";
 import type { SportWeeks } from "@/domain/motivation";
 import type { WeekGoal } from "@/domain/weekGoals";
 import type { FreeMeals } from "@/server/services/motivation";
@@ -38,7 +37,7 @@ export function FreeMealsLine({ f }: { f: FreeMeals }) {
           ? "Un autre écart n'est pas grave : note-le, et reprends au repas suivant. Le compteur repart lundi."
           : f.copieuxUsed
             ? "Ton repas copieux est pris : garde le prochain normal ou léger. Ta série continue."
-            : `${left > 1 ? "L'un d'eux peut" : "Il peut"} être copieux. Note-le avec « J'ai mangé autre chose » : ta série continue.`}
+            : `${left > 1 ? "L'un d'eux peut" : "Il peut"} être copieux. Note-le dans « Un imprévu ? » : ta série continue.`}
       </p>
     </div>
   );
@@ -69,10 +68,3 @@ export function SportStreakBlock({ s }: { s: SportWeeks }) {
     </div>
   );
 }
-
-/** Rappel vers « Mes progrès » quand quelque chose y attend l'Athlète. */
-export const ProgressLink = ({ children }: { children: React.ReactNode }) => (
-  <Link href="/progres" className="mt-2 flex min-h-11 items-center justify-between rounded-xl bg-violet-50 px-3 text-sm font-medium text-violet-900 dark:bg-violet-950 dark:text-violet-200">
-    {children}<span aria-hidden>›</span>
-  </Link>
-);

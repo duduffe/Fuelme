@@ -2,8 +2,7 @@ import { officeBagItems, type BagItem } from "@/domain/daySummary";
 import type { IsoDate, LocalNow } from "@/domain/time";
 import type { Db } from "../db/client";
 import { getSetting, setSetting } from "../db/settings";
-import { loadDayPlan } from "../plan";
-import { athleteRecipesForDate } from "./menu";
+import { athleteRecipesForDate, loadMealPlan } from "./menu";
 
 export type PackedItem = BagItem & { packed: boolean };
 
@@ -13,7 +12,7 @@ const mark = (i: BagItem) => `${i.key}|${i.text}`.slice(0, 400);
 /** Sac du bureau d'un jour, avec ce qui est déjà dedans. Vide hors Bureau. */
 export function loadBag(db: Db, date: IsoDate, now: LocalNow): PackedItem[] {
   const packed = new Set(getSetting(db, "bag_packed")[date] ?? []);
-  return officeBagItems(loadDayPlan(db, date, now), athleteRecipesForDate(db, date)).map((i) => ({ ...i, packed: packed.has(mark(i)) }));
+  return officeBagItems(loadMealPlan(db, date, now), athleteRecipesForDate(db, date)).map((i) => ({ ...i, packed: packed.has(mark(i)) }));
 }
 
 /** Coche ou décoche un élément ; `false` s'il n'est plus dans le sac de ce jour. */

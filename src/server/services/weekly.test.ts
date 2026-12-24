@@ -5,7 +5,6 @@ import type { WeekGoal, WeekGoalId } from "@/domain/weekGoals";
 import { openDb, runMigrations } from "../db/client";
 import { mealLogs, workoutOverrides, workouts } from "../db/schema";
 import { loadSeedIfEmpty } from "../db/seed";
-import { loadDayPlan } from "../plan";
 import type { OutgoingMessage } from "../telegram/format";
 import type { Notifier } from "../telegram/notifier";
 import { runNotifications } from "../telegram/runner";
@@ -26,9 +25,9 @@ describe("bilan du dimanche (domaine)", () => {
   it("comptages : protéines ≥ 155 g, post-effort par jour d'entraînement", () => {
     const s = weeklySummary(
       [
-        { date: "2026-12-07", mealProteinG: 160, postEffortPlanned: true, postEffortHeld: true },
-        { date: "2026-12-08", mealProteinG: 120, postEffortPlanned: true, postEffortHeld: false },
-        { date: "2026-12-09", mealProteinG: 155, postEffortPlanned: false, postEffortHeld: false },
+        { date: "2026-12-07", noted: true, mealProteinG: 160, postEffortPlanned: true, postEffortHeld: true },
+        { date: "2026-12-08", noted: true, mealProteinG: 120, postEffortPlanned: true, postEffortHeld: false },
+        { date: "2026-12-09", noted: true, mealProteinG: 155, postEffortPlanned: false, postEffortHeld: false },
       ],
       { status: "moderee", average: 38.2, previousAverage: 35 },
     );
@@ -42,7 +41,7 @@ describe("bilan du dimanche (domaine)", () => {
   });
 
   it("d'abord les réussites, puis une seule chose à ajuster, la plus utile", () => {
-    const days = Array.from({ length: 6 }, (_, i) => ({ date: `2026-12-${String(7 + i).padStart(2, "0")}`, mealProteinG: 160, postEffortPlanned: false, postEffortHeld: false }));
+    const days = Array.from({ length: 6 }, (_, i) => ({ date: `2026-12-${String(7 + i).padStart(2, "0")}`, noted: true, mealProteinG: 160, postEffortPlanned: false, postEffortHeld: false }));
     const goal = (id: WeekGoalId, label: string, done: number, target: number): WeekGoal => ({ id, label, done, target, reached: done >= target });
     const goals = (complete: number, weighIns: number) => [goal("completeDays", "Journées à 4 prises", complete, 5), goal("weighIns", "Pesées", weighIns, 3)];
     const ok = { status: "optimale", average: 46, previousAverage: null } as const;
@@ -52,16 +51,16 @@ describe("bilan du dimanche (domaine)", () => {
     expect(review(goals(3, 1)).adjust).toContain("Journées à 4 prises : 3 sur 5");
     expect(review(goals(5, 1)).adjust).toContain("Pesées : 1 sur 3");
     expect(review(goals(3, 1), ok, days.map((d) => ({ ...d, mealProteinG: 90 }))).adjust).toContain("Protéines");
+    // Soirs oubliés : c'est le geste du soir qui manque, pas les protéines.
+    expect(review(goals(3, 1), ok, days.map((d, i) => (i < 3 ? { ...d, noted: false, mealProteinG: 0 } : d))).adjust).toBe("Touche « Journée suivie » chaque soir : 3 soirs oubliés cette semaine");
     expect(review(goals(5, 1), ok, days.map((d) => ({ ...d, postEffortPlanned: true }))).adjust).toContain("Prise après la séance : 0/6");
     // Énergie disponible basse : la santé avant tout.
     expect(review(goals(0, 0), { status: "basse", average: 28, previousAverage: null }).adjust).toContain("mange davantage");
   });
   it("prévu seulement le jour réglé (défaut dimanche 14h30)", () => {
-    const db = fresh();
-    const plan = loadDayPlan(db, SUNDAY.date, SUNDAY);
-    const times = { morning: "06:15", evening: "18:00", conjoint: "17:30", weekly: { weekday: 7, time: "14:30" } } as const;
-    expect(dueNotifications(plan, times).some((n) => n.type === "weekly_summary")).toBe(true);
-    expect(dueNotifications(loadDayPlan(db, "2026-12-12", SUNDAY), times).some((n) => n.type === "weekly_summary")).toBe(false);
+    const times = { conjoint: "17:30", weekly: { weekday: 7, time: "14:30" } } as const;
+    expect(dueNotifications(SUNDAY.date, times).some((n) => n.type === "weekly_summary")).toBe(true);
+    expect(dueNotifications("2026-12-12", times).some((n) => n.type === "weekly_summary")).toBe(false);
   });
 });
 

@@ -5,17 +5,16 @@ import type { Db } from "../db/client";
 import { eveningKitchenFor } from "../evening";
 import { baseThawFor, eveningTasksFor } from "../eveningTasks";
 import { loadPresence } from "../partner";
-import { loadDayPlan } from "../plan";
 import { mealLogsFor } from "../services/day";
 import { loadTapeReminder } from "../services/body";
 import { getSetting } from "../db/settings";
-import { allergyConflicts, athleteRecipesForDate, oilAdviceFor, recipesForDate } from "../services/menu";
+import { allergyConflicts, athleteRecipesForDate, loadMealPlan, oilAdviceFor, recipesForDate } from "../services/menu";
 
 /** Tout ce qu'il faut pour composer les messages et cartes d'une journée. */
 export function loadContext(db: Db, date: IsoDate, now: LocalNow) {
   const tomorrow = addDays(date, 1);
-  const plan = loadDayPlan(db, date, now);
-  const tomorrowPlan = loadDayPlan(db, tomorrow, now);
+  const plan = loadMealPlan(db, date, now);
+  const tomorrowPlan = loadMealPlan(db, tomorrow, now);
   // Plats de l'Athlète (brief) ; plats familiaux pour la carte Conjoint (dîner, congélation).
   const family = recipesForDate(db, date);
   const recipes = athleteRecipesForDate(db, date);
@@ -27,7 +26,6 @@ export function loadContext(db: Db, date: IsoDate, now: LocalNow) {
     plan,
     dinner: family.diner ?? null,
     tomorrow: tomorrowRecipes,
-    oil,
     partnerAtDinner: presence.diner.present,
     allergy: allergy.map((a) => ({ slot: a.slot, title: a.recipe.title })),
     ...baseThawFor(db, date),
@@ -40,7 +38,7 @@ export function loadContext(db: Db, date: IsoDate, now: LocalNow) {
   // Mensurations : dans le brief du jour prévu seulement, si elles ne sont pas déjà notées.
   const tape = loadTapeReminder(db, date);
   const tapeToday = tape.due && tape.slot === date;
-  // Ce qui se coche depuis Telegram : prises et mouvement, avec leur état.
+  // Ce qui se coche depuis Telegram : prises et marche, avec leur état.
   const checks = checkItems(plan, mealLogsFor(db, date));
   return { checks, plan, tomorrowPlan, recipes, tomorrowRecipes, card, presence, oil, allergy, tonight, creatineG, tapeToday };
 }

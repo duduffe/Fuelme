@@ -1,5 +1,7 @@
 import { and, eq, gte, inArray } from "drizzle-orm";
 import { takeCooked, type CookedPart } from "@/domain/cooked";
+import { intakeExtras } from "@/domain/courses";
+import { intakeLogKeys } from "@/domain/dayPlan";
 import { fridgeName, goesToFridge, mealUses, servedFresh, type FridgeUse } from "@/domain/fridge";
 import { allocateStock, cutOfName, stockByCut, stockFromByCut } from "@/domain/purchases";
 import { addDays, weekStart as mondayOf, type IsoDate, type LocalNow } from "@/domain/time";
@@ -7,6 +9,7 @@ import { MEAL_SLOTS, type MealSlot } from "@/domain/types";
 import { menuStock } from "@/domain/menu";
 import type { Db } from "../db/client";
 import { fridgeItems, fridgeUses, mealLogs } from "../db/schema";
+import { loadDayPlan } from "../plan";
 import { cookedDays, cookedKey, cookedRows, type CookingPart } from "./cooked";
 import { foodsForMeal, setCartFood, setMealUses, type StoredFood } from "./fridge";
 import { getWeek, liveWeek, mealNeeds, menuDays, toggleNotCooked, toggleShoppingItem } from "./menu";
@@ -50,20 +53,28 @@ const withoutPurchased = (needs: readonly Need[], bought: Map<string, number>): 
 /** Couvert à 80 % ou plus par la base déjà cuite : le reste n'est qu'un arrondi, rien à prendre cru. */
 const COVERED_SHARE = 0.8;
 
+/** Crudité, compote ou demi-banane que le plan demande avec cette prise (repas, ou en-cas avant une séance). */
+function planExtras(db: Db, date: IsoDate, key: string, recipe: Parameters<typeof intakeExtras>[2], now: LocalNow): Need[] {
+  const { intakes } = loadDayPlan(db, date, now);
+  const intake = intakes[intakeLogKeys(intakes).indexOf(key)];
+  return intake ? intakeExtras(date, intake, recipe) : [];
+}
+
 /**
- * Repas marqué comme mangé (`recipeId`) ou annulé (`null`) : ses ingrédients sortent du frigo ou y reviennent. Un plat
- * ou une base déjà « Cuisiné » perd un repas ou ses grammes : ses ingrédients crus sont sortis le jour de la cuisson.
+ * Prise mangée comme prévu, ou annulée (`eaten` faux) : ses ingrédients sortent du frigo ou y reviennent. Un plat ou une
+ * base déjà « Cuisiné » perd un repas ou ses grammes : ses ingrédients crus sont sortis le jour de la cuisson.
  */
-export function syncMealFridge(db: Db, date: IsoDate, slot: string, recipeId: number | null, now: LocalNow, allowed: (food: StoredFood) => boolean = () => true): void {
+export function syncMealFridge(db: Db, date: IsoDate, slot: string, recipeId: number | null, now: LocalNow, allowed: (food: StoredFood) => boolean = () => true, eaten = recipeId !== null): void {
   setMealUses(db, date, slot, []);
-  if (recipeId === null || !(MEAL_SLOTS as readonly string[]).includes(slot)) return;
+  if (!eaten) return;
   const foods = foodsForMeal(db, date).filter(allowed);
   const cooked = cookedRows(db);
   if (!foods.length && !cooked.length) return;
   const week = mondayOf(date);
   const byId = new Map(listRecipes(db).map((r) => [r.id, r]));
-  const recipe = byId.get(recipeId);
-  if (!recipe) return;
+  const recipe = recipeId === null ? undefined : byId.get(recipeId);
+  const extras = planExtras(db, date, slot, recipe, now);
+  if (!recipe || recipeId === null || !(MEAL_SLOTS as readonly string[]).includes(slot)) return setMealUses(db, date, slot, mealUses(extras, foods));
   const dish = takeCooked(cooked, recipe, 1, { date, week });
   const uses: FridgeUse[] = [...dish.uses];
   const needs = mealNeeds(db, date, slot as MealSlot, recipeId, now, {
@@ -76,7 +87,7 @@ export function syncMealFridge(db: Db, date: IsoDate, slot: string, recipeId: nu
     },
   });
   const bought = purchasedMeat(db, week, (m) => m.date === date && m.slot === slot, now);
-  setMealUses(db, date, slot, [...uses, ...mealUses(withoutPurchased(needs, bought), foods)]);
+  setMealUses(db, date, slot, [...uses, ...mealUses([...withoutPurchased(needs, bought), ...extras], foods)]);
 }
 
 /** Prises d'une cuisson du batch : rattachées à la semaine du menu, pour que sa liste de courses ne regonfle pas. */

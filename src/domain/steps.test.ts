@@ -1,0 +1,286 @@
+import { describe, expect, it } from "vitest";
+import { computeDayPlan, type DayPlan } from "./dayPlan";
+import { officeBagItems } from "./daySummary";
+import { planInput, wo } from "./fixtures.test-utils";
+import { daySteps, inSession, neededText, nowAndNext, oneWay, stepToSend, vacationSteps, type Step, type StepDish, type StepsInput } from "./steps";
+import { clock, toMinutes } from "./time";
+
+type Session = Parameters<typeof wo>[0];
+const MUSCU: Session = { id: "muscu", discipline: "strength", durationMin: 40, tssPlanned: 25, startTime: "12:30", title: "Musculation" };
+const HIIT: Session = { id: "hiit", discipline: "strength", durationMin: 20, tssPlanned: 20, startTime: "07:45", title: "HIIT" };
+const PISCINE: Session = { id: "piscine", discipline: "swim", durationMin: 40, tssPlanned: 35, startTime: "18:00", title: "Natation" };
+const COURSE: Session = { id: "course", discipline: "run", durationMin: 75, tssPlanned: 60, startTime: "12:00", title: "Marche/course" };
+
+const planOf = (date: string, office: boolean, today: Session[] = [], over: Parameters<typeof planInput>[0] = {}): DayPlan =>
+  computeDayPlan(planInput({ date, now: { date, time: "05:00" }, office: { yesterday: false, today: office, tomorrow: false }, workouts: { yesterday: [], today: today.map((w) => wo({ ...w, date })), tomorrow: [] }, ...over }));
+
+const g = (name: string, quantity: number, scope: "famille" | "athlete" = "famille") => ({ name, quantity, unit: "g" as const, store: "gms" as const, scope, pantry: false, base: null });
+const pc = (name: string, quantity: number) => ({ ...g(name, quantity), unit: "piece" as const });
+const dish = (id: number, title: string, over: Partial<StepDish> = {}): StepDish => ({ id, title, batch_cooking: true, prep_active_min: 10, temps_cuisson_autonome_min: 0, starch_included: false, lego: { starch_options: ["patate_douce"] }, ingredients: [], yield_athlete_meals: 1, storage: null, reheat_steps: null, steps_md: null, ...over }) as StepDish;
+
+const FROMAGE_BLANC = dish(1, "Fromage blanc, pomme, flocons d'avoine et amandes", { batch_cooking: false, prep_active_min: 5, ingredients: [g("fromage blanc 0 %", 445), g("flocons d'avoine", 35), pc("pomme", 1), g("amandes", 10)], steps_md: "1. Fromage blanc dans une boîte.\n2. Pomme en dés, avoine, amandes.\n3. Prêt en 5 minutes, se transporte au bureau." });
+const CHILI = dish(2, "Chili doux de dinde", { reheat_steps: "2 min 30 au micro-ondes, couvert.", ingredients: [g("dinde hachée", 540), g("dessert de l'Athlète skyr", 0)] });
+const COTTAGE = dish(3, "Cottage cheese, ananas et menthe", { batch_cooking: false, prep_active_min: 5, steps_md: "1. Cottage cheese dans une boîte.\n2. Ananas égoutté, menthe.\n3. Se transporte au bureau." });
+const POULET = dish(4, "Poulet miel-moutarde et légumes rôtis", { batch_cooking: false, prep_active_min: 8, reheat_steps: "2 min 30 au micro-ondes, couvert.", steps_md: "1. Chauffer la sauce 2 min.\n2. Ajouter le poulet, 4 min à couvert.\n4. Boîte bureau : assembler la veille au soir." });
+const BIRCHER = dish(5, "Bircher suisse : avoine, pomme râpée et noisettes", { batch_cooking: false, prep_active_min: 5, ingredients: [g("skyr 0 %", 320), pc("pomme", 1)], steps_md: "1. La veille : skyr, avoine, pomme râpée avec la peau.\n2. Une nuit au réfrigérateur.\n3. Noisettes concassées le matin." });
+const OEUFS = dish(6, "Boîte œufs durs, skyr et pomme", { batch_cooking: false, prep_active_min: 5, temps_cuisson_autonome_min: 10, ingredients: [pc("œufs", 2), pc("pomme", 1)], steps_md: "1. Œufs durs : 10 min dans l'eau bouillante, eau froide, écaler.\n2. Œufs durs coupés en deux ; skyr dans un pot.\n3. Pomme à côté. Se mange froid au bureau." });
+const COLIN = dish(7, "Colin laqué au miso", { batch_cooking: false, prep_active_min: 10, temps_cuisson_autonome_min: 12, storage: { mode: "frigo", keeps_days: 2, thaw_lead_h: 12 }, ingredients: [g("filets de colin d'Alaska", 640), g("filets de colin d'Alaska", 25, "athlete"), g("brocoli", 900)], steps_md: "1. Badigeonner de laque.\n2. Four 200 °C, 12 min." });
+const PORC = dish(8, "Porc braisé chinois", { storage: { mode: "congelateur", keeps_days: 60, thaw_lead_h: 24 }, lego: { starch_options: ["quinoa"] } });
+
+const base = (plan: DayPlan, over: Partial<StepsInput> = {}): StepsInput => ({
+  plan, dishes: {}, lunchIsLeftover: false, wakeAt: "06:15", weighIn: false, tape: false, creatineG: null, homeAt: "19:10", partnerHome: true, tasks: [], goMin: 5, tomorrow: { dishes: {}, bag: [] }, ...over,
+});
+const lines = (s: Step | undefined) => s?.lines.map((l) => l.text) ?? [];
+const at = (steps: readonly Step[], time: string) => steps.find((s) => s.time === time);
+const show = (steps: readonly Step[]) => steps.map((s) => `${clock(s.time)} ${s.title}`);
+
+describe("un lundi de bureau, muscu à 12 h 30", () => {
+  const tomorrowPlan = planOf("2027-01-05", true, [MUSCU]);
+  const tomorrow = { petit_dejeuner: BIRCHER, dejeuner: POULET, collation: COTTAGE, diner: PORC };
+  const input = base(planOf("2027-01-04", true, [MUSCU]), {
+    dishes: { petit_dejeuner: FROMAGE_BLANC, dejeuner: CHILI, collation: COTTAGE, diner: POULET }, weighIn: true, tape: true,
+    tasks: [{ kind: "boite", text: "…", order: "Avant de servir, mets une portion de côté pour ta boîte de demain.", min: 0 }],
+    tomorrow: { dishes: tomorrow, bag: officeBagItems(tomorrowPlan, tomorrow) },
+  });
+  const steps = daySteps(input);
+
+  it("une consigne à la fois, du réveil au sac de demain", () => {
+    expect(show(steps)).toEqual([
+      "6 h 15 Pèse-toi, puis prends tes 4 mesures", "7 h 15 Pars à vélo", "8 h 20 Petit-déjeuner", "11 h 50 Bois ton shaker avant ta séance",
+      "12 h 25 Pars à la muscu", "13 h 10 Déjeuner", "16 h 30 Collation", "18 h 45 Rentre à vélo", "19 h 30 Dîner", "20 h Prépare ton sac de demain, 10 min",
+    ]);
+  });
+  it("chaque quantité est écrite", () => {
+    expect(lines(at(steps, "11:50"))).toEqual(["18 g de Clear Whey dans de l'eau."]);
+    expect(lines(at(steps, "12:25"))).toEqual(["40 min, jusqu'à 13 h 10."]);
+    expect(lines(at(steps, "13:10"))[0]).toMatch(/^100 g de carottes râpées avec 1 c\. à soupe d'huile de colza\.$/);
+    expect(lines(at(steps, "13:10"))[1]).toMatch(/^Ta boîte : Chili doux de dinde, avec \d+ g de patate douce rôtie\.$/);
+    expect(lines(at(steps, "13:10"))).toContain("Pour réchauffer : 2 min 30 au micro-ondes, couvert.");
+  });
+  it("le conjoint finit le dîner ; la portion de demain se met de côté avant de servir", () => {
+    expect(lines(at(steps, "18:45"))).toEqual(["Ton conjoint finit le dîner (8 min)."]);
+    expect(lines(at(steps, "19:30"))[0]).toBe("Avant de servir, mets une portion de côté pour ta boîte de demain.");
+  });
+  it("le soir : le sac, avec les minutes, les quantités et la recette de ce qui se prépare ; pas les électrolytes, toujours dans le sac", () => {
+    const soir = steps.at(-1)!;
+    expect(soir.id).toBe("soir");
+    expect(lines(soir)[0]).toBe("Petit-déjeuner, 5 min : Bircher suisse (avoine, pomme râpée et noisettes).");
+    expect(soir.lines[0]!.how).toEqual(["Il te faut : 320 g de skyr 0 %, 1 pomme.", "Skyr, avoine, pomme râpée avec la peau.", "Une nuit au réfrigérateur.", "Noisettes concassées le matin."]);
+    // La boîte vient du dîner de ce soir : rien à cuisiner.
+    expect(lines(soir)[1]).toMatch(/^Boîte du déjeuner : Poulet miel-moutarde et légumes rôtis, avec \d+ g de patate douce rôtie\.$/);
+    expect(soir.lines[1]!.how).toBeUndefined();
+    expect(lines(soir).join(" ")).toContain("Avant la séance, à 11 h 50 : 18 g de Clear Whey dans de l'eau.");
+    expect(lines(soir).join(" ")).not.toMatch(/électrolytes/i);
+  });
+  it("mensurations : la page pour les noter est à portée de main", () => {
+    expect(steps[0]!.link).toEqual({ label: "Noter mes mesures", href: "/progres#mesures" });
+  });
+});
+
+describe("un jeudi chargé : HIIT le matin, piscine après le bureau", () => {
+  const steps = daySteps(base(planOf("2027-03-11", true, [HIIT, PISCINE]), { dishes: { diner: PORC } }));
+  it("l'en-cas avant de partir, le shaker au vestiaire, puis le retour ; rien pendant la nage", () => {
+    expect(show(steps)).toEqual([
+      "6 h 15 Sors le dîner du congélateur", "7 h Mange un en-cas avant ta séance", "7 h 15 Pars à vélo", "7 h 40 Fais ton HIIT", "9 h Petit-déjeuner", "12 h 30 Déjeuner",
+      "16 h Collation", "17 h 55 Va nager", "18 h 40 Au vestiaire, bois ton shaker", "19 h 30 Dîner", "20 h Ta journée est finie",
+    ]);
+    expect(lines(at(steps, "07:00"))).toEqual(["½ banane et 1 compote."]);
+    expect(lines(at(steps, "18:40"))).toEqual(["49 g de Clear Whey dans de l'eau.", "Puis rentre à vélo.", "Ton conjoint réchauffe le dîner."]);
+  });
+  it("séance du soir faite à la maison, après le retour : on rentre d'abord", () => {
+    const home = daySteps(base(planOf("2027-03-11", true, [{ ...PISCINE, title: "Home trainer", discipline: "ride", startTime: "20:00" }])));
+    const order = show(home).join(" | ");
+    expect(order).toMatch(/18 h 45 Rentre à vélo.*19 h 55 Monte sur le home trainer/);
+    expect(order).not.toContain("vestiaire");
+  });
+});
+
+describe("à la maison", () => {
+  it("la gourde se prépare avec l'en-cas, et se boit pendant la séance", () => {
+    const steps = daySteps(base(planOf("2027-01-06", false, [COURSE])));
+    expect(lines(at(steps, "11:20"))).toEqual(["18 g de Clear Whey dans de l'eau et 1 compote.", "Prépare ta gourde : 500 ml d'eau, 5 c. à soupe de sirop de citron et 2 pincées de sel."]);
+    expect(at(steps, "11:55")).toMatchObject({ title: "Pars pour ta marche/course", until: "13:15" });
+    expect(lines(at(steps, "11:55"))).toContain("Bois ta gourde pendant la séance.");
+  });
+  it("sans en-cas avant la séance : la gourde a sa propre consigne", () => {
+    const steps = daySteps(base(planOf("2027-01-09", false, [{ ...COURSE, startTime: "15:30" }])));
+    const alone = steps.find((s) => s.id.startsWith("gourde:"));
+    const withSnack = steps.find((s) => s.kind === "prise" && lines(s).some((l) => l.startsWith("Prépare ta gourde")));
+    expect(!!alone || !!withSnack).toBe(true);
+    if (alone) expect(toMinutes(alone.time)).toBe(toMinutes("15:30") - 20);
+  });
+  it("réveil : dit avec la première consigne, jamais à 6 h 15 un jour sans bureau", () => {
+    const steps = daySteps(base(planOf("2027-01-06", false, [COURSE]), { weighIn: true, dishes: { petit_dejeuner: FROMAGE_BLANC, diner: COLIN } }));
+    expect(steps[0]!.title).toBe("Petit-déjeuner, 5 min à préparer");
+    expect(toMinutes(steps[0]!.time)).toBeGreaterThanOrEqual(toMinutes("07:30"));
+    expect(lines(steps[0]).slice(0, 2)).toEqual(["Pèse-toi avant de manger.", "Sors du congélateur et mets au frigo : filets de colin d'Alaska, pour « Colin laqué au miso »."]);
+    // Quantités de sa part, et rien sur le bureau.
+    expect(steps[0]!.lines[2]!.how).toEqual(["Il te faut : 445 g de fromage blanc 0 %, 35 g de flocons d'avoine, 1 pomme, 10 g d'amandes.", "Fromage blanc dans une boîte.", "Pomme en dés, avoine, amandes.", "Prêt en 5 minutes."]);
+  });
+  it("dîner à cuisiner : une consigne à l'heure où commencer, avec les étapes", () => {
+    const steps = daySteps(base(planOf("2027-01-10", false), { dishes: { diner: COLIN } }));
+    expect(at(steps, "19:05")).toMatchObject({ id: "cuisine:diner", title: "Prépare le dîner", until: "19:30" });
+    expect(at(steps, "19:05")!.lines[0]).toEqual({ text: "Colin laqué au miso : 22 min.", recipeId: 7, how: ["Il te faut : 665 g de filets de colin d'Alaska, 900 g de brocoli.", "Badigeonner de laque.", "Four 200 °C, 12 min."] });
+  });
+  it("déjeuner à cuisiner juste après la séance : dit avec le repas, minutes comprises", () => {
+    const steps = daySteps(base(planOf("2027-01-06", false, [COURSE]), { dishes: { dejeuner: COLIN } }));
+    expect(steps.some((s) => s.id === "cuisine:dejeuner")).toBe(false);
+    expect(at(steps, "13:15")!.title).toBe("Déjeuner, 22 min à préparer");
+  });
+  it("reste du dîner de la veille : à réchauffer, pas à recuisiner", () => {
+    const steps = daySteps(base(planOf("2027-01-10", false), { dishes: { dejeuner: POULET }, lunchIsLeftover: true }));
+    expect(steps.some((s) => s.id === "cuisine:dejeuner")).toBe(false);
+    expect(lines(steps.find((s) => s.id === "prise:dejeuner"))).toContain("Pour réchauffer : 2 min 30 au micro-ondes, couvert.");
+  });
+  it("jour sans séance : la marche a son heure", () => {
+    expect(at(daySteps(base(planOf("2027-01-09", false))), "11:00")).toMatchObject({ id: "marche", title: "Va marcher 30 min", until: "11:30" });
+  });
+  it("œufs durs cuits la veille : ni recomptés ni répétés", () => {
+    const steps = daySteps(base(planOf("2027-01-09", false), { dishes: { petit_dejeuner: OEUFS } }));
+    expect(steps[0]!.title).toBe("Petit-déjeuner, 5 min à préparer");
+    expect(steps[0]!.lines[0]!.how).toEqual(["Il te faut : 2 œufs, 1 pomme.", "Œufs durs coupés en deux ; skyr dans un pot.", "Pomme à côté."]);
+  });
+});
+
+describe("le soir pour demain", () => {
+  const plan = planOf("2027-01-09", false);
+  const soir = (over: Partial<StepsInput>) => daySteps(base(plan, over)).at(-1)!;
+  it("rien à préparer : la journée est finie", () => {
+    expect(soir({})).toMatchObject({ id: "soir", time: "20:00", title: "Ta journée est finie", lines: [] });
+  });
+  it("demain à la maison : ce qui décongèle, les œufs, et le petit-déjeuner qui se fait la veille", () => {
+    const s = soir({ tasks: [{ kind: "oeufs", text: "…", order: "Cuis 2 œufs durs : 10 min à l'eau bouillante.", min: 0 }], tomorrow: { dishes: { petit_dejeuner: BIRCHER, dejeuner: COLIN, diner: PORC }, bag: [] } });
+    expect(s.title).toBe("Prépare demain, 5 min");
+    expect(lines(s)).toEqual([
+      "Sors du congélateur et mets au frigo : filets de colin d'Alaska, pour « Colin laqué au miso ».", "Cuis 2 œufs durs : 10 min à l'eau bouillante.",
+      "Prépare le petit-déjeuner de demain, 5 min : Bircher suisse (avoine, pomme râpée et noisettes).",
+    ]);
+    // Le dîner de demain décongèle demain matin ; les noisettes attendent le matin.
+    expect(s.lines[2]!.how!.join(" ")).not.toMatch(/noisettes concassées/i);
+  });
+  it("dîner tardif : le sac se prépare après, jamais avant 20 h", () => {
+    const late = daySteps(base(planOf("2027-01-04", false, [{ ...PISCINE, startTime: "19:30", durationMin: 60 }])));
+    const dinner = late.find((s) => s.id === "prise:diner")!;
+    expect(toMinutes(late.at(-1)!.time)).toBe(Math.max(toMinutes("20:00"), toMinutes(dinner.time) + 30));
+  });
+  it("mini-batch du mercredi : une seule consigne, finie avant le dîner", () => {
+    const s = daySteps(base(plan, { tasks: [{ kind: "minibatch", text: "a", order: "A.", min: 10 }, { kind: "minibatch", text: "b", order: "B.", min: 15 }] })).find((x) => x.id === "cuisine:minibatch")!;
+    expect(s.time).toBe("17:30");
+    expect(lines(s)).toEqual(["A.", "B."]);
+  });
+});
+
+describe("règles tenues tous les jours", () => {
+  const days: [string, StepsInput][] = [
+    ["bureau muscu", base(planOf("2027-01-04", true, [MUSCU]), { dishes: { petit_dejeuner: FROMAGE_BLANC, dejeuner: CHILI, collation: COTTAGE, diner: POULET }, weighIn: true, tape: true, creatineG: 3 })],
+    ["bureau double", base(planOf("2027-03-11", true, [HIIT, PISCINE]), { dishes: { diner: PORC } })],
+    ["bureau seule le soir", base(planOf("2027-01-05", true, [MUSCU]), { dishes: { diner: POULET }, partnerHome: false })],
+    ["course", base(planOf("2027-01-06", false, [COURSE]), { dishes: { petit_dejeuner: OEUFS, dejeuner: COLIN, collation: COTTAGE, diner: POULET } })],
+    ["repos", base(planOf("2027-01-09", false), { dishes: { petit_dejeuner: BIRCHER, dejeuner: COLIN, diner: COLIN } })],
+    ["sans menu", base(planOf("2027-01-08", false, [{ ...COURSE, startTime: null }]))],
+    ["déplacement", base(planOf("2027-01-06", false, [], { travel: { today: true, tomorrow: false } }), { weighIn: true, dishes: { diner: COLIN } })],
+    ["lutéale", base(planOf("2027-01-06", false, [COURSE], { options: { luteal: true } }))],
+  ];
+  it.each(days)("%s : dans l'ordre, une seule à la fois, rien pendant une séance", (_, input) => {
+    const steps = daySteps(input);
+    const times = steps.map((s) => toMinutes(s.time));
+    expect(times).toEqual([...new Set(times)].sort((a, b) => a - b));
+    expect(new Set(steps.map((s) => s.id)).size).toBe(steps.length);
+    for (const [k, s] of steps.entries()) {
+      expect(toMinutes(s.until), s.id).toBeGreaterThan(toMinutes(s.time));
+      if (steps[k + 1]) expect(toMinutes(s.until), s.id).toBeLessThanOrEqual(toMinutes(steps[k + 1]!.time));
+      for (const e of input.plan.sessions.filter((x) => x.category !== "commute"))
+        if (s.id !== `seance:${e.workout.id}`) expect(toMinutes(s.time) > toMinutes(e.start) && toMinutes(s.time) < toMinutes(e.end), `${s.id} pendant ${e.workout.title}`).toBe(false);
+    }
+    // Toutes les prises du plan ont leur consigne.
+    expect(steps.flatMap((s) => s.logKeys).length).toBe(input.plan.intakes.length);
+  });
+  it.each(days)("%s : ni « ou », ni fourchette, ni mot technique", (_, input) => {
+    const text = daySteps(input).flatMap((s) => [s.title, ...lines(s)]).join("\n");
+    expect(text).not.toMatch(/\bou\b|\d\s*[–-]\s*\d|≈|~|tampon|glut|cran\b|mini-/i);
+    expect(text).not.toContain("undefined");
+  });
+  it("seule le soir : le dîner se prépare au retour, pas avant d'être rentrée", () => {
+    const steps = daySteps(days[2]![1]);
+    expect(lines(at(steps, "18:45"))).toEqual([]);
+    expect(at(steps, "19:20")).toMatchObject({ id: "cuisine:diner" });
+  });
+  it("déplacement : le nécessaire à emporter, et l'ordre de l'assiette", () => {
+    const steps = daySteps(days[6]![1]);
+    const text = steps.flatMap(lines).join(" ");
+    expect(text).toContain("Emporte ton shaker");
+    expect(text).toContain("les protéines d'abord");
+    expect(text).not.toContain("congélateur");
+  });
+  it("phase lutéale : l'eau en plus, dite une seule fois, avec la première prise après la séance", () => {
+    const water = daySteps(days[7]![1]).filter((s) => lines(s).some((l) => l.startsWith("Bois aussi 500 ml")));
+    expect(water.map((s) => s.id)).toEqual(["prise:dejeuner"]);
+  });
+});
+
+describe("maintenant, ensuite, et le message à envoyer", () => {
+  const steps = daySteps(base(planOf("2027-01-04", true, [MUSCU])));
+  const none = new Set<string>();
+  it("maintenant : la consigne en cours ; entre deux, rien à faire jusqu'à la suivante", () => {
+    expect(nowAndNext(steps, "12:40", none)).toMatchObject({ now: { title: "Pars à la muscu" }, next: { title: "Déjeuner" } });
+    expect(nowAndNext(steps, "10:00", none)).toMatchObject({ now: null, next: { time: "11:50" } });
+    expect(nowAndNext(steps, "05:00", none)).toMatchObject({ now: null, next: { time: "07:15" } });
+    expect(nowAndNext(steps, "21:00", none)).toMatchObject({ now: { id: "soir" }, next: null });
+  });
+  it("« Fait » : l'écran passe à la suite", () => {
+    expect(nowAndNext(steps, "13:15", new Set(["prise:dejeuner"]))).toMatchObject({ now: null, next: { title: "Collation" } });
+    expect(nowAndNext(steps, "12:40", new Set(["prise:dejeuner"])).next!.title).toBe("Collation");
+  });
+  it("un message par consigne, à son heure, une seule fois", () => {
+    expect(stepToSend(steps, "11:49", new Set(steps.filter((s) => s.time < "11:50").map((s) => s.id)), none).send).toBeNull();
+    expect(stepToSend(steps, "11:50", new Set(["trajet:aller", "prise:petit_dejeuner"]), none).send!.time).toBe("11:50");
+    expect(stepToSend(steps, "11:50", new Set(steps.map((s) => s.id)), none).send).toBeNull();
+  });
+  it("après un arrêt : la dernière seulement, si elle date de moins d'une heure ; les autres sans bruit", () => {
+    const r = stepToSend(steps, "13:20", none, none);
+    expect(r.send!.title).toBe("Déjeuner");
+    expect(r.skip).toEqual(steps.filter((s) => s.time < "13:10").map((s) => s.id));
+    expect(stepToSend(steps, "15:30", none, none)).toEqual({ send: null, skip: steps.filter((s) => s.time < "15:30").map((s) => s.id) });
+  });
+  it("déjà faite : pas de message pour rien", () => {
+    expect(stepToSend(steps, "16:30", new Set(steps.filter((s) => s.time < "16:30").map((s) => s.id)), new Set(["prise:collation"]))).toEqual({ send: null, skip: ["prise:collation"] });
+  });
+});
+
+describe("séance en cours, vacances", () => {
+  it("rien ne part pendant une séance prévue ; ni le vélotaf, ni une séance déjà faite ne comptent", () => {
+    const plan = planOf("2027-01-04", true, [MUSCU]);
+    expect(["12:29", "12:30", "13:09", "13:10"].map((t) => inSession(plan, t))).toEqual([false, true, true, false]);
+    expect(inSession(plan, "07:30")).toBe(false);
+    expect(inSession(planOf("2027-01-04", true, [{ ...MUSCU, status: "completed" }]), "12:45")).toBe(false);
+  });
+  it("vacances : la gourde et le départ, rien d'autre", () => {
+    expect(show(vacationSteps({ plan: planOf("2027-01-06", false, [COURSE]), goMin: 5 }))).toEqual(["11 h 40 Prépare ta gourde", "11 h 55 Pars pour ta marche/course"]);
+    expect(vacationSteps({ plan: planOf("2027-01-06", false), goMin: 5 })).toEqual([]);
+  });
+});
+
+describe("une seule façon de faire", () => {
+  it("la première variante écrite, sans toucher au reste", () => {
+    for (const [from, to] of [
+      ["Tranches couvertes, 2 min au micro-ondes (ou 10 min au four 150 °C)", "Tranches couvertes, 2 min au micro-ondes"],
+      ["Orange en morceaux et pistaches. Se mange chaud ou froid, au bureau aussi.", "Orange en morceaux et pistaches. Se mange chaud, au bureau aussi."],
+      ["Un dîner + une boîte (frigo 3 jours, ou congélateur). Plat gras.", "Un dîner + une boîte (frigo 3 jours). Plat gras."],
+      ["Skyr salé, herbes (ciboulette ou herbes de Provence) : il sert de sauce.", "Skyr salé, herbes (ciboulette) : il sert de sauce."],
+      ["Pots ou sachets de 300 g ; se congèle.", "Pots ; se congèle."],
+      ["1,5 dl ou 2,5 dl d'eau, dès que l'eau bout", "1,5 dl, dès que l'eau bout"],
+      ["Poivre et courgettes : 4 min", "Poivre et courgettes : 4 min"],
+      ["Air Fry 200 °C, 16 à 18 min en retournant à mi-cuisson.", "Air Fry 200 °C, 18 min en retournant à mi-cuisson."],
+      ["Mixer lait, whey nature et banane au blender (arôme au choix : cacao, cannelle, vanille).", "Mixer lait, whey nature et banane au blender."],
+      ["Graines de sésame (facultatif).", ""],
+      ["Déjeuner de 12 h à 13 h", "Déjeuner de 12 h à 13 h"],
+    ]) expect(oneWay(from!)).toBe(to);
+  });
+});
+
+describe("ce qu'il faut sortir", () => {
+  it("poids, pièces et bouquets se lisent comme on les dit", () => {
+    expect(neededText({ ingredients: [g("crevettes crues", 680), g("crevettes crues", 50, "athlete"), g("huile d'olive", 15), pc("ail", 2), pc("persil", 1), pc("concombre", 2), pc("œufs", 1), pc("ananas", 1), pc("wraps au blé complet", 1), g("skyr 0 % ou yaourt (dessert de l'Athlète)", 100, "athlete")] }))
+      .toBe("730 g de crevettes crues, 15 g d'huile d'olive, 2 gousses d'ail, 1 bouquet de persil, 2 concombres, 1 œuf, 1 ananas, 1 wrap au blé complet");
+  });
+});

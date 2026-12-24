@@ -16,12 +16,12 @@ describe("carte Conjoint (3 blocs)", () => {
       familyBase: { dish: "Filet mignon basse température", reheat: "2 min au micro-ondes", cook: null },
       lateReturn: null,
       athletePlate: {
-        proteinG: 40, starchG: 150, starchLabel: "Patate douce (rôtie)", vegetables: "Crudités comme prévu", lowFat: false,
+        proteinG: 40, starchG: 150, starchLabel: "patate douce rôtie", vegetables: "Crudités comme prévu", lowFat: false,
         completeDish: null, bread: "ou 100 g féculents + 20 g pain (ou 60 g pain seul)",
+        sides: ["50 g de mâche avec 1 c. à soupe d'huile de colza"],
       },
       tomorrowMorning: [],
       thisMorning: [],
-      oil: null,
       partnerAtDinner: true,
       athleteAway: false,
       allergyAlerts: [],
@@ -42,12 +42,23 @@ describe("carte Conjoint (3 blocs)", () => {
     expect(card.familyBase.dish).toBeNull();
   });
 
-  it("consigne huile et alerte allergie", () => {
+  it("l'huile et le dessert de l'assiette Athlète sont écrits à la quantité près", () => {
+    const base = computeDayPlan(planInput());
+    const withFat = (fat: { oilTbsp: number; nutsG: number }) => ({
+      ...base, intakes: base.intakes.map((i) => (i.kind === "diner" ? { ...i, fat: { slot: "diner" as const, fatG: 0, ...fat } } : i)),
+    });
+    const sides = (oilTbsp: number, nutsG: number) => buildConjointCard({ plan: withFat({ oilTbsp, nutsG }), dinner, tomorrow: {} }).athletePlate.sides;
+    expect(sides(1, 0)).toEqual(["50 g de mâche avec 1 c. à soupe d'huile de colza"]);
+    expect(sides(0, 0)).toEqual(["50 g de mâche"]);
+    const skyr = { ...dinner, ingredients: [{ name: "skyr 0 % ou yaourt (dessert de l'Athlète)", quantity: 50 }], yield_athlete_meals: 1 };
+    expect(buildConjointCard({ plan: withFat({ oilTbsp: 1, nutsG: 0 }), dinner: skyr, tomorrow: {} }).athletePlate.sides).toEqual(["50 g de mâche avec 1 c. à soupe d'huile de colza", "50 g de skyr"]);
+  });
+
+  it("alerte allergie", () => {
     const card = buildConjointCard({
-      plan: computeDayPlan(planInput()), dinner, tomorrow: {}, oil: { text: "Marge bons lipides : +20 g → ajouter ~2 c. à s." },
+      plan: computeDayPlan(planInput()), dinner, tomorrow: {},
       allergy: [{ slot: "diner", title: "Omelette" }],
     });
-    expect(card.oil).toContain("~2 c. à s.");
     expect(card.allergyAlerts).toEqual(["⚠️ ALLERGIE ŒUFS : « Omelette » (contient des œufs) prévu au dîner partagé — changer le plat"]);
   });
 });
@@ -75,7 +86,8 @@ describe("plat complet hors-Lego sur la carte Conjoint", () => {
   it("cuisson du jour : « à cuisiner ce soir » avec la durée et les étapes, pas de réchauffage", () => {
     const fresh = { ...dinner, title: "Bœuf sauté au wok", batch_cooking: false, prep_active_min: 20, temps_cuisson_autonome_min: 0, steps_md: "1. Émincer.\n2. Saisir 2 min.\n\n3. Servir." };
     const card = buildConjointCard({ plan: computeDayPlan(planInput()), dinner: fresh, tomorrow: {} });
-    expect(card.familyBase).toEqual({ dish: "Bœuf sauté au wok", reheat: null, cook: { min: 20, steps: ["1. Émincer.", "2. Saisir 2 min.", "3. Servir."] } });
+    expect(card.familyBase).toEqual({ dish: "Bœuf sauté au wok", reheat: null, cook: { by: "athlete", at: "19:10", min: 20, steps: ["1. Émincer.", "2. Saisir 2 min.", "3. Servir."] } });
+    expect(cookLine(card.familyBase.cook!)).toBe("🍳 L'Athlète s'occupe du dîner (20 min) : rien à faire.");
     // Plat du batch : rien à cuisiner, seulement le réchauffage.
     expect(buildConjointCard({ plan: computeDayPlan(planInput()), dinner: { ...dinner, batch_cooking: true }, tomorrow: {} }).familyBase.cook).toBeNull();
   });
@@ -85,13 +97,16 @@ describe("plat complet hors-Lego sur la carte Conjoint", () => {
       ...dinner, title: "Poulet sauce tomate", batch_cooking: false, prep_active_min: 10, temps_cuisson_autonome_min: 0, steps_md: "Réchauffer la sauce.",
       ingredients: [{ base: "base-poulet" }, { base: null }, { base: "base-poulet" }],
     };
+    const office = computeDayPlan(planInput({ office: { yesterday: false, today: true, tomorrow: false } }));
     const card = buildConjointCard({
-      plan: computeDayPlan(planInput()), dinner: plat, tomorrow: {},
+      plan: office, dinner: plat, tomorrow: {},
       baseTitles: new Map([["base-poulet", "Poulet rôti nature"]]),
       frozenBases: [{ title: "Bœuf mijoté nature", grams: 450 }, { title: "Rien", grams: 0 }],
     });
-    expect(card.familyBase.cook).toEqual({ min: 10, steps: ["Réchauffer la sauce."], bases: ["Poulet rôti nature"] });
-    expect(cookLine(card.familyBase.cook!)).toBe("🍳 À finir ce soir (≈ 10 min) avec « Poulet rôti nature » préparé au batch.");
+    expect(card.familyBase.cook).toEqual({ by: "conjoint", at: "19:20", min: 10, steps: ["Réchauffer la sauce."], bases: ["Poulet rôti nature"] });
+    expect(cookLine(card.familyBase.cook!)).toBe("🍳 À 19 h 20, finis le dîner : 10 min, avec « Poulet rôti nature » préparé au batch.");
+    // Le conjoint n'est pas là : c'est l'Athlète, en rentrant.
+    expect(buildConjointCard({ plan: office, dinner: plat, tomorrow: {}, partnerAtDinner: false }).familyBase.cook?.by).toBe("athlete");
     expect(card.tomorrowMorning).toEqual(["Sortir 450 g de « Bœuf mijoté nature » du congélateur ce soir (base pour demain)"]);
   });
   it("plat congelé au dîner : à sortir le matin même, pas la veille au soir ; le déjeuner reste la veille", () => {

@@ -168,8 +168,6 @@ export function loadDayPlan(db: Db, date: IsoDate, now: LocalNow): DayPlan {
     upcomingRaces: listWorkoutsBetween(db, addDays(date, 2), addDays(date, 2))
       .filter((w) => isRaceA(w) && w.status !== "skipped")
       .map((w) => ({ date: w.date, start: effectiveStart(w), title: w.title })),
-    tendonStiffness: override?.tendonStiffness ?? false,
-    movementSlot: override?.movementSlot ?? null,
     movementManualStatus: override?.movementStatus ?? "pending",
     schedules: { office: getSetting(db, "meal_schedule_office"), remote: getSetting(db, "meal_schedule_remote") },
     options: {

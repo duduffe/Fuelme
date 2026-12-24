@@ -3,7 +3,7 @@ import { starchPortionG } from "@/domain/starchPortion";
 import { intakeLogKeys, type DayPlan } from "@/domain/dayPlan";
 import { isOffPlanSize, nextExtraKey, offPlanAdvice, type OffPlanAdvice, type OffPlanSize } from "@/domain/offPlan";
 import { addDays, type IsoDate, type LocalNow } from "@/domain/time";
-import type { MealSlot, MovementSlot, MovementStatus, SessionTiming } from "@/domain/types";
+import type { MealSlot, MovementStatus, SessionTiming } from "@/domain/types";
 import type { Db } from "../db/client";
 import type { WorkMode } from "@/domain/workMode";
 import type { CommuteMode } from "@/domain/constants";
@@ -11,8 +11,7 @@ import { dayOverrides, mealLogs, workoutOverrides, workouts } from "../db/schema
 import { listWorkoutsBetween } from "../db/workouts";
 import { loadDayPlan } from "../plan";
 import { toLocalNow } from "../clock";
-import { oilShareG } from "@/domain/fatBudget";
-import { athleteRecipesForDate, oilAdviceFor } from "./menu";
+import { athleteRecipesForDate, loadMealPlan } from "./menu";
 import { setMealUses } from "./fridge";
 import { syncMealFridge } from "./fridgeSync";
 
@@ -73,16 +72,14 @@ export const setWorkMode = (db: Db, date: IsoDate, mode: WorkMode | null): Resul
 export const setCommuteMode = (db: Db, date: IsoDate, mode: CommuteMode | null): Result => (upsertDay(db, date, { commuteMode: mode }), OK);
 export const setOfficeDay = (db: Db, date: IsoDate, isOffice: boolean | null): Result =>
   setWorkMode(db, date, isOffice === null ? null : isOffice ? "office" : "remote");
-export const setMovementSlot = (db: Db, date: IsoDate, slot: MovementSlot | null): Result => (upsertDay(db, date, { movementSlot: slot }), OK);
 export const setMovementStatus = (db: Db, date: IsoDate, status: MovementStatus): Result => (upsertDay(db, date, { movementStatus: status }), OK);
-export const setTendonStiffness = (db: Db, date: IsoDate, on: boolean): Result => (upsertDay(db, date, { tendonStiffness: on }), OK);
 
 export const MEAL_LOG_STATUSES = ["valide", "portion_plus", "portion_moins", "hors_plan"] as const;
 export type MealLogStatus = (typeof MEAL_LOG_STATUSES)[number];
 
 /** Validation 1-tap : fige la cible affichée au moment du tap (snapshot). */
 export function logMeal(db: Db, date: IsoDate, slot: string, status: MealLogStatus, now: LocalNow, offPlan: OffPlanSize = "normal"): Result {
-  const plan = loadDayPlan(db, date, now);
+  const plan = loadMealPlan(db, date, now);
   // `slot` = clé de journal (« shaker », « shaker#2 »…) : une ligne par prise, même type répété.
   const intake = plan.intakes[intakeLogKeys(plan.intakes).indexOf(slot)];
   if (!intake) return fail("Prise introuvable pour ce jour");
@@ -94,8 +91,8 @@ export function logMeal(db: Db, date: IsoDate, slot: string, status: MealLogStat
     // Plat complet : pas de féculent Lego (glucides dans les macros de la recette).
     starch: recipe?.starch_included || !intake.starch ? null : { ...intake.starch, portionG: starchPortionG(intake.starch.value, recipe?.lego.starch_options[0]) }, lowFat: intake.lowFat,
     recipeTitle: recipe?.title ?? null, macros: recipe?.macros_athlete ?? null, starchType: recipe?.lego.starch_options[0] ?? null,
-    // Huile crue conseillée ce repas-là : comptée dans l'apport (EA) puisque l'appli la demande.
-    oilG: oilShareG(oilAdviceFor(db, date, plan), intake.kind),
+    // Huile et noix demandées à ce repas : comptées dans l'apport (EA), puisque les messages et l'accueil les donnent.
+    oilG: intake.fat?.fatG ?? 0,
     ...(status === "hors_plan" ? { offPlan } : {}),
   };
   db.insert(mealLogs)
@@ -103,7 +100,7 @@ export function logMeal(db: Db, date: IsoDate, slot: string, status: MealLogStat
     .onConflictDoUpdate({ target: [mealLogs.date, mealLogs.slot], set: { status, snapshot, recipeId, updatedAt: new Date().toISOString() } })
     .run();
   // « Mon frigo » : les ingrédients du plat mangé en sortent ; « autre chose » ne prend rien.
-  syncMealFridge(db, date, slot, status === "hors_plan" ? null : recipeId, now);
+  syncMealFridge(db, date, slot, recipeId, now, undefined, status !== "hors_plan");
   return OK;
 }
 

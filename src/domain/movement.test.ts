@@ -29,32 +29,21 @@ describe("VFC en baisse", () => {
   });
 });
 
-describe("mode de mouvement du jour", () => {
-  const run = (p = {}) => wo({ discipline: "run", durationMin: 50, startTime: "07:00", ...p });
-  const ev = (ws: ReturnType<typeof wo>[]) => evaluateSessions(ws, false);
-  const base = { todayEvals: ev([]), yesterdayEvals: ev([]), hrvLow: null, tendonStiffness: false };
+describe("bouger : une séance ou le vélotaf suffit, sinon 30 min de marche", () => {
+  const propose = (ws: ReturnType<typeof wo>[], bike = false) => proposeMovement(evaluateSessions(ws, bike), bike);
 
-  it("par défaut : Course/Marche ≤ 140 bpm", () => {
-    expect(proposeMovement(base).mode).toBe("run_walk");
+  it("jour sans séance ni vélotaf → la marche", () => {
+    expect(propose([])).toEqual({ mode: "walk", reason: "Pas de séance ni de vélo aujourd'hui" });
   });
-  it("séance CAP ou Brick aujourd'hui → couvert", () => {
-    expect(proposeMovement({ ...base, todayEvals: ev([run()]) }).mode).toBe("covered");
-    expect(proposeMovement({ ...base, todayEvals: ev([wo({ discipline: "brick", durationMin: 90 })]) }).reasons).toEqual([
-      "Couvert par ta séance CAP/Brick",
-    ]);
+  it("séance du jour, quelle qu'elle soit (musculation, marche prévue) → rien en plus", () => {
+    for (const w of [wo({ discipline: "strength", durationMin: 40 }), wo({ discipline: "swim", durationMin: 40 }), wo({ discipline: "walk", durationMin: 40 })])
+      expect(propose([w])).toEqual({ mode: "covered", reason: "Ta séance du jour suffit" });
   });
-  it("le mouvement quotidien lui-même ne « couvre » pas le défi", () => {
-    expect(proposeMovement({ ...base, todayEvals: ev([run({ durationMin: 18 })]) }).mode).toBe("run_walk");
+  it("vélotaf → il suffit", () => {
+    expect(propose([], true)).toEqual({ mode: "covered", reason: "Ton vélo du travail suffit" });
   });
-  it("CAP zappée aujourd'hui → pas couvert", () => {
-    expect(proposeMovement({ ...base, todayEvals: ev([run({ status: "skipped" })]) }).mode).toBe("run_walk");
-  });
-  it("lendemain de CAP/Brick → marche rapide GLUT4", () => {
-    expect(proposeMovement({ ...base, yesterdayEvals: ev([run({ durationMin: 75 })]) }).mode).toBe("fast_walk");
-  });
-  it("VFC basse ou raideur → marche rapide", () => {
-    expect(proposeMovement({ ...base, hrvLow: true }).mode).toBe("fast_walk");
-    expect(proposeMovement({ ...base, tendonStiffness: true }).mode).toBe("fast_walk");
+  it("séance pas faite : pas de marche ajoutée à la place", () => {
+    expect(propose([wo({ discipline: "run", durationMin: 50, status: "skipped" })]).mode).toBe("covered");
   });
 });
 
@@ -65,10 +54,10 @@ describe("validation du mouvement", () => {
     expect(movementDetected([wo({ discipline: "walk", durationMin: 20, status: "planned" })])).toBe(false);
     expect(movementDetected([wo({ discipline: "ride", durationMin: 30, status: "completed" })])).toBe(false);
   });
-  it("le choix manuel prime, couvert = fait", () => {
-    expect(movementStatus("skipped", [wo({ discipline: "walk", durationMin: 20, status: "completed" })], "run_walk")).toBe("skipped");
-    expect(movementStatus("pending", [wo({ discipline: "walk", durationMin: 20, status: "completed" })], "run_walk")).toBe("done");
-    expect(movementStatus("pending", [], "covered")).toBe("pending");
-    expect(movementStatus("pending", [wo({ discipline: "brick", durationMin: 90, status: "completed" })], "covered")).toBe("done");
+  it("le choix manuel prime ; sinon une activité faite suffit", () => {
+    expect(movementStatus("skipped", [wo({ discipline: "walk", durationMin: 20, status: "completed" })])).toBe("skipped");
+    expect(movementStatus("pending", [wo({ discipline: "walk", durationMin: 20, status: "completed" })])).toBe("done");
+    expect(movementStatus("pending", [])).toBe("pending");
+    expect(movementStatus("pending", [wo({ discipline: "brick", durationMin: 90, status: "completed" })])).toBe("done");
   });
 });

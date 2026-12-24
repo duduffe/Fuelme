@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { mealCourses, weekExtras } from "./courses";
+import { cruditeFor } from "./crudites";
 import { computeDayPlan } from "./dayPlan";
 import { planInput, wo } from "./fixtures.test-utils";
 import { buildShoppingList, freezeDay } from "./shopping";
@@ -8,15 +9,15 @@ const DAIRY = { ingredients: [{ name: "skyr 0 % ou yaourt (dessert de l'Athlète
 const PLAIN = { ingredients: [{ name: "filets de poulet", quantity: 600 }], yield_athlete_meals: 3 };
 
 describe("repas en deux temps au moins : entrée, dessert ou fromage (Athlète, 12 décembre 2026)", () => {
-  it("entrée de crudités, laitage en dessert quand la fiche le prévoit ; sans entrée ni laitage : un fruit ou une compote", () => {
-    const withEntree = { kind: "dejeuner" as const, notes: ["Entrée : crudités + 1 c. à s. d'huile de colza à cru (Riché)"] };
-    const without = { kind: "diner" as const, notes: ["Légumes cuits digestes à la place des crudités (anticipation J-1)"] };
+  it("entrée de crudités, laitage en dessert quand la fiche le prévoit ; sans entrée ni laitage : une compote", () => {
+    const withEntree = { kind: "dejeuner" as const, starter: "carottes râpées" };
+    const without = { kind: "diner" as const };
     expect(mealCourses(withEntree, PLAIN)).toEqual({ entree: true, dessert: null });
-    expect(mealCourses(withEntree, DAIRY).dessert).toContain("50 g de skyr");
-    expect(mealCourses(without, PLAIN)).toEqual({ entree: false, dessert: "Dessert : 1 fruit mûr ou 1 compote sans sucres ajoutés" });
-    expect(mealCourses(without, DAIRY).dessert).toContain("20 g de fromage");
+    expect(mealCourses(withEntree, DAIRY).dessert).toBe("50 g de skyr");
+    expect(mealCourses(without, PLAIN)).toEqual({ entree: false, dessert: "1 compote sans sucres ajoutés" });
+    expect(mealCourses(without, DAIRY)).toEqual({ entree: false, dessert: "50 g de skyr" });
     // Petit-déjeuner, collation, tampon : rien.
-    expect(mealCourses({ kind: "collation", notes: [] }, PLAIN)).toEqual({ entree: false, dessert: null });
+    expect(mealCourses({ kind: "collation" }, PLAIN)).toEqual({ entree: false, dessert: null });
   });
 
   it("chaque déjeuner et chaque dîner d'une journée type a une entrée ou un dessert", () => {
@@ -34,7 +35,10 @@ describe("repas en deux temps au moins : entrée, dessert ou fromage (Athlète, 
     const plan = computeDayPlan(planInput({ date, now: { date, time: "05:00" }, office: { yesterday: false, today: true, tomorrow: false }, workouts: { yesterday: [], today: [wo({ date, discipline: "strength", durationMin: 20, title: "HIIT" }), wo({ date, discipline: "swim", durationMin: 60, startTime: "18:00" })], tomorrow: [] } }));
     const extras = weekExtras([{ plan, recipes: { dejeuner: PLAIN, diner: DAIRY } }]);
     const get = (n: string) => extras.find((e) => e.name.startsWith(n));
-    expect(get("crudités")?.quantity).toBe(100 * plan.intakes.filter((i) => i.notes.some((n) => n.startsWith("Entrée : crudités"))).length);
+    // Une crudité nommée par repas qui a une entrée, au poids de l'assiette.
+    const starters = plan.intakes.flatMap((i) => (i.starter ? [cruditeFor(date, i.kind as "dejeuner" | "diner")] : []));
+    expect(starters.length).toBeGreaterThan(0);
+    for (const c of starters) expect(get(c.buy)).toMatchObject({ quantity: c.grams, unit: "g", store: "grand_frais" });
     expect(get("huile de colza")).toMatchObject({ quantity: 20, unit: "ml", pantry: true });
     // Le tampon n'a plus de protéines : seul le shaker de 40 g après la natation compte (49 g de poudre).
     expect(get("Clear Whey")?.quantity).toBe(49);

@@ -421,7 +421,7 @@ export function mealUses(needs: readonly { name: string; quantity: number; unit:
 }
 
 /** Article de la liste à ne pas ranger au frigo : fond de placard et lignes sans produit précis. */
-const VAGUE_RE = /^(crudites pour|fruits murs ou)/;
+const VAGUE_RE = /^fruits murs ou/;
 export const goesToFridge = (item: Pick<ShoppingGroup["items"][number], "name" | "pantry">) => !item.pantry && !VAGUE_RE.test(normalizeText(item.name));
 
 /** « Riz basmati (Lego athlète) » → « riz basmati » : nom d'un article une fois rangé. */

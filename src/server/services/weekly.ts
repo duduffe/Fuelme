@@ -43,6 +43,7 @@ export function loadWeeklySummary(db: Db, now: LocalNow): { summary: WeeklySumma
     const post = plan.intakes.map((i, k) => ({ i, key: keys[k]! })).filter((x) => x.i.postEffort);
     days.push({
       date,
+      noted: dayLogs.some((l) => MEAL_SLOTS.includes(l.slot as MealSlot)),
       mealProteinG: Math.round(mealProteinG),
       postEffortPlanned: post.length > 0,
       postEffortHeld: post.length > 0 && post.every((x) => logged.has(x.key)),

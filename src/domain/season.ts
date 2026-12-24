@@ -136,7 +136,7 @@ export type LaunchCheck = (typeof LAUNCH_CHECKS)[number];
 export const LAUNCH_CHECK_LABEL: Record<LaunchCheck, string> = {
   portions: "Mes féculents pesés, comme affiché",
   sans_alcool: "Pas d'alcool",
-  bouger: "10 min de marche en journée, ou de home trainer tranquille",
+  bouger: "Ma séance, ou ma marche de la journée",
 };
 
 /** Jour du lancement (1 à 14), sinon `null`. */

@@ -7,5 +7,7 @@ export default defineConfig({
     environment: "node",
     include: ["src/**/*.test.ts"],
     env: { TZ: "Europe/Paris" },
+    // L'installation (Dockerfile) lance les tests sur le serveur de l'Athlète : plus lent, il ne doit pas la faire échouer.
+    testTimeout: 30_000,
   },
 });
