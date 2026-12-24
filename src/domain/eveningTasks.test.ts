@@ -52,7 +52,7 @@ describe("tâches du soir", () => {
     ]);
     expect(r.totalMin).toBe(25);
     expect(eveningTasks({ dinner: null, tomorrowLunch: null, tomorrowOffice: false, frozenBases: [], baseTitles: titles, midweekTomorrowProteins: ["Poulet rôti nature"] }).tasks).toEqual([
-      { kind: "minibatch", text: "Mini-batch demain (« Poulet rôti nature ») : viande crue au frigo ce soir (la sortir du congélateur si tu l'as congelée)", order: "Sors la viande de « Poulet rôti nature » du congélateur et mets-la au frigo.", min: 0 },
+      { kind: "minibatch", text: "Mini-batch demain (« Poulet rôti nature ») : viande crue au frigo ce soir (la sortir du congélateur si tu l'as congelée)", order: "Sors du congélateur et mets au frigo : la viande de « Poulet rôti nature ».", min: 0 },
     ]);
   });
 

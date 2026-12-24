@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { needsBatch } from "@/domain/batchMove";
+import { EVENING_RULES } from "@/domain/evening";
 import { addDays, type IsoDate, type LocalNow } from "@/domain/time";
 import { openDb, runMigrations } from "../db/client";
 import { loadSeedIfEmpty } from "../db/seed";
@@ -45,6 +46,13 @@ describe("batch pas fait", () => {
     expect(slotIds(at("2027-01-08", "08:00"))).toBeNull();
     finishBatch(db, WEEK, at(SUNDAY, "17:00"));
     expect(slotIds(at(SUNDAY, "17:05"))).toBeNull();
+  });
+
+  it("trop long pour un soir de bureau : tout à l'heure, ou le premier soir à la maison", () => {
+    setSetting(db, "evening_kitchen", { ...EVENING_RULES, noCookWeekdays: [], officeHomeAt: "21:00" });
+    setWorkMode(db, "2027-01-06", "remote");
+    expect(slotIds(at(SUNDAY, "15:00"))).toEqual(["03 17:00", "06 17:30"]);
+    expect(slotIds(at(WEEK, "08:00"))).toEqual(["06 17:30"]);
   });
 
   it("d'ici là, plus un seul repas ne compte sur lui ; ensuite, rien ne bouge", () => {

@@ -130,11 +130,12 @@ export function closeDay(db: Db, date: IsoDate, now: LocalNow): boolean {
 
 /** Ce que « Journée suivie » affirme en plus des repas : les règles du lancement, les courses ou le batch pas encore notés. */
 export function closingTerms(db: Db, { date, steps, done }: Pick<DaySteps, "date" | "steps" | "done">): string[] {
-  const left = (kind: Step["kind"]) => steps.some((s) => s.kind === kind && !done.has(s.id));
+  const left = (kind: Step["kind"], midweek = false) => steps.some((s) => s.kind === kind && isMidweek(s) === midweek && !done.has(s.id));
   return [
     ...(launchDay(getSetting(db, "season_plan"), date) === null ? [] : ["mangé les portions du plan, sans alcool"]),
     ...(left("courses") ? ["fait les courses"] : []),
     ...(left("batch") ? ["fait le batch"] : []),
+    ...(left("batch", true) ? ["cuit la suite de la semaine"] : []),
   ];
 }
 

@@ -73,6 +73,8 @@ export interface WeekProgress {
   moved?: { date: IsoDate; time: HHMM } | null;
   /** Son jour est passé sans qu'il soit noté, et il peut encore se replacer. */
   batchUnsure?: boolean;
+  /** Ce que le batch a laissé au mercredi, pas encore cuit : ce jour-là. */
+  left?: IsoDate | null;
 }
 
 /**
@@ -88,7 +90,9 @@ export function weekSteps(p: WeekProgress, week: IsoDate, today: IsoDate): { ste
   const state = (done: boolean, ready: boolean): WeekStep["state"] => (done ? "done" : ready ? "todo" : "later");
   const menu = state(p.hasMenu, !menuComing(week, today));
   const courses = state(shopped || (p.hasMenu && today > sunday), p.hasMenu);
-  const batch = state(p.hasMenu && ((batchPast && !p.batchUnsure) || !!p.batchEmpty || !!p.batchDone), p.hasMenu && (shopped || today >= batchDay));
+  const cooked = state(p.hasMenu && ((batchPast && !p.batchUnsure) || !!p.batchEmpty || !!p.batchDone), p.hasMenu && (shopped || today >= batchDay));
+  const left = cooked === "done" && p.left && today <= addDays(week, 6) ? p.left : null;
+  const batch = left && today >= left ? "todo" : cooked;
   const steps: WeekStep[] = [
     { id: "menu", n: 1, label: "Menu", state: menu },
     { id: "courses", n: 2, label: "Courses", state: courses },
@@ -98,6 +102,8 @@ export function weekSteps(p: WeekProgress, week: IsoDate, today: IsoDate): { ste
     ? menuComing(week, today) ? `Rien à faire : ce menu se fera tout seul vendredi à ${clock(WEEK_RHYTHM.menu.time)}.` : "Commence par générer le menu : les courses et le batch en découlent."
     : courses === "todo"
       ? `Menu prêt. Ensuite : les courses (${p.toBuy} article${p.toBuy > 1 ? "s" : ""} à acheter).`
+      : left
+        ? today < left ? `Batch fait. La suite, ${weekdayName(left)} soir.` : `Reste la suite du batch${today === left ? ", ce soir" : ""}.`
       : batch === "todo"
         ? batchPast ? `Reste à noter : le batch de ${weekdayName(batchDay)}.` : today === batchDay ? `Courses faites. Aujourd'hui${p.moved ? ` à ${batchAt}` : ""} : le batch.` : `Courses faites. Ensuite : le batch, ${weekdayName(batchDay)} à ${batchAt}.`
         : "Tout est prêt : le quotidien se suit dans l'onglet Jour.";

@@ -850,7 +850,7 @@ Relecture des consignes de huit semaines : des fiches comptaient des légumes fr
 - **L'heure de début compte tout** (`eveningWorkMin`) : le plat, ou son accompagnement s'il cuit plus longtemps. Sur la fiche du Conjoint, un féculent encore à cuire aussi.
 - **Le four s'allume en premier** (`ovenFirst`) : « Allume le four à 180 °C. » L'Air Fry part à froid.
 - **Légumes surgelés au micro-ondes** : couverts, avec un fond d'eau, et des minutes qui suivent la quantité du repas (`microwaveFor`) : 3 min 30, puis 1 min 30 par 100 g. C'est une estimation tirée de trois repères : 300 g en 10 à 11 min à 600 W (notice Samsung GE71M), 800 g en 10 min à 600 W pour du brocoli frais (notice Bosch), 1 kg en 15 à 16 min à 800 W (paquets Bonduelle).
-- **Poisson surgelé** : le colin se cuit encore surgelé, 25 min à 180 °C en sauce (paquets Findus : 12 min à 200 °C le filet de 100 g, 15 min à 180 °C le dos de 110 g). Les crevettes sortent du congélateur la veille au soir, avec la consigne de 20 h.
+- **Poisson surgelé** : en sauce, le colin se cuit encore surgelé, 25 min à 180 °C (paquets Findus : 12 min à 200 °C le filet de 100 g, 15 min à 180 °C le dos de 110 g). Laqué ou à la poêle, il se décongèle au frigo, comme les crevettes : la consigne le dit le matin pour le dîner, la veille à 20 h pour le midi.
 - **Moules** : en cocotte sur la plaque, plus au robot. **Secours du placard** : 8 min, semoule comprise.
 - 51 fiches corrigées ; elles arrivent aussi sur les installations existantes, sauf sur une fiche modifiée à la main (`CATALOG_FIXES`).
 
@@ -860,7 +860,7 @@ Relecture des consignes de huit semaines : des fiches comptaient des légumes fr
 - **Resto ce soir**, avec ou sans la famille. Avec : le dîner prévu passe à un autre soir. Sans : la famille mange le plat, et une part est gardée si c'était la boîte du lendemain.
 - **Plat raté, rien de prêt** : le dépannage du placard, ou un repas complet à acheter près du bureau (ni entrée, ni dessert, ni huile à ajouter).
 - **Mauvaise nuit, faim, à plat, bureau ou maison, transport** : une réponse chacun.
-- **Batch pas fait** (`src/domain/batchMove.ts`) : il se replace aujourd'hui ou l'un des 2 jours suivants, sinon au premier soir à la maison jusqu'à jeudi.
+- **Batch pas fait** (`src/domain/batchMove.ts`) : il se replace aujourd'hui ou l'un des 2 jours suivants. S'il n'en reste qu'un, ou aucun (un long batch ne tient pas un soir de bureau), le premier soir à la maison s'y ajoute, jusqu'à jeudi.
   - En semaine, il commence à 17 h 30 à la maison, en rentrant (19 h 10) un jour de Bureau, et finit avant 23 h ; après le dîner s'il en est trop près.
   - Les repas qui en dépendaient sont échangés, ou pris au placard. Le soir du batch, dîner en 5 min.
   - Viande et poisson crus : 3 jours au frigo après l'achat, hachés 1 jour ; au-delà, ils partent au congélateur tout de suite et la consigne dit quand les sortir. Une viande hachée gardée plus d'un jour : « regarde la date du paquet ».
@@ -877,5 +877,5 @@ Quand les vacances ont pris le dimanche, il n'y a eu ni courses ni batch (`src/s
 - Limite acceptée : un retour le vendredi demande des courses ce jour-là et le lendemain.
 
 ### Vérifié
-- Huit semaines rejouées, du 28 décembre au 21 février : @@REPLAY@@
+- Huit semaines rejouées minute par minute, du 28 décembre au 21 février : les 56 jours passent. 7 à 12 messages par jour, chacun à son heure, aucun pendant une séance. Suivis à la lettre, l'énergie disponible reste entre 31,2 et 37,8.
 - Tests : `usualSessions`, `catchUp`, `easySession`, `dayEnergy`, `bodyTrend`, `storage`, `batchLive`, `batchSteps`, `batchBoxes`, `batchMove`, `servings`, `weekFixes`, `vacation`, `shopping`, `steps`, `conjoint`, `surprise`, `weekReady`, `usual`, et dans `services/` : `repair`, `weekTasks`, `batchRun`, `batchMove`, `vacationReturn`.

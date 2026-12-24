@@ -274,6 +274,8 @@ export function preparationIngredients(p: Preparation): { name: string; quantity
 }
 
 const WEEKDAYS = ["", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"];
+/** « mercredi » avant « samedi 13 » : les jours d'une même semaine. */
+const byDay = (a: { day: string }, b: { day: string }): number => WEEKDAYS.indexOf(a.day.split(" ")[0]!) - WEEKDAYS.indexOf(b.day.split(" ")[0]!);
 /** Viande fraîche d'une cuisson du jour : elle tient 3 jours au réfrigérateur après les courses (2 à 3 jours pour la volaille crue). */
 const FRESH_MEAT_FRIDGE_DAYS = 3;
 /** Premier jour dont la viande se congèle en rentrant des courses : le mercredi, pour des courses le samedi. */
@@ -398,7 +400,7 @@ export function buildShoppingList(input: {
       .map((i) => ({ ...i, quantity: round(i.quantity, i.unit), 
         ...(i.guests ? { guests: i.guests.map((g) => ({ ...g, quantity: roundUp(g.quantity, i.unit) })) } : {}),
         // Une partie déjà achetée : jamais plus à congeler que ce qui est encore à acheter.
-        ...(i.freeze ? { freeze: i.freeze.map((f) => ({ ...f, quantity: roundUp(Math.min(f.quantity, i.quantity), i.unit) })) } : {}),
+        ...(i.freeze ? { freeze: i.freeze.map((f) => ({ ...f, quantity: roundUp(Math.min(f.quantity, i.quantity), i.unit) })).sort(byDay) } : {}),
       }))
       .sort((a, b) => Number(a.pantry) - Number(b.pantry) || a.name.localeCompare(b.name, "fr")),
   })).filter((g) => g.items.length > 0);
@@ -432,7 +434,8 @@ export const shoppingExport = (groups: readonly ShoppingGroup[], marks: ListMark
 /** « filets de poulet : 970 g », « citron : 4 ». */
 export const itemLine = (i: Pick<ShoppingItem, "name" | "quantity" | "unit">): string => `${i.name} : ${i.unit === "piece" ? i.quantity : formatQuantity(i.quantity, i.unit)}`;
 
-/** À congeler en rentrant des courses : la viande cuite plus tard dans la semaine, par jour (« 400 g de filets de poulet (dimanche 10) »). */
+/** À congeler en rentrant des courses : la viande cuite plus tard dans la semaine, jour après jour (« 400 g de filets de poulet (dimanche 10) »). */
 export const toFreeze = (groups: readonly ShoppingGroup[]): string[] =>
-  groups.flatMap((g) => g.items.flatMap((i) => (i.freeze ?? []).map((f) => `${formatQuantity(f.quantity, i.unit)} ${de(i.name)} (${f.day})`)));
+  groups.flatMap((g) => g.items.flatMap((i) => (i.freeze ?? []).map((f) => ({ day: f.day, text: `${formatQuantity(f.quantity, i.unit)} ${de(i.name)} (${f.day})` }))))
+    .sort(byDay).map((f) => f.text);
 export const freezeText = (freeze: readonly string[]): string => `En rentrant, mets au congélateur${freeze.length > 1 ? ", un sachet par jour" : ""} : ${freeze.join(", ")}.`;

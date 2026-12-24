@@ -121,7 +121,7 @@
     },
     {
       "slug": "sos-secours-bureau",
-      "title": "SOS Secours bureau : jambon, Skyr aux herbes & wrap semi-complet",
+      "title": "SOS Secours bureau : jambon, skyr aux herbes & wrap semi-complet",
       "slots": ["dejeuner"],
       "allowed_colors": ["vert", "jaune", "rouge"],
       "office_friendly": true,

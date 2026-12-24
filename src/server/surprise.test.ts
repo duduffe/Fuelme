@@ -115,7 +115,7 @@ describe("un imprévu ?", () => {
     expect(await answer("ko:diner", "18:50")).toEqual({ ok: true, title: "Dîner à emporter", lines: ["Viande ou poisson, des légumes, un féculent."] });
     expect(mealLogsFor(db, D).get("diner")).toBe("hors_plan");
     const office = setup();
-    expect(await office.answer("ko:dejeuner", "12:00")).toMatchObject({ ok: true, title: "À la place : Jambon, Skyr aux herbes et wrap semi-complet, 3 min" });
+    expect(await office.answer("ko:dejeuner", "12:00")).toMatchObject({ ok: true, title: "À la place : Jambon, skyr aux herbes et wrap semi-complet, 3 min" });
     const lunch = loadSteps(office.db, D, at("12:00")).steps.find((s) => s.id === "prise:dejeuner")!;
     expect(lunch.lines.map((l) => l.text).join(" ")).toContain("Achète près du bureau : 160 g de jambon");
   });

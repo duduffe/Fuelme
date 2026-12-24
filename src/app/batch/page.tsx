@@ -75,7 +75,7 @@ export default async function BatchPage({ searchParams }: { searchParams: Promis
         <>
           {canEdit && !running && !shoppingClosed(db, week) && <WeekFixes week={week} meals={weekAffectedMeals(db, session.stored, now)} canEdit />}
           {session.live ? (
-            <BatchNow week={week} live={session.live} hour={hour} recipeIds={idBySlug} canSkip={canEdit} notified={!!getNotifier()?.chatIds.athlete} />
+            <BatchNow week={week} live={session.live} ready={session.part === "batch" && session.stored.batch.midweek ? "La suite, mercredi soir." : "Ta semaine est prête."} hour={hour} recipeIds={idBySlug} canSkip={canEdit} notified={!!getNotifier()?.chatIds.athlete} />
           ) : (
             <Before session={session} week={week} canEdit={canEdit} />
           )}

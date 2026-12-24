@@ -26,7 +26,7 @@ export const BATCH_MOVE_RULES = {
   homeAt: "17:30" as HHMM,
   /** Tout est rangé à cette heure-là. */
   endBy: "23:00" as HHMM,
-  /** Proposés d'un coup : aujourd'hui et les deux jours suivants ; aucun soir assez long, la suite de la semaine. */
+  /** Proposés d'un coup : aujourd'hui et les deux jours suivants ; moins de deux soirs assez longs, la suite de la semaine. */
   days: 3,
   /** Dernier soir possible, en jours après le lundi : passé jeudi, il n'y a plus assez de repas à cuisiner. */
   lastDay: 3,

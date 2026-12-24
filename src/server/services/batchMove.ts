@@ -11,6 +11,7 @@ import { loadDayPlan } from "../plan";
 import { isVacation, isVacationWeek } from "../vacations";
 import { batchSession } from "./batchRun";
 import { batchDay, batchDone, movedBatch, shoppingClosed } from "./batchState";
+import { midweekDone } from "./fridgeSync";
 import { liveWeek, refreshWeek, weekProgress, type StoredWeek } from "./menu";
 import { listRecipes } from "./recipes";
 import { repairWeek, type Repair } from "./repair";
@@ -49,8 +50,9 @@ export function pendingBatch(db: Db, now: LocalNow): PendingBatch | null {
     return batchSlots({ week, plans: dates.map((d) => loadDayPlan(db, d, now)), min, from, homeAt, planned, raw });
   };
   const soon = slots(0, BATCH_MOVE_RULES.days - 1);
-  // Un batch long ne tient pas un soir de bureau : le premier soir à la maison, alors.
-  return { week, late: compareLocal(planned, now) < 0, slots: soon.length ? soon : slots(BATCH_MOVE_RULES.days, daysBetween(now.date, lastDay)), raw, bought };
+  // Un batch long ne tient pas un soir de bureau : s'il ne reste qu'un moment, ou aucun, le premier soir à la maison s'y ajoute.
+  const later = soon.length > 1 ? [] : slots(BATCH_MOVE_RULES.days, daysBetween(now.date, lastDay));
+  return { week, late: compareLocal(planned, now) < 0, slots: soon.length ? [...soon, ...later.slice(0, 1)] : later, raw, bought };
 }
 
 /** Viande et poisson crus à cuire au batch, en grammes. Ce qui vient du magasin de surgelés y reste. */
@@ -111,8 +113,10 @@ export const batchUnsure = (db: Db, week: IsoDate, now: LocalNow): boolean =>
   now.date > batchDay(db, week) && !batchDone(db, week) && week === weekToPrepare(now.date) && !!pendingBatch(db, now)?.slots.length;
 
 /** En-tête des pages Menu, Courses et Batch : les trois étapes de la semaine, et la suite. */
-export const weekHeader = (db: Db, week: IsoDate, stored: StoredWeek | null, now: LocalNow) =>
-  weekSteps({ ...weekProgress(stored), batchDone: batchDone(db, week), moved: movedBatch(db, week), batchUnsure: batchUnsure(db, week, now) }, week, now.date);
+export const weekHeader = (db: Db, week: IsoDate, stored: StoredWeek | null, now: LocalNow) => {
+  const left = stored?.batch.midweek && !midweekDone(db, stored) ? stored.batch.midweek.date : null;
+  return weekSteps({ ...weekProgress(stored), batchDone: batchDone(db, week), moved: movedBatch(db, week), batchUnsure: batchUnsure(db, week, now), left }, week, now.date);
+};
 
 /** « aujourd'hui à 19 h 10 », « demain à 17 h 30 », « mardi à 19 h 10 ». */
 export const slotLabel = (s: BatchSlot, today: IsoDate): string =>

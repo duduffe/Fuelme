@@ -87,9 +87,11 @@ function StepCard({ week, step: s, recipeId, canSkip }: { week: string; step: Li
 }
 
 /** Le batch en cours : une seule étape à l'écran, ce qui sort du four d'abord, puis ce qui cuit. */
-export function BatchNow({ week, live, hour, recipeIds, canSkip, notified }: {
+export function BatchNow({ week, live, ready, hour, recipeIds, canSkip, notified }: {
   week: string;
   live: BatchLive;
+  /** Une fois fini : « Ta semaine est prête. », ou ce qui reste à cuire mercredi. */
+  ready: string;
   /** « 15 h 42 », à l'heure de la maison. */
   hour: (ms: number) => string;
   recipeIds: ReadonlyMap<string, number>;
@@ -121,7 +123,7 @@ export function BatchNow({ week, live, hour, recipeIds, canSkip, notified }: {
       {live.finished && (
         <section aria-label="Terminé" className="rounded-2xl border-2 border-green-700 bg-green-50 p-4 dark:bg-green-950">
           <h2 className="text-2xl font-bold">Le batch est fini ✓</h2>
-          <p className="mt-1 text-[17px]">{coming[0] ? unbroken(`À ${hour(coming[0].at)}, range les dernières boîtes. ${coming[0].lines.join(" ")}`) : "Ta semaine est prête."}</p>
+          <p className="mt-1 text-[17px]">{coming[0] ? unbroken(`À ${hour(coming[0].at)}, range les dernières boîtes. ${coming[0].lines.join(" ")}`) : ready}</p>
         </section>
       )}
       {coming.length > 0 && !live.finished && (

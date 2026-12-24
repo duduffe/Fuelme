@@ -6,12 +6,13 @@ import { loadSeedIfEmpty } from "../db/seed";
 import { recipes } from "../db/schema";
 import { getSetting, setSetting } from "../db/settings";
 import { addChickenBase } from "../test-catalog.test-utils";
+import { weekHeader } from "./batchMove";
 import { doneInBatch, loadBatch, partNow, startBatch, undoInBatch } from "./batchRun";
 import { cookedDays, cookedKey, type CookingPart } from "./cooked";
 import { cartAll, finishBatch, toggleSkipped } from "./fridgeSync";
 import { chooseMeal, generateWeek, getWeek, liveWeek, recipesForDate, starchSources } from "./menu";
 import { listRecipes } from "./recipes";
-import { loadSteps, markStep } from "./steps";
+import { closingText, loadSteps, markStep } from "./steps";
 import { loadWeekTasks } from "./weekTasks";
 
 const WEEK = "2027-01-04";
@@ -165,7 +166,7 @@ describe("la suite du mercredi", () => {
     b.wednesday();
     b.start();
     expect(b.live()).toMatchObject({ n: 1, total: 2, step: { id: `${BASE}#0` } });
-    expect(evening(b)).toMatchObject({ link: { label: "Reprendre le batch" }, lines: [{ text: "Tu en es à l'étape 1 sur 2." }] });
+    expect(evening(b)).toMatchObject({ link: { label: "Reprendre la suite de la semaine" }, lines: [{ text: "Tu en es à l'étape 1 sur 2." }] });
     b.follow();
     expect(b.live()).toMatchObject({ finished: true });
     expect(cookedDays(b.db, WEEK).has(cookedKey(b.idOf(BASE), "midweek"))).toBe(true);
@@ -179,8 +180,12 @@ describe("la suite du mercredi", () => {
   it("« Tout est cuisiné » depuis la journée suffit ; jeudi, la page ne la propose plus", () => {
     const b = week();
     finishBatch(b.db, WEEK, SUNDAY);
+    expect(closingText(b.db, loadSteps(b.db, WEDNESDAY.date, WEDNESDAY))).toMatch(/si tu as .*cuit la suite de la semaine\.$/);
+    const hint = () => weekHeader(b.db, WEEK, getWeek(b.db, WEEK), WEDNESDAY).hint;
+    expect(hint()).toBe("Reste la suite du batch, ce soir.");
     expect(markStep(b.db, WEDNESDAY.date, "batch:mercredi", WEDNESDAY)).toBe(true);
     expect(evening(b)!.done).toBe(true);
+    expect(hint()).toMatch(/^Tout est prêt/);
     expect(partNow(b.db, WEEK, { date: "2027-01-07", time: "18:00" })).toBe("batch");
     // Pas faite : elle attend jusqu'au dimanche.
     const late = week();

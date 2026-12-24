@@ -514,7 +514,7 @@ describe("mercredi : la suite du batch", () => {
     ]);
     expect(lines(at(steps, "17:30")).at(-1)).toBe("Tu cuisines jusqu'à 20 h 30.");
     const running = day({ midweek: { ...long, running: { n: 3, total: 6 } } });
-    expect(running.filter((s) => s.kind === "batch").map((s) => [lines(s), s.link!.label])).toEqual([[["Tu en es à l'étape 3 sur 6."], "Reprendre le batch"], [["Tu en es à l'étape 3 sur 6."], "Reprendre le batch"]]);
+    expect(running.filter((s) => s.kind === "batch").map((s) => [lines(s), s.link!.label])).toEqual([[["Tu en es à l'étape 3 sur 6."], "Reprendre la suite de la semaine"], [["Tu en es à l'étape 3 sur 6."], "Reprendre la suite de la semaine"]]);
     // Fini : il n'y a plus de suite après le dîner.
     expect(day({ midweek: { ...long, done: true } }).some((s) => s.id === `${MIDWEEK_STEP}_suite`)).toBe(false);
     expect(day({ midweek: long, dinnerOut: true }).some((s) => s.id === `${MIDWEEK_STEP}_suite`)).toBe(false);

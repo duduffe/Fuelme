@@ -1,6 +1,7 @@
 import { BOX_ASSEMBLY_MIN, eveningWorkMin, isAssembly, type MenuRecipe } from "./menu";
 import { dishName } from "./plate";
 import { formatQuantity } from "./shopping";
+import { listed } from "./text";
 
 /**
  * Tâches de cuisine du soir (étape 5 « bases + assemblages ») : finir ou cuisiner le dîner, assembler
@@ -52,7 +53,7 @@ export function eveningTasks(input: {
     if (b.grams > 0) tasks.push({ kind: "decongeler", text: `Sortir ${formatQuantity(b.grams, "g")} de « ${b.title} » du congélateur (pour demain)`, order: `Sors du congélateur et mets au frigo : ${formatQuantity(b.grams, "g")} de « ${dishName(b.title)} ».`, min: 0 });
 
   for (const t of input.tomorrowFrozenMeat ?? [])
-    tasks.push({ kind: "decongeler", text: `Sortir du congélateur la viande de « ${t} » (demain), si tu l'as congelée à l'achat`, order: `Sors la viande de « ${dishName(t)} » du congélateur et mets-la au frigo.`, min: 0 });
+    tasks.push({ kind: "decongeler", text: `Sortir du congélateur la viande de « ${t} » (demain), si tu l'as congelée à l'achat`, order: `Sors du congélateur et mets au frigo : la viande de « ${dishName(t)} ».`, min: 0 });
 
   const d = input.dinner;
   if (d) {
@@ -72,7 +73,7 @@ export function eveningTasks(input: {
     tasks.push({
       kind: "minibatch",
       text: `Mini-batch demain (${input.midweekTomorrowProteins.map((t) => `« ${t} »`).join(", ")}) : viande crue au frigo ce soir (la sortir du congélateur si tu l'as congelée)`,
-      order: `Sors la viande de ${input.midweekTomorrowProteins.map((t) => `« ${dishName(t)} »`).join(", ")} du congélateur et mets-la au frigo.`,
+      order: `Sors du congélateur et mets au frigo : la viande de ${listed(input.midweekTomorrowProteins.map((t) => `« ${dishName(t)} »`))}.`,
       min: 0,
     });
 

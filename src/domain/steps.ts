@@ -435,7 +435,7 @@ const midweekSteps = (b: MidweekBatch, at: HHMM, end: number, pause: ReturnType<
 function cookingSteps(b: Pick<BatchDay, "href" | "span" | "running" | "done">, name: { id: string; title: string; resume: string }, at: HHMM, end: number, pause: ReturnType<typeof dinnerBreak>, what: readonly string[]): Draft[] {
   const where: StepLine[] = b.running ? [{ text: `Tu en es à l'étape ${b.running.n} sur ${b.running.total}.` }] : [];
   const step = { kind: "batch" as const, logKeys: [], done: "Tout est cuisiné" };
-  const link = (label: string) => ({ label: b.running ? "Reprendre le batch" : label, href: b.href, telegram: "Dans l'appli, touche « Batch » puis « Je commence »." });
+  const link = (label: string) => ({ label: b.running ? name.resume.replace(/^Reprends/, "Reprendre") : label, href: b.href, telegram: "Dans l'appli, touche « Batch » puis « Je commence »." });
   return [
     {
       ...step, id: name.id, time: at, until: fromMinutes(Math.min(23 * 60, pause?.from ?? end)), title: name.title, link: link("Commencer, une étape à la fois"),
