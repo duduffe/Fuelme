@@ -6,6 +6,7 @@ import { buildConjointCard, cookLine, type ConjointCard } from "@/domain/conjoin
 import { waistTrend } from "@/domain/bodyTrend";
 import { dayTotals } from "@/domain/dayTotals";
 import { intakeLogKeys } from "@/domain/dayPlan";
+import { nowIntakeIndex } from "@/domain/nowIntake";
 import { TRAVEL } from "@/domain/constants";
 import { RECOVERY_RULES } from "@/domain/recovery";
 import { addDays, isoWeekday, weekStart } from "@/domain/time";
@@ -254,7 +255,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
     const l = offPlan.find((x) => x.key === key);
     return l ? { size: l.size, advice: l.key === lastOff?.key ? offAdvice : null } : undefined;
   };
-  const nextIndex = date === now.date ? plan.intakes.findIndex((i, k) => !i.locked && !logs.get(logKeys[k]!)) : -1;
+  const nextIndex = date === now.date ? nowIntakeIndex(plan.intakes, (key) => !!logs.get(key), now.time) : -1;
   const nextIntake = nextIndex >= 0 ? plan.intakes[nextIndex]! : null;
   const joker = meals && meals.current > 0 ? meals.jokerDate : null;
   // Ce qui attend l'Athlète sur « Mes progrès » : le point des 4 semaines d'abord, sinon la mesure de la semaine.

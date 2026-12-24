@@ -7,7 +7,7 @@ import { TapButton } from "./TapButton";
 
 const clock = (t: string) => t.replace(/^0/, "").replace(":", " h ");
 
-/** « Maintenant » : la prochaine prise ni passée ni cochée, seule. Le détail reste dans la chronologie, plus bas. */
+/** « Maintenant » : la prise à prendre (en retard comprise, voir `nowIntakeIndex`), seule. Le détail reste dans la chronologie, plus bas. */
 export function NowCard({ intake, date, canEdit, logKey, recipe }: {
   intake: Intake; date: string; canEdit: boolean; logKey: string; recipe?: { id: number; title: string };
 }) {
