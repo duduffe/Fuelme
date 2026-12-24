@@ -86,7 +86,8 @@ describe("plat complet hors-Lego sur la carte Conjoint", () => {
   it("cuisson du jour : « à cuisiner ce soir » avec la durée et les étapes, pas de réchauffage", () => {
     const fresh = { ...dinner, title: "Bœuf sauté au wok", batch_cooking: false, prep_active_min: 20, temps_cuisson_autonome_min: 0, steps_md: "1. Émincer.\n2. Saisir 2 min.\n\n3. Servir." };
     const card = buildConjointCard({ plan: computeDayPlan(planInput()), dinner: fresh, tomorrow: {} });
-    expect(card.familyBase).toEqual({ dish: "Bœuf sauté au wok", reheat: null, cook: { min: 20, steps: ["1. Émincer.", "2. Saisir 2 min.", "3. Servir."] } });
+    expect(card.familyBase).toEqual({ dish: "Bœuf sauté au wok", reheat: null, cook: { by: "athlete", at: "19:10", min: 20, steps: ["1. Émincer.", "2. Saisir 2 min.", "3. Servir."] } });
+    expect(cookLine(card.familyBase.cook!)).toBe("🍳 L'Athlète s'occupe du dîner (20 min) : rien à faire.");
     // Plat du batch : rien à cuisiner, seulement le réchauffage.
     expect(buildConjointCard({ plan: computeDayPlan(planInput()), dinner: { ...dinner, batch_cooking: true }, tomorrow: {} }).familyBase.cook).toBeNull();
   });
@@ -96,13 +97,16 @@ describe("plat complet hors-Lego sur la carte Conjoint", () => {
       ...dinner, title: "Poulet sauce tomate", batch_cooking: false, prep_active_min: 10, temps_cuisson_autonome_min: 0, steps_md: "Réchauffer la sauce.",
       ingredients: [{ base: "base-poulet" }, { base: null }, { base: "base-poulet" }],
     };
+    const office = computeDayPlan(planInput({ office: { yesterday: false, today: true, tomorrow: false } }));
     const card = buildConjointCard({
-      plan: computeDayPlan(planInput()), dinner: plat, tomorrow: {},
+      plan: office, dinner: plat, tomorrow: {},
       baseTitles: new Map([["base-poulet", "Poulet rôti nature"]]),
       frozenBases: [{ title: "Bœuf mijoté nature", grams: 450 }, { title: "Rien", grams: 0 }],
     });
-    expect(card.familyBase.cook).toEqual({ min: 10, steps: ["Réchauffer la sauce."], bases: ["Poulet rôti nature"] });
-    expect(cookLine(card.familyBase.cook!)).toBe("🍳 À finir ce soir (≈ 10 min) avec « Poulet rôti nature » préparé au batch.");
+    expect(card.familyBase.cook).toEqual({ by: "conjoint", at: "19:20", min: 10, steps: ["Réchauffer la sauce."], bases: ["Poulet rôti nature"] });
+    expect(cookLine(card.familyBase.cook!)).toBe("🍳 À 19 h 20, finis le dîner : 10 min, avec « Poulet rôti nature » préparé au batch.");
+    // Le conjoint n'est pas là : c'est l'Athlète, en rentrant.
+    expect(buildConjointCard({ plan: office, dinner: plat, tomorrow: {}, partnerAtDinner: false }).familyBase.cook?.by).toBe("athlete");
     expect(card.tomorrowMorning).toEqual(["Sortir 450 g de « Bœuf mijoté nature » du congélateur ce soir (base pour demain)"]);
   });
   it("plat congelé au dîner : à sortir le matin même, pas la veille au soir ; le déjeuner reste la veille", () => {

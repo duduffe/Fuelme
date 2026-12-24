@@ -30,6 +30,12 @@ export function fromMinutes(min: number): HHMM {
   return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
 }
 
+/** « 8 h 20 », « 13 h ». */
+export function clock(t: HHMM): string {
+  const [h, m] = t.split(":");
+  return `${Number(h)} h${m === "00" ? "" : ` ${m}`}`;
+}
+
 export function addDays(date: IsoDate, n: number): IsoDate {
   const d = new Date(`${assertIsoDate(date)}T00:00:00Z`);
   d.setUTCDate(d.getUTCDate() + n);

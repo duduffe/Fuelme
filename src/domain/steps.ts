@@ -10,7 +10,7 @@ import { isRawProtein } from "./rawFood";
 import type { Recipe } from "./recipe.schema";
 import type { SessionEval } from "./sessions";
 import { normalizeText } from "./text";
-import { fromMinutes, toMinutes, type HHMM } from "./time";
+import { clock, fromMinutes, toMinutes, type HHMM } from "./time";
 import type { MealSlot } from "./types";
 
 /**
@@ -59,6 +59,8 @@ export interface StepsInput {
   weighIn: boolean;
   tape: boolean;
   creatineG: number | null;
+  /** Jour à venir : son menu n'est pas forcément prêt. */
+  later?: boolean;
   /** Retour du bureau à la maison. */
   homeAt: HHMM;
   /** Le conjoint dîne à la maison : il finit le dîner les soirs de Bureau. */
@@ -67,8 +69,8 @@ export interface StepsInput {
   tasks: readonly EveningTask[];
   /** Départ en séance, minutes avant le début. */
   goMin: number;
-  /** Ce soir pour demain : plats de demain et sac du bureau (vide à la maison). */
-  tomorrow: { dishes: Dishes; bag: readonly BagItem[] };
+  /** Ce soir pour demain : plats, sac du bureau (vide à la maison), séances sans horaire (placées d'office), vacances. */
+  tomorrow: { dishes: Dishes; bag: readonly BagItem[]; untimed?: readonly { title: string; start: HHMM }[]; vacation?: boolean };
 }
 
 /** Durées et seuils de la liste. */
@@ -90,12 +92,6 @@ export const STEP_RULES = {
   /** Consigne en retard (serveur arrêté) : envoyée si elle date de moins d'une heure. */
   catchUpMin: 60,
 } as const;
-
-/** « 8 h 20 », « 13 h ». */
-export function clock(t: HHMM): string {
-  const [h, m] = t.split(":");
-  return `${Number(h)} h${m === "00" ? "" : ` ${m}`}`;
-}
 
 const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const lower = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
@@ -126,7 +122,7 @@ export function neededText(d: Pick<StepDish, "ingredients">): string {
     if (/dessert de l.athl[eè]te/i.test(i.name)) continue;
     const same = all.get(`${i.name}|${i.unit}`);
     if (same) same.quantity += i.quantity;
-    else all.set(`${i.name}|${i.unit}`, { name: i.name, quantity: i.quantity, unit: i.unit });
+    else all.set(`${i.name}|${i.unit}`, { name: oneWay(i.name), quantity: i.quantity, unit: i.unit });
   }
   const fr = (n: number) => n.toLocaleString("fr-FR", { maximumFractionDigits: 1 });
   const of = (name: string) => `${/^[aeiouyhéèêœ]/i.test(name) ? "d'" : "de "}${name}`;
@@ -137,6 +133,21 @@ export function neededText(d: Pick<StepDish, "ingredients">): string {
     if (pack) return `${fr(i.quantity)} ${pack.one}${many ? "s" : ""} ${of(i.name)}`;
     return `${fr(i.quantity)} ${many ? i.name.replace(/^(\p{L}+[^sxz\s])(?=\s|$)/u, "$1s") : i.name.replace(/^(?!ananas\b)(\p{L}{3,})s\b/u, "$1")}`;
   }).join(", ");
+}
+
+/**
+ * Une seule façon de faire, la première écrite : « chaud ou froid » se lit « chaud », « (ou 10 min au four) » disparaît.
+ * De « 16 à 18 min », il reste la durée la plus longue ; ce qui est « (facultatif) » n'est pas dans le plan. Les fiches
+ * gardent les variantes ; une consigne n'en propose pas.
+ */
+export function oneWay(text: string): string {
+  const other = /,?\s+ou\b(?:[^,;.:()]|[.,](?=\d)|\([^)]*\))*?(?=\s*(?:[;:)]|[.,](?!\d)|$))/;
+  if (/\(facultatif\)/i.test(text)) return "";
+  let t = text
+    .replace(/\s*\((?:ou\b|[^)]*\bau choix\b)[^)]*\)/g, "")
+    .replace(/(\d+(?:,\d+)?)\s*(?:à|–|-)\s*(\d+(?:,\d+)?)(?=\s*(?:min|h|s|g|ml|cl|L|cm)\b)/g, "$2");
+  while (other.test(t)) t = t.replace(other, "");
+  return t.trim();
 }
 
 const NOT_NOW_RE = /\b(bureau|la veille|se transporte)\b/i;
@@ -150,7 +161,7 @@ function stepsNow(d: StepDish): string[] {
       const good = parts.slice(0, parts.findIndex((p) => NOT_NOW_RE.test(p)));
       return good.length ? [`${good.join(", ")}.`] : [];
     });
-    return kept.length ? [kept.join(" ")] : [];
+    return [oneWay(kept.join(" "))].filter((t) => t !== "");
   });
 }
 /** Étapes à faire la veille : à la maison, ce qui se fait « le matin » attend le petit-déjeuner. */
@@ -158,8 +169,9 @@ const stepsTonight = (d: StepDish, office: boolean): string[] =>
   parseSteps(d.steps_md).map((s) => s.text)
     .filter((t) => office || !/\ble matin\b/i.test(t))
     .filter((t) => !(hasBoiledEggs(d) && /^(œ|oe)ufs? durs?\b.*\b10 min\b/i.test(t)))
-    .map((t) => capital(t.replace(/^la veille\s*:\s*/i, "")));
-const stepsThisMorning = (d: StepDish): string[] => parseSteps(d.steps_md).map((s) => s.text).filter((t) => /\ble matin\b/i.test(t));
+    .map((t) => oneWay(capital(t.replace(/^la veille\s*:\s*/i, ""))))
+    .filter((t) => t !== "");
+const stepsThisMorning = (d: StepDish): string[] => parseSteps(d.steps_md).map((s) => oneWay(s.text)).filter((t) => /\ble matin\b/i.test(t));
 const withNeeds = (d: StepDish, steps: readonly string[]): string[] => {
   const needs = neededText(d);
   return [...(needs ? [`Il te faut : ${needs}.`] : []), ...steps];
@@ -185,12 +197,27 @@ function sessionOrder(e: SessionEval): string {
 
 type Draft = Omit<Step, "until"> & { until?: HHMM };
 
+/** Séances du plan à annoncer : ni vélotaf, ni séance annulée, ni sortie faite sans être prévue. */
+const ownSessions = (plan: Pick<DayPlan, "sessions">) => plan.sessions.filter((e) => e.category !== "commute" && e.category !== "skipped" && !e.workout.unplanned);
+
+/** Séance en cours, pas encore terminée : aucun message tant qu'elle dure. */
+export const inSession = (plan: Pick<DayPlan, "sessions">, time: HHMM): boolean =>
+  ownSessions(plan).some((e) => e.workout.status === "planned" && toMinutes(e.start) <= toMinutes(time) && toMinutes(time) < toMinutes(e.end));
+
+/** Vacances : l'appli se tait, sauf pour partir en séance et préparer sa gourde. */
+export function vacationSteps(input: Pick<StepsInput, "plan" | "goMin">): Step[] {
+  const sessions = ownSessions(input.plan);
+  const out = sessionSteps(input, sessions);
+  addBottles(input, sessions, out);
+  return arrange(out, sessions);
+}
+
 /** La liste des consignes d'une journée, dans l'ordre, jamais deux à la même heure ni une pendant une séance. */
 export function daySteps(input: StepsInput): Step[] {
   const { plan, dishes } = input;
   const office = plan.isOfficeDay;
   const bike = plan.commute === "velotaf";
-  const sessions = plan.sessions.filter((e) => e.category !== "commute" && e.category !== "skipped" && !e.workout.unplanned);
+  const sessions = ownSessions(plan);
   // Séance entre le bureau et la maison (piscine du jeudi) : on rentre juste après.
   const onTheWay = office
     ? sessions.filter((e) => toMinutes(e.end) >= toMinutes(STEP_RULES.eveningFrom) && toMinutes(e.start) < toMinutes(input.homeAt)).at(-1)
@@ -223,7 +250,7 @@ export function daySteps(input: StepsInput): Step[] {
   return arrange(out, sessions);
 }
 
-function sessionSteps(input: StepsInput, sessions: readonly SessionEval[]): Draft[] {
+function sessionSteps(input: Pick<StepsInput, "plan" | "goMin">, sessions: readonly SessionEval[]): Draft[] {
   return sessions.map((e) => {
     const fuel = input.plan.intraFueling.find((f) => f.workoutId === e.workout.id);
     const what = GENERIC_TITLES.includes(normalizeText(e.workout.title)) ? "" : `${e.workout.title} : `;
@@ -272,7 +299,7 @@ function mealLines(input: StepsInput, i: Intake, slot: MealSlot, sessions: reado
   // La boîte de demain se met de côté avant de servir, pas après.
   if (slot === "diner") for (const t of input.tasks) if (t.kind === "boite" && t.min === 0 && t.order) lines.push({ text: t.order });
   if (plate.starter) lines.push({ text: `${capital(plate.starter)}.` });
-  if (!d) lines.push({ text: `Aucun plat n'est choisi pour ce repas.${plate.starch ? ` Prends ${plate.starch}.` : ""}` });
+  if (!d) lines.push({ text: input.later ? "Le menu n'est pas encore prêt." : "Rien au menu : touche « Un imprévu ? », puis « Rien de prêt à manger »." });
   else {
     const partnerCooks = slot === "diner" && plan.isOfficeDay && input.partnerHome;
     const cooked = packed || partnerCooks || (slot === "dejeuner" && input.lunchIsLeftover);
@@ -293,7 +320,7 @@ function mealLines(input: StepsInput, i: Intake, slot: MealSlot, sessions: reado
     } else if (night && !packed && how.length) line.how = how;
     line.text += ".";
     lines.push(line);
-    if (isMain(slot) && work === 0 && !partnerCooks && d.reheat_steps) lines.push({ text: `Pour réchauffer : ${d.reheat_steps.replace(/\.$/, "")}.` });
+    if (isMain(slot) && work === 0 && !partnerCooks && d.reheat_steps) lines.push({ text: `Pour réchauffer : ${oneWay(d.reheat_steps).replace(/\.$/, "")}.` });
   }
   if (plate.dessert) lines.push({ text: `${capital(plate.dessert)}.` });
   if (plate.nuts) lines.push({ text: `${capital(plate.nuts)}.` });
@@ -302,7 +329,7 @@ function mealLines(input: StepsInput, i: Intake, slot: MealSlot, sessions: reado
 }
 
 /** Gourde faite à la maison : avec l'en-cas d'avant la séance, sinon juste avant de partir. Au Bureau, elle est dans le sac. */
-function addBottles({ plan, goMin }: StepsInput, sessions: readonly SessionEval[], out: Draft[]) {
+function addBottles({ plan, goMin }: Pick<StepsInput, "plan" | "goMin">, sessions: readonly SessionEval[], out: Draft[]) {
   for (const f of plan.intraFueling) {
     const e = sessions.find((x) => x.workout.id === f.workoutId);
     if (!e) continue;
@@ -360,9 +387,12 @@ function tonight({ tasks, tomorrow, dishes }: StepsInput, dinnerAt: number): Dra
       total += workMin(d);
       lines.push({ text: `Prépare ${slot === "collation" ? "la collation" : "le petit-déjeuner"} de demain, ${workMin(d)} min : ${dishName(d.title)}.`, recipeId: d.id, how: withNeeds(d, stepsTonight(d, false)) });
     }
+  const toDo = lines.length > 0;
+  for (const u of tomorrow.untimed ?? []) lines.push({ text: `Demain, « ${u.title} » n'a pas d'heure : je l'ai placée à ${clock(u.start)}.` });
+  if (tomorrow.vacation) lines.push({ text: "Demain, vacances : plus aucune consigne, sauf tes séances. Profite !" });
   return {
     id: "soir", kind: "soir", time: fromMinutes(Math.min(23 * 60, Math.max(toMinutes(STEP_RULES.prepAt), dinnerAt + STEP_RULES.prepAfterDinnerMin))), until: "23:59",
-    title: lines.length === 0 ? "Ta journée est finie" : `${office ? "Prépare ton sac de demain" : "Prépare demain"}${total > 0 ? `, ${total} min` : ""}`, lines, logKeys: [],
+    title: !toDo ? "Ta journée est finie" : `${office ? "Prépare ton sac de demain" : "Prépare demain"}${total > 0 ? `, ${total} min` : ""}`, lines, logKeys: [],
   };
 }
 

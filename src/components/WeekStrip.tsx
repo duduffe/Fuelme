@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { addDays, weekStart } from "@/domain/time";
 import type { DayColor } from "@/domain/types";
 import { COLOR_BG, COLOR_DOT } from "./ui";
 
@@ -28,18 +29,19 @@ const arrow = "flex min-h-11 w-7 items-center justify-center text-xl text-zinc-5
 
 /**
  * Semaine sur une ligne : lettre, date, couleur du jour et lieu de travail. Le jour choisi prend la couleur
- * du jour. Le lieu et le transport se changent dans le bandeau du jour choisi (pastilles), plus ici.
+ * du jour. `base` : la page qui montre un jour (« /journee » pour l'Athlète, l'accueil pour le Conjoint).
  */
-export function WeekStrip({ days, selected, today, prev, next }: { days: WeekDay[]; selected: string; today: string; prev: string; next: string }) {
+export function WeekStrip({ days, selected, today, base }: { days: WeekDay[]; selected: string; today: string; base: string }) {
+  const week = (shift: number) => `${base}?d=${weekStart(addDays(selected, shift))}`;
   const mode = (d: WeekDay) => MODE[d.isVacation ? "vacation" : d.isTravel ? "travel" : d.isOffice ? "office" : d.isLeave ? "leave" : "remote"];
   return (
     <nav className="flex items-center gap-0.5" aria-label="Semaine">
-      <Link href={prev} className={arrow} aria-label="Semaine précédente" title="Semaine précédente">‹</Link>
+      <Link href={week(-7)} className={arrow} aria-label="Semaine précédente" title="Semaine précédente">‹</Link>
       <div className="grid flex-1 grid-cols-7 gap-0.5">
         {days.map((d) => (
           <Link
             key={d.date}
-            href={`/?d=${d.date}`}
+            href={`${base}?d=${d.date}`}
             aria-current={d.date === selected ? "date" : undefined}
             className={`flex min-h-11 w-full flex-col items-center rounded-xl py-1 ${d.date === selected ? COLOR_BG[d.color] : ""}`}
           >
@@ -52,7 +54,7 @@ export function WeekStrip({ days, selected, today, prev, next }: { days: WeekDay
           </Link>
         ))}
       </div>
-      <Link href={next} className={arrow} aria-label="Semaine suivante" title="Semaine suivante">›</Link>
+      <Link href={week(7)} className={arrow} aria-label="Semaine suivante" title="Semaine suivante">›</Link>
     </nav>
   );
 }

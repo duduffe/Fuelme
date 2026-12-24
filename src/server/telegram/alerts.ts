@@ -1,17 +1,18 @@
 import { and, eq } from "drizzle-orm";
-import { athleteRecipesForDate } from "../services/menu";
-import { conjointSignature, dinnerSignature, type DayPlan } from "@/domain/dayPlan";
+import { conjointSignature } from "@/domain/dayPlan";
+import { sessionChangeLines } from "@/domain/surprise";
 import type { LocalNow } from "@/domain/time";
 import type { Db } from "../db/client";
 import { notificationsSent, workouts } from "../db/schema";
 import { loadDayPlan } from "../plan";
-import { unzapWorkout, zapWorkout } from "../services/day";
+import { mealLogsFor, unzapWorkout, zapWorkout } from "../services/day";
+import { athleteRecipesForDate } from "../services/menu";
 import { loadContext } from "./context";
-import type { OutgoingMessage } from "./format";
-import { conjointMessage, zapAlert } from "./messages";
+import { conjointMessage } from "./messages";
 import { notify, type Notifier } from "./notifier";
 
-export type ZapOutcome = { ok: true; message: OutgoingMessage; conjointAlerted: boolean } | { ok: false; error: string };
+/** Séance annulée ou rétablie : ce qui est noté, puis ce qui change à table. */
+export type SessionChange = { ok: true; title: string; lines: string[]; conjointAlerted: boolean } | { ok: false; error: string };
 
 /**
  * Alerte Conjoint si le dîner de ce soir diffère de la DERNIÈRE version qui lui a été envoyée
@@ -29,49 +30,30 @@ export async function alertConjointIfDinnerChanged(db: Db, notifier: Notifier | 
   return ok;
 }
 
-function tonightLine(before: DayPlan, after: DayPlan, dinnerComplete = false): string | null {
-  const b = before.intakes.find((i) => i.kind === "diner")?.starch?.value;
-  const a = after.intakes.find((i) => i.kind === "diner")?.starch?.value;
-  if (dinnerSignature(before) === dinnerSignature(after)) return null;
-  const j1 =
-    before.j1.active && !after.j1.active ? "anticipation J-1 annulée" : !before.j1.active && after.j1.active ? "anticipation J-1 rétablie" : "dîner ajusté";
-  return `🍽 Ce soir : ${j1}${a !== undefined && !dinnerComplete ? `, dîner ${b ?? "—"} g → <b>${a} g</b> de féculents cuits` : ""}`;
-}
+const NOTHING_EATEN: ReadonlySet<string> = new Set();
 
-async function changeWithAlerts(
-  db: Db,
-  notifier: Notifier | null,
-  workoutId: number,
-  now: LocalNow,
-  opts: { notifyAthlete: boolean },
-  kind: "zap" | "unzap",
-): Promise<ZapOutcome> {
+async function changeSession(db: Db, notifier: Notifier | null, workoutId: number, now: LocalNow, kind: "zap" | "unzap"): Promise<SessionChange> {
   const row = db.select().from(workouts).where(eq(workouts.id, workoutId)).get();
   if (!row) return { ok: false, error: "Séance introuvable" };
-  const beforeToday = loadDayPlan(db, now.date, now);
-  const beforeDay = row.date === now.date ? beforeToday : loadDayPlan(db, row.date, now);
-
+  const isToday = row.date === now.date;
+  const plans = () => [loadDayPlan(db, now.date, now), loadDayPlan(db, row.date, now)] as const;
+  const before = plans();
   const res = kind === "zap" ? zapWorkout(db, workoutId, now) : unzapWorkout(db, workoutId);
   if (!res.ok) return res;
-
-  const afterToday = loadDayPlan(db, now.date, now);
-  const afterDay = row.date === now.date ? afterToday : loadDayPlan(db, row.date, now);
-  const when = row.date === now.date ? "aujourd'hui" : "demain";
-  const complete = (date: string) =>
-    new Set(Object.entries(athleteRecipesForDate(db, date)).filter(([, r]) => r?.starch_included).map(([slot]) => slot));
-  const message = zapAlert(row.title, beforeDay, afterDay, when, kind, complete(row.date));
-  const tonight = row.date !== now.date ? tonightLine(beforeToday, afterToday, complete(now.date).has("diner")) : null;
-  if (tonight) message.text += `\n${tonight}`;
-  if (kind === "zap") message.keyboard = { inline_keyboard: [[{ text: "↩️ Annuler, je la fais", callback_data: `unzap:${workoutId}` }]] };
-  if (opts.notifyAthlete) await notify(notifier, "athlete", message);
+  const after = plans();
+  const eaten = new Set(mealLogsFor(db, now.date).keys());
+  // Séance de demain matin : le dîner de ce soir l'attendait peut-être déjà.
+  const lines = [
+    ...sessionChangeLines(before[0], after[0], athleteRecipesForDate(db, now.date), eaten, { dejeuner: "Déjeuner", diner: "Ce soir" }),
+    ...(isToday ? [] : sessionChangeLines(before[1], after[1], athleteRecipesForDate(db, row.date), NOTHING_EATEN, { dejeuner: "Demain midi", diner: "Demain soir" })),
+  ];
   const conjointAlerted = await alertConjointIfDinnerChanged(db, notifier, now);
-  return { ok: true, message, conjointAlerted };
+  if (conjointAlerted) lines.push("Ton conjoint est prévenu : le dîner change.");
+  return { ok: true, title: `C'est noté : ${kind === "zap" ? "pas de" : "tu fais"} « ${row.title} » ${isToday ? "aujourd'hui" : "demain"}`, lines: lines.length ? lines : ["Rien d'autre ne change."], conjointAlerted };
 }
 
-/** Zap (web ou Telegram) : récapitulatif Athlète + alerte Conjoint si le dîner envoyé change. */
-export const zapWithAlerts = (db: Db, n: Notifier | null, id: number, now: LocalNow, opts: { notifyAthlete: boolean }) =>
-  changeWithAlerts(db, n, id, now, opts, "zap");
+/** Séance annulée (site ou Telegram) ; le Conjoint est prévenu si le dîner qu'on lui a envoyé change. */
+export const zapWithAlerts = (db: Db, n: Notifier | null, id: number, now: LocalNow) => changeSession(db, n, id, now, "zap");
 
-/** Annulation d'un zap : mêmes alertes (le Conjoint est prévenu si le dîner revient à l'identique). */
-export const unzapWithAlerts = (db: Db, n: Notifier | null, id: number, now: LocalNow, opts: { notifyAthlete: boolean }) =>
-  changeWithAlerts(db, n, id, now, opts, "unzap");
+/** Séance rétablie : mêmes alertes. */
+export const unzapWithAlerts = (db: Db, n: Notifier | null, id: number, now: LocalNow) => changeSession(db, n, id, now, "unzap");

@@ -5,6 +5,7 @@ import { STARCH_INFO } from "./constants";
 import { formatQuantity } from "./shopping";
 import type { DayPlan } from "./dayPlan";
 import type { Recipe } from "./recipe.schema";
+import { clock, fromMinutes, toMinutes, type HHMM } from "./time";
 import type { MealSlot } from "./types";
 
 type R = Pick<Recipe, "title" | "reheat_steps" | "lego" | "cooked_veg_swap" | "crudites" | "storage"> & {
@@ -20,8 +21,8 @@ export interface ConjointCard {
   familyBase: {
     dish: string | null;
     reheat: string | null;
-    /** Cuisson du jour (plat hors batch) : à cuisiner ce soir, durée et étapes. `null` : plat du batch à réchauffer. */
-    cook?: { min: number; steps: string[]; bases?: string[] } | null;
+    /** Cuisson du jour (plat hors batch) : qui s'en occupe, à quelle heure, durée et étapes. `null` : plat du batch à réchauffer. */
+    cook?: { by: "conjoint" | "athlete"; at: HHMM; min: number; steps: string[]; bases?: string[] } | null;
   };
   /** L'Athlète rentre tard à cause d'une séance : heure de son dîner, séance en cause. */
   lateReturn?: { dinnerTime: string; plannedTime: string; session: string; sessionEnd: string } | null;
@@ -94,13 +95,17 @@ export function buildConjointCard(input: {
     (b) => input.baseTitles?.get(b) ?? b,
   );
   const late = input.plan.lateDinner && !input.plan.isTravelDay ? input.plan.lateDinner : null;
+  const cookMin = (input.dinner?.prep_active_min ?? 0) + (input.dinner?.temps_cuisson_autonome_min ?? 0);
   return {
     familyBase: {
       dish: input.dinner?.title ?? null,
       reheat: fresh ? null : (input.dinner?.reheat_steps ?? null),
       cook: fresh
         ? {
-            min: (input.dinner?.prep_active_min ?? 0) + (input.dinner?.temps_cuisson_autonome_min ?? 0),
+            // Une seule personne : le conjoint les soirs de Bureau (s'il est là) et de déplacement, sinon l'Athlète.
+            by: input.plan.isTravelDay || (input.plan.isOfficeDay && input.partnerAtDinner !== false) ? "conjoint" : "athlete",
+            at: fromMinutes(Math.floor((toMinutes(late?.planned ?? d?.time ?? "19:30") - cookMin) / 5) * 5),
+            min: cookMin,
             steps: (input.dinner?.steps_md ?? "").split("\n").map((l) => l.trim()).filter(Boolean).slice(0, 6),
             ...(bases.length && input.dinner?.kind !== "base" ? { bases } : {}),
           }
@@ -128,9 +133,9 @@ export function buildConjointCard(input: {
   };
 }
 
-/** Consigne de cuisine du dîner : cuisson du jour ou plat d'assemblage à finir avec ses bases. */
+/** Consigne de cuisine du dîner, pour le conjoint : à lui, avec l'heure, ou rien à faire. */
 export function cookLine(cook: NonNullable<ConjointCard["familyBase"]["cook"]>): string {
-  return cook.bases?.length
-    ? `🍳 À finir ce soir (≈ ${cook.min} min) avec ${cook.bases.map((b) => `« ${b} »`).join(", ")} préparé${cook.bases.length > 1 ? "s" : ""} au batch.`
-    : `🍳 À cuisiner ce soir (≈ ${cook.min} min) : ce plat n'est pas dans les boîtes du batch.`;
+  if (cook.by === "athlete") return `🍳 L'Athlète s'occupe du dîner (${cook.min} min) : rien à faire.`;
+  const bases = cook.bases?.length ? `, avec ${cook.bases.map((b) => `« ${b} »`).join(", ")} préparé${cook.bases.length > 1 ? "s" : ""} au batch` : "";
+  return `🍳 À ${clock(cook.at)}, ${bases ? "finis" : "cuisine"} le dîner : ${cook.min} min${bases}.`;
 }

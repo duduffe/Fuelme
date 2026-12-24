@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import { computeDayPlan, type DayPlan } from "./dayPlan";
 import { officeBagItems } from "./daySummary";
 import { planInput, wo } from "./fixtures.test-utils";
-import { clock, daySteps, neededText, nowAndNext, stepToSend, type Step, type StepDish, type StepsInput } from "./steps";
-import { toMinutes } from "./time";
+import { daySteps, inSession, neededText, nowAndNext, oneWay, stepToSend, vacationSteps, type Step, type StepDish, type StepsInput } from "./steps";
+import { clock, toMinutes } from "./time";
 
 type Session = Parameters<typeof wo>[0];
 const MUSCU: Session = { id: "muscu", discipline: "strength", durationMin: 40, tssPlanned: 25, startTime: "12:30", title: "Musculation" };
@@ -244,6 +244,37 @@ describe("maintenant, ensuite, et le message à envoyer", () => {
   });
   it("déjà faite : pas de message pour rien", () => {
     expect(stepToSend(steps, "16:30", new Set(steps.filter((s) => s.time < "16:30").map((s) => s.id)), new Set(["prise:collation"]))).toEqual({ send: null, skip: ["prise:collation"] });
+  });
+});
+
+describe("séance en cours, vacances", () => {
+  it("rien ne part pendant une séance prévue ; ni le vélotaf, ni une séance déjà faite ne comptent", () => {
+    const plan = planOf("2027-01-04", true, [MUSCU]);
+    expect(["12:29", "12:30", "13:09", "13:10"].map((t) => inSession(plan, t))).toEqual([false, true, true, false]);
+    expect(inSession(plan, "07:30")).toBe(false);
+    expect(inSession(planOf("2027-01-04", true, [{ ...MUSCU, status: "completed" }]), "12:45")).toBe(false);
+  });
+  it("vacances : la gourde et le départ, rien d'autre", () => {
+    expect(show(vacationSteps({ plan: planOf("2027-01-06", false, [COURSE]), goMin: 5 }))).toEqual(["11 h 40 Prépare ta gourde", "11 h 55 Pars pour ta marche/course"]);
+    expect(vacationSteps({ plan: planOf("2027-01-06", false), goMin: 5 })).toEqual([]);
+  });
+});
+
+describe("une seule façon de faire", () => {
+  it("la première variante écrite, sans toucher au reste", () => {
+    for (const [from, to] of [
+      ["Tranches couvertes, 2 min au micro-ondes (ou 10 min au four 150 °C)", "Tranches couvertes, 2 min au micro-ondes"],
+      ["Orange en morceaux et pistaches. Se mange chaud ou froid, au bureau aussi.", "Orange en morceaux et pistaches. Se mange chaud, au bureau aussi."],
+      ["Un dîner + une boîte (frigo 3 jours, ou congélateur). Plat gras.", "Un dîner + une boîte (frigo 3 jours). Plat gras."],
+      ["Skyr salé, herbes (ciboulette ou herbes de Provence) : il sert de sauce.", "Skyr salé, herbes (ciboulette) : il sert de sauce."],
+      ["Pots ou sachets de 300 g ; se congèle.", "Pots ; se congèle."],
+      ["1,5 dl ou 2,5 dl d'eau, dès que l'eau bout", "1,5 dl, dès que l'eau bout"],
+      ["Poivre et courgettes : 4 min", "Poivre et courgettes : 4 min"],
+      ["Air Fry 200 °C, 16 à 18 min en retournant à mi-cuisson.", "Air Fry 200 °C, 18 min en retournant à mi-cuisson."],
+      ["Mixer lait, whey nature et banane au blender (arôme au choix : cacao, cannelle, vanille).", "Mixer lait, whey nature et banane au blender."],
+      ["Graines de sésame (facultatif).", ""],
+      ["Déjeuner de 12 h à 13 h", "Déjeuner de 12 h à 13 h"],
+    ]) expect(oneWay(from!)).toBe(to);
   });
 });
 

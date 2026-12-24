@@ -1,9 +1,8 @@
-import { EFFORT_PROTEIN_KINDS, intakeLogKeys, type DayPlan, type Intake } from "./dayPlan";
-import { addDays, fromMinutes, toMinutes, weekStart, type HHMM, type IsoDate, type LocalNow } from "./time";
+import { addDays, weekStart, type IsoDate } from "./time";
 import { scaledTarget } from "./vacation";
 
 /**
- * Motivation : mantras, séries de réussites et rappels de séance. Tout est déterministe :
+ * Motivation : mantras et séries de réussites. Tout est déterministe :
  * les mantras viennent d'une liste écrite à la main (et de ceux de l'Athlète), choisis par la date.
  */
 
@@ -32,7 +31,7 @@ export const MANTRAS: readonly Mantra[] = [
   { theme: "travail", text: "Mon plan s'adapte à ma vie, et c'est pour ça qu'il tient." },
   { theme: "travail", text: "Chaque réunion pénible me rapproche de ma séance du jour." },
   { theme: "travail", text: "Je laisse le boulot au bureau et je garde mon énergie pour moi." },
-  { theme: "travail", text: "Le bureau me soûle ? Tant mieux : la séance de ce soir sera ma soupape." },
+  { theme: "travail", text: "Le bureau me soûle ? Tant mieux : ma prochaine séance sera ma soupape." },
   { theme: "travail", text: "Je ne travaille pas pour ce poste, je travaille pour ma ligne d'arrivée." },
   { theme: "travail", text: "Avec le vélotaf, même mon trajet travaille pour mon Ironman." },
   { theme: "travail", text: "Huit heures pour eux, une heure pour moi : c'est celle-là qui compte." },
@@ -334,26 +333,26 @@ export function stakeFor(journee: Pick<Streak, "current" | "todayDone">, rewards
   };
 }
 
+/** « Une soirée rien qu'à moi : mon film… » → « une soirée rien qu'à moi ». */
+const shortReward = (r: Reward): string => {
+  const t = r.reward.split(/\s*[:,(]\s*|\s+ou\s+/)[0]!;
+  return t.charAt(0).toLowerCase() + t.slice(1);
+};
+
+/** La motivation sur l'accueil : une seule ligne, où en est la série et le plaisir le plus proche. */
+export function streakLine(meals: Pick<Streak, "current">, stake: Stake): string {
+  const days = (n: number) => `${n} jour${n > 1 ? "s" : ""}`;
+  if (stake.today) return stake.todayDone ? `Série repas : ${days(meals.current)}. Tu as gagné : ${shortReward(stake.today)}.` : `Encore aujourd'hui et tu gagnes : ${shortReward(stake.today)}.`;
+  const next = stake.next ? ` Encore ${stake.next.inDays} et tu gagnes : ${shortReward(stake.next)}.` : "";
+  return meals.current > 0 ? `Série repas : ${days(meals.current)}.${next}` : stake.next ? `Dans ${days(stake.next.inDays)} suivis, tu gagnes : ${shortReward(stake.next)}.` : "";
+}
+
 /** Ce qu'il reste à faire aujourd'hui pour une journée complète (texte court), `[]` si tout est fait. */
 export function remainingToday(d: StreakDay): string[] {
   // Un écart est noté : rien à réclamer, la journée s'arrête là pour la série.
   if (d.offPlan || d.off) return [];
   const meals = STREAK_MEALS_PER_DAY - d.mealsOnPlan;
   return meals > 0 ? [`${meals} prise${meals > 1 ? "s" : ""} à valider`] : [];
-}
-
-/**
- * Annonce de l'enjeu du jour (messages du matin et rappels) : « si je fais bien ma journée, je
- * complète la série et je gagne X ». Rien si la journée est déjà complète.
- */
-export function stakeLines(stake: Stake, remaining: readonly string[]): string[] {
-  if (stake.todayDone) return [];
-  const todo = remaining.length ? ` (${remaining.join(", ")})` : "";
-  if (stake.today)
-    return [`🎯 Tes 4 prises aujourd'hui${todo} = série de ${stake.reach} jours complétée → 🎁 ${stake.today.reward}`];
-  const lines = [`🎯 Tes 4 prises aujourd'hui${todo} = ${stake.reach} jour${stake.reach > 1 ? "s" : ""} de série`];
-  if (stake.next) lines.push(`🎁 Encore ${stake.next.inDays} jours à 4 prises pour gagner : ${stake.next.reward}`);
-  return lines;
 }
 
 /**
@@ -372,89 +371,4 @@ export function isComeback(days: readonly StreakDay[], today: IsoDate): boolean 
 export function congratulation(s: Streak, rewards: readonly Reward[]): { title: string; reward: string | null; next: Reward | null } | null {
   if (s.milestone === null) return null;
   return { title: `Repas : ${s.milestone} jours !`, reward: rewardAt(rewards, s.milestone)?.reward ?? null, next: nextReward(rewards, s.current) };
-}
-
-// ---------------------------------------------------------------------------------------------
-// Rappels : séances (préparation puis départ) et prises liées à une séance
-// ---------------------------------------------------------------------------------------------
-
-export type ReminderStage = "prep" | "go";
-
-export interface SessionReminder {
-  /** Identifiant d'envoi : séance + étape (un rappel « préparation » et un rappel « départ » par séance). */
-  id: string;
-  workoutId: string;
-  stage: ReminderStage;
-  title: string;
-  start: HHMM;
-  /** Heure d'envoi : début − délai, jamais avant 00:00. */
-  due: HHMM;
-  durationMin: number;
-  /** Heure réelle connue (sinon créneau Matin / Midi / Soir estimé). */
-  timed: boolean;
-}
-
-/**
- * Rappels des séances encore à faire (cardio et musculation ; ni vélotaf, ni mouvement, ni séance
- * zappée ou réalisée) : « préparation » (`prepMin` avant, 1 h par défaut) puis « départ »
- * (`goMin` avant, 5 min par défaut). 0 désactive l'étape.
- */
-export function sessionReminders(plan: Pick<DayPlan, "sessions">, leads: { prepMin: number; goMin: number }): SessionReminder[] {
-  const stages = ([["prep", leads.prepMin], ["go", leads.goMin]] as const).filter(([, min]) => min > 0);
-  return plan.sessions
-    .filter((e) => (e.category === "cardio" || e.category === "strength") && e.workout.status === "planned")
-    .flatMap((e) =>
-      stages.map(([stage, min]) => ({
-        id: `${e.workout.id}:${stage}`,
-        workoutId: String(e.workout.id),
-        stage,
-        title: e.workout.title,
-        start: e.start,
-        due: fromMinutes(Math.max(0, toMinutes(e.start) - min)),
-        durationMin: e.workout.durationMin,
-        timed: e.workout.startTime !== null,
-      })),
-    );
-}
-
-/**
- * Rappels à envoyer maintenant : échus, séance pas encore commencée, pas déjà envoyés. Si le rappel
- * « départ » est déjà dû (serveur redémarré tard), le rappel « préparation » de la même séance n'a plus de sens.
- */
-export function remindersToSend(reminders: readonly SessionReminder[], date: IsoDate, now: LocalNow, sent: ReadonlySet<string>): SessionReminder[] {
-  if (now.date !== date) return [];
-  const t = toMinutes(now.time);
-  const due = reminders.filter((r) => t >= toMinutes(r.due) && t < toMinutes(r.start));
-  const going = new Set(due.filter((r) => r.stage === "go").map((r) => r.workoutId));
-  return due.filter((r) => !sent.has(r.id) && !(r.stage === "prep" && going.has(r.workoutId)));
-}
-
-/** Prise liée à une séance : prise d'effort, repas post-effort ou allégé, ou repas déplacé à cause d'une séance. */
-export function isSessionIntake(i: Pick<Intake, "kind" | "postEffort" | "lowFat" | "notes">): boolean {
-  return EFFORT_PROTEIN_KINDS.includes(i.kind) || i.kind === "pont" || i.postEffort || i.lowFat || i.notes.some((n) => n.includes("«"));
-}
-
-export interface IntakeReminder {
-  /** Clé de journal de la prise (voir `intakeLogKeys`). */
-  key: string;
-  intake: Intake;
-  due: HHMM;
-}
-
-/** Rappel « quoi manger » `leadMin` avant chaque prise liée à une séance (0 = désactivé). */
-export function intakeReminders(plan: Pick<DayPlan, "intakes">, leadMin: number): IntakeReminder[] {
-  if (leadMin <= 0) return [];
-  const keys = intakeLogKeys(plan.intakes);
-  return plan.intakes
-    .map((intake, k) => ({ key: keys[k]!, intake, due: fromMinutes(Math.max(0, toMinutes(intake.time) - leadMin)) }))
-    .filter((r) => isSessionIntake(r.intake));
-}
-
-/** Rappels de prise à envoyer maintenant : échus, heure de la prise pas dépassée, prise pas déjà validée ni déjà rappelée. */
-export function intakeRemindersToSend(
-  reminders: readonly IntakeReminder[], date: IsoDate, now: LocalNow, sent: ReadonlySet<string>, logged: ReadonlySet<string>,
-): IntakeReminder[] {
-  if (now.date !== date) return [];
-  const t = toMinutes(now.time);
-  return reminders.filter((r) => !sent.has(r.key) && !logged.has(r.key) && t >= toMinutes(r.due) && t <= toMinutes(r.intake.time));
 }

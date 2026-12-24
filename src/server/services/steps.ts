@@ -1,7 +1,7 @@
 import { EVENING_RULES } from "@/domain/evening";
 import { officeBagItems } from "@/domain/daySummary";
 import { LAUNCH_CHECKS, launchDay } from "@/domain/season";
-import { daySteps, type Step } from "@/domain/steps";
+import { daySteps, vacationSteps, type Step } from "@/domain/steps";
 import { addDays, isoWeekday, type IsoDate, type LocalNow } from "@/domain/time";
 import type { Db } from "../db/client";
 import { getSetting, setSetting } from "../db/settings";
@@ -18,11 +18,12 @@ export const DAY_DONE = "soir";
 export type DayContext = ReturnType<typeof loadContext>;
 export interface DaySteps { date: IsoDate; steps: Step[]; done: Set<string>; closed: boolean }
 
-/** Consignes d'une journée et ce qui est déjà fait. Aucune en vacances : l'appli se tait. */
+/** Consignes d'une journée et ce qui est déjà fait. En vacances : seulement les départs en séance. */
 export function loadSteps(db: Db, date: IsoDate, now: LocalNow, ctx: DayContext = loadContext(db, date, now)): DaySteps {
   const marks = new Set(getSetting(db, "steps_done")[date] ?? []);
   const closed = marks.has(DAY_DONE);
-  if (isVacation(db, date)) return { date, steps: [], done: marks, closed };
+  const goMin = getSetting(db, "session_go_min");
+  if (isVacation(db, date)) return { date, steps: vacationSteps({ plan: ctx.plan, goMin }), done: marks, closed };
   const tomorrow = addDays(date, 1);
   const off = isVacation(db, tomorrow);
   const tomorrowDishes = off ? {} : athleteRecipesForDate(db, tomorrow);
@@ -38,8 +39,9 @@ export function loadSteps(db: Db, date: IsoDate, now: LocalNow, ctx: DayContext 
     homeAt: { ...EVENING_RULES, ...getSetting(db, "evening_kitchen") }.officeHomeAt,
     partnerHome: ctx.presence.diner.present,
     tasks: ctx.tonight?.tasks ?? [],
-    goMin: getSetting(db, "session_go_min"),
-    tomorrow: { dishes: tomorrowDishes, bag: off ? [] : officeBagItems(ctx.tomorrowPlan, tomorrowDishes) },
+    goMin,
+    later: date > now.date,
+    tomorrow: { dishes: tomorrowDishes, bag: off ? [] : officeBagItems(ctx.tomorrowPlan, tomorrowDishes), untimed: ctx.tomorrowPlan.untimed?.today ?? [], vacation: off },
   });
   const logs = mealLogsFor(db, date);
   const done = new Set(marks);
@@ -82,7 +84,24 @@ export function closeDay(db: Db, date: IsoDate, now: LocalNow): boolean {
   const logs = mealLogsFor(db, date);
   for (const s of steps) for (const k of s.logKeys) if (!logs.has(k)) logMeal(db, date, k, "valide", now);
   if (steps.some((s) => s.kind === "marche")) setMovementStatus(db, date, "done");
-  if (launchDay(getSetting(db, "season_plan"), date) !== null) setSetting(db, "launch_checks", { ...getSetting(db, "launch_checks"), [date]: [...LAUNCH_CHECKS] });
+  // Lancement : ses règles sont tenues aussi, sauf celles de l'assiette si un repas ou un extra a été noté « autre chose ».
+  if (launchDay(getSetting(db, "season_plan"), date) !== null) {
+    const kept = [...logs.values()].includes("hors_plan") ? (["bouger"] as const) : LAUNCH_CHECKS;
+    const all = getSetting(db, "launch_checks");
+    setSetting(db, "launch_checks", { ...all, [date]: [...new Set([...(all[date] ?? []), ...kept])] });
+  }
   saveMarks(db, date, new Set([...(getSetting(db, "steps_done")[date] ?? []), DAY_DONE]), now);
   return true;
+}
+
+/** Le seul geste du soir. Pendant le lancement, il vaut aussi pour ses règles. */
+export const closingText = (db: Db, date: IsoDate): string =>
+  `touche « Journée suivie »${launchDay(getSetting(db, "season_plan"), date) === null ? "" : ", si tu as mangé les portions du plan, sans alcool"}.`;
+
+/** Il reste des prises à valider ce jour-là, et « Journée suivie » n'a pas été touché. */
+export function toClose(db: Db, date: IsoDate, now: LocalNow): boolean {
+  if (isVacation(db, date)) return false;
+  const { steps, closed } = loadSteps(db, date, now);
+  const logs = mealLogsFor(db, date);
+  return !closed && steps.some((s) => s.logKeys.some((k) => !logs.has(k)));
 }

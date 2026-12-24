@@ -4,16 +4,21 @@ import { BodyTracking } from "@/components/BodyTracking";
 import { BottomNav } from "@/components/BottomNav";
 import { EaCard } from "@/components/EaCard";
 import { FlashBanner } from "@/components/FlashBanner";
+import { LaunchCard } from "@/components/LaunchCard";
 import { TapButton } from "@/components/TapButton";
 import { Badge, Card, formatDay } from "@/components/ui";
-import { FreeMealsLine, WeekGoalList } from "@/components/WeekGoals";
+import { StreakCard } from "@/components/StreakCard";
+import { WeekGoalList } from "@/components/WeekGoals";
 import { WeightChart } from "@/components/WeightChart";
 import { TAPES } from "@/domain/bodyTrend";
 import { GARMENT_FIT_LABEL, GARMENT_FITS } from "@/domain/progress";
 import { FEELING_LABEL } from "@/domain/feeling";
+import { seasonPhaseOn } from "@/domain/season";
+import { treatFor } from "@/domain/treats";
 import { loadFeeling } from "@/server/services/feeling";
 import { addDays, isoWeekday, weekStart } from "@/domain/time";
 import { weekReview } from "@/domain/weeklySummary";
+import { getSetting } from "@/server/db/settings";
 import { readFlash } from "@/server/flash";
 import { localNow } from "@/server/guard";
 import { loadDayPlan, retentionLikely } from "@/server/plan";
@@ -21,8 +26,9 @@ import { getDb } from "@/server/runtime";
 import { loadTapeReminder, recentMeasures } from "@/server/services/body";
 import { loadCheckpoint } from "@/server/services/checkpoint";
 import { loadEaTrend } from "@/server/services/ea";
-import { loadMotivation } from "@/server/services/motivation";
+import { earnedRewards, loadLaunch, loadMotivation } from "@/server/services/motivation";
 import { loadProgress } from "@/server/services/progress";
+import { treatPlannedOn } from "@/server/services/treats";
 import { loadWeeklySummary, summaryRange } from "@/server/services/weekly";
 import { currentRole, currentView } from "@/server/session";
 import { garmentAction } from "./actions";
@@ -33,7 +39,7 @@ const day = (d: string) => formatDay(d, isoWeekday(d));
 const fr = (n: number) => String(n).replace(".", ",");
 const cm = (n: number) => `${n > 0 ? "+" : n < 0 ? "−" : "±"}${String(Math.abs(n)).replace(".", ",")} cm`;
 
-/** « Mes progrès » : silhouette, bilan de la semaine, séries et victoires. Ouvert depuis « Ma semaine » sur l'accueil. */
+/** « Mes progrès » : lancement, silhouette, bilan de la semaine, séries et victoires. Ouvert depuis la dernière ligne de l'accueil. */
 export default async function ProgressPage() {
   const role = await currentRole();
   if (!role) redirect("/login");
@@ -46,7 +52,13 @@ export default async function ProgressPage() {
   const goal = plan.targets.energy.goal;
   const checkpoint = loadCheckpoint(db, now.date);
   const p = loadProgress(db, now.date, goal, checkpoint);
-  const { meals, sport, freeMeals } = loadMotivation(db, now);
+  const motivation = loadMotivation(db, now);
+  const earned = earnedRewards(db, now.date).map((e) => {
+    const treat = treatFor(e.reward);
+    return { ...e, treat, plannedOn: treat ? treatPlannedOn(db, treat.slug, e.date, now.date) : null };
+  });
+  const launch = loadLaunch(db, now.date);
+  const phase = seasonPhaseOn(getSetting(db, "season_plan"), now.date);
   const { summary } = loadWeeklySummary(db, now);
   const review = weekReview(summary);
   const range = summaryRange(now.date);
@@ -63,6 +75,8 @@ export default async function ProgressPage() {
         <Link href="/" className="flex min-h-11 items-center rounded-full bg-zinc-200 px-4 text-sm dark:bg-zinc-800">‹ Aujourd&apos;hui</Link>
       </header>
       {flash && <FlashBanner key={Date.now()} message={flash} />}
+      {phase && <p className="-mt-2 text-sm text-zinc-600 dark:text-zinc-400">Étape : {phase.label}{phase.to && `, jusqu'au ${day(phase.to)}`}</p>}
+      {launch && <LaunchCard launch={launch} date={now.date} canEdit={canEdit} />}
 
       <Card>
         <div className="flex items-center justify-between gap-2">
@@ -152,7 +166,7 @@ export default async function ProgressPage() {
         <p className="mt-2 text-sm text-zinc-600 dark:text-zinc-400">
           {goal.reasons.includes("faim_energie")
             ? "Ton déficit est en pause : tu as signalé de la faim ou de la fatigue 3 jours sur 7."
-            : "3 jours difficiles sur 7 mettent ton déficit en pause une semaine."}
+            : "Faim, ou à plat ? Dis-le dans « Un imprévu ? ». 3 jours sur 7 mettent ton déficit en pause une semaine."}
         </p>
       </Card>
 
@@ -188,19 +202,7 @@ export default async function ProgressPage() {
         </div>
       </Card>
 
-      <Card>
-        <h2 className="font-semibold">Séries en cours</h2>
-        <ul className="mt-1 flex flex-col gap-1 text-sm">
-          {([["Repas", "4 prises validées", "jour", meals], ["Sport", "objectif de la semaine atteint", "semaine", sport]] as const).map(([label, what, unit, s]) => (
-            <li key={label} className="flex justify-between gap-3">
-              <span>{s.current > 0 ? "🔥 " : ""}{label} <span className="text-zinc-500">· {what}</span></span>
-              <span className="shrink-0 tabular-nums">{s.current} {unit}{s.current > 1 ? "s" : ""}{s.best > s.current && <span className="text-zinc-500"> · record {s.best}</span>}</span>
-            </li>
-          ))}
-        </ul>
-        {freeMeals && <FreeMealsLine f={freeMeals} />}
-        <p className="mt-2 text-xs text-zinc-500">La série « Repas » fait gagner tes plaisirs. Un jour manqué par semaine est pardonné, le deuxième remet à zéro. La série « Sport » compte les semaines : un jour compte avec une séance ou 12 min de marche.</p>
-      </Card>
+      <StreakCard m={motivation} earned={earned} canEdit={canEdit} />
 
       <div id="mesures" className="scroll-mt-4">
         <BodyTracking date={now.date} measures={recentMeasures(db, now.date)} tape={loadTapeReminder(db, now.date)} goal={goal} canEdit={canEdit} checkpoint={checkpoint} luteal={retentionLikely(db, now.date)} />

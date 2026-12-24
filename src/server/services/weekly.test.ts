@@ -5,7 +5,6 @@ import type { WeekGoal, WeekGoalId } from "@/domain/weekGoals";
 import { openDb, runMigrations } from "../db/client";
 import { mealLogs, workoutOverrides, workouts } from "../db/schema";
 import { loadSeedIfEmpty } from "../db/seed";
-import { loadDayPlan } from "../plan";
 import type { OutgoingMessage } from "../telegram/format";
 import type { Notifier } from "../telegram/notifier";
 import { runNotifications } from "../telegram/runner";
@@ -57,11 +56,9 @@ describe("bilan du dimanche (domaine)", () => {
     expect(review(goals(0, 0), { status: "basse", average: 28, previousAverage: null }).adjust).toContain("mange davantage");
   });
   it("prévu seulement le jour réglé (défaut dimanche 14h30)", () => {
-    const db = fresh();
-    const plan = loadDayPlan(db, SUNDAY.date, SUNDAY);
-    const times = { morning: "06:15", evening: "18:00", conjoint: "17:30", weekly: { weekday: 7, time: "14:30" } } as const;
-    expect(dueNotifications(plan, times).some((n) => n.type === "weekly_summary")).toBe(true);
-    expect(dueNotifications(loadDayPlan(db, "2026-12-12", SUNDAY), times).some((n) => n.type === "weekly_summary")).toBe(false);
+    const times = { conjoint: "17:30", weekly: { weekday: 7, time: "14:30" } } as const;
+    expect(dueNotifications(SUNDAY.date, times).some((n) => n.type === "weekly_summary")).toBe(true);
+    expect(dueNotifications("2026-12-12", times).some((n) => n.type === "weekly_summary")).toBe(false);
   });
 });
 

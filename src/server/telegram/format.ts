@@ -16,9 +16,6 @@ export interface OutgoingMessage {
   keyboard?: InlineKeyboard;
 }
 
-export const COLOR_EMOJI = { vert: "🟢", jaune: "🟡", rouge: "🔴" } as const;
-export const COLOR_NAME = { vert: "Jour Vert", jaune: "Jour Jaune", rouge: "Jour Rouge" } as const;
-
 /** Limite Telegram : 4096 caractères par message (marge pour les entités HTML). */
 export const MAX_MESSAGE_CHARS = 4000;
 

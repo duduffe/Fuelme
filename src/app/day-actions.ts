@@ -3,9 +3,6 @@
 import { getConfig } from "@/server/connections";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { FEELINGS } from "@/domain/feeling";
-import { addDays } from "@/domain/time";
-import { saveFeeling } from "@/server/services/feeling";
 import { LAUNCH_CHECKS } from "@/domain/season";
 import { toggleLaunchCheck } from "@/server/services/motivation";
 import { EXTRA_KEY, OFF_PLAN_SIZES } from "@/domain/offPlan";
@@ -22,6 +19,7 @@ import {
   clearMealLog, logExtra, logMeal, MEAL_LOG_STATUSES, setCommuteMode, setMovementStatus, setWorkMode,
   setWorkoutTiming,
 } from "@/server/services/day";
+import { markStep } from "@/server/services/steps";
 import { setTaste } from "@/server/services/tastes";
 import { alertConjointIfDinnerChanged, unzapWithAlerts, zapWithAlerts } from "@/server/telegram/alerts";
 import { alertAllergyIfNeeded } from "@/server/telegram/runner";
@@ -44,11 +42,11 @@ function done() {
 export async function zapAction(fd: FormData) {
   await requireRole();
   const wid = id.parse(field(fd, "workoutId"));
-  // Alerte Telegram à l'Athlète, et au Conjoint si le dîner de ce soir change après la carte de 17h30.
+  // Le Conjoint est prévenu si le dîner de ce soir change après sa carte ; l'Athlète a l'écran sous les yeux.
   const undo = fd.get("undo") === "1";
-  const res = await (undo ? unzapWithAlerts : zapWithAlerts)(getDb(), getNotifier(), wid, localNow(), { notifyAthlete: true });
+  const res = await (undo ? unzapWithAlerts : zapWithAlerts)(getDb(), getNotifier(), wid, localNow());
   if (!res.ok) await setFlash(res.error);
-  else if (res.conjointAlerted) await setFlash(`Séance ${undo ? "rétablie" : "zappée"} — Conjoint prévenu du changement de dîner`);
+  else await setFlash([`${res.title}.`, ...res.lines].join(" "));
   done();
 }
 
@@ -71,6 +69,13 @@ export async function officeAction(fd: FormData) {
   const now = localNow();
   await alertConjointIfDinnerChanged(db, getNotifier(), now);
   await alertAllergyIfNeeded(db, getNotifier(), now);
+  done();
+}
+
+/** « Fait » sur une consigne, ou « Journée suivie ». */
+export async function stepAction(fd: FormData) {
+  await requireRole();
+  if (!markStep(getDb(), date.parse(fd.get("date")), z.string().max(80).parse(fd.get("step")), localNow())) await setFlash("Cette consigne n'est plus au programme");
   done();
 }
 
@@ -127,16 +132,6 @@ export async function tasteAction(fd: FormData) {
     const planned = res.planned.map((m) => `${SLOT_NAME[m.slot]} du ${m.date.slice(8)}/${m.date.slice(5, 7)}`).join(", ");
     await setFlash(`${TASTE_LABEL[taste]} : ${TASTE_EFFECT[taste]}${planned ? `. Il est encore prévu (${planned}) : change-le dans Menu` : ""}`);
   }
-  done();
-}
-
-/** « Faim et énergie » : une réponse par jour, modifiable le jour même et le lendemain. */
-export async function feelingAction(fd: FormData) {
-  await requireRole();
-  const d = date.parse(fd.get("date"));
-  const today = localNow().date;
-  if (d > today || d < addDays(today, -1)) await setFlash("Cette question ne se remplit que pour aujourd'hui ou hier");
-  else saveFeeling(getDb(), d, z.enum(FEELINGS).parse(fd.get("feeling")));
   done();
 }
 

@@ -4,7 +4,7 @@ import type { Launch } from "@/server/services/motivation";
 import { TapButton } from "./TapButton";
 import { Card } from "./ui";
 
-/** Lancement de 14 jours : les règles du jour à cocher, puis le bilan à partir du 7ᵉ jour. */
+/** Lancement de 14 jours : les règles du jour (« Journée suivie » les coche), puis le bilan à partir du 7ᵉ jour. */
 export function LaunchCard({ launch, date, canEdit }: { launch: Launch; date: string; canEdit: boolean }) {
   const row = "flex min-h-11 w-full items-center gap-2 text-left text-sm";
   const box = (on: boolean) => (
@@ -31,6 +31,7 @@ export function LaunchCard({ launch, date, canEdit }: { launch: Launch; date: st
           })}
         </ul>
       )}
+      {launch.day !== null && <p className="mt-1 text-xs text-zinc-500">« Journée suivie », le soir, coche tout.</p>}
       {launch.review.length > 0 && (
         <div className="mt-2 rounded-xl bg-zinc-100 p-3 text-sm dark:bg-zinc-800">
           <p className="font-semibold">Ton bilan</p>

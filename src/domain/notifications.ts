@@ -1,8 +1,8 @@
 import { NOTIFICATION_RULES } from "./constants";
-import type { DayPlan } from "./dayPlan";
-import { compareLocal, isoWeekday, toMinutes, type HHMM, type LocalNow } from "./time";
+import { compareLocal, isoWeekday, toMinutes, type HHMM, type IsoDate, type LocalNow } from "./time";
 
-export const NOTIFICATION_TYPES = ["athlete_morning", "athlete_bag", "athlete_movement", "conjoint_evening", "athlete_evening", "weekly_summary"] as const;
+/** `athlete_morning` et `athlete_evening` : premier matin et dernier soir des vacances. */
+export const NOTIFICATION_TYPES = ["athlete_morning", "conjoint_evening", "athlete_evening", "weekly_summary"] as const;
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
 
 export interface DueNotification {
@@ -11,22 +11,11 @@ export interface DueNotification {
   due: HHMM;
 }
 
-/** Notifications prévues pour la journée du plan. */
-export function dueNotifications(
-  plan: DayPlan,
-  times: { morning: HHMM; evening: HHMM; conjoint: HHMM; weekly?: { weekday: number; time: HHMM } },
-): DueNotification[] {
-  const out: DueNotification[] = [
-    { type: "athlete_morning", role: "athlete", due: times.morning },
-    { type: "conjoint_evening", role: "conjoint", due: times.conjoint },
-    { type: "athlete_evening", role: "athlete", due: times.evening },
-  ];
-  // Check-list du sac, juste après le brief, les jours de Bureau.
-  if (plan.isOfficeDay) out.splice(1, 0, { type: "athlete_bag", role: "athlete", due: times.morning });
+/** À côté des consignes de l'Athlète (`daySteps`) : la carte du conjoint, et le bilan de la semaine. */
+export function dueNotifications(date: IsoDate, times: { conjoint: HHMM; weekly?: { weekday: number; time: HHMM } }): DueNotification[] {
+  const out: DueNotification[] = [{ type: "conjoint_evening", role: "conjoint", due: times.conjoint }];
   // Bilan de la semaine (défaut dimanche 14h30, avant le batch).
-  if (times.weekly && isoWeekday(plan.date) === times.weekly.weekday) out.push({ type: "weekly_summary", role: "athlete", due: times.weekly.time });
-  // La marche des jours sans séance ni vélotaf : au moment de partir.
-  if (plan.movement.start && plan.movement.status === "pending") out.push({ type: "athlete_movement", role: "athlete", due: plan.movement.start });
+  if (times.weekly && isoWeekday(date) === times.weekly.weekday) out.push({ type: "weekly_summary", role: "athlete", due: times.weekly.time });
   return out.sort((a, b) => toMinutes(a.due) - toMinutes(b.due));
 }
 

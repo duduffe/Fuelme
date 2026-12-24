@@ -29,17 +29,13 @@ export function feelingPauseUntil(answers: readonly FeelingDay[], date: IsoDate)
 
 const ddmm = (d: IsoDate) => `${d.slice(8)}/${d.slice(5, 7)}`;
 
-/** Réponse à l'Athlète : un conseil simple, et ce que l'appli change. `deficit` : la phase « m'affiner » est réglée. */
+/** Réponse à l'Athlète : une consigne, et ce que l'appli change. `deficit` : la phase « m'affiner » est réglée. */
 export function feelingAdvice(answers: readonly FeelingDay[], date: IsoDate, deficit: boolean): string[] {
   const today = answers.find((f) => f.date === date);
   if (!today) return [];
   if (today.feeling === "ok") return ["Parfait, on continue comme ça."];
   const out = [
-    today.feeling === "faim"
-      ? "Mange à ta faim : une portion de protéines et des légumes en plus au prochain repas."
-      : today.feeling === "fatigue"
-        ? "Garde tes glucides autour des séances et couche-toi plus tôt ce soir."
-        : "Mange à ta faim, garde tes glucides autour des séances et couche-toi plus tôt ce soir.",
+    `Ajoute 150 g de skyr et un fruit maintenant${today.feeling === "faim" ? "" : ", et couche-toi 30 min plus tôt ce soir"}.`,
   ];
   const bad = badDays(answers, date);
   if (bad < FEELING_RULES.badDays) return out;
