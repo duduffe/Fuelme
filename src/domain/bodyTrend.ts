@@ -2,7 +2,7 @@ import { addDays, type IsoDate } from "./time";
 
 /**
  * Suivi « m'affiner » (avis des nutritionnistes, 17 décembre 2026) : poids chaque matin, lu en moyenne sur 7 jours ;
- * tour de taille une fois par semaine, au nombril, le matin. Le tour de taille bouge en premier (2 tailles ≈ 8 à 10 cm).
+ * mensurations toutes les 2 semaines, le matin (rappel : `bodyTape.ts`). Le tour de taille bouge en premier (2 tailles ≈ 8 à 10 cm).
  * Jamais de poids cible : seulement des tendances.
  */
 export interface BodyMeasure {
@@ -10,6 +10,9 @@ export interface BodyMeasure {
   weightKg: number | null;
   waistCm: number | null;
   hipsCm: number | null;
+  /** Cuisse et bras : toujours du même côté (droit). */
+  thighCm?: number | null;
+  armCm?: number | null;
   /**
    * Rétention d'eau autour des règles (cochée par l'Athlète, précochée en phase lutéale) : la mesure est gardée mais
    * écartée des tendances (« je fais pas mal de rétention d'eau autour de mes règles », 17 décembre 2026).
@@ -28,10 +31,8 @@ export const BODY_TREND = {
   windowDays: 7,
   /** Pesées minimales dans chaque fenêtre de 7 jours pour parler de tendance. */
   minWeighIns: 3,
-  /** Tour de taille : comparé à la mesure d'il y a 4 semaines environ (au moins 21 jours). */
-  waistCompareMinDays: 21,
-  /** Rappel de mesure du tour de taille au-delà de 7 jours sans mesure. */
-  waistReminderAfterDays: 7,
+  /** Mensurations : comparées à la mesure d'il y a 4 semaines environ (au moins 21 jours). */
+  tapeCompareMinDays: 21,
 } as const;
 
 const avg = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
@@ -61,32 +62,41 @@ export function weightTrend(m: readonly BodyMeasure[], date: IsoDate): WeightTre
   return { averageKg: round1(averageKg), previousKg: round1(previousKg), pctPerWeek: Math.round(((averageKg - previousKg) / previousKg) * 1000) / 10 };
 }
 
-export interface WaistTrend {
+export type TapeField = "waistCm" | "hipsCm" | "thighCm" | "armCm";
+
+/** Mensurations au mètre ruban : nom, et où placer le mètre. */
+export const TAPES: readonly { field: TapeField; label: string; short: string; where: string }[] = [
+  { field: "waistCm", label: "Tour de taille", short: "Taille", where: "au nombril, ventre relâché" },
+  { field: "hipsCm", label: "Tour de hanches", short: "Hanches", where: "au plus large des fesses" },
+  { field: "thighCm", label: "Tour de cuisse", short: "Cuisse", where: "droite, à mi-hauteur" },
+  { field: "armCm", label: "Tour de bras", short: "Bras", where: "droit, relâché, à mi-hauteur" },
+];
+
+export interface TapeTrend {
   lastCm: number;
   lastDate: IsoDate;
   /** Écart avec la mesure d'environ 4 semaines plus tôt (cm, négatif = baisse), `null` sans mesure assez ancienne. */
   deltaCm: number | null;
   /** Écart depuis la première mesure. */
   sinceStartCm: number | null;
-  /** Plus de 7 jours sans mesure : rappel. */
-  due: boolean;
 }
 
-export function waistTrend(m: readonly BodyMeasure[], date: IsoDate): WaistTrend | null {
-  const w = m.filter((x) => x.waistCm !== null && !x.retention && x.date <= date).sort((a, b) => a.date.localeCompare(b.date));
+export function tapeTrend(m: readonly BodyMeasure[], date: IsoDate, field: TapeField): TapeTrend | null {
+  const w = m.filter((x) => x[field] != null && !x.retention && x.date <= date).sort((a, b) => a.date.localeCompare(b.date));
   const last = w.at(-1);
   if (!last) return null;
-  const limit = addDays(last.date, -BODY_TREND.waistCompareMinDays);
+  const limit = addDays(last.date, -BODY_TREND.tapeCompareMinDays);
   const ref = [...w].reverse().find((x) => x.date <= limit);
   const first = w[0]!;
   return {
-    lastCm: last.waistCm!,
+    lastCm: last[field]!,
     lastDate: last.date,
-    deltaCm: ref ? round1(last.waistCm! - ref.waistCm!) : null,
-    sinceStartCm: first.date < last.date ? round1(last.waistCm! - first.waistCm!) : null,
-    due: last.date <= addDays(date, -BODY_TREND.waistReminderAfterDays),
+    deltaCm: ref ? round1(last[field]! - ref[field]!) : null,
+    sinceStartCm: first.date < last.date ? round1(last[field]! - first[field]!) : null,
   };
 }
+
+export const waistTrend = (m: readonly BodyMeasure[], date: IsoDate) => tapeTrend(m, date, "waistCm");
 
 export type CompositionField = "fatMassKg" | "fatPct" | "leanMassKg" | "muscleKg" | "waterKg" | "boneKg";
 
@@ -125,8 +135,8 @@ export function retentionRecent(m: readonly BodyMeasure[], date: IsoDate): boole
 
 const signed = (n: number, unit: string) => `${n > 0 ? "+" : n < 0 ? "−" : "±"}${String(Math.abs(n)).replace(".", ",")} ${unit}`;
 
-/** Lignes de suivi (tableau de bord, bilan du dimanche). */
-export function bodyTrendLines(m: readonly BodyMeasure[], date: IsoDate): string[] {
+/** Lignes de suivi (« Mes progrès », bilan du dimanche) ; `tapeDue` : mensurations à prendre. */
+export function bodyTrendLines(m: readonly BodyMeasure[], date: IsoDate, tapeDue: boolean): string[] {
   const lines: string[] = [];
   const wt = weightTrend(m, date);
   if (wt)
@@ -135,14 +145,15 @@ export function bodyTrendLines(m: readonly BodyMeasure[], date: IsoDate): string
         ? `Poids moyen sur 7 jours : ${String(wt.averageKg).replace(".", ",")} kg`
         : `Poids moyen sur 7 jours : ${String(wt.averageKg).replace(".", ",")} kg (${signed(wt.pctPerWeek, "%")} en une semaine)`,
     );
-  const ws = waistTrend(m, date);
-  if (ws) {
-    const parts = [`Tour de taille : ${String(ws.lastCm).replace(".", ",")} cm`];
+  for (const t of TAPES) {
+    const ws = tapeTrend(m, date, t.field);
+    if (!ws) continue;
+    const parts = [`${t.label} : ${String(ws.lastCm).replace(".", ",")} cm`];
     if (ws.deltaCm !== null) parts.push(`${signed(ws.deltaCm, "cm")} en 4 semaines environ`);
     else if (ws.sinceStartCm !== null) parts.push(`${signed(ws.sinceStartCm, "cm")} depuis la première mesure`);
     lines.push(parts.join(", "));
   }
   if (retentionRecent(m, date)) lines.push("Mesures en rétention d'eau (autour des règles) écartées des tendances");
-  if (!ws || ws.due) lines.push("À mesurer cette semaine : tour de taille, le matin, au nombril");
+  if (tapeDue) lines.push("À mesurer le matin : taille, hanches, cuisse et bras");
   return lines;
 }

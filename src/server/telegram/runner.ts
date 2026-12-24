@@ -22,7 +22,7 @@ import {
 } from "./messages";
 import { loadWeeklySummary } from "../services/weekly";
 import { loadBag } from "../services/bag";
-import { recentMeasures } from "../services/body";
+import { loadTapeReminder, recentMeasures } from "../services/body";
 import { loadCheckpoint } from "../services/checkpoint";
 import { bodyTrendLines } from "@/domain/bodyTrend";
 import { notify, type Notifier } from "./notifier";
@@ -81,7 +81,7 @@ async function runOnce(db: Db, notifier: Notifier | null, now: LocalNow): Promis
             : n.type === "weekly_summary"
               ? (() => {
                   const w = loadWeeklySummary(db, now);
-                  return weeklySummaryMessage(w.summary, w.nextWeekMenuReady, shortMotivationLines(db, ctx.plan, now, "matin"), [...bodyTrendLines(recentMeasures(db, now.date), now.date), ...loadCheckpoint(db, now.date).lines, ...(loadLaunch(db, now.date)?.review ?? []).map((l) => `Lancement · ${l}`)]);
+                  return weeklySummaryMessage(w.summary, w.nextWeekMenuReady, shortMotivationLines(db, ctx.plan, now, "matin"), [...bodyTrendLines(recentMeasures(db, now.date), now.date, loadTapeReminder(db, now.date).due), ...loadCheckpoint(db, now.date).lines, ...(loadLaunch(db, now.date)?.review ?? []).map((l) => `Lancement · ${l}`)]);
                 })()
               : eveningBrief(ctx.plan, ctx.tomorrowPlan, ctx.card, ctx.tomorrowRecipes, shortMotivationLines(db, ctx.plan, now, "soir"), ctx.tonight, ctx.checks, { tomorrowVacation: isVacation(db, addDays(now.date, 1)), askFeeling: loadFeeling(db, now.date).today === null });
     if (!(await notify(notifier, n.role, msg))) continue;
