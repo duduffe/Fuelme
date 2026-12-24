@@ -1,6 +1,8 @@
 import {
   BRICK_RULES,
   COMMUTE_RULES,
+  EASY_RIDE_RE,
+  HIKE_RE,
   INTENSITY_RE,
   NEGATION_RE,
   MOVEMENT_RULES,
@@ -35,12 +37,15 @@ export interface SessionEval {
   brickId: string | null;
 }
 
-export function hasIntensity(w: Pick<Workout, "title" | "description" | "isRace">): boolean {
-  if (w.isRace) return true;
-  const text = normalizeText(`${w.title} ${w.description ?? ""}`)
+/** Titre + description normalisés, négations retirées (« sans Z4 », « pas de VMA »). */
+function searchableText(w: Pick<Workout, "title" | "description">): string {
+  return normalizeText(`${w.title} ${w.description ?? ""}`)
     .replace(/[-_/]/g, " ")
     .replace(NEGATION_RE, " ");
-  return INTENSITY_RE.test(text);
+}
+
+export function hasIntensity(w: Pick<Workout, "title" | "description" | "isRace">): boolean {
+  return w.isRace === true || INTENSITY_RE.test(searchableText(w));
 }
 
 /** Heure supposée d'une séance sans heure ni moment choisi : 10h30, sauf Bureau (lundi et mardi 12h30, jeudi 7h45). */
@@ -82,9 +87,16 @@ export function isMovementSession(w: Workout): boolean {
   return false;
 }
 
+function estimatedTssPerHour(w: Workout): number {
+  if (hasIntensity(w)) return TSS_ESTIMATE_PER_HOUR.intense;
+  const text = searchableText(w);
+  if (w.discipline === "walk" && !HIKE_RE.test(text)) return TSS_ESTIMATE_PER_HOUR.walk;
+  if (w.discipline === "ride" && EASY_RIDE_RE.test(text)) return TSS_ESTIMATE_PER_HOUR.easyRide;
+  return TSS_ESTIMATE_PER_HOUR.endurance;
+}
+
 export function estimateTss(w: Workout): number {
-  const perHour = hasIntensity(w) ? TSS_ESTIMATE_PER_HOUR.intense : TSS_ESTIMATE_PER_HOUR.endurance;
-  return Math.round((w.durationMin / 60) * perHour);
+  return Math.round((w.durationMin / 60) * estimatedTssPerHour(w));
 }
 
 /** TSS effectif : réel si réalisé, sinon prévu ; estimé si absent. */

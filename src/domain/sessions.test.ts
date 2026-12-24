@@ -82,6 +82,18 @@ describe("TSS", () => {
     expect(estimateTss(wo({ discipline: "swim", durationMin: 90 }))).toBe(75);
     expect(estimateTss(wo({ discipline: "swim", durationMin: 60, title: "Seuil 10x100" }))).toBe(65);
   });
+  it("marche : 25 TSS/h ; une randonnée reste à 50", () => {
+    expect(estimateTss(wo({ discipline: "walk", durationMin: 60, title: "Marche" }))).toBe(25);
+    expect(estimateTss(wo({ discipline: "walk", durationMin: 60, title: "Randonnée" }))).toBe(50);
+  });
+  it("vélo annoncé facile : 40 TSS/h ; sans indication 50, avec intensité 65", () => {
+    for (const title of ["Home trainer facile", "HT récup", "Vélo Z2", "Endurance Z1-Z2"])
+      expect(estimateTss(wo({ discipline: "ride", durationMin: 60, title }))).toBe(40);
+    expect(estimateTss(wo({ discipline: "ride", durationMin: 60, title: "Home trainer" }))).toBe(50);
+    expect(estimateTss(wo({ discipline: "ride", durationMin: 60, title: "Z2 puis 3x10 seuil" }))).toBe(65);
+    // Un TSS connu l'emporte toujours.
+    expect(sessionTss(wo({ discipline: "ride", durationMin: 60, title: "HT facile", tssPlanned: 55 })).tss).toBe(55);
+  });
   it("utilise le TSS prévu, puis le réel une fois réalisée", () => {
     expect(sessionTss(wo({ discipline: "ride", durationMin: 60, tssPlanned: 55 }))).toEqual({ tss: 55, estimated: false });
     expect(

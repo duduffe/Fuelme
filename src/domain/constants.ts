@@ -33,7 +33,11 @@ export const INTENSITY_RE = /\b(vo2(?:\s?max)?|seuils?|vma|pma|tempo|sweet\s?spo
 export const NEGATION_RE = /\b(sans|pas de|hors|aucune?)\s+\S+/g;
 
 /** Estimation du TSS quand intervals.icu n'en fournit pas (badge « TSS estimé »). */
-export const TSS_ESTIMATE_PER_HOUR = { endurance: 50, intense: 65 } as const;
+export const TSS_ESTIMATE_PER_HOUR = { endurance: 50, intense: 65, easyRide: 40, walk: 25 } as const;
+/** Vélo / Home-Trainer annoncé tranquille : estimé plus bas qu'une sortie d'endurance (1 h ne retire pas le déficit). */
+export const EASY_RIDE_RE = /\b(facile|tranquille|recup|recuperation|z1|z2)\b/;
+/** Une randonnée arrive comme une marche, mais garde l'estimation d'endurance (dénivelé, sac). */
+export const HIKE_RE = /\b(rando|randonnees?|hike|hiking|trek|trekking)\b/;
 
 export const COMMUTE_RULES = {
   titleRe: /\b(v[eé]lo\s?taf|commute)\b/i,
