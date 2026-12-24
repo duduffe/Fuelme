@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
+import { plannedMealsKcal, servedMealsKcal } from "@/domain/dayEnergy";
+import { starchPortionG } from "@/domain/starchPortion";
 import { addDays, type IsoDate, type LocalNow } from "@/domain/time";
 import { openDb, runMigrations } from "../db/client";
 import { loadSeedIfEmpty } from "../db/seed";
 import { workouts } from "../db/schema";
 import { setWorkMode } from "./day";
-import { generateWeek, getWeek, menuDays, menuHistory, postponeDinner, repairWeek, restoreDinner, staleSlots } from "./menu";
+import { athleteRecipesForDate, generateWeek, getWeek, loadMealPlan, menuDays, menuHistory, postponeDinner, repairWeek, restoreDinner, staleSlots, weekDates } from "./menu";
 import { listRecipes } from "./recipes";
 
 const MONDAY = "2027-01-04";
@@ -25,6 +27,22 @@ const main = (menu: ReturnType<ReturnType<typeof setup>["menu"]>) => Object.entr
 describe("un menu qui se répare tout seul", () => {
   const { db, menu, stale } = setup();
   const byId = new Map(listRecipes(db).map((r) => [r.id, r]));
+
+  it("chaque jour tombe juste, et la liste de courses achète exactement les féculents des assiettes", () => {
+    const cooked = new Map<string, number>();
+    for (const date of weekDates(MONDAY)) {
+      const plan = loadMealPlan(db, date, at("2027-01-01", "10:00"));
+      const dishes = athleteRecipesForDate(db, date);
+      expect(servedMealsKcal(plan, dishes)! - plannedMealsKcal(plan), date).toBeGreaterThanOrEqual(0);
+      for (const slot of ["dejeuner", "diner"] as const) {
+        const dose = plan.intakes.find((i) => i.kind === slot)!.starch!.value;
+        const kind = dishes[slot]!.lego.starch_options[0]!;
+        if (!dishes[slot]!.starch_included) cooked.set(kind, (cooked.get(kind) ?? 0) + starchPortionG(dose, kind));
+      }
+    }
+    const bought = getWeek(db, MONDAY)!.shopping.groups.flatMap((g) => g.items).flatMap((i) => /Féculents Lego : (\d+) g cuits/.exec(JSON.stringify(i))?.[1] ?? []).map(Number);
+    expect(bought.sort((a, b) => a - b)).toEqual([...cooked.values()].sort((a, b) => a - b));
+  });
 
   it("semaine à jour : rien ne bouge", () => {
     const before = main(menu());

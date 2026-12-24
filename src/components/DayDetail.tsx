@@ -297,7 +297,7 @@ export async function DayDetail({ role, view, date, base }: { role: Role; view: 
           <div className="mt-1 flex flex-wrap gap-2 text-xs">
             {plan.recovery.maintenance && (
               <span className="rounded-full bg-black/15 px-2 py-0.5" title={plan.recovery.degraded.join(", ")}>
-                Vert entretien{plan.intakes.find((i) => i.kind === "diner")?.starch?.bonusG && !recipesToday.diner?.starch_included ? ` · dîner ${RECOVERY_RULES.dinnerStarch.value} g` : ""}
+                Vert entretien{plan.intakes.find((i) => i.kind === "diner")?.starch?.bonusG && !recipesToday.diner?.starch_included ? " · plus de féculents ce soir" : ""}
               </span>
             )}
             {plan.luteal.active && <span className="rounded-full bg-black/15 px-2 py-0.5">Phase lutéale</span>}

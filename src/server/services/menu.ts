@@ -20,6 +20,8 @@ import { loadPresence } from "../partner";
 import { guestsLookup } from "../guests";
 import { isVacation, loadVacations } from "../vacations";
 import { vacationOn } from "@/domain/vacation";
+import { withEnergy } from "@/domain/dayEnergy";
+import type { DayPlan } from "@/domain/dayPlan";
 import { dayFats, withFats } from "@/domain/fatBudget";
 import { getSetting } from "../db/settings";
 import { listRecipes, type RecipeWithId } from "./recipes";
@@ -146,8 +148,11 @@ export function allergyConflicts(db: Db, date: IsoDate): { slot: MealSlot; recip
 /** Huile et noix du jour (plats planifiés), `null` sans menu. */
 export const oilAdviceFor = (db: Db, date: IsoDate, plan: Parameters<typeof dayFats>[0]) => dayFats(plan, athleteRecipesForDate(db, date));
 
-/** Plan du jour avec, sur chaque repas, son huile et ses noix : celui que lisent l'accueil, les messages et le sac. */
-export const loadMealPlan = (db: Db, date: IsoDate, now: LocalNow) => withFats(loadDayPlan(db, date, now), athleteRecipesForDate(db, date));
+/** Les plats connus, chaque repas porte son huile et ses noix, et ses féculents tombent juste. */
+const withDishes = (plan: DayPlan, dishes: Partial<Record<MealSlot, RecipeWithId>>): DayPlan => withEnergy(withFats(plan, dishes), dishes);
+
+/** Plan du jour ajusté à ses plats : celui que lisent l'accueil, les messages, le sac et les courses. */
+export const loadMealPlan = (db: Db, date: IsoDate, now: LocalNow) => withDishes(loadDayPlan(db, date, now), athleteRecipesForDate(db, date));
 
 /** Repas des jours de vacances masqués : plus de courses, de batch, de rappel ni de carte ces jours-là. */
 function hideVacations(db: Db, menu: WeekMenu): WeekMenu {
@@ -186,9 +191,11 @@ function weekStarch(db: Db, menu: WeekMenu, recipes: readonly RecipeWithId[], no
   const byId = new Map(recipes.map((r) => [r.id, r]));
   const meals: { starch: Starch | null; cookedG: number }[] = [];
   for (const date of Object.keys(menu)) {
-    const plan = loadDayPlan(db, date, now);
+    const day = loadDayPlan(db, date, now);
     // Déplacement : pas de féculents Lego Athlète à cuire ce jour-là (repas hors maison).
-    if (plan.isTravelDay) continue;
+    if (day.isTravelDay) continue;
+    const dishes = Object.fromEntries(MEAL_SLOTS.flatMap((s) => { const r = byId.get(menu[date]![s].recipeId ?? -1); return r ? [[s, r]] : []; })) as Partial<Record<MealSlot, RecipeWithId>>;
+    const plan = withDishes(day, dishes);
     for (const slot of ["dejeuner", "diner"] as const) {
       const st = plan.intakes.find((i) => i.kind === slot)?.starch;
       // Bonus « Vert entretien » (décidé le matin même) exclu des courses.

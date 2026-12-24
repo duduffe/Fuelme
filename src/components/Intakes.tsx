@@ -65,8 +65,7 @@ export function IntakeRow({ i, logKey, date, log, loggedAt, canEdit, changeHref,
       ) : i.starch ? (
         <>
           <p className="mt-1 text-sm">
-            {starchKind ? `${STARCH_INFO[starchKind].label}, poids cuit` : "Féculents cuits"} : <strong className="text-base">{starchPortionG(i.starch.value, starchKind)} g</strong>{" "}
-            <span className="text-zinc-500">({starchPortionG(i.starch.range[0], starchKind)}–{starchPortionG(i.starch.range[1], starchKind)} g)</span>
+            {starchKind ? `${STARCH_INFO[starchKind].label}, poids cuit` : "Féculents cuits"} : <strong className="text-base">{starchPortionG(i.starch.value, starchKind)} g</strong>
           </p>
           {isAdjustedStarch(starchKind) && <p className="text-xs text-zinc-500">Autant de glucides que {i.starch.value} g de pâtes.</p>}
           <p className="text-xs text-zinc-500">Pour saucer : {breadLine(i.starch.value, starchKind)}</p>
@@ -84,7 +83,7 @@ export function IntakeRow({ i, logKey, date, log, loggedAt, canEdit, changeHref,
       {plate.starter && <p className="mt-1 text-sm">Avec : {plate.starter}</p>}
       {plate.dessert && <p className="mt-1 text-sm">Dessert : {plate.dessert}</p>}
       {plate.nuts && <p className="mt-1 text-sm">En plus : {plate.nuts}</p>}
-      {i.notes.map((n) => (recipe?.starch_included && n.startsWith("Vert entretien") ? n.replace(/ : \d+ g de féculents ce soir ;/, " :") : n)).map((n) => (
+      {i.notes.map((n) => (recipe?.starch_included && n.startsWith("Vert entretien") ? n.replace(" : plus de féculents ce soir ;", " :") : n)).map((n) => (
         <p key={n} className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">{n}</p>
       ))}
       {canEdit && (

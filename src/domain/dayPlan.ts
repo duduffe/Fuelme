@@ -82,8 +82,9 @@ export interface Intake {
    * Féculents Lego cuits (déjeuner / dîner uniquement). `bonusG` : bonus « Vert entretien » (hors courses).
    * `cutG` : féculents retirés par les crans du point des 4 semaines.
    * `topUpG` : appoint du plancher d'énergie (dans les courses, mais sans alerte Conjoint dédiée).
+   * `dishesG` : ajout ou retrait d'après les plats du jour (`withEnergy`), sans alerte Conjoint non plus.
    */
-  starch: (GramTarget & { color: DayColor; bonusG?: number; topUpG?: number; cutG?: number }) | null;
+  starch: (GramTarget & { color: DayColor; bonusG?: number; topUpG?: number; cutG?: number; dishesG?: number }) | null;
   /** Repas pauvre en graisses (vidange gastrique avant grosse séance en Jour Rouge). */
   lowFat: boolean;
   /**
@@ -463,7 +464,7 @@ export function computeDayPlan(rawInput: DayPlanInput): DayPlan {
     if (dinner?.starch && dinner.starch.color === "vert") {
       const base = dinner.starch.value;
       dinner.starch = { ...RECOVERY_RULES.dinnerStarch, color: "vert", bonusG: RECOVERY_RULES.dinnerStarch.value - base };
-      dinner.notes.push(`Vert entretien (${rec.degraded.join(", ")}) : ${RECOVERY_RULES.dinnerStarch.value} g de féculents ce soir ; caféine avant 14h, coucher tôt`);
+      dinner.notes.push(`Vert entretien (${rec.degraded.join(", ")}) : plus de féculents ce soir ; caféine avant 14h, coucher tôt`);
     }
   }
 
@@ -875,7 +876,7 @@ export function computeDayPlan(rawInput: DayPlanInput): DayPlan {
     for (const i of intakes)
       if (i.starch) i.starch = { ...i.starch, value: i.starch.value + topUp.perMealG, range: [i.starch.range[0] + topUp.perMealG, i.starch.range[1] + topUp.perMealG], topUpG: topUp.perMealG };
     const lunch = intakes.find((i) => i.kind === "dejeuner");
-    lunch?.notes.push(`+${topUp.perMealG} g de féculents midi et soir : séance(s) du jour, pour ne pas descendre sous ${eaFloor} kcal/kg de masse maigre`);
+    lunch?.notes.push(`Plus de féculents midi et soir : séance(s) du jour, pour ne pas descendre sous ${eaFloor} kcal/kg de masse maigre`);
   }
   const leanMassKg = input.options?.leanMassKg ?? ENERGY_FLOOR.defaultLeanMassKg;
   const withoutFueling = topUp.plannedEa - (4 * effortCarbsG[0]) / leanMassKg;
@@ -942,9 +943,9 @@ export function dinnerSignature(plan: DayPlan): string {
   const d = plan.intakes.find((i) => i.kind === "diner");
   return JSON.stringify({
     color: plan.dinnerColor,
-    // Bonus « Vert entretien » et appoint du plancher d'énergie (quelques dizaines de grammes qui suivent les séances
-    // du jour) exclus : pas d'alerte Conjoint dédiée.
-    starchG: d?.starch ? d.starch.value - (d.starch.bonusG ?? 0) - (d.starch.topUpG ?? 0) : null,
+    // Bonus « Vert entretien », appoint du plancher d'énergie et ajustement aux plats du jour (quelques dizaines de
+    // grammes) exclus : pas d'alerte Conjoint dédiée.
+    starchG: d?.starch ? d.starch.value - (d.starch.bonusG ?? 0) - (d.starch.topUpG ?? 0) - (d.starch.dishesG ?? 0) : null,
     cookedVeg: d?.cookedVegInsteadOfRaw ?? false,
     lowFat: d?.lowFat ?? false,
     // Athlète en déplacement : pas d'assiette Athlète (carte Conjoint différente).
