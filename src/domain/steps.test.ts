@@ -483,9 +483,13 @@ describe("batch déplacé à un autre soir", () => {
     // 25 min de quinoa, plus long que le plat : on commence plus tôt.
     expect(home.find((s) => s.id === "cuisine:diner")!.time).toBe("19:05");
     expect(lines(home.find((s) => s.id === "cuisine:diner")).at(-1)).toMatch(/^En même temps, \d+ g de quinoa cuit \(à cuire : \d+ g avant cuisson, 25 min\)\.$/);
+    // À table, il est cuit : la consigne ne le redit pas.
+    const table = (steps: readonly Step[]) => lines(steps.find((s) => s.id === "prise:diner")).find((l) => l.startsWith("Crevettes"));
+    expect(table(home)).toMatch(/^Crevettes sautées, avec \d+ g de quinoa cuit\.$/);
     // Un soir de bureau, le conjoint s'en charge.
     const office = daySteps(base(planOf(TUESDAY, true), { dishes: { diner: fresh }, starchFrom: raw(TUESDAY, "diner") }));
     expect(lines(office.find((s) => s.id === "trajet:retour"))).toEqual(["Ton conjoint finit le dîner (25 min)."]);
+    expect(table(office)).toMatch(/^Crevettes sautées, avec \d+ g de quinoa cuit\.$/);
     // La boîte du bureau : la veille au soir.
     const bag = officeBagItems(planOf(TUESDAY, true), { dejeuner: fresh });
     const eve = daySteps(base(planOf("2027-01-04", false), { starchFrom: raw(TUESDAY, "dejeuner"), tomorrow: { dishes: { dejeuner: fresh }, bag } })).at(-1)!;

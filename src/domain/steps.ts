@@ -513,7 +513,7 @@ function mealLines(input: StepsInput, i: Intake, slot: MealSlot, sessions: reado
     const night = !isMain(slot) && madeTheNightBefore(d);
     const side = plate.starch ? `${plate.starch}${starch ? ` (${starch.text})` : ""}` : null;
     const share = packed ? null : shareText(serving);
-    const line: StepLine = { text: `${packed ? (isMain(slot) ? "Ta boîte : " : "Dans ton sac : ") : ""}${dishName(d.title)}${share ? ` : ${share}` : ""}${side ? `, avec ${side}` : ""}`, recipeId: d.id };
+    const line: StepLine = { text: `${packed ? (isMain(slot) ? "Ta boîte : " : "Dans ton sac : ") : ""}${dishName(d.title)}${share ? ` : ${share}` : ""}`, recipeId: d.id };
     const how = night ? stepsThisMorning(d) : withNeeds(d, stepsNow(d), serving);
     if (work > 0 && !night) {
       const at = toMinutes(i.time);
@@ -527,7 +527,9 @@ function mealLines(input: StepsInput, i: Intake, slot: MealSlot, sessions: reado
         line.how = how;
       }
     } else if (night && !packed && how.length) line.how = how;
-    line.text += ".";
+    // Cuit avec le dîner : c'est déjà dit au moment de cuisiner, ou sur la fiche du conjoint.
+    const told = !!starch?.min && (partnerCooks || before.length > 0);
+    line.text += side ? `, avec ${told ? plate.starch : side}.` : ".";
     lines.push(line);
     const portion = isMain(slot) ? null : portionOf(d);
     if (portion) lines.push({ text: `${capital(portion)}.` });
