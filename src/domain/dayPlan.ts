@@ -845,7 +845,7 @@ export function computeDayPlan(rawInput: DayPlanInput): DayPlan {
       }
   const cutCarbsG = Math.round(cutTotalG * COOKED_STARCH_CARB_RATIO);
   if (cutTotalG > 0) {
-    intakes.find((i) => i.starch?.cutG)?.notes.push(`Féculents réduits (${steps} cran${steps > 1 ? "s" : ""} du point des 4 semaines)`);
+    intakes.find((i) => i.starch?.cutG)?.notes.push(`Féculents réduits (${steps} cran${steps > 1 ? "s" : ""} de déficit)`);
     const cutKcal = Math.round((cutTotalG * COOKED_STARCH_CARB_RATIO * 4) / 10) * 10;
     energy.deficitKcal = [energy.deficitKcal[0] + cutKcal, energy.deficitKcal[1] + cutKcal];
   }

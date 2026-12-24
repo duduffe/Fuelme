@@ -715,9 +715,9 @@ Choix de l'Athlète sur la proposition UX : points 1 et 2, puis « Fuelme doit �
 - **Deux séries distinctes**, en jours, affichées séparément. Remplace la série unique « Journées complètes » et les séries par type :
   - **« Repas »** : les 4 prises validées. C'est elle qui fait gagner les plaisirs (paliers inchangés).
   - **« Sport »** : séances prévues faites et mouvement du jour (un jour sans séance compte avec le mouvement). Sans plaisir ; paliers félicités sur Telegram.
+- *Jokers et série « Sport » remplacés le 24 décembre 2026 : voir « Plan de saison ».*
 - **Joker automatique** : par série et par semaine (lundi → dimanche), le premier jour manqué ne compte pas mais ne casse rien ; le deuxième remet à zéro. Remplace « un jour raté remet à zéro ».
 - **Points de sport → jokers** (« Si je fais la séance je gagne des points pour des jokers ») : une séance faite (musculation ou cardio ; ni vélotaf, ni mouvement du jour) = 1 point, 3 points = 1 joker, 2 en réserve au plus. Ils protègent la série « Repas » quand le joker de la semaine est déjà pris, automatiquement. Points comptés depuis le lundi 21 décembre 2026 (`JOKER_POINTS`). Le rappel de séance Telegram dit ce qu'elle rapporte. Barème et série concernée choisis par défaut, à confirmer par l'Athlète. Rappels de séance et « Mouvement du jour » gardés.
-- **Affichage des séries et jokers** (« c'est pas clair du tout », 23 décembre 2026 ; calcul inchangé) : la réserve dit à quoi sert un joker et combien de séances il reste avant le prochain. La série « Sport » dit ce qui fait compter un jour, ce qui manque aujourd'hui (`sportMissing`) et, à zéro, quels jours ont manqué et pourquoi (`sportBreak`). À l'écran, « joker » désigne seulement ceux gagnés au sport ; celui de la semaine s'appelle « un jour manqué est pardonné ».
 - **Repos justifié** (série « Sport ») : garde-fou récupération déclenché (2 signaux dégradés sur 3), la séance pas faite ne casse rien et n'utilise pas le joker.
 - **« Bravo pour le retour »** : 4 prises validées le lendemain d'un jour manqué. Accueil, et un message Telegram au plus, jamais en plus d'une félicitation.
 - **Objectifs de la semaine** (`domain/weekGoals.ts`, réglables) : journées à 4 prises 5 sur 7, 3 pesées (minimum pour une moyenne sur 7 jours).
@@ -743,3 +743,24 @@ Choix de l'Athlète sur la proposition : les quatre. Les seuils ci-dessous sont 
   - Telegram : un mot le premier matin, un le dernier soir, et les rappels des séances prévues. Rien d'autre.
 - **Faim et énergie** (`src/domain/feeling.ts`, table `daily_feelings`, migration 0026) : une question par jour (Ça va, Faim, À plat, Les deux), Accueil ou message du soir. **3 réponses difficiles en 7 jours** : déficit en pause 7 jours dès le lendemain (raison « faim ou fatigue 3 jours sur 7 »), avec le conseil d'en parler à un professionnel si ça dure. Pas de question en vacances. Récapitulatif dans « Mes progrès ».
 - Tests : `offPlan.test.ts`, `vacation.test.ts` (dont faim et énergie), `services/tastes.test.ts`, `server/vacations.test.ts`, `telegram/bot.test.ts`.
+
+## Plan de saison jusqu'au triathlon de 24 h du 22 mai 2027 (24 décembre 2026, validé par l'Athlète)
+Demande de l'Athlète : perdre du poids d'abord (moyenne actuelle 80 à 82 kg), un départ net après les fêtes, puis arriver en forme à la course, sans régime. Relecture par des spécialistes en cours : les chiffres ci-dessous peuvent bouger, ils sont tous dans `src/domain/season.ts`. Ce n'est pas un avis médical.
+- **Étapes** (`seasonPhases`, calculées à partir de quatre dates, réglables dans Réglages → Objectif, réglage `season_plan`) :
+
+| Étape | Dates | Déficit | Repas libres / semaine | Jours de sport / semaine |
+|---|---|---|---|---|
+| Mise en route | 26 décembre au 3 janvier | actuel | 2 | 4 |
+| Lancement | 4 au 17 janvier | + 1 cran | 1 | 4 |
+| Perte douce | 18 janvier au 25 avril | + 1 cran | 2 | 4, puis 5 dès février |
+| Prépa | 26 avril au 9 mai | aucun | 2 | 5 |
+| Affûtage | 10 au 21 mai | aucun | 2 | 3 |
+| Course et récupération | 22 mai au 6 juin | aucun | 2 | 2 |
+| Reprise | dès le 7 juin | + 1 cran | 2 | 4 |
+
+- Le cran est celui du point des 4 semaines (−40 g de féculents cuits par repas les jours à déficit, plancher à 31 kcal/kg, jamais sous 30) ; les deux s'ajoutent, 2 au plus. Toutes les pauses automatiques restent actives, sauf « perte trop rapide » pendant le lancement et la semaine suivante (c'est surtout de l'eau). Pas de point des 4 semaines pendant les étapes sans déficit.
+- **Repas libres** (remplacent les jokers gagnés au sport ; « 1 plat plus copieux par semaine ») : un repas « J'ai mangé autre chose » compte comme une prise validée, dans la limite de la semaine et d'un seul copieux. Offerts, sans lien avec le sport. Les extras (apéro) restent notés à part. Un jour manqué par semaine reste pardonné.
+- **Série « Sport » en semaines** : un jour compte avec une séance faite (ni vélotaf) **ou** 12 min de marche ou de course (ou le mouvement coché). L'objectif hebdomadaire laisse des jours de repos ; la semaine en cours ne casse rien.
+- **Lancement** : carte « jour X sur 14 », règles à cocher (`launch_checks`), bilan aux jours 7 et 14 (accueil jusqu'au 24 janvier, et bilan Telegram du dimanche).
+- **Jamais de poids cible** dans l'appli : les estimations données à l'Athlète restent hors de Fuelme.
+- Tests : `season.test.ts`, `motivation.test.ts`, `services/motivation.test.ts`.

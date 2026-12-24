@@ -6,6 +6,8 @@ import { z } from "zod";
 import { FEELINGS } from "@/domain/feeling";
 import { addDays } from "@/domain/time";
 import { saveFeeling } from "@/server/services/feeling";
+import { LAUNCH_CHECKS } from "@/domain/season";
+import { toggleLaunchCheck } from "@/server/services/motivation";
 import { EXTRA_KEY, OFF_PLAN_SIZES } from "@/domain/offPlan";
 import { TASTE_EFFECT, TASTE_LABEL, TASTES } from "@/domain/recipeFeedback";
 import { MEAL_SLOTS, MOVEMENT_SLOTS, SESSION_TIMINGS } from "@/domain/types";
@@ -69,6 +71,13 @@ export async function officeAction(fd: FormData) {
   const now = localNow();
   await alertConjointIfDinnerChanged(db, getNotifier(), now);
   await alertAllergyIfNeeded(db, getNotifier(), now);
+  done();
+}
+
+/** Coche ou décoche une règle du lancement. */
+export async function launchCheckAction(fd: FormData) {
+  await requireRole();
+  toggleLaunchCheck(getDb(), date.parse(fd.get("date")), z.enum(LAUNCH_CHECKS).parse(fd.get("check")));
   done();
 }
 

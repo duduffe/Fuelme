@@ -1,5 +1,6 @@
 import { EFFORT_PROTEIN_KINDS, intakeLogKeys, type DayPlan, type Intake } from "./dayPlan";
 import { addDays, fromMinutes, toMinutes, weekStart, type HHMM, type IsoDate, type LocalNow } from "./time";
+import { scaledTarget } from "./vacation";
 
 /**
  * Motivation : mantras, séries de réussites et rappels de séance. Tout est déterministe :
@@ -158,38 +159,16 @@ export interface StreakDay {
   off?: boolean;
 }
 
-/** Une journée vue par la série « Sport ». Les séances viennent d'intervals.icu (Velocity y envoie les siennes). */
+/** Une journée vue par la série « Sport ». */
 export interface SportDay {
   date: IsoDate;
-  /** Séances cardio / musculation prévues ou réalisées ce jour (hors vélotaf et mouvement). */
-  sessionsPlanned: number;
-  sessionsDone: number;
-  /** Séances zappées, comprises dans `sessionsPlanned`. */
-  sessionsSkipped?: number;
-  /** Mouvement du jour fait. Une séance CAP / Brick ne le couvre qu'une fois réalisée. */
-  movementDone: boolean;
-  /** Garde-fou récupération déclenché (2 signaux dégradés sur 3) : la séance pas faite est un repos justifié. */
-  restJustified?: boolean;
-  /** Vacances : la série est en pause (jour ignoré, sauf s'il est réussi). */
+  /** Une séance faite, ou 12 min de marche ou de course (ou mouvement coché) : l'un ou l'autre suffit. */
+  active: boolean;
+  /** Vacances : jour retiré de l'objectif de la semaine. */
   off?: boolean;
 }
 
-/**
- * Jokers gagnés par le sport (Athlète, 22 décembre 2026) : une séance faite = 1 point, 3 points = 1 joker pour la
- * série « Repas », en plus de celui de chaque semaine. Date de départ fixe : le stock ne change pas rétroactivement.
- */
-export const JOKER_POINTS = { since: "2026-12-21" as IsoDate, perJoker: 3, maxJokers: 2 } as const;
-
-export interface EarnedJokers {
-  /** Jokers gagnés encore disponibles. */
-  available: number;
-  /** Points vers le prochain joker (0 quand le stock est plein). */
-  points: number;
-  /** Jours de la semaine en cours couverts par un joker gagné. */
-  usedOn: IsoDate[];
-}
-
-/** Une des deux séries, comptée en jours. */
+/** Série « Repas », comptée en jours. */
 export interface Streak {
   current: number;
   /** Meilleure série sur la période fournie. */
@@ -198,19 +177,13 @@ export interface Streak {
   todayDone: boolean;
   /** Palier franchi aujourd'hui, sinon `null`. */
   milestone: number | null;
-  /** Jour manqué de la semaine en cours que le joker a couvert (la série continue), sinon `null`. */
+  /** Jour manqué et pardonné de la semaine en cours (la série continue), sinon `null`. */
   jokerDate: IsoDate | null;
-  /** La série n'a jamais été interrompue sur la période fournie (elle a peut-être commencé avant). */
-  openEnded: boolean;
-}
-
-export interface MealStreak extends Streak {
-  earned: EarnedJokers;
 }
 
 export const STREAK_MEALS_PER_DAY = 4;
-/** Paliers félicités de la série « Sport » (sans plaisir attaché). */
-export const SPORT_MILESTONES: readonly number[] = [3, 5, 7, 10, 14, 21, 30, 50, 75, 100];
+/** Paliers félicités de la série « Sport », en semaines (sans plaisir attaché). */
+export const SPORT_MILESTONES: readonly number[] = [2, 4, 6, 8, 12, 16, 20, 26, 39, 52];
 
 /** Plaisir gagné quand la série « Repas » atteint `at` jours. */
 export interface Reward {
@@ -266,100 +239,77 @@ export function nextReward(rewards: readonly Reward[], current: number): Reward 
 /** Journée complète : les 4 prises principales validées en suivant le plan. */
 export const dayComplete = (d: StreakDay) => d.mealsOnPlan >= STREAK_MEALS_PER_DAY;
 
-/** Journée de sport réussie : séances prévues faites (ou repos justifié) et mouvement du jour. */
-export const sportDone = (d: SportDay) => (d.sessionsDone >= d.sessionsPlanned || !!d.restJustified) && d.movementDone;
-
 /**
- * Série en jours. **Un joker par semaine** (lundi → dimanche) : le premier jour manqué ne compte pas mais ne casse
- * rien ; le deuxième de la même semaine remet la série à zéro. Aujourd'hui ne casse jamais la série tant que la
- * journée n'est pas finie. Un palier n'est signalé que le jour où il est franchi : on félicite une série
- * **complétée**, jamais à l'avance. Au-delà du joker de la semaine, un joker gagné par le sport
- * (`sessionDates` : une date par séance faite) couvre le jour manqué s'il y en a un en stock. Un jour de vacances est ignoré.
+ * Série « Repas », en jours : les 4 prises validées. C'est elle qui fait gagner les plaisirs. **Un jour manqué par
+ * semaine est pardonné** (lundi → dimanche) : il ne compte pas mais ne casse rien ; le deuxième de la même semaine
+ * remet la série à zéro. Aujourd'hui ne casse jamais la série tant que la journée n'est pas finie. Un palier n'est
+ * signalé que le jour où il est franchi : on félicite une série **complétée**, jamais à l'avance. Un jour de vacances
+ * est ignoré. Les repas libres sont déjà comptés dans `mealsOnPlan`.
  */
-function computeStreak<D extends { date: IsoDate; off?: boolean }>(
-  days: readonly D[], today: IsoDate, done: (d: D) => boolean, isMilestone: (n: number) => boolean, sessionDates: readonly IsoDate[] = [],
-): MealStreak {
-  const maxPoints = JOKER_POINTS.perJoker * JOKER_POINTS.maxJokers;
-  let points = 0;
-  let usedOn: IsoDate[] = [];
+export function mealStreak(days: readonly StreakDay[], today: IsoDate, rewards: readonly Reward[] = DEFAULT_REWARDS): Streak {
   let current = 0;
   let best = 0;
   let todayDone = false;
-  let openEnded = true;
   let jokerWeek: IsoDate | null = null;
   let jokerDate: IsoDate | null = null;
   for (const d of [...days].filter((x) => x.date <= today).sort((a, b) => a.date.localeCompare(b.date))) {
-    if (d.date >= JOKER_POINTS.since) points = Math.min(maxPoints, points + sessionDates.filter((s) => s === d.date).length);
-    if (done(d)) {
+    if (dayComplete(d)) {
       current += 1;
       todayDone = d.date === today;
     } else if (d.date !== today && !d.off) {
       const week = weekStart(d.date);
       if (jokerWeek !== week) {
         jokerWeek = week;
-        // Rien à protéger si la série n'avait pas commencé : pas de message « joker utilisé ».
+        // Rien à protéger si la série n'avait pas commencé : pas de message « jour pardonné ».
         jokerDate = current > 0 ? d.date : null;
-      } else if (current > 0 && points >= JOKER_POINTS.perJoker) {
-        points -= JOKER_POINTS.perJoker;
-        usedOn.push(d.date);
       } else {
         current = 0;
-        openEnded = false;
         jokerDate = null;
-        usedOn = [];
       }
     }
     best = Math.max(best, current);
   }
   return {
-    current, best, todayDone, openEnded,
-    milestone: todayDone && isMilestone(current) ? current : null,
+    current, best, todayDone,
+    milestone: todayDone && rewardAt(rewards, current) !== null ? current : null,
     jokerDate: jokerWeek === weekStart(today) ? jokerDate : null,
-    earned: {
-      available: Math.floor(points / JOKER_POINTS.perJoker),
-      points: points % JOKER_POINTS.perJoker,
-      usedOn: usedOn.filter((d) => d >= weekStart(today)),
-    },
   };
 }
 
-/** Série « Repas » : jours où les 4 prises sont validées. C'est elle qui fait gagner les plaisirs. */
-export const mealStreak = (days: readonly StreakDay[], today: IsoDate, rewards: readonly Reward[] = DEFAULT_REWARDS, sessionDates: readonly IsoDate[] = []): MealStreak =>
-  computeStreak(days, today, dayComplete, (n) => rewardAt(rewards, n) !== null, sessionDates);
-
-/** Ce que rapporte la prochaine séance, `null` quand le stock de jokers est plein. */
-export function sessionPointLine(e: EarnedJokers): string | null {
-  if (e.available >= JOKER_POINTS.maxJokers) return null;
-  return e.points + 1 === JOKER_POINTS.perJoker ? "🃏 Séance faite = 1 joker gagné" : `🃏 Séance faite = 1 point (${e.points + 1}/${JOKER_POINTS.perJoker} vers un joker)`;
+/** Série « Sport », comptée en semaines : à part, sans effet sur les plaisirs ni sur la série « Repas ». */
+export interface SportWeeks {
+  /** Semaines réussies d'affilée (celle en cours comprise dès que son objectif est atteint). */
+  current: number;
+  best: number;
+  todayDone: boolean;
+  /** Palier franchi aujourd'hui, sinon `null`. */
+  milestone: number | null;
+  week: { done: number; target: number; reached: boolean };
 }
 
-/** Série « Sport » : à part, sans effet sur les plaisirs ni sur la série « Repas ». */
-export const sportStreak = (days: readonly SportDay[], today: IsoDate): Streak =>
-  computeStreak(days, today, sportDone, (n) => SPORT_MILESTONES.includes(n));
-
-/** Ce qui manque à une journée pour compter dans la série « Sport », `[]` si elle compte (ou en vacances). */
-export function sportMissing(d: SportDay): string[] {
-  if (d.off || sportDone(d)) return [];
-  const out: string[] = [];
-  if (!d.restJustified) {
-    const skipped = d.sessionsSkipped ?? 0;
-    const left = d.sessionsPlanned - d.sessionsDone - skipped;
-    if (left > 0) out.push(left > 1 ? `${left} séances` : "1 séance");
-    if (skipped > 0) out.push(skipped > 1 ? `${skipped} séances zappées` : "1 séance zappée");
+/**
+ * L'objectif se compte à la semaine, pour garder des jours de repos. La semaine en cours ne casse jamais la série ;
+ * une semaine entière de vacances est ignorée. `targetOn` : jours visés, d'après le lundi de la semaine.
+ */
+export function sportWeeks(days: readonly SportDay[], today: IsoDate, targetOn: (monday: IsoDate) => number): SportWeeks {
+  const monday = weekStart(today);
+  const weeks = new Map<IsoDate, SportDay[]>();
+  for (const d of days) weeks.set(weekStart(d.date), [...(weeks.get(weekStart(d.date)) ?? []), d]);
+  let current = 0;
+  let best = 0;
+  let week = { done: 0, target: targetOn(monday), reached: false };
+  for (const [start, list] of [...weeks].sort(([a], [b]) => a.localeCompare(b))) {
+    if (start > monday) break;
+    const target = scaledTarget(targetOn(start), 7 - list.filter((d) => d.off).length);
+    const done = list.filter((d) => d.date <= today && d.active).length;
+    const reached = target > 0 && done >= target;
+    if (start === monday) week = { done, target, reached };
+    if (reached) current += 1;
+    else if (start !== monday && target > 0) current = 0;
+    best = Math.max(best, current);
   }
-  if (!d.movementDone) out.push("le mouvement du jour");
-  return out;
-}
-
-/** Pourquoi la série « Sport » est à zéro : les jours manqués des 7 derniers jours (2 au plus, du plus ancien au plus récent). */
-export function sportBreak(days: readonly SportDay[], today: IsoDate): { date: IsoDate; missing: string[] }[] {
-  if (sportStreak(days, today).current > 0) return [];
-  return days
-    .filter((d) => d.date < today && d.date >= addDays(today, -7))
-    .map((d) => ({ date: d.date, missing: sportMissing(d) }))
-    .filter((d) => d.missing.length > 0)
-    .sort((a, b) => a.date.localeCompare(b.date))
-    .slice(-2);
+  const todayDone = days.some((d) => d.date === today && d.active);
+  return { current, best, todayDone, week, milestone: week.reached && todayDone && week.done === week.target && SPORT_MILESTONES.includes(current) ? current : null };
 }
 
 /** Ce qui est en jeu aujourd'hui sur la série « Repas ». */
@@ -408,7 +358,7 @@ export function stakeLines(stake: Stake, remaining: readonly string[]): string[]
 
 /**
  * Bravo pour le retour : la journée d'aujourd'hui est complète alors que celle d'hier était manquée
- * (rattrapée ou non par le joker). Reprendre tout de suite compte plus que ne jamais rater.
+ * (pardonnée ou non). Reprendre tout de suite compte plus que ne jamais rater.
  */
 export function isComeback(days: readonly StreakDay[], today: IsoDate): boolean {
   const on = (date: IsoDate) => days.find((d) => d.date === date);

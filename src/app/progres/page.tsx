@@ -6,7 +6,7 @@ import { EaCard } from "@/components/EaCard";
 import { FlashBanner } from "@/components/FlashBanner";
 import { TapButton } from "@/components/TapButton";
 import { Badge, Card, formatDay } from "@/components/ui";
-import { EarnedJokersLine, WeekGoalList } from "@/components/WeekGoals";
+import { FreeMealsLine, WeekGoalList } from "@/components/WeekGoals";
 import { WeightChart } from "@/components/WeightChart";
 import { GARMENT_FIT_LABEL, GARMENT_FITS } from "@/domain/progress";
 import { FEELING_LABEL } from "@/domain/feeling";
@@ -44,7 +44,7 @@ export default async function ProgressPage() {
   const goal = plan.targets.energy.goal;
   const checkpoint = loadCheckpoint(db, now.date);
   const p = loadProgress(db, now.date, goal, checkpoint);
-  const { meals, sport } = loadMotivation(db, now, plan);
+  const { meals, sport, freeMeals } = loadMotivation(db, now);
   const { summary } = loadWeeklySummary(db, now);
   const review = weekReview(summary);
   const range = summaryRange(now.date);
@@ -161,15 +161,15 @@ export default async function ProgressPage() {
       <Card>
         <h2 className="font-semibold">Séries en cours</h2>
         <ul className="mt-1 flex flex-col gap-1 text-sm">
-          {([["Repas", "4 prises validées", meals], ["Sport", "séances prévues et mouvement", sport]] as const).map(([label, what, s]) => (
+          {([["Repas", "4 prises validées", "jour", meals], ["Sport", "objectif de la semaine atteint", "semaine", sport]] as const).map(([label, what, unit, s]) => (
             <li key={label} className="flex justify-between gap-3">
               <span>{s.current > 0 ? "🔥 " : ""}{label} <span className="text-zinc-500">· {what}</span></span>
-              <span className="shrink-0 tabular-nums">{s.current} jour{s.current > 1 ? "s" : ""}{s.best > s.current && <span className="text-zinc-500"> · record {s.best}</span>}</span>
+              <span className="shrink-0 tabular-nums">{s.current} {unit}{s.current > 1 ? "s" : ""}{s.best > s.current && <span className="text-zinc-500"> · record {s.best}</span>}</span>
             </li>
           ))}
         </ul>
-        <EarnedJokersLine e={meals.earned} />
-        <p className="mt-2 text-xs text-zinc-500">La série « Repas » fait gagner tes plaisirs. Dans chaque série, un jour manqué par semaine est pardonné ; le deuxième remet à zéro. Les jokers ne protègent que tes repas : 3 séances faites en donnent un, 2 en réserve au plus.</p>
+        {freeMeals && <FreeMealsLine f={freeMeals} />}
+        <p className="mt-2 text-xs text-zinc-500">La série « Repas » fait gagner tes plaisirs. Un jour manqué par semaine est pardonné, le deuxième remet à zéro. La série « Sport » compte les semaines : un jour compte avec une séance ou 12 min de marche.</p>
       </Card>
 
       <div id="mesures" className="scroll-mt-4">

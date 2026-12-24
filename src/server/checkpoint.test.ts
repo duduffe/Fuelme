@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { DEFAULT_SEASON } from "@/domain/season";
 import { addDays, type IsoDate } from "@/domain/time";
 import { openDb, runMigrations } from "./db/client";
 import { getSetting, setSetting } from "./db/settings";
@@ -9,6 +10,8 @@ import { answerCheckpoint, autoRemoveAfterMeasure, loadCheckpoint, removeCheckpo
 const fresh = () => {
   const h = openDb(":memory:");
   runMigrations(h, "./drizzle");
+  // Le plan de saison ajoute son propre cran : testé à part (`services/motivation.test.ts`).
+  setSetting(h.db, "season_plan", { ...DEFAULT_SEASON, enabled: false });
   return h.db;
 };
 const D: IsoDate = "2027-01-17";

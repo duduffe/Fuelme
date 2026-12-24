@@ -1,3 +1,4 @@
+import { seasonPhaseOn, waterLossOn } from "@/domain/season";
 import { and, count, gte, lte, eq, max } from "drizzle-orm";
 import { computeDayPlan, type DayPlan } from "@/domain/dayPlan";
 import { isRaceA } from "@/domain/riche";
@@ -117,9 +118,13 @@ export function goalFor(db: Db, date: IsoDate, now: LocalNow): Omit<GoalInput, "
   const raceSoon = listWorkoutsBetween(db, addDays(date, 1), addDays(date, 7)).some((w) => w.isRace && w.status !== "skipped" && w.raceCategory !== "C");
   const checkpoint = getSetting(db, "deficit_checkpoint");
   const trend = weightTrend(recentMeasures(db, asOf), asOf);
+  const season = getSetting(db, "season_plan");
+  const phase = seasonPhaseOn(season, date);
   return {
     setting: getSetting(db, "body_goal"),
-    deficitSteps: stepsOn(checkpoint, date),
+    deficitSteps: stepsOn(checkpoint, date) + (phase?.steps ?? 0),
+    seasonPause: phase?.noDeficit ?? false,
+    waterLoss: waterLossOn(season, date),
     checkpointPauseUntil: checkpoint.pauseUntil,
     raceSoon,
     feelingPause: feelingPauseUntil(listFeelings(db, asOf), date) !== null,
