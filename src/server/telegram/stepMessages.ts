@@ -1,6 +1,6 @@
 import type { DayPlan } from "@/domain/dayPlan";
 import { nowAndNext, type Step } from "@/domain/steps";
-import { surpriseChoices } from "@/domain/surprise";
+import { SURPRISE_GROUPS, surpriseChoices, type SurpriseChoice, type SurpriseGroup, type SurpriseState } from "@/domain/surprise";
 import { clock, type HHMM, type IsoDate, type LocalNow } from "@/domain/time";
 import type { DaySteps } from "../services/steps";
 import { dayLabel } from "./messages";
@@ -64,14 +64,33 @@ export function thenNextLines(day: DaySteps, time: HHMM): string[] {
   return s ? ["", `<b>${now ? "Maintenant" : "Ensuite"} · ${clock(s.time)} · ${esc(s.title)}</b>`, ...linesOf(s, false)] : [];
 }
 
-/** « Un imprévu ? » : ce qui arrive, une ligne par cas ; chaque réponse rend la consigne suivante. */
-export function surpriseMessage(plan: DayPlan, tomorrow: DayPlan, now: LocalNow): OutgoingMessage {
+type SurpriseInput = readonly [plan: DayPlan, tomorrow: DayPlan, now: LocalNow, state: SurpriseState];
+
+/** « Un imprévu ? » : d'abord de quoi il s'agit (séance, repas, forme, lieu), seulement ce qui peut encore arriver. */
+export function surpriseMessage(...input: SurpriseInput): OutgoingMessage {
+  const [plan] = input;
+  const groups = new Set(surpriseChoices(...input).map((c) => c.group));
+  return {
+    text: "<b>Un imprévu ?</b>\nÇa concerne quoi ?",
+    keyboard: { inline_keyboard: SURPRISE_GROUPS.flatMap((g, k) => (groups.has(g) ? [[{ text: g, callback_data: `sgroup:${k}:${plan.date}` }]] : [])) },
+  };
+}
+
+const back = (date: IsoDate): InlineButton => ({ text: "‹ Retour", callback_data: `surprise:${date}` });
+
+/** Les situations d'un groupe, une par ligne. */
+export function surpriseGroupMessage(group: SurpriseGroup, ...input: SurpriseInput): OutgoingMessage {
+  const [plan] = input;
+  const rows = surpriseChoices(...input).filter((c) => c.group === group)
+    .map((c) => [{ text: truncate(c.label, 60), callback_data: c.options ? `spick:${c.id}:${plan.date}` : /^(un)?zap:/.test(c.id) ? c.id : `${c.id}:${plan.date}` }]);
+  return { text: `<b>${group}</b>\nTouche ta situation, je te donne la suite.`, keyboard: { inline_keyboard: [...rows, [back(plan.date)]] } };
+}
+
+/** La seule précision demandée : l'heure, ou avec qui. */
+export function surprisePickMessage(c: SurpriseChoice, date: IsoDate): OutgoingMessage {
+  const buttons = c.options!.map((o) => ({ text: o.label, callback_data: `${o.id}:${date}` }));
+  const perRow = buttons.length > 4 ? 4 : 2;
   const rows: InlineButton[][] = [];
-  for (const c of surpriseChoices(plan, tomorrow, now)) {
-    const button = { text: truncate(c.label, 60), callback_data: /^(un)?zap:/.test(c.id) ? c.id : `${c.id}:${plan.date}` };
-    // « J'ai faim » et « Je suis à plat » tiennent sur une ligne.
-    if (c.id === "feel:fatigue") rows.at(-1)!.push(button);
-    else rows.push([button]);
-  }
-  return { text: "<b>Qu'est-ce qui arrive ?</b>\nTouche ta situation, je te donne la suite.", keyboard: { inline_keyboard: rows } };
+  for (let k = 0; k < buttons.length; k += perRow) rows.push(buttons.slice(k, k + perRow));
+  return { text: `<b>${esc(c.label)}</b>\n${c.id === "out" ? "Avec qui ?" : "À quelle heure ?"}`, keyboard: { inline_keyboard: [...rows, [back(date)]] } };
 }

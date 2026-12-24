@@ -1,5 +1,5 @@
 import { extraAction, mealAction } from "@/app/day-actions";
-import { OFF_PLAN_LABEL, OFF_PLAN_SIZES, type OffPlanAdvice, type OffPlanSize } from "@/domain/offPlan";
+import { LOGGED_LABEL, OFF_PLAN_LABEL, OFF_PLAN_SIZES, type LoggedSize, type OffPlanAdvice } from "@/domain/offPlan";
 import { TapButton } from "./TapButton";
 import { Card } from "./ui";
 
@@ -22,7 +22,7 @@ export const OffPlanNext = ({ advice }: { advice: OffPlanAdvice }) => (
 
 /** Extras en dehors des repas (apéro, goûter de fête), à la fin de la chronologie du jour. */
 export function ExtrasCard({ date, extras, canEdit }: {
-  date: string; extras: readonly { key: string; size: OffPlanSize; time: string | null; advice: OffPlanAdvice | null }[]; canEdit: boolean;
+  date: string; extras: readonly { key: string; size: LoggedSize; time: string | null; advice: OffPlanAdvice | null }[]; canEdit: boolean;
 }) {
   return (
     <Card>
@@ -32,7 +32,7 @@ export function ExtrasCard({ date, extras, canEdit }: {
           {extras.map((e) => (
             <li key={e.key}>
               <div className="flex min-h-11 items-center justify-between gap-2">
-                <span>✓ Extra {OFF_PLAN_LABEL[e.size].toLowerCase()}{e.time && ` à ${e.time.replace(/^0/, "").replace(":", " h ")}`}</span>
+                <span>✓ Extra {LOGGED_LABEL[e.size].toLowerCase()}{e.time && ` à ${e.time.replace(/^0/, "").replace(":", " h ")}`}</span>
                 {canEdit && (
                   <form action={mealAction}>
                     <input type="hidden" name="date" value={date} />

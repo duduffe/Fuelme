@@ -5,7 +5,7 @@ import { mealAction } from "@/app/day-actions";
 import type { MealLogStatus } from "@/server/services/day";
 import type { PartnerPresence } from "@/domain/partner";
 import { PartnerToggle } from "./Partner";
-import { OFF_PLAN_LABEL, type OffPlanAdvice, type OffPlanSize } from "@/domain/offPlan";
+import { LOGGED_LABEL, SKIPPED, type LoggedSize, type OffPlanAdvice } from "@/domain/offPlan";
 import { OffPlanNext, OffPlanSizes } from "./OffPlan";
 import { tasteOf, type Retired } from "@/domain/recipeFeedback";
 import { TasteAsk } from "./TasteAsk";
@@ -16,9 +16,10 @@ import { STARCH_INFO } from "@/domain/constants";
 import { isAdjustedStarch, starchPortionG, type StarchKind } from "@/domain/starchPortion";
 
 /** État d'une prise cochée : « ✓ Mangé à 7 h 32 » (repas) ou « ✓ Pris à 7 h 32 » (tampon, shaker). */
-export function logLabel(status: MealLogStatus, isMeal: boolean, at?: string, size?: OffPlanSize): string {
+export function logLabel(status: MealLogStatus, isMeal: boolean, at?: string, size?: LoggedSize): string {
+  if (size === SKIPPED) return LOGGED_LABEL.saute;
   const done = isMeal ? "Mangé" : "Pris";
-  const what = { valide: `✓ ${done}`, portion_plus: `✓ ${done}, plus que prévu`, portion_moins: `✓ ${done}, moins que prévu`, hors_plan: `✓ Autre chose${size ? `, ${OFF_PLAN_LABEL[size].toLowerCase()}` : " que prévu"}` }[status];
+  const what = { valide: `✓ ${done}`, portion_plus: `✓ ${done}, plus que prévu`, portion_moins: `✓ ${done}, moins que prévu`, hors_plan: `✓ Autre chose${size ? `, ${LOGGED_LABEL[size].toLowerCase()}` : " que prévu"}` }[status];
   return at ? `${what} à ${at.replace(/^0/, "").replace(":", " h ")}` : what;
 }
 
@@ -38,7 +39,7 @@ export function IntakeRow({ i, logKey, date, log, loggedAt, canEdit, changeHref,
   /** Prochaine prise à venir aujourd'hui : mise en avant. */
   next?: boolean;
   /** « Autre chose que prévu » : taille notée, et quoi manger ensuite (aujourd'hui). */
-  offPlan?: { size: OffPlanSize; advice: OffPlanAdvice | null };
+  offPlan?: { size: LoggedSize; advice: OffPlanAdvice | null };
 }) {
   const starchKind = recipe?.lego?.starch_options?.[0] ?? null;
   const plate = plateOf(i, recipe);
@@ -115,7 +116,7 @@ export function IntakeRow({ i, logKey, date, log, loggedAt, canEdit, changeHref,
                     {(changeHref || i.kind === "dejeuner" || i.kind === "diner") && <hr className="my-1 border-zinc-200 dark:border-zinc-700" />}
                     {changeHref && <Link href={changeHref} className="flex min-h-11 items-center rounded-xl bg-zinc-100 px-3 text-sm font-medium dark:bg-zinc-800">Changer ce repas…</Link>}
                     {(i.kind === "dejeuner" || i.kind === "diner") && (
-                      <Link href="/sos" className="flex min-h-11 items-center rounded-xl bg-amber-100 px-3 text-sm font-medium text-amber-900 dark:bg-amber-950 dark:text-amber-200">🆘 Imprévu : repas de secours</Link>
+                      <Link href="/imprevu" className="flex min-h-11 items-center rounded-xl bg-amber-100 px-3 text-sm font-medium text-amber-900 dark:bg-amber-950 dark:text-amber-200">Un imprévu ?</Link>
                     )}
                   </div>
                 </details>

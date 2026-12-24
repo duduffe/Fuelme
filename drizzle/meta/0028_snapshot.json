@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "902071ad-b324-4cdd-b614-281afb7329f1",
+  "id": "c0201478-0339-49cd-9017-7a4bc593c198",
   "prevId": "270b59d2-4b51-4581-a3d1-35640aa6bbcf",
   "tables": {
     "athlete_events": {
@@ -409,6 +409,13 @@
         "bad_night": {
           "name": "bad_night",
           "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "dinner_out": {
+          "name": "dinner_out",
+          "type": "text",
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false

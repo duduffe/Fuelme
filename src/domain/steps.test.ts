@@ -284,3 +284,37 @@ describe("ce qu'il faut sortir", () => {
       .toBe("730 g de crevettes crues, 15 g d'huile d'olive, 2 gousses d'ail, 1 bouquet de persil, 2 concombres, 1 œuf, 1 ananas, 1 wrap au blé complet");
   });
 });
+
+describe("un imprévu, dans les consignes", () => {
+  const MONDAY = "2027-01-04";
+  it("resto : une seule règle à l'heure du dîner, rien à cuisiner, rien à valider", () => {
+    const steps = daySteps(base(planOf("2027-01-10", false), { dishes: { diner: COLIN }, dinnerOut: true }));
+    expect(steps.find((s) => s.id === "prise:diner")).toMatchObject({ time: "19:30", title: "Au resto", logKeys: [], lines: [{ text: "Viande ou poisson, des légumes, un féculent." }] });
+    expect(steps.some((s) => s.id === "cuisine:diner")).toBe(false);
+    const office = daySteps(base(planOf(MONDAY, true), { dishes: { diner: POULET }, dinnerOut: true }));
+    expect(lines(office.find((s) => s.id === "trajet:retour"))).toEqual([]);
+  });
+  it("dîner déjà noté « autre chose » : plus de consigne pour le cuisiner", () => {
+    const steps = daySteps(base(planOf("2027-01-10", false), { dishes: { diner: COLIN }, eatenOtherwise: new Set(["diner"]) }));
+    expect(steps.some((s) => s.id === "cuisine:diner")).toBe(false);
+  });
+  it("version facile : la séance dit pourquoi et comment", () => {
+    const walk = daySteps(base(planOf("2027-01-07", false, [{ ...HIIT, title: "Marche", discipline: "walk", tssPlanned: null, eased: { title: "HIIT", durationMin: 20 } }])));
+    expect(walk.find((s) => s.kind === "seance")).toMatchObject({ title: "Pars marcher" });
+    expect(lines(walk.find((s) => s.kind === "seance"))).toEqual(["20 min, jusqu'à 8 h 05.", "À la place de « HIIT » : ta nuit a été trop courte. Rien à rattraper."]);
+    const gym = daySteps(base(planOf(MONDAY, true, [{ ...MUSCU, durationMin: 25, eased: { title: "Musculation", durationMin: 40 } }])));
+    expect(lines(gym.find((s) => s.kind === "seance"))[1]).toBe("Version courte : charges légères, la moitié des séries. Ta nuit a été trop courte. Rien à rattraper.");
+  });
+  it("petit-déjeuner pas pris : ce qu'il faut ajouter est écrit au déjeuner et à la collation", () => {
+    const steps = daySteps(base(planOf("2027-01-10", false, [], { breakfastSkipped: true }), { dishes: { dejeuner: CHILI, collation: COTTAGE } }));
+    for (const id of ["prise:dejeuner", "prise:collation"]) expect(lines(steps.find((s) => s.id === id))).toContain("Ajoute 150 g de skyr 0 % et 1 fruit.");
+    expect(lines(steps.find((s) => s.id === "prise:diner")).join(" ")).not.toContain("Ajoute");
+  });
+  it("secours au bureau : à acheter tout prêt, pas dans une boîte ; pas de menu : quand même quelque chose à manger", () => {
+    const sos = dish(9, "SOS Secours bureau : jambon & wrap", { batch_cooking: false, prep_active_min: 3, sos_kind: "secours_bureau", lego: { starch_options: [] }, ingredients: [g("jambon", 160, "athlete"), pc("wraps semi-complets", 2)] });
+    const steps = daySteps(base(planOf(MONDAY, true), { dishes: { dejeuner: sos } }));
+    expect(lines(steps.find((s) => s.id === "prise:dejeuner"))).toContain("Achète près du bureau : 160 g de jambon, 2 wraps semi-complets.");
+    expect(lines(steps.find((s) => s.id === "prise:diner"))).toContain("Rien au menu : touche « Un imprévu ? », puis « Pas de dîner ».");
+    expect(lines(steps.find((s) => s.id === "prise:collation"))).toContain("250 g de skyr 0 % et 1 fruit.");
+  });
+});

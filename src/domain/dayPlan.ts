@@ -32,6 +32,7 @@ import { cruditeFor, cruditeText } from "./crudites";
 import { LUTEAL_RULES } from "./luteal";
 import { CHECKPOINT, stepCutG } from "./checkpoint";
 import type { FatPart } from "./fatBudget";
+import { SKIPPED_BREAKFAST } from "./offPlan";
 import { goalPhase, maintenanceCarbs, type GoalInput, type GoalPhase } from "./goal";
 import { RECOVERY_RULES, recoveryStatus } from "./recovery";
 import { computeJ1, workoutsForTonightsDinner, type J1Result } from "./j1";
@@ -90,6 +91,8 @@ export interface Intake {
    * absent : menu incomplet, quantité inconnue.
    */
   fat?: FatPart | null;
+  /** À manger en plus à ce repas : la part du petit-déjeuner qui n'a pas été pris. */
+  added?: { text: string; kcal: number };
   /** Crudité de l'entrée, déjà choisie et pesée (« 100 g de carottes râpées ») ; absente quand il n'y a pas d'entrée. */
   starter?: string;
   /** Règle J-1, ou séance dure dans les 24 h (cadre Riché) : légumes cuits digestes à la place des crudités. */
@@ -186,6 +189,10 @@ export interface DayPlanInput {
   upcomingRaces?: readonly UpcomingRace[];
   movementManualStatus: MovementStatus;
   schedules?: { office: MealSchedule; remote: MealSchedule };
+  /** Petit-déjeuner pas pris : réparti sur le déjeuner et la collation. */
+  breakfastSkipped?: boolean;
+  /** « Un imprévu ? » : heure réelle d'un repas aujourd'hui (petit-déjeuner pris maintenant, déjeuner à 14 h 30). */
+  mealTimes?: Partial<MealSchedule>;
   options?: DayPlanOptions;
 }
 
@@ -201,6 +208,8 @@ export interface DayPlanOptions {
   shakerProteinG?: number;
   /** Garde-fou récupération évalué (le jour même seulement : dépend du wellness du matin). */
   recoveryGuard?: boolean;
+  /** « Très mauvaise nuit » signalée à la main : vaut les deux signaux du garde-fou récupération. */
+  badNight?: boolean;
   /** Phase lutéale active ce jour (bascule manuelle ou intervals.icu). */
   luteal?: boolean;
   /** Masse maigre (kg, Réglages) pour le plancher d'énergie disponible ; défaut 50,4 kg. */
@@ -211,6 +220,11 @@ export interface DayPlanOptions {
    */
   goal?: Omit<GoalInput, "date" | "recoveryTriggered">;
 }
+
+/** Déjeuner repoussé : la collation au moins 2 h 30 après. */
+const LATE_LUNCH_SNACK_MIN = 150;
+/** Repas repoussé après une séance : il la nourrit encore si on le prend dans les deux heures de plus. */
+const MOVED_MEAL_COVERS_MIN = 120;
 
 const MAIN_MEALS: readonly MealSlot[] = ["petit_dejeuner", "dejeuner", "diner"];
 
@@ -387,7 +401,8 @@ export function computeDayPlan(rawInput: DayPlanInput): DayPlan {
     const special = !office && weekend(d) ? WEEKEND_BREAKFAST : BREAKFAST_BY_WEEKDAY[office ? "office" : "remote"][isoWeekday(d)];
     return special ? { ...base, petit_dejeuner: special } : base;
   };
-  const schedule = scheduleFor(input.office.today, input.date);
+  const planned = scheduleFor(input.office.today, input.date);
+  const schedule: MealSchedule = { ...planned, ...input.mealTimes };
   const tomorrowSchedule = scheduleFor(input.office.tomorrow, addDays(input.date, 1));
 
   // Vélotaf détecté seulement les jours de Bureau en vélo (en voiture, un HT court reste une séance).
@@ -433,11 +448,15 @@ export function computeDayPlan(rawInput: DayPlanInput): DayPlan {
       notes,
       workoutId: null,
       locked: false,
+      ...(input.breakfastSkipped && (slot === "dejeuner" || slot === "collation")
+        ? { added: { text: input.office.today ? SKIPPED_BREAKFAST.office : SKIPPED_BREAKFAST.home, kcal: SKIPPED_BREAKFAST.kcalEach } }
+        : {}),
     };
   });
 
   // --- Garde-fou récupération (Jour Vert, le jour même) : 2 signaux sur 3 → « Vert entretien » ---
-  const rec = input.options?.recoveryGuard ? recoveryStatus(input.hrvSeries, input.date) : { maintenance: false, degraded: [] };
+  const night = input.options?.recoveryGuard ? recoveryStatus(input.hrvSeries, input.date) : { maintenance: false, degraded: [] };
+  const rec = input.options?.badNight ? { maintenance: true, degraded: ["très mauvaise nuit"] } : night;
   const maintenance = color === "vert" && rec.maintenance;
   if (maintenance) {
     const dinner = intakes.find((i) => i.kind === "diner");
@@ -566,13 +585,15 @@ export function computeDayPlan(rawInput: DayPlanInput): DayPlan {
       const { minMin, targetMin, maxMin, dinnerPushMaxMin } = INTAKE_SPACING;
       const l = toMinutes(lunch.time);
       let d = toMinutes(dinner.time);
-      if (d - l < 2 * minMin && l + 2 * minMin - d <= dinnerPushMaxMin && !inside(l + 2 * minMin)) {
+      // Déjeuner repoussé par un imprévu : le dîner garde son heure (toute la famille l'attend), la collation se met entre les deux.
+      const lateLunch = input.mealTimes?.dejeuner !== undefined;
+      if (!lateLunch && d - l < 2 * minMin && l + 2 * minMin - d <= dinnerPushMaxMin && !inside(l + 2 * minMin)) {
         const pushed = l + 2 * minMin;
         dinner.notes.push(`Décalé à ${fromMinutes(pushed)} (prévu à ${dinner.time}) : 3 h au moins entre deux prises`);
         dinner.time = fromMinutes(pushed);
         d = pushed;
       }
-      const at = d - l >= 2 * minMin ? Math.min(Math.max(l + targetMin, l + minMin, d - maxMin), d - minMin) : Math.round((l + d) / 2 / 5) * 5;
+      const at = d - l >= 2 * minMin ? Math.min(Math.max(l + targetMin, l + minMin, d - maxMin), d - minMin) : Math.max(lateLunch ? l + LATE_LUNCH_SNACK_MIN : 0, Math.round((l + d) / 2 / 5) * 5);
       if (at !== toMinutes(collation.time) && !inside(at)) collation.time = fromMinutes(at);
     }
   }
@@ -632,7 +653,7 @@ export function computeDayPlan(rawInput: DayPlanInput): DayPlan {
   // (HIIT compris), une séance de plus de 45 min, ou quand le petit-déjeuner tombe plus d'1 h après la fin.
   // Rien avant le vélotaf, le mouvement du matin ou une séance facile courte suivie du petit-déjeuner. Contenu :
   // 30 g de glucides, sans protéines (les 4 prises de 40 g couvrent le besoin).
-  const breakfast = mealTime("petit_dejeuner");
+  const breakfast = input.mealTimes?.petit_dejeuner ? toMinutes(planned.petit_dejeuner) : mealTime("petit_dejeuner");
   const preBreakfast = sessions
     .filter((e) => e.category !== "skipped" && e.category !== "commute" && e.category !== "movement" && toMinutes(e.start) < breakfast)
     .map((e) => ({
@@ -709,6 +730,10 @@ export function computeDayPlan(rawInput: DayPlanInput): DayPlan {
     workoutId: id,
     locked: false,
   });
+  // Repas repoussé par un imprévu : il compte toujours comme celui d'après la séance (pas de shaker à préparer en plus).
+  // Séance déplacée un jour de Bureau : le sac est déjà fait sans ce shaker, le repas suivant la nourrit.
+  const delayed = (i: Intake, sessionId: string) =>
+    input.mealTimes?.[i.kind as MealSlot] || (input.office.today && sessions.some((e) => e.workout.id === sessionId && e.workout.movedFrom !== undefined)) ? MOVED_MEAL_COVERS_MIN : 0;
   spans.forEach((e, k) => {
     const end = toMinutes(e.end);
     // Une autre séance démarre dans les 45 min : la fenêtre post-effort est reportée après celle-ci.
@@ -720,7 +745,7 @@ export function computeDayPlan(rawInput: DayPlanInput): DayPlan {
         (MAIN_MEALS.includes(i.kind as MealSlot) || (i.kind === "collation" && i.notes.some((n) => n.includes("collation de récupération")))) &&
         i.protein.value >= shakerG &&
         toMinutes(i.time) >= end &&
-        toMinutes(i.time) <= end + (i.kind === "petit_dejeuner" || !e.evening ? POST_EFFORT.breakfastCoversWithinMin : POST_EFFORT.mealCoversWithinMin),
+        toMinutes(i.time) <= end + (i.kind === "petit_dejeuner" || !e.evening ? POST_EFFORT.breakfastCoversWithinMin : POST_EFFORT.mealCoversWithinMin) + delayed(i, e.lastId),
     );
     if (meal) {
       meal.postEffort = true;

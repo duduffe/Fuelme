@@ -28,6 +28,7 @@ export function loadSteps(db: Db, date: IsoDate, now: LocalNow, ctx: DayContext 
   const off = isVacation(db, tomorrow);
   const tomorrowDishes = off ? {} : athleteRecipesForDate(db, tomorrow);
   const lunch = ctx.recipes.dejeuner;
+  const logs = mealLogsFor(db, date);
   const steps = daySteps({
     plan: ctx.plan,
     dishes: ctx.recipes,
@@ -39,11 +40,12 @@ export function loadSteps(db: Db, date: IsoDate, now: LocalNow, ctx: DayContext 
     homeAt: { ...EVENING_RULES, ...getSetting(db, "evening_kitchen") }.officeHomeAt,
     partnerHome: ctx.presence.diner.present,
     tasks: ctx.tonight?.tasks ?? [],
+    dinnerOut: ctx.dinnerOut !== null,
+    eatenOtherwise: new Set([...logs].filter(([, status]) => status === "hors_plan").map(([slot]) => slot)),
     goMin,
     later: date > now.date,
     tomorrow: { dishes: tomorrowDishes, bag: off ? [] : officeBagItems(ctx.tomorrowPlan, tomorrowDishes), untimed: ctx.tomorrowPlan.untimed?.today ?? [], vacation: off },
   });
-  const logs = mealLogsFor(db, date);
   const done = new Set(marks);
   for (const s of steps) {
     const session = s.kind === "seance" ? ctx.plan.sessions.find((e) => `seance:${e.workout.id}` === s.id) : undefined;

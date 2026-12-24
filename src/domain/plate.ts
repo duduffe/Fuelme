@@ -27,8 +27,15 @@ export interface Plate {
   nuts: string | null;
 }
 
-/** « Bircher suisse : avoine, pomme » se lit « Bircher suisse (avoine, pomme) » au milieu d'une phrase. */
-export const dishName = (title: string): string => title.replace(/^(.+?) : (.+)$/, "$1 ($2)");
+const RESCUE_RE = /^SOS\b[^:]*:\s*(.)/i;
+/**
+ * « Bircher suisse : avoine, pomme » se lit « Bircher suisse (avoine, pomme) » au milieu d'une phrase ; une fiche de
+ * secours, « SOS Kit placard 5 min : semoule & crevettes », par ce qu'on mange.
+ */
+export const dishName = (title: string): string =>
+  RESCUE_RE.test(title)
+    ? title.replace(RESCUE_RE, (_, first: string) => first.toUpperCase()).replace(/\s*&\s*/g, " et ")
+    : title.replace(/^(.+?) : (.+)$/, "$1 ($2)");
 
 type PlateIntake = Pick<Intake, "kind" | "starter" | "starch" | "fat">;
 

@@ -1,13 +1,14 @@
-import { and, gte, isNotNull, lte } from "drizzle-orm";
+import { and, eq, gte, isNotNull, lte } from "drizzle-orm";
 import { COMMUTE_RULES } from "@/domain/constants";
 import type { MergedWorkout, SyncActivity, SyncEvent } from "@/domain/intervals";
-import { isMoved, movedId } from "@/domain/catchUp";
+import { catchUpEvent, isMoved, movedId } from "@/domain/catchUp";
 import { normalizeText } from "@/domain/text";
-import type { IsoDate, LocalNow } from "@/domain/time";
+import { addDays, type IsoDate, type LocalNow } from "@/domain/time";
 import { habitEvents, isHabit, usualSessionsError, type KnownSession, type UsualSession } from "@/domain/usualSessions";
 import type { Db } from "./db/client";
 import { workoutOverrides, workouts } from "./db/schema";
 import { getSetting, setSetting } from "./db/settings";
+import { listWorkoutsBetween } from "./db/workouts";
 import { applyWorkouts, syncWindow } from "./intervals/apply";
 import { officeDayInfo } from "./plan";
 import { isVacation } from "./vacations";
@@ -91,4 +92,26 @@ export function saveUsualSessions(db: Db, items: readonly UsualSession[], now: L
   setSetting(db, "usual_sessions", { confirmedOn: now.date, items: [...items] });
   refreshUsual(db, now);
   return null;
+}
+
+/** Muscu pas faite : la même, samedi à 11 h. Rend le jour choisi, ou `null` si la séance ne se rattrape pas. */
+export function catchUpMissed(db: Db, workoutId: number, now: LocalNow, at = new Date().toISOString()): IsoDate | null {
+  const row = db.select().from(workouts).where(eq(workouts.id, workoutId)).get();
+  const missed = row && listWorkoutsBetween(db, row.date, row.date).find((w) => w.id === String(row.id));
+  if (!row || !missed) return null;
+  const event = catchUpEvent({
+    missed: { ...missed, title: row.title, durationMin: row.durationMin, tssPlanned: row.tssPlanned, moved: isMoved(row.eventId) },
+    saturday: listWorkoutsBetween(db, addDays(row.date, 1), addDays(row.date, 6)),
+    now,
+    away: (d) => isVacation(db, d) || officeDayInfo(db, d).travel,
+  });
+  if (!event) return null;
+  const { load, id, ...rest } = event;
+  db.insert(workouts).values({ ...rest, eventId: id, tssPlanned: load, isRace: false, raceCategory: null, syncedAt: at }).onConflictDoNothing().run();
+  return event.date;
+}
+
+/** Finalement faite : la séance de rattrapage n'a plus lieu d'être (sauf si elle est déjà faite). */
+export function dropCatchUp(db: Db, workoutId: number): void {
+  db.delete(workouts).where(and(eq(workouts.eventId, movedId(String(workoutId))), eq(workouts.status, "planned"))).run();
 }

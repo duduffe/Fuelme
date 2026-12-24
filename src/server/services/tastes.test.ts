@@ -63,7 +63,7 @@ describe("« J'ai mangé autre chose »", () => {
     logExtra(db, now.date, "normal", now);
     expect(loadMotivation(db, now).offPlanToday).toBe(false);
     logMeal(db, now.date, "dejeuner", "hors_plan", now, "copieux");
-    expect(adviceAfter(db, offPlanLogs(db, now.date).at(-1)!, now).next).toContain("collation");
+    expect(adviceAfter(db, offPlanLogs(db, now.date).at(-1)!, now)?.next).toContain("collation");
     const m = loadMotivation(db, now);
     expect(m.offPlanToday).toBe(true);
     expect(m.remaining).toEqual([]);

@@ -49,6 +49,7 @@ function syncLabel(at: string, tz: string): string {
 
 function ConjointCardView({ card }: { card: ConjointCard }) {
   const a = card.athletePlate;
+  if (card.familyOut) return <Card><p className="text-lg font-semibold">Resto en famille ce soir : rien à préparer.</p></Card>;
   return (
     <>
       <Card>
@@ -77,7 +78,7 @@ function ConjointCardView({ card }: { card: ConjointCard }) {
       <Card>
         <h2 className="text-sm font-semibold uppercase tracking-wide text-zinc-500">2 · Assiette Athlète (Lego)</h2>
         {card.athleteAway ? (
-          <p className="mt-1 text-sm">🧳 Athlète en déplacement ce soir : pas d'assiette à préparer.</p>
+          <p className="mt-1 text-sm">{card.athleteAway === "resto" ? "Athlète au resto ce soir" : "🧳 Athlète en déplacement ce soir"} : pas d&apos;assiette à préparer.</p>
         ) : (<>
         <p className="mt-1">
           <strong>{a.proteinG} g</strong> de protéines

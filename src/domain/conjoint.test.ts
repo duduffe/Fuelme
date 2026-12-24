@@ -23,10 +23,17 @@ describe("carte Conjoint (3 blocs)", () => {
       tomorrowMorning: [],
       thisMorning: [],
       partnerAtDinner: true,
-      athleteAway: false,
+      athleteAway: null,
+      familyOut: false,
       allergyAlerts: [],
       dinnerHasEggs: false,
     });
+  });
+  it("resto sans la famille : le conjoint s'occupe du dîner, pas d'assiette de l'Athlète ; en famille, rien du tout", () => {
+    const fresh = { ...dinner, batch_cooking: false, prep_active_min: 10, temps_cuisson_autonome_min: 5 };
+    const card = (dinnerOut: "famille" | "seule") => buildConjointCard({ plan: computeDayPlan(planInput()), dinner: fresh, tomorrow: {}, dinnerOut });
+    expect(card("seule")).toMatchObject({ athleteAway: "resto", familyOut: false, familyBase: { cook: { by: "conjoint", min: 15 } } });
+    expect(card("famille")).toMatchObject({ athleteAway: null, familyOut: true });
   });
 
   it("veille de grosse séance : grammage J-1 et légumes cuits de la recette", () => {

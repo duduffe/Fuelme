@@ -3,6 +3,7 @@ import { and, count, gte, lte, eq, max } from "drizzle-orm";
 import { computeDayPlan, type DayPlan } from "@/domain/dayPlan";
 import { isRaceA } from "@/domain/riche";
 import { effectiveStart } from "@/domain/sessions";
+import { SKIPPED } from "@/domain/offPlan";
 import { addDays, isoWeekday, type IsoDate, type LocalNow } from "@/domain/time";
 import { workModeFromAgenda, type WorkMode } from "@/domain/workMode";
 import { isRetentionPhase, lutealState, type LutealState } from "@/domain/luteal";
@@ -136,6 +137,12 @@ export function goalFor(db: Db, date: IsoDate, now: LocalNow): Omit<GoalInput, "
   };
 }
 
+/** Petit-déjeuner noté « pas pris » : réparti sur le déjeuner et la collation. */
+function breakfastSkippedOn(db: Db, date: IsoDate): boolean {
+  const log = db.select({ status: mealLogs.status, snapshot: mealLogs.snapshot }).from(mealLogs).where(and(eq(mealLogs.date, date), eq(mealLogs.slot, "petit_dejeuner"))).get();
+  return log?.status === "hors_plan" && (log.snapshot as { offPlan?: unknown }).offPlan === SKIPPED;
+}
+
 /** Plan du jour recalculé à la volée (aucun cache) à partir des séances + choix locaux. */
 export function loadDayPlan(db: Db, date: IsoDate, now: LocalNow): DayPlan {
   const y = addDays(date, -1);
@@ -170,10 +177,13 @@ export function loadDayPlan(db: Db, date: IsoDate, now: LocalNow): DayPlan {
       .map((w) => ({ date: w.date, start: effectiveStart(w), title: w.title })),
     movementManualStatus: override?.movementStatus ?? "pending",
     schedules: { office: getSetting(db, "meal_schedule_office"), remote: getSetting(db, "meal_schedule_remote") },
+    ...(override?.mealTimes ? { mealTimes: override.mealTimes } : {}),
+    ...(date <= now.date && breakfastSkippedOn(db, date) ? { breakfastSkipped: true } : {}),
     options: {
       shakerProteinG: getSetting(db, "shaker_protein_g"),
       // Garde-fou récupération : le jour même seulement (wellness du matin) ; jamais pour les courses à venir.
       recoveryGuard: date === now.date,
+      badNight: override?.badNight ?? false,
       luteal: lutealFor(db, date).active,
       leanMassKg: getSetting(db, "athlete_ffm_kg"),
       goal: goalFor(db, date, now),

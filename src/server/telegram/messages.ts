@@ -57,6 +57,7 @@ export function bagMessage(date: string, items: readonly PackedItem[], day: "auj
 export function conjointMessage(card: ConjointCard, date: string, title = "🍽 Dîner de ce soir"): OutgoingMessage {
   const a = card.athletePlate;
   const { cook, reheat, dish } = card.familyBase;
+  if (card.familyOut) return { text: `<b>${title}</b> · ${dayLabel(date)}\n\nResto en famille : rien à préparer.` };
   const lines = [
     `<b>${title}</b> · ${dayLabel(date)}`,
     ...card.allergyAlerts.map((x) => `\n<b>${esc(x)}</b>`),
@@ -69,7 +70,7 @@ export function conjointMessage(card: ConjointCard, date: string, title = "🍽 
     "",
     "<b>Assiette de l'Athlète</b>",
     ...(card.athleteAway
-      ? ["🧳 En déplacement ce soir : rien à préparer"]
+      ? [card.athleteAway === "resto" ? "Au resto ce soir : rien à préparer" : "🧳 En déplacement ce soir : rien à préparer"]
       : [
           `${a.starchG !== null ? `${a.starchG} g de ${esc(a.starchLabel ?? "féculents cuits")} · ` : ""}${a.proteinG} g de protéines`,
           ...(a.completeDish ? [esc(a.completeDish)] : []),

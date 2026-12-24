@@ -8,6 +8,7 @@ import { movementStatus } from "@/domain/movement";
 import { coveredFreeMeals, launchDay, launchReview, launchReviewLines, SEASON_RULES, seasonPhaseOn, waterLossOn, type LaunchCheck } from "@/domain/season";
 import { evaluateSessions } from "@/domain/sessions";
 import { addDays, weekStart, type IsoDate, type LocalNow } from "@/domain/time";
+import { SKIPPED } from "@/domain/offPlan";
 import { MEAL_SLOTS, type MealSlot, type Workout } from "@/domain/types";
 import { weekGoals, type WeekGoal } from "@/domain/weekGoals";
 import type { Db } from "../db/client";
@@ -74,7 +75,8 @@ const freeMealsAllowed = (db: Db, monday: IsoDate): number => seasonPhaseOn(getS
 
 const otherMeals = (db: Db, from: IsoDate, to: IsoDate): OtherMeal[] =>
   db.select().from(mealLogs).where(and(gte(mealLogs.date, from), lte(mealLogs.date, to), eq(mealLogs.status, "hors_plan"))).all()
-    .filter((l) => MEAL_SLOTS.includes(l.slot as MealSlot))
+    // Un petit-déjeuner pas pris n'est pas un repas libre : il ne compte ni pour ni contre.
+    .filter((l) => MEAL_SLOTS.includes(l.slot as MealSlot) && (l.snapshot as { offPlan?: unknown }).offPlan !== SKIPPED)
     .map((l) => ({ date: l.date, slot: l.slot, order: MEAL_SLOTS.indexOf(l.slot as MealSlot), copieux: (l.snapshot as { offPlan?: unknown }).offPlan === "copieux" }));
 
 function loadFreeMeals(db: Db, date: IsoDate): FreeMeals | null {

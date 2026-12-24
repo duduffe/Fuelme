@@ -4,6 +4,14 @@ import type { Recipe } from "@/domain/recipe.schema";
 import type { HHMM } from "@/domain/time";
 import type { MealSlot } from "@/domain/types";
 
+/** Resto du soir : `dish` était au dîner ; il passe au dîner de `movedTo`, à la place de `replaced`. */
+export interface DinnerOut {
+  who: "famille" | "seule";
+  dish: number | null;
+  movedTo: string | null;
+  replaced: number | null;
+}
+
 const timestamps = {
   createdAt: text("created_at").notNull().default(sql`(strftime('%Y-%m-%dT%H:%M:%fZ','now'))`),
   updatedAt: text("updated_at").notNull().default(sql`(strftime('%Y-%m-%dT%H:%M:%fZ','now'))`),
@@ -106,6 +114,8 @@ export const dayOverrides = sqliteTable("day_overrides", {
   mealTimes: text("meal_times", { mode: "json" }).$type<Partial<Record<MealSlot, HHMM>>>(),
   /** « Très mauvaise nuit » signalée à la main. */
   badNight: integer("bad_night", { mode: "boolean" }),
+  /** Resto ce soir : avec ou sans la famille, et où est passé le plat prévu (pour revenir en arrière). */
+  dinnerOut: text("dinner_out", { mode: "json" }).$type<DinnerOut>(),
   ...timestamps,
 });
 

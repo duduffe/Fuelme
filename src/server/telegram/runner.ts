@@ -61,6 +61,8 @@ async function runOnce(db: Db, notifier: Notifier | null, now: LocalNow): Promis
   const sent: string[] = [];
   for (const n of toSend(due, now.date, now, sentToday(db, now.date))) {
     if (busy && n.role === "athlete") continue;
+    // Resto en famille : rien à préparer, donc rien à envoyer.
+    if (n.type === "conjoint_evening" && ctx.card.familyOut) continue;
     if (!(await notify(notifier, n.role, n.type === "conjoint_evening" ? conjointMessage(ctx.card, now.date) : weeklyMessage(db, ctx.plan, now)))) continue;
     remember(db, now.date, n.type, n.type === "conjoint_evening" ? conjointSignature(ctx.plan) : null);
     sent.push(n.type);

@@ -1,13 +1,13 @@
 import { and, eq } from "drizzle-orm";
 import { starchPortionG } from "@/domain/starchPortion";
 import { intakeLogKeys, type DayPlan } from "@/domain/dayPlan";
-import { isOffPlanSize, nextExtraKey, offPlanAdvice, type OffPlanAdvice, type OffPlanSize } from "@/domain/offPlan";
-import { addDays, type IsoDate, type LocalNow } from "@/domain/time";
+import { loggedSize, nextExtraKey, offPlanAdvice, SKIPPED, type LoggedSize, type OffPlanAdvice, type OffPlanSize } from "@/domain/offPlan";
+import { addDays, compareLocal, type HHMM, type IsoDate, type LocalNow } from "@/domain/time";
 import type { MealSlot, MovementStatus, SessionTiming } from "@/domain/types";
 import type { Db } from "../db/client";
 import type { WorkMode } from "@/domain/workMode";
 import type { CommuteMode } from "@/domain/constants";
-import { dayOverrides, mealLogs, workoutOverrides, workouts } from "../db/schema";
+import { dayOverrides, mealLogs, workoutOverrides, workouts, type DinnerOut } from "../db/schema";
 import { listWorkoutsBetween } from "../db/workouts";
 import { loadDayPlan } from "../plan";
 import { toLocalNow } from "../clock";
@@ -49,6 +49,26 @@ export function unzapWorkout(db: Db, workoutId: number): Result {
   return OK;
 }
 
+/** « Un imprévu ? » : la séance se fait à une autre heure, aujourd'hui ou demain. */
+export function moveWorkout(db: Db, workoutId: number, time: HHMM, now: LocalNow): Result {
+  const w = workoutRow(db, workoutId);
+  if (!w) return fail("Séance introuvable");
+  if (w.status === "completed") return fail("Séance déjà réalisée");
+  if (w.date !== now.date && w.date !== addDays(now.date, 1)) return fail("Seules les séances d'aujourd'hui ou de demain peuvent changer d'heure");
+  if (compareLocal({ date: w.date, time }, now) <= 0) return fail("Cette heure est déjà passée");
+  upsertWorkoutOverride(db, workoutId, { startTime: time, skippedAt: null });
+  return OK;
+}
+
+/** Version facile (`true`), ou séance gardée complète par choix (`false`). */
+export function setEasy(db: Db, workoutId: number, easy: boolean): Result {
+  const w = workoutRow(db, workoutId);
+  if (!w) return fail("Séance introuvable");
+  if (w.status === "completed") return fail("Séance déjà réalisée");
+  upsertWorkoutOverride(db, workoutId, { easy });
+  return OK;
+}
+
 /** Moment présumé (Matin / Midi / Soir) d'une séance planifiée sans heure. */
 export function setWorkoutTiming(db: Db, workoutId: number, timing: SessionTiming | null): Result {
   const w = workoutRow(db, workoutId);
@@ -72,13 +92,24 @@ export const setWorkMode = (db: Db, date: IsoDate, mode: WorkMode | null): Resul
 export const setCommuteMode = (db: Db, date: IsoDate, mode: CommuteMode | null): Result => (upsertDay(db, date, { commuteMode: mode }), OK);
 export const setOfficeDay = (db: Db, date: IsoDate, isOffice: boolean | null): Result =>
   setWorkMode(db, date, isOffice === null ? null : isOffice ? "office" : "remote");
+/** Heure réelle d'un repas ce jour-là (`null` : son heure habituelle). */
+export function setMealTime(db: Db, date: IsoDate, slot: MealSlot, time: HHMM | null): Result {
+  const times = { ...(db.select().from(dayOverrides).where(eq(dayOverrides.date, date)).get()?.mealTimes ?? {}) };
+  if (time) times[slot] = time;
+  else delete times[slot];
+  upsertDay(db, date, { mealTimes: Object.keys(times).length ? times : null });
+  return OK;
+}
+export const setBadNight = (db: Db, date: IsoDate, bad: boolean): Result => (upsertDay(db, date, { badNight: bad }), OK);
+export const setDinnerOut = (db: Db, date: IsoDate, dinnerOut: DinnerOut | null): Result => (upsertDay(db, date, { dinnerOut }), OK);
+export const dinnerOutOn = (db: Db, date: IsoDate): DinnerOut | null => db.select().from(dayOverrides).where(eq(dayOverrides.date, date)).get()?.dinnerOut ?? null;
 export const setMovementStatus = (db: Db, date: IsoDate, status: MovementStatus): Result => (upsertDay(db, date, { movementStatus: status }), OK);
 
 export const MEAL_LOG_STATUSES = ["valide", "portion_plus", "portion_moins", "hors_plan"] as const;
 export type MealLogStatus = (typeof MEAL_LOG_STATUSES)[number];
 
 /** Validation 1-tap : fige la cible affichée au moment du tap (snapshot). */
-export function logMeal(db: Db, date: IsoDate, slot: string, status: MealLogStatus, now: LocalNow, offPlan: OffPlanSize = "normal"): Result {
+export function logMeal(db: Db, date: IsoDate, slot: string, status: MealLogStatus, now: LocalNow, offPlan: LoggedSize = "normal"): Result {
   const plan = loadMealPlan(db, date, now);
   // `slot` = clé de journal (« shaker », « shaker#2 »…) : une ligne par prise, même type répété.
   const intake = plan.intakes[intakeLogKeys(plan.intakes).indexOf(slot)];
@@ -93,6 +124,7 @@ export function logMeal(db: Db, date: IsoDate, slot: string, status: MealLogStat
     recipeTitle: recipe?.title ?? null, macros: recipe?.macros_athlete ?? null, starchType: recipe?.lego.starch_options[0] ?? null,
     // Huile et noix demandées à ce repas : comptées dans l'apport (EA), puisque les messages et l'accueil les donnent.
     oilG: intake.fat?.fatG ?? 0,
+    ...(intake.added ? { addedKcal: intake.added.kcal } : {}),
     ...(status === "hors_plan" ? { offPlan } : {}),
   };
   db.insert(mealLogs)
@@ -114,7 +146,7 @@ export function logExtra(db: Db, date: IsoDate, size: OffPlanSize, now: LocalNow
 
 export interface OffPlanLog {
   key: string;
-  size: OffPlanSize;
+  size: LoggedSize;
   /** Heure de la prise ; `null` pour un extra noté après coup. */
   time: string | null;
 }
@@ -123,12 +155,13 @@ export interface OffPlanLog {
 export function offPlanLogs(db: Db, date: IsoDate): OffPlanLog[] {
   return db.select().from(mealLogs).where(and(eq(mealLogs.date, date), eq(mealLogs.status, "hors_plan"))).orderBy(mealLogs.id).all().map((l) => {
     const snap = l.snapshot as { time?: string | null; offPlan?: unknown };
-    return { key: l.slot, size: isOffPlanSize(snap.offPlan) ? snap.offPlan : "normal", time: snap.time ?? null };
+    return { key: l.slot, size: loggedSize(snap.offPlan), time: snap.time ?? null };
   });
 }
 
-/** Quoi manger après cet écart (aujourd'hui seulement). */
-export function adviceAfter(db: Db, log: OffPlanLog, now: LocalNow, plan: DayPlan = loadDayPlan(db, now.date, now)): OffPlanAdvice {
+/** Quoi manger après cet écart (aujourd'hui seulement) ; `null` pour un petit-déjeuner pas pris, déjà réparti sur la suite. */
+export function adviceAfter(db: Db, log: OffPlanLog, now: LocalNow, plan: DayPlan = loadDayPlan(db, now.date, now)): OffPlanAdvice | null {
+  if (log.size === SKIPPED) return null;
   const breakfast = loadDayPlan(db, addDays(now.date, 1), now).intakes.find((i) => i.kind === "petit_dejeuner");
   return offPlanAdvice({ plan, size: log.size, time: log.time ?? now.time, logged: new Set(mealLogsFor(db, now.date).keys()), tomorrowBreakfast: breakfast?.time ?? null });
 }

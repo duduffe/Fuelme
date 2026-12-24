@@ -3,6 +3,7 @@ import { COMMUTE_RULES, WALK, clearWheyPowderG } from "./constants";
 import { parseSteps } from "./cookView";
 import { intakeLogKeys, type DayPlan, type Intake } from "./dayPlan";
 import type { BagItem } from "./daySummary";
+import { easyOrder } from "./easySession";
 import { hardBoiledEggs, type EveningTask } from "./eveningTasks";
 import { bottleOf, bottleText, formatDuration } from "./fuelingText";
 import { dishName, plateOf, type PlateRecipe } from "./plate";
@@ -46,7 +47,7 @@ export interface Step {
   link?: { label: string; href: string };
 }
 
-export type StepDish = NonNullable<PlateRecipe> & Partial<Pick<Recipe, "batch_cooking" | "prep_active_min" | "temps_cuisson_autonome_min" | "reheat_steps" | "steps_md" | "storage" | "ingredients">> & { id: number };
+export type StepDish = NonNullable<PlateRecipe> & Partial<Pick<Recipe, "batch_cooking" | "prep_active_min" | "temps_cuisson_autonome_min" | "reheat_steps" | "steps_md" | "storage" | "ingredients" | "sos_kind">> & { id: number };
 type Dishes = Partial<Record<MealSlot, StepDish | null | undefined>>;
 
 export interface StepsInput {
@@ -67,6 +68,10 @@ export interface StepsInput {
   partnerHome: boolean;
   /** Tâches de ce soir (`eveningTasks`). */
   tasks: readonly EveningTask[];
+  /** Resto ce soir (« Un imprévu ? ») : déjà noté, rien à préparer. */
+  dinnerOut?: boolean;
+  /** Repas du jour notés « autre chose » : plus rien à cuisiner pour eux. */
+  eatenOtherwise?: ReadonlySet<string>;
   /** Départ en séance, minutes avant le début. */
   goMin: number;
   /** Ce soir pour demain : plats, sac du bureau (vide à la maison), séances sans horaire (placées d'office), vacances. */
@@ -97,7 +102,12 @@ const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const lower = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
 const MEAL_NAME: Record<MealSlot, string> = { petit_dejeuner: "petit-déjeuner", dejeuner: "déjeuner", collation: "collation", diner: "dîner" };
 const isMealSlot = (k: Intake["kind"]): k is MealSlot => k in MEAL_NAME;
-const isMain = (slot: MealSlot) => slot === "dejeuner" || slot === "diner";
+const isMain = (slot: MealSlot): slot is "dejeuner" | "diner" => slot === "dejeuner" || slot === "diner";
+/** Pas de menu cette semaine-là : un petit repas simple, toujours possible. */
+const NOTHING_PLANNED = {
+  petit_dejeuner: "300 g de skyr 0 %, 1 fruit et 40 g de flocons d'avoine.",
+  collation: "250 g de skyr 0 % et 1 fruit.",
+} as const;
 
 /** À préparer la veille au soir, même à la maison : la fiche dit « La veille : … ». */
 export const madeTheNightBefore = (d: Pick<StepDish, "steps_md">): boolean => /\bla veille\s*:/i.test(d.steps_md ?? "");
@@ -233,7 +243,7 @@ export function daySteps(input: StepsInput): Step[] {
       title: bike ? "Pars à vélo" : "Pars au bureau", lines: [{ text: "Ton sac est prêt au frigo depuis hier soir." }], logKeys: [],
     });
     const min = dishes.diner ? workMin(dishes.diner) : 0;
-    const partner: StepLine[] = dishes.diner && input.partnerHome ? [{ text: min > 0 ? `Ton conjoint finit le dîner (${min} min).` : "Ton conjoint réchauffe le dîner." }] : [];
+    const partner: StepLine[] = dishes.diner && input.partnerHome && !input.dinnerOut ? [{ text: min > 0 ? `Ton conjoint finit le dîner (${min} min).` : "Ton conjoint réchauffe le dîner." }] : [];
     const goHome = bike ? "Rentre à vélo" : "Rentre à la maison";
     const shaker = onTheWay && out.find((s) => s.kind === "prise" && s.time === onTheWay.end);
     if (shaker) shaker.lines.push({ text: `Puis ${lower(goHome)}.` }, ...partner);
@@ -255,6 +265,7 @@ function sessionSteps(input: Pick<StepsInput, "plan" | "goMin">, sessions: reado
     const fuel = input.plan.intraFueling.find((f) => f.workoutId === e.workout.id);
     const what = GENERIC_TITLES.includes(normalizeText(e.workout.title)) ? "" : `${e.workout.title} : `;
     const lines: StepLine[] = [{ text: `${what}${formatDuration(e.workout.durationMin)}, jusqu'à ${clock(e.end)}.` }];
+    if (e.workout.eased) lines.push({ text: easyOrder(e.workout) });
     if (e.workout.startTime === null && e.workout.status !== "completed") lines.push({ text: `Elle n'a pas d'heure : je l'ai placée à ${clock(e.start)}.` });
     if (fuel) lines.push({ text: bottleOf(fuel).count > 1 ? "Bois tes gourdes pendant la séance." : "Bois ta gourde pendant la séance." });
     return { id: `seance:${e.workout.id}`, kind: "seance", time: fromMinutes(Math.max(0, toMinutes(e.start) - input.goMin)), until: e.end, title: sessionOrder(e), lines, logKeys: [] };
@@ -269,6 +280,7 @@ function intakeSteps(input: StepsInput, sessions: readonly SessionEval[], onTheW
   let water = plan.luteal.applied && lastEnd >= 0;
   return plan.intakes.flatMap((i, k) => {
     const at = toMinutes(i.time);
+    if (i.kind === "diner" && input.dinnerOut) return [{ id: "prise:diner", kind: "prise" as const, time: i.time, title: "Au resto", lines: [{ text: DINNER_OUT }], logKeys: [] }];
     const [title, lines, before] = isMealSlot(i.kind) ? mealLines(input, i, i.kind, sessions) : drinkLines(i, !!onTheWay && i.time >= onTheWay.end);
     if (water && at >= lastEnd) {
       lines.push({ text: "Bois aussi 500 ml d'eau avec 2 pincées de sel." });
@@ -277,6 +289,9 @@ function intakeSteps(input: StepsInput, sessions: readonly SessionEval[], onTheW
     return [...before, { id: `prise:${keys[k]!}`, kind: "prise" as const, time: i.time, title, lines, logKeys: [keys[k]!] }];
   });
 }
+
+/** Au resto : une seule règle, la même que pour l'assiette de la maison. */
+export const DINNER_OUT = "Viande ou poisson, des légumes, un féculent.";
 
 /** Shaker, en-cas et boisson de séance. */
 function drinkLines(i: Intake, afterWork: boolean): [string, StepLine[], Draft[]] {
@@ -299,7 +314,8 @@ function mealLines(input: StepsInput, i: Intake, slot: MealSlot, sessions: reado
   // La boîte de demain se met de côté avant de servir, pas après.
   if (slot === "diner") for (const t of input.tasks) if (t.kind === "boite" && t.min === 0 && t.order) lines.push({ text: t.order });
   if (plate.starter) lines.push({ text: `${capital(plate.starter)}.` });
-  if (!d) lines.push({ text: input.later ? "Le menu n'est pas encore prêt." : "Rien au menu : touche « Un imprévu ? », puis « Rien de prêt à manger »." });
+  if (!d) lines.push({ text: input.later ? "Le menu n'est pas encore prêt." : isMain(slot) ? `Rien au menu : touche « Un imprévu ? », puis « Pas de ${name} ».` : NOTHING_PLANNED[slot] });
+  else if (packed && d.sos_kind === "secours_bureau") lines.push({ text: `Achète près du bureau : ${neededText(d)}.`, recipeId: d.id });
   else {
     const partnerCooks = slot === "diner" && plan.isOfficeDay && input.partnerHome;
     const cooked = packed || partnerCooks || (slot === "dejeuner" && input.lunchIsLeftover);
@@ -311,7 +327,8 @@ function mealLines(input: StepsInput, i: Intake, slot: MealSlot, sessions: reado
       const at = toMinutes(i.time);
       const from = Math.floor((at - work) / 5) * 5;
       const busy = sessions.some((e) => from < toMinutes(e.end) && at > toMinutes(e.start) - input.goMin);
-      if (isMain(slot) && !busy && !(plan.isOfficeDay && from < toMinutes(input.homeAt)))
+      if (input.eatenOtherwise?.has(slot)) line.how = how;
+      else if (isMain(slot) && !busy && !(plan.isOfficeDay && from < toMinutes(input.homeAt)))
         before.push({ id: `cuisine:${slot}`, kind: "cuisine", time: fromMinutes(from), title: `Prépare le ${name}`, lines: [{ text: `${dishName(d.title)} : ${work} min.`, recipeId: d.id, how }], logKeys: [] });
       else {
         title += `, ${work} min à préparer`;
@@ -323,6 +340,7 @@ function mealLines(input: StepsInput, i: Intake, slot: MealSlot, sessions: reado
     if (isMain(slot) && work === 0 && !partnerCooks && d.reheat_steps) lines.push({ text: `Pour réchauffer : ${oneWay(d.reheat_steps).replace(/\.$/, "")}.` });
   }
   if (plate.dessert) lines.push({ text: `${capital(plate.dessert)}.` });
+  if (i.added) lines.push({ text: `Ajoute ${i.added.text}.` });
   if (plate.nuts) lines.push({ text: `${capital(plate.nuts)}.` });
   if (slot === "petit_dejeuner" && input.creatineG) lines.push({ text: `Avec ${String(input.creatineG).replace(".", ",")} g de créatine.` });
   return [title, lines, before];

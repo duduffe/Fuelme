@@ -971,3 +971,36 @@ describe("heures réelles du petit-déjeuner (Athlète, 12 décembre 2026)", () 
     expect(p.intakes.map((i) => `${i.time} ${i.kind}`)).toEqual(["07:50 petit_dejeuner", "11:50 tampon_seance", "14:00 dejeuner", "17:00 collation", "20:00 diner"]);
   });
 });
+
+describe("« Un imprévu ? » dans le plan du jour (24 décembre 2026)", () => {
+  const MUSCU = { discipline: "strength", title: "Musculation", durationMin: 40, tssPlanned: 25 } as const;
+  const office = { yesterday: false, today: true, tomorrow: false };
+  const withToday = (w: Partial<Workout>, over: Parameters<typeof planInput>[0] = {}) => computeDayPlan(planInput({ office, workouts: { yesterday: [], today: [wo({ ...MUSCU, ...w })], tomorrow: [] }, ...over }));
+
+  it("déjeuner à 14 h 30 : la collation 2 h 30 après, le dîner garde son heure", () => {
+    expect(kinds(computeDayPlan(planInput({ mealTimes: { dejeuner: "14:30" } })))).toEqual(["07:50 petit_dejeuner", "14:30 dejeuner", "17:00 collation", "19:30 diner"]);
+  });
+  it("déjeuner repoussé après la séance de midi : il la nourrit encore, aucun shaker à préparer", () => {
+    const p = withToday({ startTime: "12:30" }, { mealTimes: { dejeuner: "14:30" } });
+    expect(kinds(p)).not.toContain("13:10 shaker");
+    expect(intake(p, "dejeuner")?.postEffort).toBe(true);
+  });
+  it("petit-déjeuner pris à 9 h 40 : le reste de la journée ne bouge pas", () => {
+    const late = kinds(computeDayPlan(planInput({ mealTimes: { petit_dejeuner: "09:40" } })));
+    expect(late).toEqual(["09:40 petit_dejeuner", ...kinds(computeDayPlan(planInput())).slice(1)]);
+  });
+  it("petit-déjeuner pas pris : la moitié au déjeuner, la moitié à la collation", () => {
+    const p = computeDayPlan(planInput({ breakfastSkipped: true }));
+    expect(p.intakes.filter((i) => i.added).map((i) => [i.kind, i.added!.kcal])).toEqual([["dejeuner", 170], ["collation", 170]]);
+    expect(computeDayPlan(planInput({ breakfastSkipped: true, office })).intakes.find((i) => i.kind === "dejeuner")!.added!.text).toBe("la moitié de ton petit-déjeuner");
+  });
+  it("séance déplacée le soir, un jour de bureau : le dîner la nourrit, le sac est déjà fait ; prévue le soir, le shaker est dedans", () => {
+    const evening = { startTime: "18:00", movedFrom: "12:30" };
+    expect(kinds(withToday(evening))).toEqual(["08:20 petit_dejeuner", "12:30 dejeuner", "16:00 collation", "19:30 diner"]);
+    expect(kinds(withToday({ startTime: "18:00" }))).toContain("18:40 shaker");
+  });
+  it("très mauvaise nuit : le déficit se met en pause ce jour-là, même sans mesure", () => {
+    const night = computeDayPlan(planInput({ options: { badNight: true } }));
+    expect(intake(night, "diner")!.starch!.value).toBeGreaterThan(intake(computeDayPlan(planInput()), "diner")!.starch!.value);
+  });
+});

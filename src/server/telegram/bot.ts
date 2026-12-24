@@ -15,14 +15,15 @@ import { MEAL_SLOTS, type MealSlot } from "@/domain/types";
 import { eq } from "drizzle-orm";
 import { notificationsSent } from "../db/schema";
 import { setTaste } from "../services/tastes";
-import { answerSurprise, type SurpriseAnswer } from "../surprise";
+import { answerSurprise, SURPRISE_STALE, surpriseState, type SurpriseAnswer } from "../surprise";
 import { loadContext } from "./context";
 import { FEELING_LABEL, type Feeling } from "@/domain/feeling";
 import { loadFeeling, saveFeeling } from "../services/feeling";
 import { vacationFor } from "../vacations";
 import { esc, splitMessage, type InlineKeyboard, type OutgoingMessage } from "./format";
 import { DAY_DONE, loadSteps, markStep } from "../services/steps";
-import { dayStepsMessage, STEP_RE, surpriseMessage, thenNextLines } from "./stepMessages";
+import { SURPRISE_GROUPS, surpriseChoices } from "@/domain/surprise";
+import { dayStepsMessage, STEP_RE, surpriseGroupMessage, surpriseMessage, surprisePickMessage, thenNextLines } from "./stepMessages";
 import { CHECK_RE, refreshChecks } from "./checkKeyboard";
 import { readyFoods } from "../services/cooked";
 import { bagMessage, checklistMessage, conjointMessage, HELP_TEXT, modeLabel, offPlanDoneMessage, offPlanPickMessage, offPlanSizeMessage, sosMessage, tasteDoneMessage, tasteMessage, vacationMessage } from "./messages";
@@ -124,6 +125,14 @@ export function createBot(token: string, deps: BotDeps, botInfo?: UserFromGetMe,
     return vacation ? vacationMessage(vacation, c.plan.sessions) : dayStepsMessage(loadSteps(deps.getDb(), c.now.date, c.now, c), modeLabel(c.plan));
   };
 
+  /** Ce que la liste des imprévus doit savoir, maintenant. */
+  const surpriseInput = () => {
+    const c = context();
+    return [c.plan, c.tomorrowPlan, c.now, surpriseState(deps.getDb(), c.now)] as const;
+  };
+  /** Remplace le message d'où vient l'appui : la conversation reste courte. */
+  const editOr = (ctx: FuelmeContext, msg: OutgoingMessage) => ctx.editMessageText(msg.text, opts(msg.keyboard)).then(() => undefined, () => reply(ctx, msg));
+
   bot.command(["start", "aide", "help"], (ctx) => reply(ctx, { text: HELP_TEXT }));
 
   bot.command("today", async (ctx) => {
@@ -133,8 +142,7 @@ export function createBot(token: string, deps: BotDeps, botInfo?: UserFromGetMe,
 
   bot.command("imprevu", (ctx) => {
     if (ctx.role !== "athlete") return reply(ctx, { text: "Réservé au profil Athlète. Essaie /conjoint." });
-    const c = context();
-    return reply(ctx, surpriseMessage(c.plan, c.tomorrowPlan, c.now));
+    return reply(ctx, surpriseMessage(...surpriseInput()));
   });
 
   bot.command("cocher", (ctx) => {
@@ -192,11 +200,24 @@ export function createBot(token: string, deps: BotDeps, botInfo?: UserFromGetMe,
     return void (await ctx.editMessageReplyMarkup({ reply_markup: { inline_keyboard: rows } }).catch(() => undefined));
   });
 
-  // « Un imprévu ? » : même depuis un ancien message, la liste est celle d'aujourd'hui.
+  // « Un imprévu ? » : même depuis un ancien message, la liste est celle d'aujourd'hui. « Retour » revient ici.
   bot.callbackQuery(/^surprise:/, async (ctx) => {
     await ctx.answerCallbackQuery();
-    const c = context();
-    return reply(ctx, surpriseMessage(c.plan, c.tomorrowPlan, c.now));
+    const msg = surpriseMessage(...surpriseInput());
+    const back = (ctx.callbackQuery.message?.reply_markup?.inline_keyboard ?? []).flat().some((b) => b.text === "‹ Retour");
+    return back ? editOr(ctx, msg) : reply(ctx, msg);
+  });
+  bot.callbackQuery(/^sgroup:(\d):(\d{4}-\d{2}-\d{2})$/, async (ctx) => {
+    const group = SURPRISE_GROUPS[Number(ctx.match[1])];
+    if (!group || ctx.match[2] !== deps.now().date) return stale(ctx);
+    await ctx.answerCallbackQuery();
+    return editOr(ctx, surpriseGroupMessage(group, ...surpriseInput()));
+  });
+  bot.callbackQuery(/^spick:([a-z0-9_:]+):(\d{4}-\d{2}-\d{2})$/, async (ctx) => {
+    const choice = ctx.match[2] === deps.now().date ? surpriseChoices(...surpriseInput()).find((c) => c.id === ctx.match[1] && c.options) : undefined;
+    if (!choice) return stale(ctx);
+    await ctx.answerCallbackQuery();
+    return editOr(ctx, surprisePickMessage(choice, ctx.match[2]!));
   });
   bot.callbackQuery(/^other:/, async (ctx) => {
     await ctx.answerCallbackQuery();
@@ -272,13 +293,14 @@ export function createBot(token: string, deps: BotDeps, botInfo?: UserFromGetMe,
     return void (await ctx.editMessageText(msg.text, opts()).catch(() => reply(ctx, msg)));
   });
 
-  bot.callbackQuery(/^(feel:(?:faim|fatigue)):(\d{4}-\d{2}-\d{2})$/, async (ctx) => {
+  // Un imprévu, sa réponse, puis la consigne suivante, à la place de la liste.
+  bot.callbackQuery(/^((?:feel|office|commute|move|full|late|skip|ko|out|night)(?::[a-z0-9_]+)*):(\d{4}-\d{2}-\d{2})$/, async (ctx) => {
     const now = deps.now();
     if (ctx.match[2] !== now.date) return stale(ctx);
     const res = await answerSurprise(deps.getDb(), deps.notifier(), now, ctx.match[1]!);
-    if (!res.ok) return stale(ctx);
+    if (!res.ok) return res.error === SURPRISE_STALE ? stale(ctx) : ctx.answerCallbackQuery({ text: res.error, show_alert: true });
     await ctx.answerCallbackQuery({ text: "C'est noté" });
-    return reply(ctx, answerText(res));
+    return editOr(ctx, answerText(res));
   });
 
   bot.callbackQuery(/^taste:(adore|correct|bof|jamais):(\d+)$/, async (ctx) => {
@@ -300,17 +322,6 @@ export function createBot(token: string, deps: BotDeps, botInfo?: UserFromGetMe,
     if (!msg) return ctx.answerCallbackQuery({ text: "Pas de Bureau ce jour-là : pas de sac à préparer", show_alert: true });
     await ctx.answerCallbackQuery(known ? undefined : { text: "Le contenu du sac a changé, la liste est à jour" });
     return void (await ctx.editMessageText(msg.text, opts(msg.keyboard)).catch(() => undefined));
-  });
-
-  // Bureau, maison, déplacement, vélo, voiture : la journée se recale, et la consigne suivante s'affiche.
-  bot.callbackQuery(/^(office:(?:tt|bureau|deplacement)|commute:(?:velotaf|voiture)):(\d{4}-\d{2}-\d{2})$/, async (ctx) => {
-    const now = deps.now();
-    if (ctx.match[2] !== now.date) return stale(ctx);
-    const res = await answerSurprise(deps.getDb(), deps.notifier(), now, ctx.match[1]!);
-    if (!res.ok) return stale(ctx);
-    await ctx.answerCallbackQuery({ text: "C'est noté" });
-    const msg = answerText(res);
-    return void (await ctx.editMessageText(msg.text, opts()).catch(() => reply(ctx, msg)));
   });
 
   // « Changer le plat » depuis une alerte allergie (repas du jour uniquement).

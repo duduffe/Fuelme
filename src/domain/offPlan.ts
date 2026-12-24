@@ -12,6 +12,15 @@ export type OffPlanSize = (typeof OFF_PLAN_SIZES)[number];
 export const OFF_PLAN_LABEL: Record<OffPlanSize, string> = { leger: "Léger", normal: "Normal", copieux: "Copieux" };
 export const isOffPlanSize = (s: unknown): s is OffPlanSize => (OFF_PLAN_SIZES as readonly unknown[]).includes(s);
 
+/** Au journal, un petit-déjeuner pas pris : « autre chose que prévu », sans rien dedans. */
+export const SKIPPED = "saute";
+export type LoggedSize = OffPlanSize | typeof SKIPPED;
+export const LOGGED_LABEL: Record<LoggedSize, string> = { ...OFF_PLAN_LABEL, saute: "Pas pris" };
+export const loggedSize = (s: unknown): LoggedSize => (s === SKIPPED || isOffPlanSize(s) ? s : "normal");
+
+/** Petit-déjeuner pas pris : ce qui s'ajoute au déjeuner et à la collation. Au Bureau, il est déjà dans le sac. */
+export const SKIPPED_BREAKFAST = { home: "150 g de skyr 0 % et 1 fruit", office: "la moitié de ton petit-déjeuner", kcalEach: 170 } as const;
+
 /** Clé de journal d'un extra pris en dehors des repas (« extra », « extra#2 »…), 9 par jour au plus. */
 export const EXTRA_KEY = "extra";
 export const isExtraKey = (key: string) => key.split("#")[0] === EXTRA_KEY;
@@ -55,13 +64,13 @@ export function offPlanAdvice(a: {
   if (!next) {
     const tips = ["Rien à rattraper : tu reprends simplement ta routine."];
     if (a.size === "copieux") tips.push("La balance peut monter un peu demain : c'est surtout de l'eau et du sel.");
-    if (a.size === "leger") tips.push("Encore faim ce soir ? Un skyr et un fruit.");
+    if (a.size === "leger") tips.push("Prends aussi 150 g de skyr et un fruit ce soir.");
     return { next: `La suite : demain, petit-déjeuner${a.tomorrowBreakfast ? ` à ${clock(a.tomorrowBreakfast)}` : ""}, comme d'habitude.`, tips };
   }
   const tips: string[] = [];
-  if (feedsSession(a.plan, next)) tips.push("Garde ta portion entière : elle nourrit ta séance.");
-  else if (a.size === "copieux") tips.push(next.starch ? "Moins faim ? Garde les protéines et les légumes, et prends des féculents selon ta faim." : "Moins faim ? Garde surtout les protéines.");
-  else tips.push("Ta portion habituelle, à ta faim.");
-  tips.push(a.size === "leger" ? "Faim avant ? Prends un skyr et un fruit." : "Ne saute rien pour compenser.");
+  if (feedsSession(a.plan, next)) tips.push("Mange toute ta portion : elle nourrit ta séance.");
+  else if (a.size === "copieux" && next.starch) tips.push("Mange ta portion habituelle. Si tu cales, laisse le féculent : les protéines et les légumes d'abord.");
+  else tips.push("Mange ta portion habituelle.");
+  tips.push(a.size === "leger" ? "Prends 150 g de skyr et un fruit maintenant." : "Rien à sauter, rien à rattraper.");
   return { next: `Prochain repas : ${NAME[next.kind as MealSlot]} à ${clock(next.time)}, comme prévu.`, tips };
 }

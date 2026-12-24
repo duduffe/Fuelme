@@ -3,16 +3,18 @@ import { openDb, runMigrations } from "../db/client";
 import { loadSeedIfEmpty } from "../db/seed";
 import { workouts } from "../db/schema";
 import { listSosRecipes } from "../db/recipes";
-import { setOfficeDay } from "../services/day";
 import { loadBag, packBagItem } from "../services/bag";
+import { setOfficeDay } from "../services/day";
 import { generateWeek } from "../services/menu";
 import { closeDay, loadSteps, markStep } from "../services/steps";
-import { unzapWithAlerts, zapWithAlerts } from "./alerts";
+import { listWorkoutsBetween } from "../db/workouts";
+import { answerSurprise } from "../surprise";
+import { moveWithAlerts, unzapWithAlerts, zapWithAlerts } from "./alerts";
 import type { OutgoingMessage } from "./format";
-import { zappable } from "@/domain/surprise";
+import { surpriseChoices, zappable } from "@/domain/surprise";
 import { fromMinutes, toMinutes } from "@/domain/time";
 import { conjointMessage, sosMessage } from "./messages";
-import { dayStepsMessage, stepMessage, surpriseMessage, thenNextLines } from "./stepMessages";
+import { dayStepsMessage, stepMessage, surpriseGroupMessage, surpriseMessage, surprisePickMessage, thenNextLines } from "./stepMessages";
 import { loadContext } from "./context";
 import type { Notifier } from "./notifier";
 import { runNotifications } from "./runner";
@@ -132,7 +134,36 @@ describe("zap + alertes", () => {
     const res = await zapWithAlerts(db, notifier, id, at("16:00"));
     expect(res).toMatchObject({ ok: true, conjointAlerted: false, title: "C'est noté : pas de « VO2 5x4 » demain" });
     expect(outbox).toEqual([]);
-    expect(res.ok && res.lines[0]).toMatch(/^Ce soir : 110 g de .+ au lieu de 280 g\.$/);
+    expect(res.ok && res.lines).toEqual([expect.stringMatching(/^Ce soir : 110 g de .+ au lieu de 280 g\.$/), "Demain est déjà à jour.", "Rien à rattraper."]);
+  });
+
+  it("muscu pas faite : la même samedi à 11 h, une seule fois ; finalement faite, le samedi se libère", async () => {
+    const { db, notifier } = setup();
+    const id = muscu(db);
+    const saturday = () => listWorkoutsBetween(db, "2026-12-12", "2026-12-12").map((w) => `${w.startTime} ${w.title} ${w.durationMin}`);
+    const res = await zapWithAlerts(db, notifier, id, at("14:00"));
+    expect(res.ok && res.lines[0]).toBe("Elle passe à samedi, 11 h.");
+    expect(res.ok && res.lines).not.toContain("Rien à rattraper.");
+    expect(saturday()).toEqual(["11:00 Musculation 45"]);
+    await unzapWithAlerts(db, notifier, id, at("14:05"));
+    expect(saturday()).toEqual([]);
+    await zapWithAlerts(db, notifier, id, at("14:10"));
+    expect(saturday()).toHaveLength(1);
+    // Celle du samedi, manquée à son tour, ne se rattrape plus.
+    const moved = Number(listWorkoutsBetween(db, "2026-12-12", "2026-12-12")[0]!.id);
+    const again = await zapWithAlerts(db, notifier, moved, at("12:30", "2026-12-12"));
+    expect(again.ok && again.lines).toContain("Rien à rattraper.");
+  });
+
+  it("séance déplacée : la suite de la journée, avec ses heures ; le Conjoint est prévenu si le dîner change", async () => {
+    const { db, outbox, notifier } = setup();
+    const id = muscu(db);
+    await runNotifications(db, notifier, at("17:30"));
+    outbox.length = 0;
+    const res = await moveWithAlerts(db, notifier, id, "18:00", at("11:00"));
+    expect(res).toMatchObject({ ok: true, title: "« Musculation » à 18 h" });
+    expect(res.ok && res.lines[0]).toMatch(/^.*[Dd]éjeuner à 12 h 30, collation à 16 h.*, dîner à 19 h 30\.$/);
+    expect(await moveWithAlerts(db, notifier, id, "09:00", at("11:00"))).toEqual({ ok: false, error: "Cette heure est déjà passée" });
   });
 
   it("zap après la carte de 17h30 qui change le dîner : alerte Conjoint", async () => {
@@ -212,18 +243,33 @@ describe("messages", () => {
     const { db } = setup();
     const id = muscu(db);
     const c = loadContext(db, TODAY, at("10:00"));
-    const rows = (time: string) => surpriseMessage(c.plan, c.tomorrowPlan, at(time)).keyboard!.inline_keyboard.flat();
-    expect(rows("10:00").map((b) => b.callback_data)).toEqual([
-      `zap:${id}`, `other:${TODAY}`, `sos:${TODAY}`, `feel:faim:${TODAY}`, `feel:fatigue:${TODAY}`, `office:tt:${TODAY}`, `commute:voiture:${TODAY}`, `office:deplacement:${TODAY}`,
+    const input = (time: string) => [c.plan, c.tomorrowPlan, at(time), {}] as const;
+    const rows = (m: OutgoingMessage) => m.keyboard!.inline_keyboard.flat();
+    // D'abord de quoi il s'agit : quatre lignes au plus.
+    expect(rows(surpriseMessage(...input("10:00"))).map((b) => [b.text, b.callback_data])).toEqual([
+      ["Ma séance", `sgroup:0:${TODAY}`], ["Mon repas", `sgroup:1:${TODAY}`], ["Ma forme", `sgroup:2:${TODAY}`], ["Mon lieu de travail", `sgroup:3:${TODAY}`],
     ]);
-    expect(rows("10:00")[0]!.text).toBe("Séance annulée : Musculation, 12 h 15");
-    expect(rows("14:00")[0]!.text).toBe("Séance pas faite : Musculation, 12 h 15");
-    setOfficeDay(db, TODAY, false);
-    const home = loadContext(db, TODAY, at("10:00"));
-    expect(surpriseMessage(home.plan, home.tomorrowPlan, at("10:00")).keyboard!.inline_keyboard.flat().map((b) => b.callback_data)).toContain(`office:bureau:${TODAY}`);
-    // Le week-end : ni bureau ni trajet.
+    const session = surpriseGroupMessage("Ma séance", ...input("10:00"));
+    expect(rows(session).map((b) => b.callback_data)).toEqual([`zap:${id}`, `spick:move:${id}:${TODAY}`, `surprise:${TODAY}`]);
+    expect(rows(session)[0]!.text).toBe("Séance annulée : Musculation, 12 h 15");
+    expect(rows(surpriseGroupMessage("Mon lieu de travail", ...input("10:00"))).map((b) => b.callback_data)).toEqual([`office:tt:${TODAY}`, `commute:voiture:${TODAY}`, `office:deplacement:${TODAY}`, `surprise:${TODAY}`]);
+    // L'heure, quatre par ligne.
+    const pick = surprisePickMessage(surpriseChoices(...input("10:00")).find((x) => x.id === `move:${id}`)!, TODAY);
+    expect(pick.text).toBe("<b>Séance à une autre heure : Musculation</b>\nÀ quelle heure ?");
+    expect(pick.keyboard!.inline_keyboard[0]!.map((b) => [b.text, b.callback_data])[1]).toEqual(["12 h", `move:${id}:1200:${TODAY}`]);
+    // Le week-end : ni bureau ni trajet, et pas de séance à annuler.
     const sat = loadContext(db, "2026-12-12", at("10:00", "2026-12-12"));
-    expect(surpriseMessage(sat.plan, sat.tomorrowPlan, at("10:00", "2026-12-12")).keyboard!.inline_keyboard.flat().map((b) => b.callback_data)).toEqual(["other:2026-12-12", "sos:2026-12-12", "feel:faim:2026-12-12", "feel:fatigue:2026-12-12"]);
+    expect(rows(surpriseMessage(sat.plan, sat.tomorrowPlan, at("10:00", "2026-12-12"), {})).map((b) => b.text)).toEqual(["Mon repas", "Ma forme"]);
+  });
+
+  it("resto en famille : pas de carte de 17 h 30 ; finalement à la maison, elle part", async () => {
+    const { db, outbox, notifier } = setup();
+    await answerSurprise(db, notifier, at("16:00"), "out:famille");
+    expect(await runNotifications(db, notifier, at("17:30"))).not.toContain("conjoint_evening");
+    await answerSurprise(db, notifier, at("17:40"), "out:non");
+    outbox.length = 0;
+    expect(await runNotifications(db, notifier, at("17:41"))).toContain("conjoint_evening");
+    expect(outbox.find((o) => o.chatId === "222")!.msg.text).toContain("Dîner de ce soir");
   });
 
   it("/sos : les 3 fiches dans l'ordre placard, batch express, bureau", () => {

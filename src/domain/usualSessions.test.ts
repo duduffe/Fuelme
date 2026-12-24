@@ -42,7 +42,7 @@ describe("heure habituelle des séances sans heure", () => {
 });
 
 describe("séances habituelles quand intervals.icu ne dit rien", () => {
-  const base = { items: DEFAULT_USUAL_SESSIONS, now: { date: MON, time: "07:00" }, to: day(7), planned: [] as KnownSession[], unplannedDone: [] as KnownSession[], skip: () => false, existing: new Set<string>() };
+  const base = { items: DEFAULT_USUAL_SESSIONS, now: { date: MON, time: "07:00" }, to: day(7), planned: [] as KnownSession[], unplannedDone: [] as KnownSession[], skip: (_: string) => false, existing: new Set<string>() };
   const ids = (over: Partial<typeof base>) => habitEvents({ ...base, ...over }).map((e) => e.id.replace("habit:2027-01-", ""));
   const k = (date: string, discipline: KnownSession["discipline"], over: Partial<KnownSession> = {}): KnownSession => ({ date, discipline, title: "x", durationMin: 60, ...over });
 

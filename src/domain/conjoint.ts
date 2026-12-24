@@ -44,8 +44,10 @@ export interface ConjointCard {
   thisMorning: string[];
   /** Le conjoint partage-t-il le dîner ce soir ? */
   partnerAtDinner: boolean;
-  /** Athlète en déplacement ce soir : pas d'assiette Athlète à préparer. */
-  athleteAway: boolean;
+  /** Athlète en déplacement, ou au resto sans la famille : pas d'assiette Athlète à préparer. */
+  athleteAway: "deplacement" | "resto" | null;
+  /** Resto en famille ce soir : rien à préparer du tout. */
+  familyOut: boolean;
   /** Alertes allergie (plat « contient des œufs » prévu sur un repas partagé). */
   allergyAlerts: string[];
   /** Plat du dîner « contient des œufs » (prévu parce qu'il est noté absent) : à ne pas manger. */
@@ -60,6 +62,8 @@ export function buildConjointCard(input: {
   dinner: R | null;
   tomorrow: Partial<Record<MealSlot, R>>;
   partnerAtDinner?: boolean;
+  /** Resto ce soir (« Un imprévu ? »). */
+  dinnerOut?: "famille" | "seule" | null;
   allergy?: readonly { slot: MealSlot; title: string }[];
   /** Portions de bases servies demain depuis le congélateur (plan de batch de la semaine). */
   frozenBases?: readonly { title: string; grams: number }[];
@@ -103,7 +107,7 @@ export function buildConjointCard(input: {
       cook: fresh
         ? {
             // Une seule personne : le conjoint les soirs de Bureau (s'il est là) et de déplacement, sinon l'Athlète.
-            by: input.plan.isTravelDay || (input.plan.isOfficeDay && input.partnerAtDinner !== false) ? "conjoint" : "athlete",
+            by: input.plan.isTravelDay || input.dinnerOut === "seule" || (input.plan.isOfficeDay && input.partnerAtDinner !== false) ? "conjoint" : "athlete",
             at: fromMinutes(Math.floor((toMinutes(late?.planned ?? d?.time ?? "19:30") - cookMin) / 5) * 5),
             min: cookMin,
             steps: (input.dinner?.steps_md ?? "").split("\n").map((l) => l.trim()).filter(Boolean).slice(0, 6),
@@ -125,7 +129,8 @@ export function buildConjointCard(input: {
     tomorrowMorning,
     thisMorning: input.dinner && isFrozenDish(input.dinner) ? [`Ce matin : sortir « ${input.dinner.title} » du congélateur`] : [],
     partnerAtDinner: input.partnerAtDinner ?? true,
-    athleteAway: input.plan.isTravelDay ?? false,
+    athleteAway: input.dinnerOut === "seule" ? "resto" : input.plan.isTravelDay ? "deplacement" : null,
+    familyOut: input.dinnerOut === "famille",
     dinnerHasEggs: input.dinner?.egg_status === "athlete_seule",
     allergyAlerts: (input.allergy ?? []).map(
       (a) => `⚠️ ALLERGIE ŒUFS : « ${a.title} » (contient des œufs) prévu au ${a.slot === "diner" ? "dîner" : "déjeuner"} partagé — changer le plat`,

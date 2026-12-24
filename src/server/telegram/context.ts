@@ -5,7 +5,7 @@ import type { Db } from "../db/client";
 import { eveningKitchenFor } from "../evening";
 import { baseThawFor, eveningTasksFor } from "../eveningTasks";
 import { loadPresence } from "../partner";
-import { mealLogsFor } from "../services/day";
+import { dinnerOutOn, mealLogsFor } from "../services/day";
 import { loadTapeReminder } from "../services/body";
 import { getSetting } from "../db/settings";
 import { allergyConflicts, athleteRecipesForDate, loadMealPlan, oilAdviceFor, recipesForDate } from "../services/menu";
@@ -21,12 +21,15 @@ export function loadContext(db: Db, date: IsoDate, now: LocalNow) {
   const tomorrowRecipes = recipesForDate(db, tomorrow);
   const presence = loadPresence(db, date);
   const oil = oilAdviceFor(db, date, plan);
-  const allergy = allergyConflicts(db, date);
+  const dinnerOut = dinnerOutOn(db, date);
+  // Resto en famille : personne ne mange le plat prévu.
+  const allergy = allergyConflicts(db, date).filter((a) => a.slot !== "diner" || dinnerOut?.who !== "famille");
   const card = buildConjointCard({
     plan,
     dinner: family.diner ?? null,
     tomorrow: tomorrowRecipes,
     partnerAtDinner: presence.diner.present,
+    dinnerOut: dinnerOut?.who ?? null,
     allergy: allergy.map((a) => ({ slot: a.slot, title: a.recipe.title })),
     ...baseThawFor(db, date),
   });
@@ -40,5 +43,5 @@ export function loadContext(db: Db, date: IsoDate, now: LocalNow) {
   const tapeToday = tape.due && tape.slot === date;
   // Ce qui se coche depuis Telegram : prises et marche, avec leur état.
   const checks = checkItems(plan, mealLogsFor(db, date));
-  return { checks, plan, tomorrowPlan, recipes, tomorrowRecipes, card, presence, oil, allergy, tonight, creatineG, tapeToday };
+  return { checks, plan, tomorrowPlan, recipes, tomorrowRecipes, card, presence, oil, allergy, tonight, creatineG, tapeToday, dinnerOut };
 }

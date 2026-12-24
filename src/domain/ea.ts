@@ -1,6 +1,6 @@
 import { EA_RULES, STARCH_INFO } from "./constants";
 import { fuelingBlocks, sessionKcalPerMin } from "./dayPlan";
-import type { OffPlanSize } from "./offPlan";
+import type { LoggedSize } from "./offPlan";
 import { evaluateSessions } from "./sessions";
 import type { Starch } from "./shopping";
 import { addDays, type IsoDate } from "./time";
@@ -21,7 +21,9 @@ export interface LoggedIntake {
   /** Huile crue conseillée ce repas-là (g de lipides), figée à la validation. */
   oilG?: number;
   /** « Autre chose que prévu » : taille notée (absente sur les anciens journaux : normale). */
-  offPlan?: OffPlanSize;
+  offPlan?: LoggedSize;
+  /** Ajout au repas (part du petit-déjeuner pas pris), figé à la validation. */
+  addedKcal?: number;
 }
 
 /** kcal de l'huile crue conseillée d'une prise validée (rien sur un « Hors-plan » : forfait). */
@@ -109,7 +111,8 @@ const MAIN: readonly MealSlot[] = ["petit_dejeuner", "dejeuner", "collation", "d
 export function eaForDay(d: EaDayInput, ffmKg: number): EaDay {
   const fueling = fuelingKcal(d.fueling ?? [], d.logged);
   const oil = d.logged.reduce((s, i) => s + oilKcal(i), 0);
-  const intake = d.logged.reduce((s, i) => s + intakeKcal(i).kcal, 0) + fueling + oil;
+  const added = d.logged.reduce((s, i) => s + (i.status === "hors_plan" ? 0 : (i.addedKcal ?? 0)), 0);
+  const intake = d.logged.reduce((s, i) => s + intakeKcal(i).kcal, 0) + fueling + oil + added;
   const exercise = Math.round(d.exercise.reduce((s, e) => s + (e.kcal ?? e.durationMin * (e.discipline ? sessionKcalPerMin({ discipline: e.discipline, title: e.title ?? "" }) : EA_RULES.kcalPerMinFallback)), 0));
   const mains = new Set(d.logged.map((l) => l.kind).filter((k) => MAIN.includes(k as MealSlot)));
   const complete = mains.size >= EA_RULES.minLoggedMeals;
