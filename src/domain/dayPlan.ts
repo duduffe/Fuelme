@@ -110,6 +110,8 @@ export interface DayPlan {
   isOfficeDay: boolean;
   /** Déplacement : prises hors maison (encart kit nomade + 3 Ancreurs). */
   isTravelDay: boolean;
+  /** Congés à la maison (agenda) : même journée qu'en Télétravail, étiquette « Congés ». */
+  isLeaveDay?: boolean;
   /** Transport du jour de Bureau, `null` hors Bureau. */
   commute: CommuteMode | null;
   classification: DayClassification;
@@ -160,6 +162,8 @@ export interface DayPlanInput {
   office: { yesterday: boolean; today: boolean; tomorrow: boolean };
   /** Mode Déplacement (repas hors maison, pas de vélotaf ni de boîte bureau). */
   travel?: { today: boolean; tomorrow: boolean };
+  /** Congés notés dans l'agenda : affichage seulement, aucun effet sur les calculs. */
+  leave?: boolean;
   /** Transport un jour de Bureau (défaut : vélotaf). */
   commute?: CommuteMode;
   /** Transport de la veille / du lendemain (détection du vélotaf ces jours-là). */
@@ -871,6 +875,7 @@ export function computeDayPlan(rawInput: DayPlanInput): DayPlan {
     date: input.date,
     isOfficeDay: input.office.today && !travel,
     isTravelDay: travel,
+    ...(input.leave ? { isLeaveDay: true } : {}),
     commute: input.office.today ? commute : null,
     classification,
     sessions,

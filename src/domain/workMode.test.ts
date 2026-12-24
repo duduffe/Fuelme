@@ -54,6 +54,25 @@ describe("Bureau / Télétravail depuis l'agenda de l'Athlète", () => {
   });
 });
 
+describe("étiquette « Congés »", () => {
+  const s = (evs: CalendarEvent[]) => workModeFromAgenda("2026-12-02", evs, R, O);
+  it("congés, RTT et vacances : à la maison, marqués congés", () => {
+    for (const t of ["Congés", "congé", "Conges", "RTT", "Vacances de Noël"])
+      expect(s([allDay(t)])).toMatchObject({ mode: "remote", office: false, leave: true });
+    expect(s([timed("Congés")])).toMatchObject({ leave: true });
+  });
+  it("Télétravail reste Télétravail, même si le titre parle de vacances", () => {
+    for (const t of ["Télétravail", "TT", "Télétravail (vacances scolaires)"]) expect(s([allDay(t)])?.leave).toBeUndefined();
+    expect(s([allDay("Congés annulés"), allDay("Télétravail")])?.leave).toBeUndefined();
+  });
+  it("Télétravail et Congés le même jour → Congés", () => {
+    expect(s([allDay("Télétravail"), allDay("Congés")])).toMatchObject({ leave: true, reason: "« Congés »" });
+  });
+  it("mot-clé retiré des Réglages : plus reconnu", () => {
+    expect(workModeFromAgenda("2026-12-02", [allDay("Congés")], ["télétravail"], O)).toBeNull();
+  });
+});
+
 describe("mode Déplacement", () => {
   const T = WORK_MODE_RULES.travelKeywords;
   const m = (evs: CalendarEvent[], date = "2026-12-02") => workModeFromAgenda(date, evs, R, O, T)?.mode ?? null;
