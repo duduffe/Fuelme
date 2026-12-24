@@ -42,6 +42,16 @@ describe("point des 4 semaines depuis SQLite", () => {
     expect(getSetting(db, "deficit_checkpoint").steps).toBe(0);
   });
 
+  it("plan de saison actif : kilos pris pendant les fêtes, pas de fausse stagnation avant 4 semaines de perte", () => {
+    const db = fresh();
+    setSetting(db, "season_plan", DEFAULT_SEASON);
+    setSetting(db, "body_goal", { mode: "affiner", since: "2026-12-14" });
+    // 80 kg avant les fêtes, 81 au lancement, puis −50 g par jour.
+    weigh(db, "2027-02-01", 60, (i) => (i < 32 ? 80 + i / 32 : 81 - (i - 32) * 0.05));
+    for (const d of ["2027-01-11", "2027-01-17", "2027-01-31"]) expect(loadCheckpoint(db, d).view).toMatchObject({ open: false, due: false });
+    expect(loadCheckpoint(db, "2027-02-01").view).toMatchObject({ open: true, due: false, progress: { status: "perte" } });
+  });
+
   it("fatiguée : semaine d'entretien, sans déficit ni cran", () => {
     const db = fresh();
     setSetting(db, "body_goal", { mode: "affiner", since: "2026-12-14" });

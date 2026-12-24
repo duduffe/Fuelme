@@ -94,7 +94,8 @@ export interface CheckpointView {
 
 /** Faut-il poser les questions ? Seulement en phase « m'affiner », 4 semaines après le début ou le dernier point, et en cas de stagnation. */
 export function checkpointView(a: { setting: GoalSetting; state: CheckpointState; measures: readonly BodyMeasure[]; date: IsoDate }): CheckpointView {
-  const nextFrom = a.state.nextFrom ?? addDays(a.setting.since, CHECKPOINT.everyDays);
+  const first = addDays(a.setting.since, CHECKPOINT.everyDays);
+  const nextFrom = a.state.nextFrom && a.state.nextFrom > first ? a.state.nextFrom : first;
   const progress = fourWeekProgress(a.measures, a.date);
   const open = a.setting.mode === "affiner" && a.date >= nextFrom && !(a.state.pauseUntil && a.date <= a.state.pauseUntil);
   return { due: open && progress.status === "stagnation", open, progress, nextFrom };

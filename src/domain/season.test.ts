@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { goalPhase } from "./goal";
-import { coveredFreeMeals, DEFAULT_SEASON, launchDay, launchReview, launchReviewLines, seasonPhaseOn, seasonPhases, validateSeason, waterLossOn } from "./season";
+import { goalPhase, nextMaintenanceWeek } from "./goal";
+import { coveredFreeMeals, DEFAULT_SEASON, launchDay, launchReview, launchReviewLines, seasonGoal, seasonPhaseOn, seasonPhases, validateSeason, waterLossOn } from "./season";
 import { addDays } from "./time";
 
 const S = DEFAULT_SEASON;
@@ -20,6 +20,21 @@ describe("plan de saison", () => {
       ["reprise", "2027-06-07", null],
     ]);
     for (let i = 1; i < p.length; i++) expect(p[i]!.from).toBe(addDays(p[i - 1]!.to!, 1));
+  });
+  it("point des 4 semaines et semaines d'entretien comptés depuis le lancement, puis la reprise", () => {
+    const goal = { mode: "affiner" as const, since: "2026-12-14" };
+    const since = (date: string) => seasonGoal(S, goal, date).since;
+    expect([since("2026-12-24"), since("2027-04-25"), since("2027-04-26"), since("2027-09-01")]).toEqual(["2027-01-04", "2027-01-04", "2027-06-07", "2027-06-07"]);
+    expect(nextMaintenanceWeek(since("2026-12-24"), "2026-12-24")).toBe("2027-02-22");
+    expect(nextMaintenanceWeek(since("2027-03-01"), "2027-03-01")).toBe("2027-04-19");
+    expect(nextMaintenanceWeek(since("2027-05-01"), "2027-05-01")).toBe("2027-07-26");
+    const paused = (date: string) => goalPhase({ setting: seasonGoal(S, goal, date), date }).reasons;
+    expect(paused("2027-02-01")).toEqual([]);
+    expect(paused("2027-02-22")).toEqual(["semaine_entretien"]);
+    // Lancement en milieu de semaine : le lundi de cette semaine-là. Phase relancée plus tard, ou plan désactivé : inchangé.
+    expect(seasonGoal({ ...S, launch: "2027-01-06" }, goal, "2027-01-10").since).toBe("2027-01-04");
+    expect(seasonGoal(S, { ...goal, since: "2027-02-08" }, "2027-03-01").since).toBe("2027-02-08");
+    expect(seasonGoal({ ...S, enabled: false }, goal, "2027-03-01")).toBe(goal);
   });
   it("hors du plan, ou désactivé : rien", () => {
     expect(seasonPhaseOn(S, "2026-12-25")).toBeNull();
