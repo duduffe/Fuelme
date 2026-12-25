@@ -35,7 +35,7 @@ import { getRecipe, listRecipes, type RecipeWithId } from "./recipes";
 import { weekStock, weekStockFrom } from "./purchases";
 import { takeCooked, type CookedRow } from "@/domain/cooked";
 import { mealUses, servedFresh, subtractFridge, type FridgeNeed, type FridgeUse } from "@/domain/fridge";
-import { cartMeat, cookedRows, foodsForMeal, fridgeForWeek, listFridge } from "./fridge";
+import { cartMeat, cookedRows, feedsFrom, foodsForMeal, fridgeForWeek, listFridge } from "./fridge";
 
 export interface ShoppingState {
   groups: ShoppingGroup[];
@@ -440,7 +440,7 @@ export function plannedUses(db: Db, to: IsoDate, now: LocalNow, counts: (i: Plan
   const settled = getSetting(db, "fridge_settled");
   return unnoted(db, settled ? addDays(settled, 1) : addDays(mondayOf(now.date), -7), to, now, known.dayOn).filter(counts).flatMap((i) => {
     const { ready, raw, extras } = intakeDraw(db, i, cooked, now, known);
-    const taken = mealUses([...raw, ...extras], foodsForMeal(foods, i.date).filter((f) => f.addedOn <= i.date));
+    const taken = mealUses([...raw, ...extras], foodsForMeal(foods, i.date).filter((f) => feedsFrom(f) <= i.date));
     for (const u of taken) { const f = byId.get(u.itemId)!; if (f.quantity !== null && u.quantity !== null) f.quantity -= u.quantity; }
     return [...ready, ...taken];
   });

@@ -828,6 +828,7 @@ Deuxième moitié de la même demande, validée par l'Athlète (« Parfait ces c
 - **Un repas prévu est un repas mangé** (`plannedUses`, `intakeDraw`, `settleFridge`) : « Fait » est facultatif, donc « Mon frigo » et la liste ne l'attendent pas. Avant, la liste du samedi comptait comme disponibles les aliments prévus ce week-end-là, ou mangés sans être notés : 17 à 22 articles trop justes à chaque fois, sur six semaines rejouées.
   - La liste retire seulement ce qui restera au frigo le dimanche soir, une fois mangé tout ce qui est prévu d'ici là.
   - Une journée jamais notée sort du frigo le lendemain à midi, quand « Hier : journée suivie » n'est plus proposé (`STEP_RULES.yesterdayUntil`). Corrigée plus tard, elle est recomptée.
+  - Courses cochées après coup (« Tout est acheté » le mercredi, ou à la mise à jour) : le batch et les premiers jours de la semaine prennent leur part comme si elles l'avaient été le samedi (`feedsFrom`, `stockCart`). « Tout est cuisiné » coche une liste jamais cochée : cuisiné, donc acheté.
   - « Autre chose » : rien ne sort, sauf le plat que la famille a mangé sans elle. Resto en famille : rien. En déplacement : seulement le repas de la famille. Plat raté (`loseDish`) : ses ingrédients crus comptent comme perdus.
   - Les noix que le plan ajoute sortent aussi. Chaque semaine mange d'abord ce qu'elle a acheté : le batch du dimanche ne prend pas ce que le dîner du soir attend.
   - Dans le doute, on achète : un aliment en trop se garde, un aliment qui manque est un imprévu de plus.

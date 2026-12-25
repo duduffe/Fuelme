@@ -2,7 +2,6 @@ import { and, eq } from "drizzle-orm";
 import { starchPortionG } from "@/domain/starchPortion";
 import { intakeLogKeys, type DayPlan } from "@/domain/dayPlan";
 import { loggedSize, nextExtraKey, offPlanAdvice, SKIPPED, type LoggedSize, type OffPlanAdvice, type OffPlanSize } from "@/domain/offPlan";
-import { occurrenceWeight } from "@/domain/shopping";
 import { addDays, compareLocal, type HHMM, type IsoDate, type LocalNow } from "@/domain/time";
 import type { MealSlot, MovementStatus, SessionTiming } from "@/domain/types";
 import type { Db } from "../db/client";
@@ -11,7 +10,7 @@ import type { CommuteMode } from "@/domain/constants";
 import { dayOverrides, mealLogs, workoutOverrides, workouts, type DinnerOut } from "../db/schema";
 import { getSetting, setSetting } from "../db/settings";
 import { listWorkoutsBetween } from "../db/workouts";
-import { loadPresence } from "../partner";
+import { familyAte } from "../partner";
 import { loadDayPlan } from "../plan";
 import { toLocalNow } from "../clock";
 import { athleteRecipesForDate, loadMealPlan } from "./menu";
@@ -109,18 +108,10 @@ export function setMealTime(db: Db, date: IsoDate, slot: MealSlot, time: HHMM | 
 }
 export const setBadNight = (db: Db, date: IsoDate, bad: boolean): Result => (upsertDay(db, date, { badNight: bad }), OK);
 export const setDinnerOut = (db: Db, date: IsoDate, dinnerOut: DinnerOut | null): Result => (upsertDay(db, date, { dinnerOut }), OK);
-export const dinnerOutOn = (db: Db, date: IsoDate): DinnerOut | null => db.select().from(dayOverrides).where(eq(dayOverrides.date, date)).get()?.dinnerOut ?? null;
 export const setMovementStatus = (db: Db, date: IsoDate, status: MovementStatus): Result => (upsertDay(db, date, { movementStatus: status }), OK);
 
 export const MEAL_LOG_STATUSES = ["valide", "portion_plus", "portion_moins", "hors_plan"] as const;
 export type MealLogStatus = (typeof MEAL_LOG_STATUSES)[number];
-
-/** La table était mise sans elle : le conjoint ou les enfants ont mangé le plat. Pas un soir où toute la famille est au resto. */
-function familyAte(db: Db, date: IsoDate, slot: string): boolean {
-  if (slot !== "dejeuner" && slot !== "diner") return false;
-  if (slot === "diner" && dinnerOutOn(db, date)?.who === "famille") return false;
-  return occurrenceWeight(getSetting(db, "household"), date, slot, loadPresence(db, date)[slot].present, false) > 0;
-}
 
 /** Validation 1-tap : fige la cible affichée au moment du tap (snapshot). */
 export function logMeal(db: Db, date: IsoDate, slot: string, status: MealLogStatus, now: LocalNow, offPlan: LoggedSize = "normal"): Result {

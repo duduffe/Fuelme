@@ -10,6 +10,7 @@ import { openDb, runMigrations, type Db } from "../db/client";
 import * as schema from "../db/schema";
 import { loadSeedIfEmpty } from "../db/seed";
 import { getSetting } from "../db/settings";
+import { shoppingClosed } from "./batchState";
 import { rawInFridge, readyFoods } from "./cooked";
 import { clearMealLog, logMeal, setDinnerOut, setWorkMode } from "./day";
 import { addFoods, clearFridge, listFridge, setCartFood, setMealUses, shownFridge } from "./fridge";
@@ -92,6 +93,29 @@ describe("un repas prévu est un repas mangé : le frigo et la liste de courses 
     expect(fridge(db)).toEqual(after(day(0)));
     settleFridge(db, at(day(1), "12:05"));
     expect(fridge(db)).toEqual(after(day(0)));
+  }, 30_000);
+
+  it.each(["oubliées", "notées", "d'avant la mise à jour"])("« Tout est acheté » coché le mercredi soir, journées %s : le batch et le début de semaine ont déjà pris leur part", (days) => {
+    const thursday = (late: boolean) => {
+      const db = copy();
+      if (late) cartAll(db, WEEK, at(day(-1), "18:00"), false);
+      for (let i = 0; i < 3; i++) {
+        if (days === "notées") eat(db, day(i));
+        if (days === "oubliées") settleFridge(db, at(day(i), "19:00"));
+      }
+      if (late) cartAll(db, WEEK, at(day(2), "22:00"), true);
+      settleFridge(db, at(day(3), "12:00"));
+      return listFridge(db).map((f) => `${f.name} ${Math.round(f.quantity!)}`).sort();
+    };
+    expect(thursday(true)).toEqual(thursday(false));
+  }, 30_000);
+
+  it("« Tout est cuisiné » sans avoir coché les courses : elles le sont ; une liste entamée garde ce qui n'a pas été acheté", () => {
+    const [forgotten, started] = [copy(), copy()];
+    toggleCart(started, NEXT, getWeek(started, NEXT)!.shopping.groups[0]!.items.find((i) => !i.pantry)!.key, SATURDAY);
+    for (const db of [forgotten, started]) finishBatch(db, NEXT, at(day(6), "17:00"));
+    expect([forgotten, started].map((db) => shoppingClosed(db, NEXT))).toEqual([true, false]);
+    expect(getWeek(started, NEXT)!.shopping.checked).toHaveLength(1);
   }, 30_000);
 
   it("corrigée ensuite : « autre chose » rend la boîte du midi, l'annuler la reprend", () => {

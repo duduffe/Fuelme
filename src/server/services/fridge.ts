@@ -106,6 +106,9 @@ export function foodsForMeal(foods: readonly StoredFood[], date: IsoDate): Store
   return [...usable.filter(own), ...usable.filter((f) => !own(f))];
 }
 
+/** Premier jour que nourrit un aliment : celui où il rentre ; coché en cours de semaine, le lundi de sa liste, qui la couvre en entier. */
+export const feedsFrom = (f: Pick<StoredFood, "addedOn" | "cart">): IsoDate => (f.cart && f.cart.week < f.addedOn ? f.cart.week : f.addedOn);
+
 /** Article rentré à la maison (`item`) ou non (`null`) : une seule ligne de frigo par article et par semaine. */
 export function setCartFood(db: Db, week: IsoDate, key: string, item: Pick<ShoppingItem, "name" | "quantity" | "unit"> | null, ctx: { today: IsoDate; addedBy: AddedBy }): void {
   db.delete(fridgeItems).where(and(eq(fridgeItems.cartWeek, week), eq(fridgeItems.cartKey, key))).run();

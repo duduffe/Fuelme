@@ -3,7 +3,7 @@ import type { CookedPart } from "@/domain/cooked";
 import { goesToFridge, mealUses, servedFresh, type FridgeNeed } from "@/domain/fridge";
 import { packSize } from "@/domain/leftovers";
 import { allocateStock, cutOfName, stockByCut, stockFromByCut } from "@/domain/purchases";
-import { leftToBuy } from "@/domain/shopping";
+import { leftToBuy, type ShoppingItem } from "@/domain/shopping";
 import { STEP_RULES } from "@/domain/steps";
 import { addDays, weekStart as mondayOf, type IsoDate, type LocalNow } from "@/domain/time";
 import type { MealSlot } from "@/domain/types";
@@ -11,9 +11,10 @@ import { menuStock } from "@/domain/menu";
 import type { Db } from "../db/client";
 import { fridgeItems, fridgeUses, mealLogs } from "../db/schema";
 import { getSetting, setSetting } from "../db/settings";
-import { batchDone } from "./batchState";
+import { familyAte } from "../partner";
+import { batchDone, shoppingClosed } from "./batchState";
 import { cookedDays, cookedKey, type CookingPart } from "./cooked";
-import { cookedRows, foodsForMeal, listFridge, setCartFood, setMealUses, type StoredFood } from "./fridge";
+import { cookedRows, feedsFrom, foodsForMeal, listFridge, setCartFood, setMealUses, type StoredFood } from "./fridge";
 import { decideMidweek, getWeek, intakeDraw, liveWeek, menuDays, saveStarchBags, toggleNotCooked, toggleShoppingItem, undecideMidweek, unnoted, type PlannedIntake, type ShoppingMark, type StoredWeek } from "./menu";
 import { listPurchases } from "./purchases";
 import { listRecipes } from "./recipes";
@@ -42,7 +43,7 @@ export function toggleCart(db: Db, week: IsoDate, key: string, now: LocalNow, li
     const inCart = marks.checked.includes(key);
     const owned = item && goesToFridge(item) && (inCart || (packSize(item.name, item.unit) !== null && marks.home?.includes(key)));
     // Déjà dans le chariot : « déjà à la maison » n'y change rien, ses prises non plus.
-    if (list === "cart" || (list === "home" && !inCart)) setCartFood(tx, week, key, owned ? item : null, { today: now.date, addedBy: "athlete" });
+    if (list === "cart" || (list === "home" && !inCart)) stockCart(tx, week, [{ key, item: owned ? item : null }], now);
     closeShopping(tx, week, leftToBuy(groups, marks).length === 0, now);
     return true;
   });
@@ -59,10 +60,8 @@ export function cartAll(db: Db, week: IsoDate, now: LocalNow, on: boolean): void
   const items = on ? leftToBuy(shopping.groups, shopping).flatMap((g) => g.items) : shopping.groups.flatMap((g) => g.items).filter((i) => checked.has(i.key));
   db.transaction((raw) => {
     const tx = raw as unknown as Db;
-    for (const i of items) {
-      toggleShoppingItem(tx, week, i.key);
-      setCartFood(tx, week, i.key, on && goesToFridge(i) ? i : null, { today: now.date, addedBy: "athlete" });
-    }
+    for (const i of items) toggleShoppingItem(tx, week, i.key);
+    stockCart(tx, week, items.map((i) => ({ key: i.key, item: on && goesToFridge(i) ? i : null })), now);
     closeShopping(tx, week, on, now);
   });
 }
@@ -119,11 +118,11 @@ export function settleFridge(db: Db, now: LocalNow): void {
   const settled = getSetting(db, "fridge_settled");
   if (settled && settled >= to) return;
   // Rien à sortir avant l'arrivée du plus ancien aliment.
-  const oldest = listFridge(db).map((f) => f.addedOn).sort()[0] ?? now.date;
+  const oldest = listFridge(db).map(feedsFrom).sort()[0] ?? now.date;
   const from = [oldest, addDays(to, 1 - SETTLE_BACK_DAYS), settled ? addDays(settled, 1) : oldest].sort().at(-1)!;
   db.transaction((raw) => {
     const tx = raw as unknown as Db;
-    for (const i of unnoted(tx, from, to, now)) syncMealFridge(tx, i, now, "tout", (f) => f.addedOn <= i.date);
+    for (const i of unnoted(tx, from, to, now)) syncMealFridge(tx, i, now, "tout", (f) => feedsFrom(f) <= i.date);
     setSetting(tx, "fridge_settled", to);
   });
 }
@@ -142,25 +141,41 @@ export function loseDish(db: Db, date: IsoDate, slot: MealSlot, recipeId: number
 const cookingSlot = (recipeId: number, part: CookingPart) => `cuisson:${part}:${recipeId}`;
 
 /**
- * Change ce qui est « Cuisiné » (`change`) pour ces recettes : leurs repas déjà mangés rendent leurs prises, puis les
- * reprennent sur ce qui est cuisiné ou cru. Un aliment noté après un repas n'est jamais pris pour ce repas.
+ * Change ce qui est au frigo (`change`) : les repas de la semaine déjà mangés, ceux que `wanted` retient, rendent leurs
+ * prises, puis les reprennent sur ce qui est cuisiné ou cru. Un aliment noté après un repas n'est jamais pris pour ce repas.
  */
-function recook(db: Db, week: IsoDate, recipeIds: readonly number[], now: LocalNow, change: () => void): void {
-  const byId = new Map(listRecipes(db).map((r) => [r.id, r]));
-  const slugs = new Set(recipeIds.map((id) => byId.get(id)?.slug));
+function redraw(db: Db, week: IsoDate, wanted: (recipeId: number | null) => boolean, now: LocalNow, change: () => void): void {
   const settled = getSetting(db, "fridge_settled");
   const meals = [
     ...db.select().from(mealLogs).where(gte(mealLogs.date, week)).orderBy(mealLogs.date, mealLogs.id).all().map((l) => ({ date: l.date, key: l.slot, recipeId: l.recipeId, other: l.status === "hors_plan" })),
     ...(settled ? unnoted(db, week, settled, now) : []).map((i) => ({ ...i, other: false })),
   ]
-    .filter((m) => m.recipeId !== null && (recipeIds.includes(m.recipeId) || byId.get(m.recipeId)?.ingredients.some((i) => i.base && slugs.has(i.base))))
-    .map((m) => ({ ...m, used: new Set(db.select().from(fridgeUses).where(and(eq(fridgeUses.date, m.date), eq(fridgeUses.slot, m.key))).all().map((u) => u.itemId)) }))
     // « Autre chose » : seulement si la famille a mangé le plat.
-    .filter((m) => !m.other || m.used.size > 0)
+    .filter((m) => wanted(m.recipeId) && (!m.other || familyAte(db, m.date, m.key)))
+    .map((m) => ({ ...m, used: new Set(db.select().from(fridgeUses).where(and(eq(fridgeUses.date, m.date), eq(fridgeUses.slot, m.key))).all().map((u) => u.itemId)) }))
     .sort((a, b) => a.date.localeCompare(b.date));
   for (const m of meals) setMealUses(db, m.date, m.key, []);
   change();
-  for (const m of meals) syncMealFridge(db, m, now, m.other ? "plat" : "tout", (f) => f.addedOn <= m.date || m.used.has(f.id));
+  for (const m of meals) syncMealFridge(db, m, now, m.other ? "plat" : "tout", (f) => feedsFrom(f) <= m.date || m.used.has(f.id));
+}
+
+/** Change ce qui est « Cuisiné » (`change`) : les repas de ces recettes, et ceux qui se servent de ces bases, sont recomptés. */
+function recook(db: Db, week: IsoDate, recipeIds: readonly number[], now: LocalNow, change: () => void): void {
+  const byId = new Map(listRecipes(db).map((r) => [r.id, r]));
+  const slugs = new Set(recipeIds.map((id) => byId.get(id)?.slug));
+  redraw(db, week, (id) => id !== null && (recipeIds.includes(id) || !!byId.get(id)?.ingredients.some((i) => i.base && slugs.has(i.base))), now, change);
+}
+
+/**
+ * Des articles de la liste entrent au frigo, ou en ressortent (`item` nul). Cochés après coup, ils ont déjà nourri le batch
+ * et les premiers jours de la semaine : sans cela, la liste suivante les croirait encore là.
+ */
+function stockCart(db: Db, week: IsoDate, entries: readonly { key: string; item: ShoppingItem | null }[], now: LocalNow): void {
+  redraw(db, week, () => true, now, () => {
+    for (const { key, item } of entries) setCartFood(db, week, key, item, { today: now.date, addedBy: "athlete" });
+    const done = cookedDays(db, week);
+    if (done.size) for (const c of cookings(db, week, now)) if (done.has(cookedKey(c.recipeId, c.part))) drawCooking(db, week, c, now);
+  });
 }
 
 export interface CookingTask { recipeId: number; part: CookingPart }
@@ -188,6 +203,18 @@ function cookings(db: Db, week: IsoDate, now: LocalNow) {
   ];
 }
 
+/** Ce que cette cuisson prend en cru au frigo, sans la viande déjà décomptée des achats notés. */
+function drawCooking(db: Db, week: IsoDate, c: ReturnType<typeof cookings>[number], now: LocalNow): void {
+  const slot = cookingSlot(c.recipeId, c.part);
+  const byId = new Map(listRecipes(db).map((r) => [r.id, r]));
+  const uses = (id: number) => id === c.recipeId || !!byId.get(id)?.ingredients.some((i) => i.base === c.slug);
+  const bought = purchasedMeat(db, week, (m) => uses(m.recipeId), now);
+  for (const [cut, g] of bought) bought.set(cut, g * c.share);
+  const needs = withoutPurchased(c.ingredients.filter((i) => !servedFresh(i.name)), bought);
+  setMealUses(db, week, slot, []);
+  setMealUses(db, week, slot, mealUses(needs, foodsForMeal(listFridge(db), week)));
+}
+
 /**
  * « Cuisiné » : les ingrédients crus de toute la préparation sortent du frigo, et les repas prêts (ou les grammes de
  * la base) y entrent. Ignore ce qui est déjà marqué ou n'est plus au batch de la semaine. Renvoie le nombre de marques.
@@ -204,11 +231,7 @@ export function markCooked(db: Db, week: IsoDate, tasks: readonly CookingTask[] 
     if (todo.length) recook(tx, week, todo.map((c) => c.recipeId), now, () => {
       for (const c of todo) {
         if (skipped.has(c.recipeId)) toggleNotCooked(tx, week, c.recipeId);
-        const uses = (id: number) => id === c.recipeId || !!byId.get(id)?.ingredients.some((i) => i.base === c.slug);
-        const bought = purchasedMeat(tx, week, (m) => uses(m.recipeId), now);
-        for (const [cut, g] of bought) bought.set(cut, g * c.share);
-        const needs = withoutPurchased(c.ingredients.filter((i) => !servedFresh(i.name)), bought);
-        setMealUses(tx, week, cookingSlot(c.recipeId, c.part), mealUses(needs, foodsForMeal(listFridge(tx), week)));
+        drawCooking(tx, week, c, now);
         for (const m of c.made)
           tx.insert(fridgeItems).values({
             name: byId.get(c.recipeId)!.title.slice(0, 120), quantity: m.quantity, unit: m.unit, note: null, addedOn: now.date, addedBy: "athlete",
@@ -227,6 +250,8 @@ const cookingRows = (week: IsoDate, { recipeId, part }: CookingTask) =>
 export function finishBatch(db: Db, week: IsoDate, now: LocalNow): number {
   decideMidweek(db, week, now);
   if ((getSetting(db, "batch_done_week") ?? "") < week) setSetting(db, "batch_done_week", week);
+  // Cuisiné, donc acheté : une liste jamais cochée l'est d'un coup.
+  if (!shoppingClosed(db, week) && !getWeek(db, week)?.shopping.checked.length) cartAll(db, week, now, true);
   saveStarchBags(db, week, now);
   return markCooked(db, week, "all", now);
 }
