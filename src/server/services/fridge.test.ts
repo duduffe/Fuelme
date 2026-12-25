@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { cruditeFor } from "@/domain/crudites";
 import { fridgeName, goesToFridge } from "@/domain/fridge";
 import { MEAL_SLOTS } from "@/domain/types";
-import { clearMealLog, logMeal } from "./day";
+import { clearMealLog, logMeal, setDinnerOut } from "./day";
 import { adjustCooked, cookedDays, eatCookedNow, eatNowDishes, rawInFridge, readyBases, readyFoods } from "./cooked";
 import { markCooked, setCookedDay, toggleCart, toggleSkipped, unmarkCooked } from "./fridgeSync";
 import { openDb, runMigrations } from "../db/client";
@@ -155,12 +155,12 @@ describe("Mon frigo : tenu à jour par les courses et les repas", () => {
     const starter = loadDayPlan(db, date, NOW).intakes.find((i) => i.kind === "diner")?.starter;
     expect(starter).toBeDefined();
     expect(left()).toBe(l.quantity === grams ? undefined : l.quantity! - grams);
-    // « Autre chose » : rien n'a été pris.
+    // « Autre chose » : son entrée reste, même si la famille a mangé le plat.
     logMeal(db, date, "diner", "hors_plan", NOW);
     expect(left()).toBe(l.quantity);
   });
 
-  it("repas mangé : ses ingrédients sortent ; la liste ne regonfle pas ; annulé ou « autre chose » : ils reviennent", () => {
+  it("repas mangé : ses ingrédients sortent ; la liste ne regonfle pas ; annulé ou « resto en famille » : ils reviennent", () => {
     const { db, date } = planned();
     const need = line(db, /^courgettes/).quantity;
     addFoods(db, `${need + 1000} g de courgettes, poivrons`, CTX);
@@ -174,8 +174,13 @@ describe("Mon frigo : tenu à jour par les courses et les repas", () => {
     // Même repas revalidé : pas de double retrait.
     logMeal(db, date, "diner", "portion_plus", NOW);
     expect(inFridge(db, /courgettes/)!.quantity).toBe(left);
+    // « Autre chose » : la famille a mangé le plat sans elle.
+    logMeal(db, date, "diner", "hors_plan", NOW);
+    expect(inFridge(db, /courgettes/)!.quantity).toBe(left);
+    setDinnerOut(db, date, { who: "famille", dish: null, movedTo: null, replaced: null });
     logMeal(db, date, "diner", "hors_plan", NOW);
     expect(inFridge(db, /courgettes/)!.quantity).toBe(need + 1000);
+    setDinnerOut(db, date, null);
     logMeal(db, date, "diner", "valide", NOW);
     clearMealLog(db, date, "diner");
     expect(inFridge(db, /courgettes/)!.quantity).toBe(need + 1000);

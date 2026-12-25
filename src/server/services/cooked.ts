@@ -1,26 +1,22 @@
 import { eq, gte } from "drizzle-orm";
-import { cookedFoods, type CookedFood, type CookedPart, type CookedRow } from "@/domain/cooked";
-import type { Available } from "@/domain/fridge";
+import { cookedFoods, type CookedFood, type CookedPart } from "@/domain/cooked";
+import type { Available, FridgeUse } from "@/domain/fridge";
 import { rawFoods, type RawFood, type RawSource } from "@/domain/rawFood";
 import { addDays, weekStart as mondayOf, type IsoDate, type LocalNow } from "@/domain/time";
 import { MEAL_SLOTS, type MealSlot } from "@/domain/types";
 import type { Db } from "../db/client";
 import { fridgeItems, mealLogs } from "../db/schema";
-import { listFridge } from "./fridge";
-import { eatNowPlan, getWeek, liveWeek, menuDays, slotOver } from "./menu";
+import { cookedRows, listFridge } from "./fridge";
+import { eatNowPlan, getWeek, liveWeek, menuDays, passedUses, slotOver } from "./menu";
 import { purchaseOverview } from "./purchases";
 import { listRecipes, type RecipeWithId } from "./recipes";
 import { eatNow } from "./repair";
 
-/** Lignes « Cuisiné » encore pleines de « Mon frigo ». */
-export const cookedRows = (db: Db): CookedRow[] =>
-  listFridge(db).flatMap((f) => (f.cooked && f.left ? [{ id: f.id, ...f.cooked, cookedOn: f.addedOn, left: f.left }] : []));
-
 export type ReadyFood = CookedFood<RecipeWithId>;
 
 /** Plats et bases déjà cuisinés, avec les repas de cette semaine et de la suivante qui comptent dessus. */
-export function readyFoods(db: Db, now: LocalNow): ReadyFood[] {
-  const rows = cookedRows(db);
+export function readyFoods(db: Db, now: LocalNow, passed: readonly FridgeUse[] = passedUses(db, now)): ReadyFood[] {
+  const rows = cookedRows(listFridge(db, passed));
   if (!rows.length) return [];
   const week = mondayOf(now.date);
   return cookedFoods({
@@ -72,12 +68,12 @@ export function adjustCooked(db: Db, id: number, delta: 1 | -1): boolean {
  * « Reste à cuisiner » : viande et poisson crus encore là. Un achat pesé baisse des repas mangés et des plats « Cuisiné »
  * qui l'utilisent ; ce qui vient des courses cochées suit « Mon frigo ».
  */
-export function rawInFridge(db: Db, now: LocalNow): RawFood[] {
+export function rawInFridge(db: Db, now: LocalNow, passed: readonly FridgeUse[] = passedUses(db, now)): RawFood[] {
   const recipes = listRecipes(db);
   const byId = new Map(recipes.map((r) => [r.id, r]));
   const idBySlug = new Map(recipes.map((r) => [r.slug, r.id]));
   const logs = new Map(db.select().from(mealLogs).where(gte(mealLogs.date, addDays(mondayOf(now.date), -7))).all().map((l) => [`${l.date}#${l.slot}`, l]));
-  const sources: RawSource[] = listFridge(db).filter((f) => !f.cooked).map((f) => ({ kind: "food", id: f.id, name: f.name, quantity: f.quantity, unit: f.unit, since: f.addedOn }));
+  const sources: RawSource[] = listFridge(db, passed).filter((f) => !f.cooked).map((f) => ({ kind: "food", id: f.id, name: f.name, quantity: f.quantity, unit: f.unit, since: f.addedOn }));
   const meals: { date: IsoDate; slot: MealSlot; recipe: RecipeWithId }[] = [];
   for (const week of [mondayOf(now.date), addDays(mondayOf(now.date), 7)]) {
     const live = liveWeek(db, week, now);
@@ -91,7 +87,7 @@ export function rawInFridge(db: Db, now: LocalNow): RawFood[] {
     });
     const eaten = (date: IsoDate, slot: MealSlot, r: RecipeWithId) => {
       const l = logs.get(`${date}#${slot}`);
-      return !!l && l.status !== "hors_plan" && l.recipeId === r.id;
+      return l ? l.status !== "hors_plan" && l.recipeId === r.id : slotOver(date, slot, now);
     };
     for (const [date, day] of Object.entries(live?.menu ?? {}).sort(([a], [b]) => a.localeCompare(b)))
       for (const slot of MEAL_SLOTS) {

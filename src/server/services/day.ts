@@ -2,13 +2,16 @@ import { and, eq } from "drizzle-orm";
 import { starchPortionG } from "@/domain/starchPortion";
 import { intakeLogKeys, type DayPlan } from "@/domain/dayPlan";
 import { loggedSize, nextExtraKey, offPlanAdvice, SKIPPED, type LoggedSize, type OffPlanAdvice, type OffPlanSize } from "@/domain/offPlan";
+import { occurrenceWeight } from "@/domain/shopping";
 import { addDays, compareLocal, type HHMM, type IsoDate, type LocalNow } from "@/domain/time";
 import type { MealSlot, MovementStatus, SessionTiming } from "@/domain/types";
 import type { Db } from "../db/client";
 import type { WorkMode } from "@/domain/workMode";
 import type { CommuteMode } from "@/domain/constants";
 import { dayOverrides, mealLogs, workoutOverrides, workouts, type DinnerOut } from "../db/schema";
+import { getSetting, setSetting } from "../db/settings";
 import { listWorkoutsBetween } from "../db/workouts";
+import { loadPresence } from "../partner";
 import { loadDayPlan } from "../plan";
 import { toLocalNow } from "../clock";
 import { athleteRecipesForDate, loadMealPlan } from "./menu";
@@ -112,6 +115,13 @@ export const setMovementStatus = (db: Db, date: IsoDate, status: MovementStatus)
 export const MEAL_LOG_STATUSES = ["valide", "portion_plus", "portion_moins", "hors_plan"] as const;
 export type MealLogStatus = (typeof MEAL_LOG_STATUSES)[number];
 
+/** La table était mise sans elle : le conjoint ou les enfants ont mangé le plat. Pas un soir où toute la famille est au resto. */
+function familyAte(db: Db, date: IsoDate, slot: string): boolean {
+  if (slot !== "dejeuner" && slot !== "diner") return false;
+  if (slot === "diner" && dinnerOutOn(db, date)?.who === "famille") return false;
+  return occurrenceWeight(getSetting(db, "household"), date, slot, loadPresence(db, date)[slot].present, false) > 0;
+}
+
 /** Validation 1-tap : fige la cible affichée au moment du tap (snapshot). */
 export function logMeal(db: Db, date: IsoDate, slot: string, status: MealLogStatus, now: LocalNow, offPlan: LoggedSize = "normal"): Result {
   const plan = loadMealPlan(db, date, now);
@@ -135,8 +145,8 @@ export function logMeal(db: Db, date: IsoDate, slot: string, status: MealLogStat
     .values({ date, slot, status, snapshot, recipeId })
     .onConflictDoUpdate({ target: [mealLogs.date, mealLogs.slot], set: { status, snapshot, recipeId, updatedAt: new Date().toISOString() } })
     .run();
-  // « Mon frigo » : les ingrédients du plat mangé en sortent ; « autre chose » ne prend rien.
-  syncMealFridge(db, date, slot, recipeId, now, undefined, status !== "hors_plan");
+  // « Mon frigo » : la prise en sort. « Autre chose » n'y prend rien, sauf le plat si la famille l'a mangé.
+  syncMealFridge(db, { date, key: slot, recipeId }, now, status !== "hors_plan" ? "tout" : familyAte(db, date, slot) ? "plat" : "rien");
   return OK;
 }
 
@@ -173,6 +183,9 @@ export function adviceAfter(db: Db, log: OffPlanLog, now: LocalNow, plan: DayPla
 export function clearMealLog(db: Db, date: IsoDate, slot: string): Result {
   db.delete(mealLogs).where(and(eq(mealLogs.date, date), eq(mealLogs.slot, slot))).run();
   setMealUses(db, date, slot, []);
+  // Jour déjà sorti du frigo : la prise redevient prévue, donc mangée, et sera recomptée.
+  const settled = getSetting(db, "fridge_settled");
+  if (settled && date <= settled) setSetting(db, "fridge_settled", addDays(date, -1));
   return OK;
 }
 

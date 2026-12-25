@@ -8,6 +8,7 @@ import type { Db } from "./db/client";
 import { getSetting, setSetting } from "./db/settings";
 import { loadDayPlan, officeDayInfo } from "./plan";
 import { backOn } from "./services/batchState";
+import { settleFridge } from "./services/fridgeSync";
 import { generateWeek, getWeek, menuDays } from "./services/menu";
 import { listRecipes } from "./services/recipes";
 import { repairWeek, type Repair } from "./services/repair";
@@ -22,6 +23,7 @@ import { isVacation, isVacationWeek } from "./vacations";
  * main restent), et les deux semaines se réparent dès qu'un agenda ou une séance change. Rend les repas qui ont changé.
  */
 export function keepWeekReady(db: Db, now: LocalNow): Repair[] {
+  settleFridge(db, now);
   const week = weekStart(now.date);
   const next = addDays(week, 7);
   if (weekMomentPassed(next, "menu", now) && getSetting(db, "menu_ready_week") !== next && !isVacationWeek(db, next)) {

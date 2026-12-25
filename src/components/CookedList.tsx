@@ -45,7 +45,6 @@ export function CookedList({ foods, now, eatNow }: {
             </p>
             {f.planned.length > 0 && <p className="mt-0.5 text-xs text-zinc-500">Prévu : {meals(f.planned, today)}</p>}
             {short && <p className="mt-0.5 text-xs text-amber-800 dark:text-amber-200">⚠ {f.planned.length} repas du menu comptent dessus : il en manquera {f.planned.length - f.left}.</p>}
-            {dish && f.unmarked.length > 0 && <p className="mt-0.5 text-xs text-amber-800 dark:text-amber-200">Déjà mangé {meals(f.unmarked, today)} ? Ce repas n&apos;est pas coché.</p>}
             {f.recipe.egg_status === "athlete_seule" && <p className="mt-1"><Badge tone="warn">🥚 Sans conjoint</Badge></p>}
             <div className="mt-2 flex gap-2">
               {dish ? (

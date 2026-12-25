@@ -5,7 +5,7 @@ import { baseNeeds, type MidweekInput } from "@/domain/bases";
 import { eveningTasks } from "@/domain/eveningTasks";
 import { COOKED_STARCH_CARB_RATIO } from "@/domain/constants";
 import { slotCarbTargets, annotateMenu, candidatesFor, choosePick, keptManualPicks, hardCandidates, generateWeekMenu, menuUsages, weekBatchLoad, eveningOverflow, officeBoxReady, swapPick, ROTATION_WEEKS, type MenuDay, type MenuHistoryEntry, type WeekMenu } from "@/domain/menu";
-import { weekExtras } from "@/domain/courses";
+import { intakeExtras, NUTS, weekExtras } from "@/domain/courses";
 import { ingredientTexts } from "@/domain/ingredientText";
 import type { StarchMeal } from "@/domain/batchBoxes";
 import { shoppingExport, buildShoppingList, familyLunchDay, occurrenceMeatWeight, starchNeeds, weekPreparations, type ShoppingGroup } from "@/domain/shopping";
@@ -16,7 +16,7 @@ import { weekServings, type Serving } from "@/domain/servings";
 import { mealKey, starchFrozenOn, storedFor, withBag, type StarchSource } from "@/domain/storage";
 import { affectedMeals, replacementExclusions, type AffectedMeal, type WeekMarks } from "@/domain/weekFixes";
 import type { Db } from "../db/client";
-import { weeklyMenus } from "../db/schema";
+import { mealLogs, weeklyMenus } from "../db/schema";
 import { eveningKitchenFor, eveningRules } from "../evening";
 import { richeDay } from "../riche";
 import { loadDayPlan, officeDayInfo } from "../plan";
@@ -25,16 +25,17 @@ import { guestsLookup } from "../guests";
 import { isVacation, loadVacations } from "../vacations";
 import { vacationOn } from "@/domain/vacation";
 import { withEnergy } from "@/domain/dayEnergy";
-import type { DayPlan } from "@/domain/dayPlan";
+import { intakeLogKeys, type DayPlan } from "@/domain/dayPlan";
 import { dayFats, withFats } from "@/domain/fatBudget";
 import { getSetting, setSetting } from "../db/settings";
 import { rescueDish } from "../db/recipes";
 import { backOn, batchDay, batchDone, frozenFrom, movedBatch, oneStore } from "./batchState";
 import { backThisWeekend, emptyFridge } from "./vacationReturn";
-import { listRecipes, type RecipeWithId } from "./recipes";
+import { getRecipe, listRecipes, type RecipeWithId } from "./recipes";
 import { weekStock, weekStockFrom } from "./purchases";
-import { servedFresh, subtractFridge } from "@/domain/fridge";
-import { cartMeat, fridgeForWeek } from "./fridge";
+import { takeCooked, type CookedRow } from "@/domain/cooked";
+import { mealUses, servedFresh, subtractFridge, type FridgeNeed, type FridgeUse } from "@/domain/fridge";
+import { cartMeat, cookedRows, foodsForMeal, fridgeForWeek, listFridge } from "./fridge";
 
 export interface ShoppingState {
   groups: ShoppingGroup[];
@@ -339,8 +340,7 @@ export interface CookedCover {
  * Ingrédients crus d'un seul repas, bases et féculents compris, sans arrondi d'achat (« Mon frigo »).
  * `cooked` : ce qui est déjà cuisiné n'est plus à prendre cru (reste le féculent et le dessert frais).
  */
-export function mealNeeds(db: Db, date: IsoDate, slot: MealSlot, recipeId: number, now: LocalNow, cooked?: CookedCover) {
-  const recipes = listRecipes(db);
+export function mealNeeds(db: Db, date: IsoDate, slot: MealSlot, recipeId: number, now: LocalNow, cooked?: CookedCover, recipes: readonly RecipeWithId[] = listRecipes(db)) {
   const day = Object.fromEntries(MEAL_SLOTS.map((s) => [s, { recipeId: s === slot ? recipeId : null, relaxed: [] }])) as unknown as WeekMenu[IsoDate];
   const menu: WeekMenu = { [date]: day };
   // Supplément Athlète d'une fiche : pour tous ses repas ; ce repas n'en prend que sa part.
@@ -354,6 +354,91 @@ export function mealNeeds(db: Db, date: IsoDate, slot: MealSlot, recipeId: numbe
     ? preparations.map((p) => ({ ...p, recipe: { ...p.recipe, ingredients: p.recipe.ingredients.filter((i) => servedFresh(i.name)) } }))
     : preparations;
   return buildShoppingList({ preparations: raw, starchCookedG: starchNeeds(weekStarch(db, menu, recipes, now)), bases, exact: true }).flatMap((g) => g.items);
+}
+
+/** Couvert à 80 % ou plus par la base déjà cuite : le reste n'est qu'un arrondi, rien à prendre cru. */
+const COVERED_SHARE = 0.8;
+
+/** Une prise du plan : sa clé de journal, et la fiche de son plat quand c'est un repas du menu. */
+export interface PlannedIntake { date: IsoDate; key: string; recipeId: number | null }
+
+/** Ce qu'une prise sort du frigo. */
+export interface IntakeDraw {
+  /** Son plat est une boîte déjà cuisinée. */
+  boxed: boolean;
+  /** Boîte, ou grammes de bases déjà cuites. */
+  ready: FridgeUse[];
+  /** Le reste de sa fiche, en cru. */
+  raw: FridgeNeed[];
+  /** Ce que le plan y ajoute : crudité, noix, compote, demi-banane. */
+  extras: FridgeNeed[];
+}
+
+/** `cooked` est décompté de ce que la prise y prend. `recipes` et `plan` (celui de `loadMealPlan`) : déjà lus par l'appelant. */
+export function intakeDraw(
+  db: Db, { date, key, recipeId }: PlannedIntake, cooked: CookedRow[], now: LocalNow,
+  recipes: readonly RecipeWithId[] = listRecipes(db), plan: Pick<DayPlan, "intakes" | "isTravelDay"> = loadMealPlan(db, date, now),
+): IntakeDraw {
+  const byId = new Map(recipes.map((r) => [r.id, r]));
+  const recipe = recipeId === null ? undefined : byId.get(recipeId);
+  const { intakes, isTravelDay } = plan;
+  const intake = isTravelDay ? undefined : intakes[intakeLogKeys(intakes).indexOf(key)];
+  const extras: FridgeNeed[] = intake ? intakeExtras(date, intake, recipe) : [];
+  if (intake?.fat?.nutsG) extras.push({ name: NUTS, quantity: intake.fat.nutsG, unit: "g" });
+  const slot = MEAL_SLOTS.find((s) => s === key);
+  if (!recipe || !slot) return { boxed: false, ready: [], raw: [], extras };
+  const week = mondayOf(date);
+  const dish = takeCooked(cooked, recipe, 1, { date, week });
+  const ready: FridgeUse[] = [...dish.uses];
+  const boxed = dish.taken > 0;
+  const raw = mealNeeds(db, date, slot, recipe.id, now, {
+    dish: boxed,
+    base: (id, grams, useDate) => {
+      const base = byId.get(id);
+      const got = base ? takeCooked(cooked, base, grams, { date: useDate, week }) : { taken: 0, uses: [] };
+      ready.push(...got.uses);
+      return got.taken >= grams * COVERED_SHARE ? grams : got.taken;
+    },
+  }, recipes);
+  return { boxed, ready, raw, extras };
+}
+
+/** Les prises de ces jours-là que rien ne contredit : pas encore notées, hors vacances. En déplacement, reste le repas de la famille. */
+export function unnoted(db: Db, from: IsoDate, to: IsoDate, now: LocalNow, planOn: (date: IsoDate) => Pick<DayPlan, "intakes"> = (d) => loadDayPlan(db, d, now)): PlannedIntake[] {
+  const noted = new Set(db.select().from(mealLogs).where(and(gte(mealLogs.date, from), lte(mealLogs.date, to))).all().map((l) => `${l.date}#${l.slot}`));
+  const out: PlannedIntake[] = [];
+  for (let date = from; date <= to; date = addDays(date, 1)) {
+    if (isVacation(db, date)) continue;
+    const dishes = recipesForDate(db, date);
+    for (const key of new Set([...MEAL_SLOTS, ...intakeLogKeys(planOn(date).intakes)]))
+      if (!noted.has(`${date}#${key}`)) out.push({ date, key, recipeId: dishes[key as MealSlot]?.id ?? null });
+  }
+  return out;
+}
+
+/**
+ * Ce que les prises pas encore notées sortent du frigo d'ici le jour `to`. « Fait » est facultatif : ce qui est prévu et
+ * que rien ne contredit est mangé. Sans cela, la liste du samedi compterait comme disponibles les crevettes du dimanche
+ * soir. Les jours plus anciens sont déjà sortis (`settleFridge`).
+ */
+export function plannedUses(db: Db, to: IsoDate, now: LocalNow, counts: (i: PlannedIntake) => boolean = () => true): FridgeUse[] {
+  const foods = listFridge(db);
+  if (!foods.length) return [];
+  const byId = new Map(foods.map((f) => [f.id, f]));
+  const cooked = cookedRows(foods);
+  const recipes = listRecipes(db);
+  const plans = new Map<IsoDate, DayPlan>();
+  const planOn = (date: IsoDate) => {
+    if (!plans.has(date)) plans.set(date, loadMealPlan(db, date, now));
+    return plans.get(date)!;
+  };
+  const settled = getSetting(db, "fridge_settled");
+  return unnoted(db, settled ? addDays(settled, 1) : addDays(mondayOf(now.date), -7), to, now, planOn).filter(counts).flatMap((i) => {
+    const { ready, raw, extras } = intakeDraw(db, i, cooked, now, recipes, planOn(i.date));
+    const taken = mealUses([...raw, ...extras], foodsForMeal(foods, i.date).filter((f) => f.addedOn <= i.date));
+    for (const u of taken) { const f = byId.get(u.itemId)!; if (f.quantity !== null && u.quantity !== null) f.quantity -= u.quantity; }
+    return [...ready, ...taken];
+  });
 }
 
 /**
@@ -405,8 +490,11 @@ function derive(db: Db, menu: WeekMenu, recipes: readonly RecipeWithId[], now: L
   const needs = toShop === menu ? { preparations, starchCookedG } : { preparations: preparationsFor(db, toShop, recipes), starchCookedG: starchNeeds(weekStarch(db, toShop, recipes, now)) };
   // Viande déjà achetée (« J'ai acheté ») : retirée de la liste.
   const list = buildShoppingList({ ...needs, bases, extras, ...(monday ? { stock: weekStock(db, monday), freezeFrom: frozenFrom(db, monday), oneStore: oneStore(db, monday, now.date) } : {}) });
-  // « Mon frigo » : déduit d'une seule semaine, celle dont on fait les courses (jamais deux fois le même aliment).
-  const { groups, covered } = monday === defaultMenuWeek(now.date) ? subtractFridge(list, fridgeForWeek(db, monday, marks.checked)) : { groups: list, covered: [] };
+  // « Mon frigo » : déduit d'une seule semaine, celle dont on fait les courses (jamais deux fois le même aliment), une
+  // fois mangés les repas prévus avant elle. Ceux que cette liste achète (retour de vacances) n'y prennent rien.
+  const { groups, covered } = monday === defaultMenuWeek(now.date)
+    ? subtractFridge(list, fridgeForWeek(db, monday, marks.checked, plannedUses(db, addDays(monday, -1), now, (i) => !toShop[i.date])))
+    : { groups: list, covered: [] };
   const keys = new Set(groups.flatMap((g) => g.items.map((i) => i.key)));
   return {
     shopping: {
@@ -614,6 +702,9 @@ const SLOT_OVER_AT: Record<MealSlot, string> = { petit_dejeuner: "11:00", dejeun
 /** Repas passé : un autre jour, ou plus tôt aujourd'hui. */
 export const slotOver = (date: IsoDate, slot: MealSlot, now: LocalNow): boolean => date < now.date || (date === now.date && now.time >= SLOT_OVER_AT[slot]);
 
+/** Repas déjà passés et pas encore notés : « Mon frigo » les compte comme mangés, sans attendre le lendemain. */
+export const passedUses = (db: Db, now: LocalNow): FridgeUse[] => plannedUses(db, now.date, now, (i) => slotOver(i.date, i.key as MealSlot, now));
+
 export interface PlacementOption {
   date: IsoDate;
   slot: MealSlot;
@@ -742,7 +833,7 @@ export function recipesForDate(db: Db, date: IsoDate): Partial<Record<MealSlot, 
   if (!day) return {};
   const ids = MEAL_SLOTS.map((s) => day[s]?.recipeId).filter((x): x is number => x !== null && x !== undefined);
   if (!ids.length) return {};
-  const byId = new Map(listRecipes(db).filter((r) => ids.includes(r.id)).map((r) => [r.id, r]));
+  const byId = new Map(ids.map((id) => [id, getRecipe(db, id)]));
   const out: Partial<Record<MealSlot, RecipeWithId>> = {};
   // Déplacement : petit-déjeuner, déjeuner et collation hors maison → non planifiés (même un ancien choix).
   const travel = officeDayInfo(db, date).travel;

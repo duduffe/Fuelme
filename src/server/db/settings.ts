@@ -224,6 +224,8 @@ export const SETTINGS_SCHEMA = {
   /** Dernière semaine (son lundi) dont les courses, puis le batch, sont faits. */
   shopping_done_week: isoDate.nullable().default(null),
   batch_done_week: isoDate.nullable().default(null),
+  /** Dernier jour sorti de « Mon frigo » : ses prises jamais notées y comptent comme mangées (`settleFridge`). */
+  fridge_settled: isoDate.nullable().default(null),
   /** Bases laissées au mercredi, par semaine : décidé une fois les courses faites, leur viande part au congélateur. */
   midweek_decided: z.record(isoDate, z.array(z.string().max(120)).max(20)).default({}),
   /** Féculent mis en boîte au batch pour chaque repas (« 2027-01-07:diner ») : il reste le sien si le plat change. */

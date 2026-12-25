@@ -1,7 +1,7 @@
 import type { DayPlan } from "@/domain/dayPlan";
 import { streakLine } from "@/domain/motivation";
 import { launchDay, SEASON_RULES } from "@/domain/season";
-import { nowAndNext, type Step } from "@/domain/steps";
+import { nowAndNext, STEP_RULES, type Step } from "@/domain/steps";
 import { addDays, isoWeekday, toMinutes, weekStart, type IsoDate, type LocalNow } from "@/domain/time";
 import type { WeekDay } from "@/components/WeekStrip";
 import type { Db } from "./db/client";
@@ -39,7 +39,6 @@ export interface Home {
   checkpointDue: boolean;
 }
 
-const YESTERDAY_UNTIL = "12:00";
 
 /** L'accueil de l'Athlète : la consigne de maintenant et la suivante. */
 export function loadHome(db: Db, now: LocalNow): Home {
@@ -56,7 +55,7 @@ export function loadHome(db: Db, now: LocalNow): Home {
     ctx, day, now: at.now,
     next: at.next ? { step: at.next, tomorrow: false } : tomorrow ? { step: tomorrow, tomorrow: true } : null,
     changesInS,
-    yesterday: now.time < YESTERDAY_UNTIL && toClose(db, yesterday, now) ? yesterday : null,
+    yesterday: now.time < STEP_RULES.yesterdayUntil && toClose(db, yesterday, now) ? yesterday : null,
     line: [launch === null ? "" : `Lancement, jour ${launch} sur ${SEASON_RULES.launchDays}.`, offPlanToday && !meals.todayDone ? "" : streakLine(meals, stake)].filter(Boolean).join(" "),
     checkpointDue: loadCheckpoint(db, now.date).view.due,
   };

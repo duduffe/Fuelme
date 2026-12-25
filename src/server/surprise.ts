@@ -18,6 +18,7 @@ import { moveBatch, pendingBatch, slotLabel } from "./services/batchMove";
 import { isDish, readyFoods } from "./services/cooked";
 import { adviceAfter, clearMealLog, dinnerOutOn, easyChoice, logExtra, logMeal, mealLogsFor, offPlanLogs, setBadNight, setCommuteMode, setDinnerOut, setEasy, setMealTime, setWorkMode } from "./services/day";
 import { loadFeeling, saveFeeling } from "./services/feeling";
+import { loseDish } from "./services/fridgeSync";
 import { athleteRecipesForDate, loadMealPlan } from "./services/menu";
 import { getRecipe } from "./services/recipes";
 import { rescueDish } from "./db/recipes";
@@ -146,6 +147,7 @@ async function answerNoDish(db: Db, notifier: Notifier | null, now: LocalNow, sl
     const res = logMeal(db, now.date, slot, "hors_plan", now);
     return res.ok ? { ok: true, title: `${slot === "dejeuner" ? "Déjeuner" : "Dîner"} à emporter`, lines: [DINNER_OUT] } : res;
   }
+  if (current) loseDish(db, now.date, slot, current.id, now);
   putRescue(db, now.date, slot, instead.id, now);
   repairWeek(db, weekStart(now.date), now);
   await alertConjointIfDinnerChanged(db, notifier, now, slot === "diner");
@@ -167,8 +169,10 @@ async function answerDinnerOut(db: Db, notifier: Notifier | null, now: LocalNow,
     await alertConjointIfDinnerChanged(db, notifier, now, true);
     return { ok: true, title: "Tu dînes à la maison", lines: ["Le plat prévu est de retour ce soir."] };
   }
+  // Avant de noter le repas : si toute la famille sort, personne ne mange le plat prévu.
+  setDinnerOut(db, now.date, { who, dish: null, movedTo: null, replaced: null });
   const res = logMeal(db, now.date, "diner", "hors_plan", now);
-  if (!res.ok) return res;
+  if (!res.ok) { setDinnerOut(db, now.date, null); return res; }
   const dish = athleteRecipesForDate(db, now.date).diner;
   const moved = who === "famille" ? postponeDinner(db, now) : { dish: null, movedTo: null, replaced: null };
   setDinnerOut(db, now.date, { who, ...moved });

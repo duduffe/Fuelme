@@ -46,8 +46,6 @@ export interface CookedFood<R> extends CookedRow {
   expired: boolean;
   /** Repas à venir du menu qui comptent dessus. */
   planned: PlannedMeal[];
-  /** Repas passés du menu jamais marqués comme mangés : une portion est peut-être déjà partie. */
-  unmarked: PlannedMeal[];
 }
 
 /**
@@ -74,11 +72,9 @@ export function cookedFoods<R extends CookedRecipe>(input: {
     const until = keepUntil(recipe, row.part, row.cookedOn);
     const mine = meals.filter((m) => m.recipe.id === recipe.id || (recipe.kind === "base" && m.recipe.ingredients.some((i) => i.base === recipe.slug)))
       .filter((m) => row.part === "freezer" || (m.date >= (row.part === "midweek" ? row.cookedOn : row.week) && (until === null || m.date <= until)));
-    const pick = (ms: typeof meals) => ms.map(({ date, slot }) => ({ date, slot }));
     return [{
       ...row, recipe, place: cookedPlace(recipe, row.part), until, expired: until !== null && until < input.today,
-      planned: pick(mine.filter((m) => !input.over(m.date, m.slot) && !input.logged(m.date, m.slot))),
-      unmarked: pick(mine.filter((m) => m.date >= row.week && input.over(m.date, m.slot) && !input.logged(m.date, m.slot))),
+      planned: mine.filter((m) => !input.over(m.date, m.slot) && !input.logged(m.date, m.slot)).map(({ date, slot }) => ({ date, slot })),
     }];
   }).sort((a, b) => rank(a) - rank(b) || (a.until ?? "9999").localeCompare(b.until ?? "9999") || a.recipe.slug.localeCompare(b.recipe.slug));
 }

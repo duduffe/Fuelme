@@ -27,14 +27,14 @@ describe("déjà cuisiné", () => {
     expect(keepUntil(base, "freezer", "2026-12-20")).toBeNull();
   });
 
-  it("le plus urgent d'abord, le congélateur à la fin ; repas prévus et repas passés non cochés", () => {
+  it("le plus urgent d'abord, le congélateur à la fin ; seuls les repas à venir sont « prévus »", () => {
     const foods = cookedFoods({
       rows: [row({ id: 1, recipeId: 2 }), row({ id: 2, recipeId: 3, left: 600 }), row({ id: 3 })], recipes: [chili, soup, base, wok],
       menu: menu({ "2026-12-21#diner": 1, "2026-12-22#diner": 1, "2026-12-23#dejeuner": 4 }), today: "2026-12-22",
       over: (d) => d < "2026-12-22", logged: () => false,
     });
     expect(foods.map((f) => [f.recipe.slug, f.place, f.expired])).toEqual([["chili", "frigo", false], ["base-poulet", "sous_vide", false], ["soupe", "congelateur", false]]);
-    expect(foods[0]).toMatchObject({ planned: [{ date: "2026-12-22", slot: "diner" }], unmarked: [{ date: "2026-12-21", slot: "diner" }] });
+    expect(foods[0]!.planned).toEqual([{ date: "2026-12-22", slot: "diner" }]);
     expect(foods[1]!.planned).toEqual([{ date: "2026-12-23", slot: "dejeuner" }]);
   });
 

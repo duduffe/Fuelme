@@ -34,6 +34,8 @@ export function mealCourses(intake: Pick<Intake, "kind" | "starter">, recipe: Co
 }
 
 const COMPOTE = "compote sans sucres ajoutés (gourdes)";
+/** Les noix que le plan ajoute à une prise. */
+export const NUTS = "cerneaux de noix";
 export interface IntakeExtra { name: string; quantity: number; unit: "g" | "piece" }
 
 /**
@@ -100,7 +102,7 @@ export function weekExtras(days: readonly { plan: Pick<DayPlan, "date" | "intake
       source: [compotes.seances > 0 ? `Avant les séances : ${compotes.seances}` : null, compotes.desserts > 0 ? `Desserts des repas sans entrée : ${compotes.desserts}` : null].filter(Boolean).join(" ; "),
     });
   if (oilMl > 0) out.push({ name: "huile de colza vierge (à cru)", quantity: oilMl, unit: "ml", store: "gms", pantry: true, source: "Entrées et assaisonnement de la semaine" });
-  if (nutsG > 0) out.push({ name: "cerneaux de noix", quantity: nutsG, unit: "g", store: "gms", pantry: true, source: "Bons lipides de la semaine, à la collation" });
+  if (nutsG > 0) out.push({ name: NUTS, quantity: nutsG, unit: "g", store: "gms", pantry: true, source: "Bons lipides de la semaine, à la collation" });
   if (syrupTbsp > 0) out.push({ name: `${SYRUP.name} (avec sucre, pas « zéro »)`, quantity: syrupTbsp * SYRUP.spoonMl, unit: "ml", store: "gms", pantry: true, source: "Gourdes des séances" });
   if (wheyG > 0) out.push({ name: "Clear Whey", quantity: wheyG, unit: "g", store: "en_ligne", pantry: true, source: "En-cas et shakers des séances" });
   return out;

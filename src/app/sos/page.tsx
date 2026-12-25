@@ -14,6 +14,7 @@ import { eatNowDishes, isDish, rawInFridge, readyBases, readyFoods } from "@/ser
 import { RawList } from "@/components/RawList";
 import { quickIdeas } from "@/domain/rawFood";
 import { fridgeMatches, sameProduct } from "@/domain/fridge";
+import { passedUses } from "@/server/services/menu";
 import { listRecipes } from "@/server/services/recipes";
 
 export const dynamic = "force-dynamic";
@@ -37,12 +38,13 @@ export default async function SosPage() {
   const week = weekStart(now.date);
   const catalog = listRecipes(getDb());
   // Viande et poisson crus encore là, avec les recettes rapides qui les cuisinent.
-  const raw = rawInFridge(getDb(), now);
+  const passed = passedUses(getDb(), now);
+  const raw = rawInFridge(getDb(), now, passed);
   const have = (name: string) => raw.some((f) => sameProduct(f.label, name, f.cut ?? undefined));
   // Déjà cuisiné : le repas le plus rapide. Une base cuite donne un plat d'assemblage.
   const role = await currentRole();
   const flash = await readFlash();
-  const ready = readyFoods(getDb(), now).filter((f) => !f.expired);
+  const ready = readyFoods(getDb(), now, passed).filter((f) => !f.expired);
   const dishes = ready.filter(isDish);
   const assemblies = fridgeMatches(readyBases(ready), catalog).filter((m) => m.recipe.slots.includes("diner") || m.recipe.slots.includes("dejeuner"))
     .sort((a, b) => a.minutes - b.minutes).slice(0, SHOWN_ASSEMBLIES);

@@ -689,7 +689,7 @@ Source : document « Nutrition sportive femme 40+ : avis d'une équipe de nutrit
 - **Limites** : « Régénérer » ne met en avant que la viande pesée, pas les légumes ni les laitages du frigo. Un plat du batch qui se garde 3 jours n'est pas proposé à partir du jeudi, même cuisiné le jour même.
 - **Frigo tenu à jour tout seul** (Athlète, 21 décembre 2026 : « Oui ajoute ça » ; `src/server/services/fridgeSync.ts`, migration 0024) :
   - **Article coché « dans le chariot »** → il entre dans le frigo avec sa quantité ; décoché, il en ressort. Il reste coché dans la liste. Exceptions : fond de placard et lignes vagues (« crudités pour les entrées… »).
-  - **Repas marqué comme mangé** (appli ou Telegram) → ses ingrédients crus sortent du frigo : part de la famille et des invités, supplément Athlète du repas, féculent, et ingrédients des bases. « Autre chose » ne retire rien ; annuler le repas rend tout. Quantité inconnue : l'aliment reste avec « encore là ? ».
+  - **Repas marqué comme mangé** (appli ou Telegram) → ses ingrédients crus sortent du frigo : part de la famille et des invités, supplément Athlète du repas, féculent, et ingrédients des bases. « Autre chose » ne retire rien ; annuler le repas rend tout. Quantité inconnue : l'aliment reste avec « encore là ? ». Complété le 24 décembre par « Un repas prévu est un repas mangé » (La semaine et les imprévus, Les courses).
   - Les prises sont gardées à part (`fridge_uses`), et la liste de courses compte ce que les repas de la semaine ont déjà mangé : elle ne regonfle pas après un repas.
   - **Viande cochée** : elle guide « Régénérer » et « Changer » comme un achat noté. Dans Mon frigo, une recette qui prendrait une viande prévue pour un autre repas le signale.
   - **Limites** : les articles cochés avant cette version n'y entrent pas ; quantités estimées d'après les fiches.
@@ -700,7 +700,7 @@ Source : document « Nutrition sportive femme 40+ : avis d'une équipe de nutrit
   - **SOS Imprévu** (et `/sos` sur Telegram) : plats déjà cuisinés en premier, le plus urgent d'abord, congélateur à la fin ; puis plats d'assemblage faisables avec une base cuite (page seulement).
   - **« Manger ce soir / ce midi »** : le plat passe au prochain repas du jour et échange sa place avec le repas où il était prévu ; si le plat remplacé n'y convient pas, ce repas devient libre. Mêmes contraintes que « Choisir un plat », allergie comprise.
   - **« Reste à cuisiner »** (Athlète, même jour : « savoir ce qu'il reste à cuisiner au frigo, par exemple des escalopes de poulet ou un steak » ; `src/domain/rawFood.ts`) : dans Mon frigo et SOS, la viande et le poisson crus encore là, le plus ancien d'abord, avec le repas qui les attend. Un achat pesé baisse des repas mangés et des plats « Cuisiné ». Viande notée depuis plus de 2 jours : rappel « à cuisiner ou à congeler ». En SOS, jusqu'à 3 recettes de 35 min au plus par aliment (remplace « Dans le garde-manger », qui ne montrait que la viande pesée non prévue). Gnocchi et quenelles y sont, pas le jambon ni les produits déjà cuits. « Steak » seul = bœuf à griller.
-  - **Limites** : seulement ce qui passe par le batch, pas les cuissons du jour ; un repas passé jamais coché compte encore comme prêt (l'écran pose la question, « −1 » corrige).
+  - **Limites** : seulement ce qui passe par le batch, pas les cuissons du jour. Un repas passé jamais coché compte comme mangé (depuis le 24 décembre) ; « −1 » et « +1 » corrigent.
 - Tests : `fridge.test.ts` (domaine et serveur), `cooked.test.ts`, `rawFood.test.ts`.
 
 ## Invités (décembre 2026, validé par l'Athlète)
@@ -825,6 +825,15 @@ Deuxième moitié de la même demande, validée par l'Athlète (« Parfait ces c
 - **Article introuvable** : « Il en manque » change les repas qui en avaient besoin et dit quoi prendre à la place, dans le même magasin. Liste terminée : plus rien ne s'y ajoute. Moules : le lundi seulement.
 - **Un autre jour** que le samedi (retour de vacances, batch déplacé, samedi manqué) : tout au supermarché, 1 h 15. Le dimanche, 10 h, sinon 11 h 30 ou 9 h : il ferme à 13 h.
 
+- **Un repas prévu est un repas mangé** (`plannedUses`, `intakeDraw`, `settleFridge`) : « Fait » est facultatif, donc « Mon frigo » et la liste ne l'attendent pas. Avant, la liste du samedi comptait comme disponibles les aliments prévus ce week-end-là, ou mangés sans être notés : 17 à 22 articles trop justes à chaque fois, sur six semaines rejouées.
+  - La liste retire seulement ce qui restera au frigo le dimanche soir, une fois mangé tout ce qui est prévu d'ici là.
+  - Une journée jamais notée sort du frigo le lendemain à midi, quand « Hier : journée suivie » n'est plus proposé (`STEP_RULES.yesterdayUntil`). Corrigée plus tard, elle est recomptée.
+  - « Autre chose » : rien ne sort, sauf le plat que la famille a mangé sans elle. Resto en famille : rien. En déplacement : seulement le repas de la famille. Plat raté (`loseDish`) : ses ingrédients crus comptent comme perdus.
+  - Les noix que le plan ajoute sortent aussi. Chaque semaine mange d'abord ce qu'elle a acheté : le batch du dimanche ne prend pas ce que le dîner du soir attend.
+  - Dans le doute, on achète : un aliment en trop se garde, un aliment qui manque est un imprévu de plus.
+  - Le frigo et la liste seulement : ni l'énergie disponible, ni les séries, ni le bilan ne s'en servent.
+  - Vérifié sur six semaines : la liste du samedi matin est celle du dimanche soir, à un citron près, que les journées soient notées ou oubliées ; une liste achetée ne se rouvre pas.
+
 ### Le batch
 - **Dimanche 14 h 30, une étape à la fois** (`batchLive.ts`, `batchSteps.ts`, `services/batchRun.ts`) : un ordre, ses pesées, un bouton (« C'est lancé », « C'est fait »). L'heure réelle de chaque geste recalcule la suite ; « 5 min de plus » et « Fais sans ce plat » aussi. Telegram prévient à chaque fin de cuisson, même écran éteint. Bilan de la semaine à 18 h, après le batch.
 - **La suite le mercredi** (`midweekPlan`, consigne « Cuis la suite de la semaine ») : une ou deux bases des repas de jeudi à dimanche, sur la même page et de la même façon, deux heures avant le dîner. La veille au soir, une consigne sort la viande du congélateur ; le sac du lendemain attend la fin de la cuisson.
@@ -878,4 +887,4 @@ Quand les vacances ont pris le dimanche, il n'y a eu ni courses ni batch (`src/s
 
 ### Vérifié
 - Huit semaines rejouées minute par minute, du 28 décembre au 21 février : les 56 jours passent. 7 à 12 messages par jour, chacun à son heure, aucun pendant une séance. Suivis à la lettre, l'énergie disponible reste entre 31,2 et 37,8.
-- Tests : `usualSessions`, `catchUp`, `easySession`, `dayEnergy`, `bodyTrend`, `storage`, `batchLive`, `batchSteps`, `batchBoxes`, `batchMove`, `servings`, `weekFixes`, `vacation`, `shopping`, `steps`, `conjoint`, `surprise`, `weekReady`, `usual`, et dans `services/` : `repair`, `weekTasks`, `batchRun`, `batchMove`, `vacationReturn`.
+- Tests : `usualSessions`, `catchUp`, `easySession`, `dayEnergy`, `bodyTrend`, `storage`, `batchLive`, `batchSteps`, `batchBoxes`, `batchMove`, `servings`, `weekFixes`, `vacation`, `shopping`, `steps`, `conjoint`, `surprise`, `weekReady`, `usual`, et dans `services/` : `repair`, `weekTasks`, `batchRun`, `batchMove`, `vacationReturn`, `fridgePlan`.

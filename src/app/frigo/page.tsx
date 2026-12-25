@@ -20,7 +20,7 @@ import { CookedList } from "@/components/CookedList";
 import { RawList } from "@/components/RawList";
 import { eatNowDishes, rawInFridge, readyBases, readyFoods } from "@/server/services/cooked";
 import { fridgeView } from "@/server/services/fridge";
-import { defaultMenuWeek, liveWeek, menuDays, placementOptions, slotOver } from "@/server/services/menu";
+import { defaultMenuWeek, liveWeek, menuDays, passedUses, placementOptions, slotOver } from "@/server/services/menu";
 import { purchaseOverview } from "@/server/services/purchases";
 import { listRecipes, type RecipeWithId } from "@/server/services/recipes";
 import { currentRole } from "@/server/session";
@@ -55,15 +55,16 @@ export default async function FridgePage({ searchParams }: { searchParams: Promi
   const stored = liveWeek(db, week, now);
   const recipes = listRecipes(db);
   const meat = purchaseOverview(db, week, stored?.menu ?? null, menuDays(db, week, now));
-  const cooked = readyFoods(db, now);
-  const view = fridgeView(db, meat, recipes, readyBases(cooked));
+  const passed = passedUses(db, now);
+  const cooked = readyFoods(db, now, passed);
+  const view = fridgeView(db, meat, recipes, readyBases(cooked), passed);
   const canEdit = role === "athlete";
   const flash = await readFlash();
   const weeks = [...new Set([weekStart(now.date), addDays(weekStart(now.date), 7), week])].sort();
   const unplanned = meat.cuts.filter((c) => c.recipes > 0 && c.meals.length === 0);
   const toWeigh = view.items.filter((i) => i.cuts.length > 0 && !i.cart);
   const weighed = new Set(toWeigh.map((i) => i.id));
-  const raw = rawInFridge(db, now).map((f) => ({ ...f, sources: f.sources.filter((x) => x.kind === "purchase" || !weighed.has(x.id)) })).filter((f) => f.sources.length > 0);
+  const raw = rawInFridge(db, now, passed).map((f) => ({ ...f, sources: f.sources.filter((x) => x.kind === "purchase" || !weighed.has(x.id)) })).filter((f) => f.sources.length > 0);
   const rawIds = new Set(raw.flatMap((f) => f.sources.filter((x) => x.kind === "food").map((x) => x.id)));
   const foods = view.items.filter((i) => !weighed.has(i.id) && !rawIds.has(i.id));
   const empty = view.items.length === 0 && meat.cuts.length === 0 && cooked.length === 0;
@@ -267,7 +268,7 @@ export default async function FridgePage({ searchParams }: { searchParams: Promi
               ))}
             </ul>
           )}
-          <p className="mt-2 text-xs text-zinc-500">Un article coché dans Courses arrive ici ; un repas marqué comme mangé retire ses ingrédients, un plat marqué « Cuisiné » dans Batch aussi. Touche un aliment pour l&apos;enlever.</p>
+          <p className="mt-2 text-xs text-zinc-500">Un article coché dans Courses arrive ici. Un repas passé en retire ses ingrédients, sauf si tu as noté « autre chose » ; un plat « Cuisiné » dans Batch aussi. Touche un aliment pour l&apos;enlever.</p>
           {foods.some((i) => i.unused) && <p className="mt-2 text-xs text-zinc-500">Sans recette au catalogue : {foods.filter((i) => i.unused).map((i) => i.name).join(", ")}.</p>}
           {view.items.length > 1 && (
             <form action={clearFridgeAction} className="mt-2">

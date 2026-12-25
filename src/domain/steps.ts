@@ -158,6 +158,8 @@ export const STEP_RULES = {
   catchUpMin: 60,
   /** Courses et batch laissent ce temps avant une séance : l'en-cas, puis se changer. */
   beforeSessionMin: 45,
+  /** « Hier : journée suivie » est proposé jusque-là ; ensuite, hier est compté comme prévu au frigo. */
+  yesterdayUntil: "12:00" as HHMM,
 } as const;
 
 const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
