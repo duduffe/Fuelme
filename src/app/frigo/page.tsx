@@ -57,7 +57,7 @@ export default async function FridgePage({ searchParams }: { searchParams: Promi
   const meat = purchaseOverview(db, week, stored?.menu ?? null, menuDays(db, week, now));
   const passed = passedUses(db, now);
   const cooked = readyFoods(db, now, passed);
-  const view = fridgeView(db, meat, recipes, readyBases(cooked), passed);
+  const view = fridgeView(db, now, meat, recipes, readyBases(cooked), passed);
   const canEdit = role === "athlete";
   const flash = await readFlash();
   const weeks = [...new Set([weekStart(now.date), addDays(weekStart(now.date), 7), week])].sort();

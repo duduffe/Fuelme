@@ -49,4 +49,20 @@ describe("déjà cuisiné", () => {
     expect(takeCooked(rows, base, 400, { date: "2026-12-24", week: WEEK })).toEqual({ taken: 400, uses: [{ itemId: 3, quantity: 400 }] });
     expect(takeCooked(rows, base, 1000, { date: "2026-12-22", week: WEEK }).taken).toBe(200);
   });
+
+  it("une cuisson d'une autre semaine ne sert plus si elle est périmée ou s'il n'en reste qu'un fond", () => {
+    const next = { date: "2026-12-28", week: "2026-12-28" };
+    const rows = () => [row({ id: 1, recipeId: 3, left: 400 }), row({ id: 2, recipeId: 3, part: "freezer", left: 80 }), row({ id: 3, recipeId: 3, part: "freezer", left: 240 })];
+    expect(takeCooked(rows(), base, 1000, next)).toEqual({ taken: 240, uses: [{ itemId: 3, quantity: 240 }] });
+    // Dans sa semaine, tout sert, même mangé un jour trop tard.
+    expect(takeCooked(rows(), base, 1000, { date: "2026-12-27", week: WEEK }).taken).toBe(720);
+  });
+
+  it("ce qui ne servira plus s'en va tout seul : un fond de base que rien n'attend, un plat périmé à la fin de sa semaine", () => {
+    const shown = (today: string, rows: CookedRow[]) => cookedFoods({ rows, recipes: [chili, soup, base, wok], menu: menu({ "2026-12-23#dejeuner": 4 }), today, over: (d) => d < today, logged: () => false }).map((f) => f.id);
+    const rows = [row({ id: 1, recipeId: 3, left: 70 }), row({ id: 2 }), row({ id: 3, recipeId: 2 }), row({ id: 4, recipeId: 3, part: "freezer", left: 240 })];
+    expect(shown("2026-12-22", rows)).toEqual([2, 1, 3, 4]);
+    expect(shown("2026-12-24", rows)).toEqual([2, 3, 4]);
+    expect(shown("2026-12-28", rows)).toEqual([3, 4]);
+  });
 });

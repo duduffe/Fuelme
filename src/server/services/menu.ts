@@ -498,7 +498,7 @@ function derive(db: Db, menu: WeekMenu, recipes: readonly RecipeWithId[], now: L
   // « Mon frigo » : déduit d'une seule semaine, celle dont on fait les courses (jamais deux fois le même aliment), une
   // fois mangés les repas prévus avant elle. Ceux que cette liste achète (retour de vacances) n'y prennent rien.
   const { groups, covered } = monday === defaultMenuWeek(now.date)
-    ? subtractFridge(list, fridgeForWeek(db, monday, marks.checked, plannedUses(db, addDays(monday, -1), now, (i) => !toShop[i.date])))
+    ? subtractFridge(list, fridgeForWeek(db, monday, [...marks.checked, ...(marks.home ?? [])], plannedUses(db, addDays(monday, -1), now, (i) => !toShop[i.date])))
     : { groups: list, covered: [] };
   const keys = new Set(groups.flatMap((g) => g.items.map((i) => i.key)));
   return {

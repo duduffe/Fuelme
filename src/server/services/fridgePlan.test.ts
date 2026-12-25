@@ -3,6 +3,8 @@ import { drizzle } from "drizzle-orm/better-sqlite3";
 import { beforeAll, describe, expect, it } from "vitest";
 import { intakeLogKeys } from "@/domain/dayPlan";
 import { meatCutsOf } from "@/domain/fridge";
+import { packSize } from "@/domain/leftovers";
+import { shoppingKey } from "@/domain/shopping";
 import { addDays, type IsoDate, type LocalNow } from "@/domain/time";
 import { openDb, runMigrations, type Db } from "../db/client";
 import * as schema from "../db/schema";
@@ -10,8 +12,8 @@ import { loadSeedIfEmpty } from "../db/seed";
 import { getSetting } from "../db/settings";
 import { rawInFridge, readyFoods } from "./cooked";
 import { clearMealLog, logMeal, setDinnerOut, setWorkMode } from "./day";
-import { addFoods, clearFridge, listFridge, setCartFood } from "./fridge";
-import { cartAll, finishBatch, loseDish, settleFridge } from "./fridgeSync";
+import { addFoods, clearFridge, listFridge, setCartFood, setMealUses, shownFridge } from "./fridge";
+import { cartAll, finishBatch, loseDish, settleFridge, toggleCart } from "./fridgeSync";
 import { generateWeek, getWeek, liveWeek, loadMealPlan, passedUses, plannedUses, unnoted } from "./menu";
 import { listRecipes } from "./recipes";
 
@@ -194,5 +196,61 @@ describe("les bons aliments pour le bon repas", () => {
     for (let i = 7; i < 14; i++) eat(db, day(i));
     expect(left(NEXT)).toBeLessThan(5000);
     expect(left(WEEK)).toBe(kept);
+  }, 30_000);
+});
+
+describe("personne ne fait l'inventaire du frigo", () => {
+  const bought = { today: day(-2), addedBy: "athlete" } as const;
+  /** Un article de la liste suivante, avec la quantité que le frigo ne couvre pas. */
+  const wanted = (ok: (name: string, i: { quantity: number; unit: "g" | "ml" | "piece" }) => boolean) => [...list(copy(), SATURDAY)].find(([name, i]) => ok(name, i))!;
+
+  it("un petit paquet acheté pour 10 g n'est pas redemandé la semaine suivante ; « j'en ai déjà » compte le paquet aussi", () => {
+    const [name, { unit }] = wanted((n, i) => i.quantity <= (packSize(n, i.unit) ?? 0) / 2);
+    const db = copy();
+    setCartFood(db, WEEK, "essai", { name, quantity: 10, unit }, bought);
+    expect(list(db, SATURDAY).has(name)).toBe(false);
+
+    const home = copy();
+    const row = () => listFridge(home).find((f) => f.cart?.week === NEXT);
+    toggleCart(home, NEXT, shoppingKey(name, unit), SATURDAY, "home");
+    expect(row()?.quantity).toBe(packSize(name, unit));
+    // Toujours sur la liste, rangé « à la maison ».
+    expect(list(home, SATURDAY).has(name)).toBe(true);
+    toggleCart(home, NEXT, shoppingKey(name, unit), SATURDAY, "home");
+    expect(row()).toBeUndefined();
+    // Un produit frais à la maison : on ne sait pas combien, la liste suivante le redemandera.
+    const [fresh, item] = wanted((n) => /^skyr/.test(n));
+    toggleCart(home, NEXT, shoppingKey(fresh, item.unit), SATURDAY, "home");
+    expect(row()).toBeUndefined();
+  }, 30_000);
+
+  it("une miette n'est ni montrée ni retirée de la liste ; ce qui fait un repas, si", () => {
+    const [name, item] = wanted((n) => /^skyr/.test(n));
+    const left = (grams: number) => {
+      const db = copy();
+      setCartFood(db, WEEK, "essai", { name: "skyr 0 %", quantity: 500, unit: "g" }, bought);
+      const { id } = listFridge(db).find((f) => f.cart?.key === "essai")!;
+      setMealUses(db, day(-1), "essai", [{ itemId: id, quantity: 500 - grams }]);
+      return { shown: shownFridge(db, SATURDAY).some((f) => f.id === id), saved: item.quantity - (list(db, SATURDAY).get(name)?.quantity ?? 0) };
+    };
+    expect(left(40)).toEqual({ shown: false, saved: 0 });
+    expect(left(200)).toEqual({ shown: true, saved: 200 });
+  }, 30_000);
+
+  it("un reste frais ne compte que jusqu'à la semaine qui suit la sienne ; un surgelé, tant qu'il en reste", () => {
+    const [name, item] = wanted((n) => /^skyr/.test(n));
+    const saved = (week: IsoDate) => {
+      const db = copy();
+      setCartFood(db, week, "essai", { name: "skyr 0 %", quantity: 300, unit: "g" }, { ...bought, today: addDays(week, -2) });
+      return item.quantity - (list(db, SATURDAY).get(name)?.quantity ?? 0);
+    };
+    expect([saved(WEEK), saved(day(-7))]).toEqual([300, 0]);
+    const db = copy();
+    for (const [key, food] of [["frais", "skyr 0 %"], ["surgele", "framboises surgelées"]] as const) setCartFood(db, day(-14), key, { name: food, quantity: 300, unit: "g" }, { ...bought, today: day(-16) });
+    const shown = shownFridge(db, SATURDAY).flatMap((f) => (f.cart?.week === day(-14) ? [f.cart.key] : []));
+    expect(shown).toEqual(["surgele"]);
+    // Noté à la main : il reste jusqu'à ce qu'on le retire.
+    addFoods(db, "framboises", { weekStart: day(-14), today: day(-16), addedBy: "athlete" });
+    expect(shownFridge(db, SATURDAY).some((f) => f.name === "framboises")).toBe(true);
   }, 30_000);
 });

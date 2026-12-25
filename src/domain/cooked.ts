@@ -1,7 +1,8 @@
+import { CRUMB } from "./leftovers";
 import type { WeekMenu } from "./menu";
 import type { Recipe } from "./recipe.schema";
 import { keepDays } from "./riche";
-import { addDays, type IsoDate } from "./time";
+import { addDays, weekStart, type IsoDate } from "./time";
 import { MEAL_SLOTS, type MealSlot } from "./types";
 
 /**
@@ -48,9 +49,13 @@ export interface CookedFood<R> extends CookedRow {
   planned: PlannedMeal[];
 }
 
+/** Fond d'une base, trop petit pour un repas. */
+const scrap = (r: Pick<CookedRecipe, "kind">, left: number) => r.kind === "base" && left < CRUMB.proteinG;
+
 /**
  * Tout ce qui est déjà cuisiné, le plus urgent d'abord, le congélateur à la fin (il faut le temps de décongeler).
- * `over` : repas passé ; `logged` : repas déjà noté dans l'appli.
+ * `over` : repas passé ; `logged` : repas déjà noté dans l'appli. Ce qui ne servira plus s'en va tout seul : un fond de
+ * base dès qu'aucun repas de sa semaine ne l'attend, un plat périmé à la fin de sa semaine.
  */
 export function cookedFoods<R extends CookedRecipe>(input: {
   rows: readonly CookedRow[];
@@ -76,13 +81,15 @@ export function cookedFoods<R extends CookedRecipe>(input: {
       ...row, recipe, place: cookedPlace(recipe, row.part), until, expired: until !== null && until < input.today,
       planned: mine.filter((m) => !input.over(m.date, m.slot) && !input.logged(m.date, m.slot)).map(({ date, slot }) => ({ date, slot })),
     }];
-  }).sort((a, b) => rank(a) - rank(b) || (a.until ?? "9999").localeCompare(b.until ?? "9999") || a.recipe.slug.localeCompare(b.recipe.slug));
+  }).filter((f) => (f.week < weekStart(input.today) ? !f.expired && !scrap(f.recipe, f.left) : f.planned.length > 0 || !scrap(f.recipe, f.left)))
+    .sort((a, b) => rank(a) - rank(b) || (a.until ?? "9999").localeCompare(b.until ?? "9999") || a.recipe.slug.localeCompare(b.recipe.slug));
 }
 
 /**
  * Un repas prend `quantity` (repas ou grammes) sur ce qui est déjà cuisiné : d'abord ce qui périme en premier, le
  * congélateur ensuite, un reste périmé en dernier. Une cuisson d'une autre semaine, ou du mercredi, ne sert que les
- * repas qui la suivent. Renvoie ce qui a été pris et par ligne ; `rows` est mis à jour.
+ * repas qui la suivent ; celle d'une autre semaine, si elle est encore bonne et fait un repas. Renvoie ce qui a été pris
+ * et par ligne ; `rows` est mis à jour.
  */
 export function takeCooked(rows: CookedRow[], recipe: CookedRecipe, quantity: number, meal: { date: IsoDate; week: IsoDate }): { taken: number; uses: { itemId: number; quantity: number }[] } {
   const rank = (r: CookedRow) => {
@@ -91,6 +98,7 @@ export function takeCooked(rows: CookedRow[], recipe: CookedRecipe, quantity: nu
   };
   const usable = rows
     .filter((r) => r.recipeId === recipe.id && r.left > 0 && ((r.week === meal.week && r.part !== "midweek") || r.cookedOn <= meal.date))
+    .filter((r) => r.week === meal.week || (rank(r) !== "2" && !scrap(recipe, r.left)))
     .sort((a, b) => rank(a).localeCompare(rank(b)) || a.id - b.id);
   let rest = quantity;
   const uses: { itemId: number; quantity: number }[] = [];

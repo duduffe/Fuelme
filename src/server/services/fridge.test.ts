@@ -24,7 +24,7 @@ const fresh = () => {
   return h.db;
 };
 type Db = ReturnType<typeof fresh>;
-const view = (db: Db) => fridgeView(db, purchaseOverview(db, WEEK, getWeek(db, WEEK)?.menu ?? null, menuDays(db, WEEK, NOW)), listRecipes(db));
+const view = (db: Db) => fridgeView(db, NOW, purchaseOverview(db, WEEK, getWeek(db, WEEK)?.menu ?? null, menuDays(db, WEEK, NOW)), listRecipes(db));
 
 describe("Mon frigo (SQLite)", () => {
   it("viande pesée → achat de la semaine ; le reste → frigo ; doublon mis à jour ; suppression", () => {
@@ -283,7 +283,7 @@ describe("Mon frigo : plats « Cuisiné » au batch", () => {
     const meal = base.planned[0]!;
     logMeal(db, meal.date, meal.slot, "valide", { date: meal.date, time: "23:00" });
     expect(cookedLeft(db, base.recipe.id)).toBeLessThan(foods.filter((f) => f.recipe.id === base.recipe.id).reduce((n, f) => n + f.left, 0));
-    const matches = fridgeView(db, purchaseOverview(db, WEEK, null, []), listRecipes(db), readyBases(foods)).main;
+    const matches = fridgeView(db, SUNDAY, purchaseOverview(db, WEEK, null, []), listRecipes(db), readyBases(foods)).main;
     expect(matches.some((m) => m.recipe.ingredients.some((i) => i.base === base.recipe.slug))).toBe(true);
   }, 20_000);
   const cookedLeft = (db: Db, id: number) => listFridge(db).filter((f) => f.cooked?.recipeId === id).reduce((n, f) => n + f.quantity!, 0);

@@ -688,7 +688,7 @@ Source : document « Nutrition sportive femme 40+ : avis d'une équipe de nutrit
 - **Courses** (`subtractFridge`) : quantité connue → déduite, article retiré s'il est couvert (la page Courses le dit) ; quantité inconnue → l'article reste avec « au frigo : vérifie la quantité ». Déduit d'une seule semaine, celle à préparer (`defaultMenuWeek`), pour ne pas compter deux fois le même aliment. Poids moyen des pièces (courgette 200 g, carotte 100 g…) estimé.
 - **Limites** : « Régénérer » ne met en avant que la viande pesée, pas les légumes ni les laitages du frigo. Un plat du batch qui se garde 3 jours n'est pas proposé à partir du jeudi, même cuisiné le jour même.
 - **Frigo tenu à jour tout seul** (Athlète, 21 décembre 2026 : « Oui ajoute ça » ; `src/server/services/fridgeSync.ts`, migration 0024) :
-  - **Article coché « dans le chariot »** → il entre dans le frigo avec sa quantité ; décoché, il en ressort. Il reste coché dans la liste. Exceptions : fond de placard et lignes vagues (« crudités pour les entrées… »).
+  - **Article coché « dans le chariot »** → il entre dans le frigo avec sa quantité (le paquet entier pour un petit produit qui se garde, depuis le 25 décembre) ; décoché, il en ressort. Il reste coché dans la liste. Exceptions : fond de placard et lignes vagues (« crudités pour les entrées… »).
   - **Repas marqué comme mangé** (appli ou Telegram) → ses ingrédients crus sortent du frigo : part de la famille et des invités, supplément Athlète du repas, féculent, et ingrédients des bases. « Autre chose » ne retire rien ; annuler le repas rend tout. Quantité inconnue : l'aliment reste avec « encore là ? ». Complété le 24 décembre par « Un repas prévu est un repas mangé » (La semaine et les imprévus, Les courses).
   - Les prises sont gardées à part (`fridge_uses`), et la liste de courses compte ce que les repas de la semaine ont déjà mangé : elle ne regonfle pas après un repas.
   - **Viande cochée** : elle guide « Régénérer » et « Changer » comme un achat noté. Dans Mon frigo, une recette qui prendrait une viande prévue pour un autre repas le signale.
@@ -833,6 +833,11 @@ Deuxième moitié de la même demande, validée par l'Athlète (« Parfait ces c
   - Dans le doute, on achète : un aliment en trop se garde, un aliment qui manque est un imprévu de plus.
   - Le frigo et la liste seulement : ni l'énergie disponible, ni les séries, ni le bilan ne s'en servent.
   - Vérifié sur six semaines : la liste du samedi matin est celle du dimanche soir, à un citron près, que les journées soient notées ou oubliées ; une liste achetée ne se rouvre pas.
+- **Aucun inventaire à faire** (`src/domain/leftovers.ts`) : ni « est-ce que j'en ai encore ? » devant le placard, ni ménage dans « Mon frigo ».
+  - Un petit produit qui se garde (herbes et ail surgelés, épices, noix, graines, muesli, moutarde…) rentre en paquet : « Mon frigo » compte le paquet, la liste ne le redemande qu'une fois fini. « J'en ai déjà » le compte aussi. Avant, elle redemandait 10 g de noisettes toutes les deux semaines ; sept semaines rejouées : 57 articles puis 52 en moyenne, au lieu de 60. Tailles : une petite taille courante en France (Open Food Facts).
+  - Une miette ne compte plus et ne se montre plus : moins de 100 g de viande, de poisson ou de base déjà cuite, moins de 50 g du reste, une pièce entamée.
+  - Un reste frais ne compte que jusqu'à la semaine qui suit la sienne ; surgelé, sec ou en boîte, tant qu'il en reste ; noté à la main, jusqu'à ce qu'on le retire. Un plat cuisiné périmé s'en va à la fin de sa semaine, et ne sert plus à une autre.
+  - Viande de la liste qu'un repas attend : plus de « à cuisiner aujourd'hui ou à congeler », le rangement du samedi l'a déjà mise au congélateur s'il le fallait.
 
 ### Le batch
 - **Dimanche 14 h 30, une étape à la fois** (`batchLive.ts`, `batchSteps.ts`, `services/batchRun.ts`) : un ordre, ses pesées, un bouton (« C'est lancé », « C'est fait »). L'heure réelle de chaque geste recalcule la suite ; « 5 min de plus » et « Fais sans ce plat » aussi. Telegram prévient à chaque fin de cuisson, même écran éteint. Bilan de la semaine à 18 h, après le batch.
@@ -887,4 +892,4 @@ Quand les vacances ont pris le dimanche, il n'y a eu ni courses ni batch (`src/s
 
 ### Vérifié
 - Huit semaines rejouées minute par minute, du 28 décembre au 21 février : les 56 jours passent. 7 à 12 messages par jour, chacun à son heure, aucun pendant une séance. Suivis à la lettre, l'énergie disponible reste entre 31,2 et 37,8.
-- Tests : `usualSessions`, `catchUp`, `easySession`, `dayEnergy`, `bodyTrend`, `storage`, `batchLive`, `batchSteps`, `batchBoxes`, `batchMove`, `servings`, `weekFixes`, `vacation`, `shopping`, `steps`, `conjoint`, `surprise`, `weekReady`, `usual`, et dans `services/` : `repair`, `weekTasks`, `batchRun`, `batchMove`, `vacationReturn`, `fridgePlan`.
+- Tests : `usualSessions`, `catchUp`, `easySession`, `dayEnergy`, `bodyTrend`, `storage`, `batchLive`, `batchSteps`, `batchBoxes`, `batchMove`, `servings`, `weekFixes`, `vacation`, `shopping`, `steps`, `conjoint`, `surprise`, `weekReady`, `usual`, `leftovers`, et dans `services/` : `repair`, `weekTasks`, `batchRun`, `batchMove`, `vacationReturn`, `fridgePlan`.

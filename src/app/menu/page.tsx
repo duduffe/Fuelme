@@ -20,7 +20,7 @@ import { allergyConflicts, defaultMenuWeek, liveWeek, menuDays } from "@/server/
 import { pendingRepairs } from "@/server/services/repair";
 import { listRecipes } from "@/server/services/recipes";
 import { listPurchases } from "@/server/services/purchases";
-import { listFridge } from "@/server/services/fridge";
+import { shownFridge } from "@/server/services/fridge";
 import { startManualWeekAction } from "../frigo/actions";
 import { basesBySlug, cutById } from "@/domain/purchases";
 import { weekDiscoveries } from "@/domain/flavors";
@@ -81,7 +81,7 @@ export default async function MenuPage({ searchParams }: { searchParams: Promise
       {flash && <FlashBanner message={flash} />}
       <WeekHeader away={away} base="/menu" week={week} today={now.date} {...weekHeader(db, week, stored, now)} />
       {(() => {
-        const bought = [...new Set([...listPurchases(db, week).map((p) => cutById(p.cut)?.label), ...listFridge(db).map((i) => i.name)].filter(Boolean))];
+        const bought = [...new Set([...listPurchases(db, week).map((p) => cutById(p.cut)?.label), ...shownFridge(db, now).map((i) => i.name)].filter(Boolean))];
         return (
           <Link href={`/frigo?w=${week}`} className="flex min-h-11 items-center justify-between gap-2 rounded-2xl border border-zinc-200 bg-white px-4 py-2 text-sm dark:border-zinc-800 dark:bg-zinc-900">
             <span className="min-w-0">

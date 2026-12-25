@@ -1,6 +1,7 @@
 import { and, eq, gte, inArray } from "drizzle-orm";
 import type { CookedPart } from "@/domain/cooked";
-import { fridgeName, goesToFridge, mealUses, servedFresh, type FridgeNeed } from "@/domain/fridge";
+import { goesToFridge, mealUses, servedFresh, type FridgeNeed } from "@/domain/fridge";
+import { packSize } from "@/domain/leftovers";
 import { allocateStock, cutOfName, stockByCut, stockFromByCut } from "@/domain/purchases";
 import { leftToBuy } from "@/domain/shopping";
 import { STEP_RULES } from "@/domain/steps";
@@ -28,8 +29,8 @@ function closeShopping(db: Db, week: IsoDate, done: boolean, now: LocalNow): voi
 }
 
 /**
- * Coche ou décoche un article de la liste. « Dans le chariot », il entre dans « Mon frigo » ou en ressort. Le dernier
- * article coché termine les courses.
+ * Coche ou décoche un article de la liste. « Dans le chariot », il entre dans « Mon frigo » ou en ressort ; « déjà à la
+ * maison » aussi s'il se garde, et la liste ne le redemande qu'une fois fini. Le dernier article coché termine les courses.
  */
 export function toggleCart(db: Db, week: IsoDate, key: string, now: LocalNow, list: ShoppingMark = "cart"): boolean {
   const groups = liveWeek(db, week, now)?.shopping.groups ?? [];
@@ -38,7 +39,10 @@ export function toggleCart(db: Db, week: IsoDate, key: string, now: LocalNow, li
     const tx = raw as unknown as Db;
     if (!toggleShoppingItem(tx, week, key, list)) return false;
     const marks = getWeek(tx, week)!.shopping;
-    if (list === "cart") setCartFood(tx, week, key, marks.checked.includes(key) && item && goesToFridge(item) ? { name: fridgeName(item.name), quantity: item.quantity, unit: item.unit } : null, { today: now.date, addedBy: "athlete" });
+    const inCart = marks.checked.includes(key);
+    const owned = item && goesToFridge(item) && (inCart || (packSize(item.name, item.unit) !== null && marks.home?.includes(key)));
+    // Déjà dans le chariot : « déjà à la maison » n'y change rien, ses prises non plus.
+    if (list === "cart" || (list === "home" && !inCart)) setCartFood(tx, week, key, owned ? item : null, { today: now.date, addedBy: "athlete" });
     closeShopping(tx, week, leftToBuy(groups, marks).length === 0, now);
     return true;
   });
@@ -57,7 +61,7 @@ export function cartAll(db: Db, week: IsoDate, now: LocalNow, on: boolean): void
     const tx = raw as unknown as Db;
     for (const i of items) {
       toggleShoppingItem(tx, week, i.key);
-      setCartFood(tx, week, i.key, on && goesToFridge(i) ? { name: fridgeName(i.name), quantity: i.quantity, unit: i.unit } : null, { today: now.date, addedBy: "athlete" });
+      setCartFood(tx, week, i.key, on && goesToFridge(i) ? i : null, { today: now.date, addedBy: "athlete" });
     }
     closeShopping(tx, week, on, now);
   });

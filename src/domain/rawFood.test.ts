@@ -28,6 +28,14 @@ describe("reste à cuisiner", () => {
     expect(foods.map((f) => [f.label, f.quantity, f.since, f.late, f.planned.length])).toEqual([["colin", 500, "2026-12-10", false, 0], ["Filets, escalopes de poulet", 800, "2026-12-21", true, 1]]);
   });
 
+  it("viande de la liste qu'un repas attend : déjà au congélateur s'il le fallait, rien à lui rappeler", () => {
+    const r = recipe(1, "escalopes de poulet", 20);
+    const late = (sources: RawSource[], planned: boolean) => rawFoods({ sources, meals: planned ? [{ date: "2026-12-26", slot: "diner", recipe: r }] : [], recipes: [r], today: "2026-12-24" })[0]!.late;
+    expect(late([src({ listed: true })], true)).toBe(false);
+    expect(late([src({ listed: true })], false)).toBe(true);
+    expect(late([src({ listed: true }), src({ kind: "purchase", id: 2, cut: "poulet" })], true)).toBe(true);
+  });
+
   it("achat pesé : tous les morceaux sauf le jambon", () => {
     const foods = rawFoods({ sources: MEAT_CUTS.map((c, id) => src({ kind: "purchase", id, name: c.label, cut: c.id })), meals: [], recipes: [], today: "2026-12-24" });
     expect(foods.map((f) => f.cut).sort()).toEqual(MEAT_CUTS.map((c) => c.id).filter((c) => c !== "jambon").sort());

@@ -1,8 +1,10 @@
 import { and, eq } from "drizzle-orm";
-import { fridgeMatches, meatCutsOf, parseFridgeText, unusedFoods, type Available, type FridgeItem, type FridgeMatch, type FridgeUse } from "@/domain/fridge";
+import { fridgeMatches, fridgeName, meatCutsOf, parseFridgeText, unusedFoods, type Available, type FridgeItem, type FridgeMatch, type FridgeUse } from "@/domain/fridge";
+import { boughtQuantity, isCrumb, keepsLong } from "@/domain/leftovers";
 import { cutById, type CutId } from "@/domain/purchases";
+import type { ShoppingItem } from "@/domain/shopping";
 import { normalizeText } from "@/domain/text";
-import { addDays, weekStart as mondayOf, type IsoDate } from "@/domain/time";
+import { addDays, weekStart as mondayOf, type IsoDate, type LocalNow } from "@/domain/time";
 import type { CookedPart, CookedRow } from "@/domain/cooked";
 import type { Db } from "../db/client";
 import { fridgeItems, fridgeUses } from "../db/schema";
@@ -21,6 +23,8 @@ export interface StoredFood extends FridgeItem {
   cart: { week: IsoDate; key: string } | null;
   /** Plat ou base déjà cuisiné (voir `cooked.ts`) : jamais un ingrédient cru. */
   cooked: { week: IsoDate; recipeId: number; part: CookedPart } | null;
+  /** Article des courses entamé, dont le reste ne fera plus un repas (`isCrumb`). */
+  crumb: boolean;
 }
 
 /** En dessous de 3 % de la quantité de départ (arrondis), l'aliment est considéré comme fini. */
@@ -40,11 +44,12 @@ function allFoods(db: Db, planned: readonly FridgeUse[] = [], creditWeek?: IsoDa
   return db.select().from(fridgeItems).orderBy(fridgeItems.id).all().map((r) => {
     const u = used.get(r.id);
     const rest = r.quantity === null ? null : r.quantity - (u?.total ?? 0);
+    const cart = r.cartWeek && r.cartKey ? { week: r.cartWeek, key: r.cartKey } : null;
     return {
       id: r.id, name: r.name, quantity: r.quantity, unit: r.unit, note: r.note, addedOn: r.addedOn,
       left: rest === null ? null : rest > r.quantity! * EMPTY_SHARE ? rest : 0,
       maybeGone: u?.unknown ?? false,
-      cart: r.cartWeek && r.cartKey ? { week: r.cartWeek, key: r.cartKey } : null,
+      cart, crumb: cart !== null && rest !== null && rest < r.quantity! && isCrumb(r.name, r.unit, rest),
       cooked: r.cookedWeek && r.cookedRecipe && r.cookedPart ? { week: r.cookedWeek, recipeId: r.cookedRecipe, part: r.cookedPart } : null,
     };
   });
@@ -54,18 +59,29 @@ function allFoods(db: Db, planned: readonly FridgeUse[] = [], creditWeek?: IsoDa
 export const listFridge = (db: Db, planned: readonly FridgeUse[] = []): StoredFood[] =>
   allFoods(db, planned).filter((f) => f.left !== 0).map((f) => ({ ...f, quantity: f.left }));
 
+/**
+ * Un reste compte-t-il encore pour cette semaine-là ? Personne ne fait l'inventaire du frigo : une miette ne compte plus,
+ * et un produit frais ne compte que jusqu'à la semaine qui suit la sienne. Ce qui est noté à la main compte toujours.
+ */
+const stillCounts = (f: StoredFood, week: IsoDate): boolean =>
+  !f.cart || (!f.crumb && (f.cart.week >= addDays(week, -7) || keepsLong(f.name, f.unit)));
+
+/** « Mon frigo » tel qu'on le montre et qu'on y cherche une idée de repas. */
+export const shownFridge = (db: Db, now: LocalNow, passed: readonly FridgeUse[] = []): StoredFood[] =>
+  listFridge(db, passed).filter((f) => stillCounts(f, mondayOf(now.date)));
+
 /** Lignes « Cuisiné » encore pleines de « Mon frigo ». */
 export const cookedRows = (foods: readonly StoredFood[]): CookedRow[] =>
   foods.flatMap((f) => (f.cooked && f.left ? [{ id: f.id, ...f.cooked, cookedOn: f.addedOn, left: f.left }] : []));
 
 /**
  * Frigo à déduire de la liste de courses d'une semaine : ce qui restera une fois mangés les repas prévus avant elle
- * (`planned`). La liste couvre toute la semaine : ce que ses repas ont déjà mangé compte encore. Un article encore
- * coché reste affiché coché, il n'est donc pas déduit.
+ * (`planned`). La liste couvre toute la semaine : ce que ses repas ont déjà mangé compte encore. Un article de cette
+ * liste encore marqué (chariot, « déjà à la maison ») y reste affiché, il n'est donc pas déduit.
  */
-export function fridgeForWeek(db: Db, week: IsoDate, checked: readonly string[], planned: readonly FridgeUse[]): (FridgeItem & { fromCart: boolean })[] {
+export function fridgeForWeek(db: Db, week: IsoDate, marked: readonly string[], planned: readonly FridgeUse[]): (FridgeItem & { fromCart: boolean })[] {
   return allFoods(db, planned, week)
-    .filter((f) => f.left !== 0 && !f.cooked && !(f.cart?.week === week && checked.includes(f.cart.key)))
+    .filter((f) => f.left !== 0 && !f.cooked && stillCounts(f, week) && !(f.cart?.week === week && marked.includes(f.cart.key)))
     .map((f) => ({ ...f, quantity: f.left, fromCart: f.cart !== null }));
 }
 
@@ -90,10 +106,10 @@ export function foodsForMeal(foods: readonly StoredFood[], date: IsoDate): Store
   return [...usable.filter(own), ...usable.filter((f) => !own(f))];
 }
 
-/** Article coché (`item`) ou décoché (`null`) : une seule ligne de frigo par article et par semaine. */
-export function setCartFood(db: Db, week: IsoDate, key: string, item: { name: string; quantity: number; unit: "g" | "ml" | "piece" } | null, ctx: { today: IsoDate; addedBy: AddedBy }): void {
+/** Article rentré à la maison (`item`) ou non (`null`) : une seule ligne de frigo par article et par semaine. */
+export function setCartFood(db: Db, week: IsoDate, key: string, item: Pick<ShoppingItem, "name" | "quantity" | "unit"> | null, ctx: { today: IsoDate; addedBy: AddedBy }): void {
   db.delete(fridgeItems).where(and(eq(fridgeItems.cartWeek, week), eq(fridgeItems.cartKey, key))).run();
-  if (item) db.insert(fridgeItems).values({ ...item, note: null, addedOn: ctx.today, addedBy: ctx.addedBy, cartWeek: week, cartKey: key }).run();
+  if (item) db.insert(fridgeItems).values({ name: fridgeName(item.name), quantity: boughtQuantity(item), unit: item.unit, note: null, addedOn: ctx.today, addedBy: ctx.addedBy, cartWeek: week, cartKey: key }).run();
 }
 
 /** Remplace les prises d'un repas (liste vide : repas annulé, les aliments reviennent). */
@@ -174,8 +190,8 @@ export interface FridgeView {
  * Aliments et recettes possibles : la viande déjà prévue au menu n'est plus proposée pour un autre plat. `cooked` : bases
  * déjà cuites ; `passed` : repas passés pas encore notés (`passedUses`).
  */
-export function fridgeView(db: Db, purchases: PurchaseOverview, recipes: readonly RecipeWithId[], cooked: readonly Available[] = [], passed: readonly FridgeUse[] = []): FridgeView {
-  const items = listFridge(db, passed).filter((i) => !i.cooked);
+export function fridgeView(db: Db, now: LocalNow, purchases: PurchaseOverview, recipes: readonly RecipeWithId[], cooked: readonly Available[] = [], passed: readonly FridgeUse[] = []): FridgeView {
+  const items = shownFridge(db, now, passed).filter((i) => !i.cooked);
   const available: Available[] = [
     ...cooked,
     ...items.map((i) => ({ label: i.name, quantity: i.quantity, unit: i.unit })),

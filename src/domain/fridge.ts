@@ -117,7 +117,8 @@ const STARCH_RE: readonly (readonly [Starch, RegExp])[] = [
   ["riz_basmati", /^(reste de )?riz\b/],
   ["pates_semi_completes", /^(reste de )?(pates|spaghettis?|penn?e|coquillettes?|tagliatelles?|fusillis?|macaronis?)\b(?! a )/],
   ["quinoa", /\bquinoa\b/],
-  ["semoule", /\bsemoule\b/],
+  // La semoule fine du petit-déjeuner n'est pas celle du couscous.
+  ["semoule", /\bsemoule\b(?! fine)/],
   ["lentilles", /\blentilles?\b/],
 ];
 /** Féculents secs : supposés au placard, jamais signalés manquants. */
