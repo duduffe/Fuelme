@@ -3,7 +3,7 @@ import { DEFAULT_SEASON, LAUNCH_CHECKS } from "@/domain/season";
 import { GARMENT_FITS } from "@/domain/progress";
 import { STARCHES } from "@/domain/recipe.schema";
 import { WEEK_TARGETS } from "@/domain/weekGoals";
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import { MEAL_SCHEDULE } from "@/domain/constants";
 import { PARTNER_RULES } from "@/domain/partner";
@@ -243,8 +243,14 @@ export type SettingValue<K extends SettingKey> = z.output<(typeof SETTINGS_SCHEM
 
 const schemaFor = <K extends SettingKey>(key: K) => SETTINGS_SCHEMA[key] as unknown as z.ZodType<SettingValue<K>>;
 
+const prepareRead = (db: Db) => db.select({ value: settings.value }).from(settings).where(eq(settings.key, sql.placeholder("key"))).prepare();
+/** Requête préparée une seule fois par connexion : une page lit des centaines de réglages. */
+const reads = new WeakMap<Db, ReturnType<typeof prepareRead>>();
+
 export function getSetting<K extends SettingKey>(db: Db, key: K): SettingValue<K> {
-  const row = db.select().from(settings).where(eq(settings.key, key)).get();
+  const read = reads.get(db) ?? prepareRead(db);
+  reads.set(db, read);
+  const row = read.get({ key });
   const schema = schemaFor(key);
   const parsed = schema.safeParse(row?.value);
   return parsed.success ? parsed.data : schema.parse(undefined);
