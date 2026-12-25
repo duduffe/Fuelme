@@ -8,10 +8,9 @@ import type { Db } from "../db/client";
 import { mealLogs } from "../db/schema";
 import { loadDayPlan } from "../plan";
 import { loadEaTrend } from "./ea";
-import { getWeek } from "./menu";
 import { loadWeekGoals } from "./motivation";
 import { getRecipe } from "./recipes";
-import { isVacationWeek, loadVacations } from "../vacations";
+import { loadVacations } from "../vacations";
 import { vacationOn } from "@/domain/vacation";
 
 /** Jours clos résumés : du lundi de la semaine à la veille (lundi → semaine précédente complète). */
@@ -20,8 +19,8 @@ export function summaryRange(today: IsoDate): { from: IsoDate; to: IsoDate } {
   return monday === today ? { from: addDays(monday, -7), to: addDays(monday, -1) } : { from: monday, to: addDays(today, -1) };
 }
 
-/** Bilan de la semaine pour Telegram (prises validées + plans recalculés), et menu S+1 prêt ? */
-export function loadWeeklySummary(db: Db, now: LocalNow): { summary: WeeklySummary; nextWeekMenuReady: boolean | "vacances" } {
+/** Bilan de la semaine : prises validées et plans recalculés. */
+export function loadWeeklySummary(db: Db, now: LocalNow): WeeklySummary {
   const { from, to } = summaryRange(now.date);
   const logs = db.select().from(mealLogs).where(and(gte(mealLogs.date, from), lte(mealLogs.date, to))).all();
   const vacations = loadVacations(db);
@@ -50,12 +49,8 @@ export function loadWeeklySummary(db: Db, now: LocalNow): { summary: WeeklySumma
     });
   }
   const ea = loadEaTrend(db, now.date);
-  const next = addDays(weekStart(now.date), 7);
   return {
-    summary: {
-      ...weeklySummary(days, { status: ea.status, average: ea.average, previousAverage: ea.previousAverage }, loadWeekGoals(db, from, to)),
-      ...(days.length === 0 ? { vacation: true } : {}),
-    },
-    nextWeekMenuReady: isVacationWeek(db, next) ? "vacances" : getWeek(db, next) !== null,
+    ...weeklySummary(days, { status: ea.status, average: ea.average, previousAverage: ea.previousAverage }, loadWeekGoals(db, from, to)),
+    ...(days.length === 0 ? { vacation: true } : {}),
   };
 }

@@ -1,8 +1,11 @@
 import { eveningTasks, type EveningTask } from "@/domain/eveningTasks";
-import { FRESH_MEAT_FREEZE_FROM_WEEKDAY } from "@/domain/shopping";
-import { addDays, isoWeekday, weekStart, type IsoDate } from "@/domain/time";
+import { usesFreshMeat } from "@/domain/shopping";
+import { mealKey } from "@/domain/storage";
+import { addDays, weekStart, type IsoDate } from "@/domain/time";
 import type { Db } from "./db/client";
+import { getSetting } from "./db/settings";
 import { officeDayInfo } from "./plan";
+import { frozenFrom } from "./services/batchState";
 import { athleteRecipesForDate, getWeek, recipesForDate } from "./services/menu";
 import { listRecipes } from "./services/recipes";
 
@@ -13,6 +16,7 @@ import { listRecipes } from "./services/recipes";
 export function eveningTasksFor(db: Db, date: IsoDate): { tasks: EveningTask[]; totalMin: number } {
   const tomorrow = addDays(date, 1);
   const { frozenBases, baseTitles } = baseThawFor(db, date);
+  const early = new Set(getSetting(db, "frozen_meat_meals"));
   const midweek = getWeek(db, weekStart(date))?.batch.midweek;
   const nextMidweek = getWeek(db, weekStart(tomorrow))?.batch.midweek;
   return eveningTasks({
@@ -24,11 +28,11 @@ export function eveningTasksFor(db: Db, date: IsoDate): { tasks: EveningTask[]; 
     frozenBases,
     baseTitles,
     tomorrowMeals: Object.values(athleteRecipesForDate(db, tomorrow)).filter((r) => !!r),
-    tomorrowFrozenMeat: isoWeekday(tomorrow) >= FRESH_MEAT_FREEZE_FROM_WEEKDAY
-      ? [...new Set((["dejeuner", "diner"] as const).map((slot) => recipesForDate(db, tomorrow)[slot]).filter((r) => !!r && r.batch_cooking === false && r.kind !== "base" && r.ingredients.some((i) => i.store === "ferme_collonges" && !i.base)).map((r) => r!.title))]
-          // Reste du dîner de la veille : déjà cuit, rien à décongeler.
-          .filter((t) => t !== recipesForDate(db, date).diner?.title)
-      : [],
+    tomorrowFrozenMeat: [...new Set((["dejeuner", "diner"] as const)
+      .filter((slot) => tomorrow >= frozenFrom(db, weekStart(tomorrow)) || early.has(mealKey(tomorrow, slot)))
+      .flatMap((slot) => { const r = recipesForDate(db, tomorrow)[slot]; return r && usesFreshMeat(r) ? [r.title] : []; }))]
+      // Reste du dîner de la veille : déjà cuit, rien à décongeler.
+      .filter((t) => t !== recipesForDate(db, date).diner?.title),
   });
 }
 

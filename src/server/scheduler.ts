@@ -11,8 +11,11 @@ import { getDb } from "./runtime";
 import { clearGarminCycle, syncGarminCycle } from "./garmin/sync";
 import { syncWithings } from "./withings/sync";
 import { BOT_COMMANDS, botTransport, createBot } from "./telegram/bot";
-import { setNotifier } from "./telegram/notifier";
+import { getNotifier, setNotifier } from "./telegram/notifier";
 import { runNotifications } from "./telegram/runner";
+import { easeIfTired } from "./surprise";
+import { refreshUsual } from "./usual";
+import { runWeek } from "./weekReady";
 
 const g = globalThis as unknown as {
   __fuelmeTasks?: ScheduledTask[];
@@ -79,13 +82,19 @@ export function startScheduler(): void {
   const client = intervalsClientFromEnv(env);
   if (client) {
     const sync = async () => {
-      await runSync(getDb(), client, now().date);
+      await runSync(getDb(), client, now());
+      // Nuit difficile lue dans les données du matin : la séance du jour s'allège toute seule.
+      await easeIfTired(getDb(), getNotifier(), now());
     };
     g.__fuelmeTasks.push(cron.schedule("*/30 * * * *", sync, { timezone: env.APP_TIMEZONE, name: "intervals-sync", noOverlap: true }));
     later(() => void sync(), 5_000);
     console.info("[fuelme] synchro intervals.icu planifiée toutes les 30 min");
   } else {
     console.info("[fuelme] intervals.icu non configuré (INTERVALS_API_KEY / INTERVALS_ATHLETE_ID) : synchro désactivée");
+    // Les séances habituelles des semaines qui arrivent s'écrivent alors ici, chaque nuit.
+    const usual = () => refreshUsual(getDb(), now());
+    g.__fuelmeTasks.push(cron.schedule("5 3 * * *", usual, { timezone: env.APP_TIMEZONE, name: "usual-sessions", noOverlap: true }));
+    later(usual, 5_000);
   }
 
   // --- Garmin Connect (clé personnelle) : cycle, pour le suivi du poids ---
@@ -138,6 +147,13 @@ export function startScheduler(): void {
   } else {
     clearAthleteCalendar(getDb());
   }
+
+  // --- Menu de la semaine : prêt le vendredi à 18 h, réparé juste après chaque synchro ---
+  const week = async () => {
+    await runWeek(getDb(), getNotifier(), now());
+  };
+  g.__fuelmeTasks.push(cron.schedule("2,32 * * * *", week, { timezone: env.APP_TIMEZONE, name: "week-ready", noOverlap: true }));
+  later(() => void week().catch((e: Error) => console.error("[fuelme] menu de la semaine :", e.message)), 20_000);
 
   // --- Telegram (long-polling) ---
   if (!env.TELEGRAM_BOT_TOKEN) {

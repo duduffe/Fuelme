@@ -375,8 +375,8 @@ export const EA_RULES = {
   minCompleteDays: 3,
   /** Estimation d'une prise sans recette (ou « Hors-plan »). */
   defaultKcal: { petit_dejeuner: 450, dejeuner: 650, collation: 280, diner: 650, tampon: 90, tampon_seance: 90, shaker: 120, pont: 100, extra: 300 },
-  /** « Autre chose que prévu » : part du forfait selon la taille notée (estimation, sans saisie de calories). */
-  offPlanFactor: { leger: 0.7, normal: 1, copieux: 1.8 },
+  /** « Autre chose que prévu » : part du forfait selon la taille notée (estimation, sans saisie de calories) ; rien pour un petit-déjeuner sauté. */
+  offPlanFactor: { leger: 0.7, normal: 1, copieux: 1.8, saute: 0 },
   portionFactor: { valide: 1, portion_plus: 1.2, portion_moins: 0.8, hors_plan: 1 },
   /** Dépense estimée si l'activité n'a pas de calories. */
   kcalPerMinFallback: 7,
@@ -385,7 +385,7 @@ export const EA_RULES = {
 } as const;
 
 /** La marche des jours sans séance ni vélotaf : à 11 h, ou après le déjeuner un jour de Bureau. */
-export const WALK = { durationMin: 30, start: "11:00" as HHMM, officeAfterLunchMin: 30 } as const;
+export const WALK = { durationMin: 30, start: "11:00" as HHMM, officeAfterLunchMin: 30, /** Le jour des courses : au retour, après le déjeuner. */ afterShopping: "14:30" as HHMM } as const;
 
 export const NOTIFICATION_RULES = {
   /** Après une coupure, une notification manquée n'est rattrapée que si elle a moins de 2 h de retard. */

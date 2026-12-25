@@ -1,27 +1,57 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
+import { z } from "zod";
+import { dishName } from "@/domain/plate";
+import { weekStart } from "@/domain/time";
+import { setFlash } from "@/server/flash";
 import { localNow, requireRole } from "@/server/guard";
 import { getDb } from "@/server/runtime";
-import { fireDueCookTimers, startCookTimer, stopCookTimer } from "@/server/services/cookTimers";
-import { liveWeek } from "@/server/services/menu";
+import { batchStartsToday } from "@/server/services/batchMove";
+import { doneInBatch, startBatch, undoInBatch } from "@/server/services/batchRun";
+import { armCookTimers } from "@/server/services/cookTimers";
+import { toggleSkipped } from "@/server/services/fridgeSync";
+import { getWeek } from "@/server/services/menu";
+import { getRecipe } from "@/server/services/recipes";
 import { getNotifier } from "@/server/telegram/notifier";
 
-const keyOf = (week: string, taskId: string) => `batch:${week}:${taskId}`.slice(0, 80);
+const monday = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine((d) => weekStart(d) === d, "La semaine doit commencer un lundi");
+const weekOf = (fd: FormData) => monday.parse(fd.get("week"));
 
-/**
- * Minuteur d'une cuisson du batch (durée et libellé pris sur le plan, jamais du navigateur) : message
- * Telegram à la fin. `false` : Telegram non configuré ou tâche inconnue.
- */
-export async function startBatchTimerAction(week: string, taskId: string): Promise<boolean> {
-  await requireRole();
-  const task = liveWeek(getDb(), week, localNow())?.batch.phases.flatMap((p) => p.tasks).find((t) => t.id === taskId);
-  if (!task || task.autonomousMin <= 0) return false;
-  startCookTimer(getDb(), { key: keyOf(week, taskId), label: `Batch — ${task.label} (${task.autonomousMin} min)`.slice(0, 300), endsAt: Date.now() + task.autonomousMin * 60_000 });
-  setTimeout(() => void fireDueCookTimers(getDb(), getNotifier(), Date.now()).catch(() => undefined), task.autonomousMin * 60_000 + 500).unref?.();
-  return !!getNotifier()?.chatIds.athlete;
+/** Les rappels suivent l'étape : le prochain part à l'heure exacte. */
+function refresh() {
+  armCookTimers(getDb(), getNotifier);
+  revalidatePath("/", "layout");
 }
 
-export async function stopBatchTimerAction(week: string, taskId: string): Promise<void> {
+/** « Je commence » : le batch, ou sa suite du mercredi. */
+export async function startBatchAction(fd: FormData) {
+  await requireRole(["athlete", "conjoint"]);
+  const part = z.enum(["batch", "midweek"]).parse(fd.get("part"));
+  if (part === "batch") batchStartsToday(getDb(), weekOf(fd), localNow());
+  startBatch(getDb(), weekOf(fd), localNow(), Date.now(), part);
+  refresh();
+}
+
+/** « C'est lancé », « C'est fait », « 5 min de plus » : l'un ou l'autre peut toucher le bouton. */
+export async function batchStepAction(fd: FormData) {
+  await requireRole(["athlete", "conjoint"]);
+  doneInBatch(getDb(), weekOf(fd), z.string().max(160).parse(fd.get("step")), localNow(), Date.now());
+  refresh();
+}
+
+export async function undoBatchStepAction(fd: FormData) {
+  await requireRole(["athlete", "conjoint"]);
+  undoInBatch(getDb(), weekOf(fd), localNow(), Date.now());
+  refresh();
+}
+
+/** « Fais sans ce plat » : ses étapes disparaissent, ses repas sont remplacés le moment venu. */
+export async function skipDishAction(fd: FormData) {
   await requireRole();
-  stopCookTimer(getDb(), keyOf(week, taskId));
+  const [week, recipe] = [weekOf(fd), getRecipe(getDb(), z.coerce.number().int().positive().parse(fd.get("recipe")))];
+  if (!recipe || getWeek(getDb(), week)?.shopping.notCooked?.includes(recipe.id)) return;
+  toggleSkipped(getDb(), week, recipe.id, localNow());
+  await setFlash(`Sans « ${dishName(recipe.title)} » : ses repas seront remplacés tout seuls.`);
+  refresh();
 }

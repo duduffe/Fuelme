@@ -1,12 +1,14 @@
 import { DEFAULT_REWARDS } from "@/domain/motivation";
 import { DEFAULT_SEASON, LAUNCH_CHECKS } from "@/domain/season";
 import { GARMENT_FITS } from "@/domain/progress";
+import { STARCHES } from "@/domain/recipe.schema";
 import { WEEK_TARGETS } from "@/domain/weekGoals";
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import { MEAL_SCHEDULE } from "@/domain/constants";
 import { PARTNER_RULES } from "@/domain/partner";
 import { WORK_MODE_RULES } from "@/domain/workMode";
+import { DEFAULT_USUAL_SESSIONS, USUAL_KIND_KEYS } from "@/domain/usualSessions";
 import { EVENING_RULES } from "@/domain/evening";
 import { DEFAULT_HOUSEHOLD, DEFAULT_MEAT_PORTIONS } from "@/domain/shopping";
 import type { Db } from "./client";
@@ -68,7 +70,7 @@ export const SETTINGS_SCHEMA = {
   notify_conjoint: hhmm.default("17:30"),
   /** Bilan de la semaine sur Telegram (1 = lundi … 7 = dimanche), avant le batch. */
   weekly_summary_day: z.number().int().min(1).max(7).default(7),
-  weekly_summary_time: hhmm.default("14:30"),
+  weekly_summary_time: hhmm.default("18:00"),
   /** Batch-cooking : travail maximal de l'Athlète (min) ; le menu choisit ses plats pour tenir dedans. */
   batch_work_max_min: z.number().int().min(45).max(300).default(135),
   /** Recettes du catalogue de départ déjà proposées à cette base (slugs) : jamais rajoutées une seconde fois. */
@@ -126,16 +128,29 @@ export const SETTINGS_SCHEMA = {
       officeHomeAt: EVENING_RULES.officeHomeAt,
       noCookWeekdays: [...EVENING_RULES.noCookWeekdays],
     }),
-  /** Mini-batch du mercredi soir (bases du jeudi au dimanche) quand le temps du soir le permet. */
+  /** Mini-batch du mercredi soir (bases du jeudi au dimanche) quand le dimanche dépasserait l'objectif sans lui. */
   midweek_batch: z.boolean().default(true),
   /** Motivation : mantras sur l'accueil et avec le départ en séance. */
   mantras_enabled: z.boolean().default(true),
   /** Mantras personnels de l'Athlète (un jour sur deux le matin et avant les séances). */
   custom_mantras: z.array(z.string().trim().min(3).max(200)).max(40).default([]),
+  /** Séances habituelles (`domain/usualSessions.ts`), confirmées une seule fois ; sans effet tant que `confirmedOn` est vide. */
+  usual_sessions: z
+    .object({
+      confirmedOn: isoDate.nullable(),
+      items: z
+        .array(z.object({ weekday: z.number().int().min(1).max(7), kind: z.enum(USUAL_KIND_KEYS), time: hhmm, durationMin: z.number().int().min(10).max(300), from: isoDate.nullable() }))
+        .max(21),
+    })
+    .default({ confirmedOn: null, items: DEFAULT_USUAL_SESSIONS.map((i) => ({ ...i })) }),
   /** Départ en séance : la consigne « Pars à… » arrive tant de minutes avant l'heure de la séance. */
   session_go_min: z.number().int().min(0).max(30).default(5),
   /** Minuteurs de cuisine en cours (vue « Cuisiner ») : message Telegram à l'heure de fin, même écran verrouillé. */
-  cook_timers: z.array(z.object({ key: z.string().max(80), label: z.string().max(300), endsAt: z.number().int() })).max(20).default([]),
+  cook_timers: z.array(z.object({ key: z.string().max(80), label: z.string().max(300), endsAt: z.number().int(), title: z.string().max(200).optional() })).max(20).default([]),
+  /** Batch pas fait le dimanche : la semaine à cuisiner, le soir où il passe, et la viande congelée ce jour-là en attendant. */
+  batch_moved: z.object({ week: isoDate, date: isoDate, time: hhmm, frozen: z.array(z.object({ name: z.string().max(120), on: isoDate })).max(60) }).nullable().default(null),
+  /** Batch commencé (`midweek` : sa suite du mercredi) : heure de départ, étapes et rappels faits, chacun à son heure (ms). */
+  batch_run: z.object({ week: isoDate, part: z.literal("midweek").optional(), startedAt: z.number().int(), done: z.array(z.object({ id: z.string().max(160), at: z.number().int() })).max(300) }).nullable().default(null),
   /** Nom du raccourci iPhone (app Raccourcis) qui lance le minuteur de l'Horloge ; vide = désactivé. */
   iphone_timer_shortcut: z.string().trim().max(60).default(""),
   /** Dernier imprévu : la réponse reste une heure sur l'accueil. */
@@ -202,6 +217,21 @@ export const SETTINGS_SCHEMA = {
   season_plan: z.object({ enabled: z.boolean(), start: isoDate, launch: isoDate, lossUntil: isoDate, race: isoDate }).default({ ...DEFAULT_SEASON }),
   /** Règles du lancement cochées, par jour. */
   launch_checks: z.record(isoDate, z.array(z.enum(LAUNCH_CHECKS))).default({}),
+  /** Semaine (son lundi) dont le menu s'est fait tout seul le vendredi à 18 h : une seule fois par semaine. */
+  menu_ready_week: isoDate.nullable().default(null),
+  /** Retours de vacances déjà préparés (`services/vacationReturn.ts`) : leur jour. */
+  return_ready: z.array(isoDate).max(20).default([]),
+  /** Dernière semaine (son lundi) dont les courses, puis le batch, sont faits. */
+  shopping_done_week: isoDate.nullable().default(null),
+  batch_done_week: isoDate.nullable().default(null),
+  /** Dernier jour sorti de « Mon frigo » : ses prises jamais notées y comptent comme mangées (`settleFridge`). */
+  fridge_settled: isoDate.nullable().default(null),
+  /** Bases laissées au mercredi, par semaine : décidé une fois les courses faites, leur viande part au congélateur. */
+  midweek_decided: z.record(isoDate, z.array(z.string().max(120)).max(20)).default({}),
+  /** Féculent mis en boîte au batch pour chaque repas (« 2027-01-07:diner ») : il reste le sien si le plat change. */
+  starch_bags: z.record(z.string().regex(/^\d{4}-\d{2}-\d{2}:(dejeuner|diner)$/), z.enum(STARCHES)).default({}),
+  /** Repas (« 2027-01-05:diner ») avancés après les courses : la viande de leur plat est déjà au congélateur. */
+  frozen_meat_meals: z.array(z.string().max(40)).max(40).default([]),
   /** Consignes marquées « Fait », par jour (les prises, elles, sont dans le journal des repas) ; « soir » = « Journée suivie ». */
   steps_done: z.record(isoDate, z.array(z.string().max(60)).max(40)).default({}),
   /** Rappel quotidien de créatine (3 à 5 g), facultatif. */
@@ -213,8 +243,14 @@ export type SettingValue<K extends SettingKey> = z.output<(typeof SETTINGS_SCHEM
 
 const schemaFor = <K extends SettingKey>(key: K) => SETTINGS_SCHEMA[key] as unknown as z.ZodType<SettingValue<K>>;
 
+const prepareRead = (db: Db) => db.select({ value: settings.value }).from(settings).where(eq(settings.key, sql.placeholder("key"))).prepare();
+/** Requête préparée une seule fois par connexion : une page lit des centaines de réglages. */
+const reads = new WeakMap<Db, ReturnType<typeof prepareRead>>();
+
 export function getSetting<K extends SettingKey>(db: Db, key: K): SettingValue<K> {
-  const row = db.select().from(settings).where(eq(settings.key, key)).get();
+  const read = reads.get(db) ?? prepareRead(db);
+  reads.set(db, read);
+  const row = read.get({ key });
   const schema = schemaFor(key);
   const parsed = schema.safeParse(row?.value);
   return parsed.success ? parsed.data : schema.parse(undefined);

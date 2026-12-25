@@ -11,7 +11,7 @@ import { parseRecipeFileText, type ImportPreview } from "@/domain/recipeImport";
 import { readFileSync } from "node:fs";
 import { getEnv } from "@/server/env";
 import { parseSteps } from "@/domain/cookView";
-import { fireDueCookTimers, startCookTimer, stopCookTimer } from "@/server/services/cookTimers";
+import { armCookTimers, startCookTimer, stopCookTimer } from "@/server/services/cookTimers";
 import { getRecipe, setRecipeFeedback } from "@/server/services/recipes";
 import { isRating, SEASONS } from "@/domain/recipeFeedback";
 import { getNotifier } from "@/server/telegram/notifier";
@@ -156,7 +156,7 @@ export async function startCookTimerAction(recipeId: number, stepN: number, minu
   const key = `${recipeId}:${stepN}:${minutes}`;
   startCookTimer(getDb(), { key, label: `${recipe.title} — étape ${stepN} (${minutes} min) : ${step.text}`.slice(0, 300), endsAt });
   // À l'heure exacte ; la vérification de chaque minute rattrape un redémarrage du serveur.
-  setTimeout(() => void fireDueCookTimers(getDb(), getNotifier(), Date.now()).catch(() => undefined), minutes * 60_000 + 500).unref?.();
+  armCookTimers(getDb(), getNotifier);
   return !!getNotifier()?.chatIds.athlete;
 }
 

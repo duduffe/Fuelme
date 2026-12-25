@@ -117,7 +117,8 @@ const STARCH_RE: readonly (readonly [Starch, RegExp])[] = [
   ["riz_basmati", /^(reste de )?riz\b/],
   ["pates_semi_completes", /^(reste de )?(pates|spaghettis?|penn?e|coquillettes?|tagliatelles?|fusillis?|macaronis?)\b(?! a )/],
   ["quinoa", /\bquinoa\b/],
-  ["semoule", /\bsemoule\b/],
+  // La semoule fine du petit-déjeuner n'est pas celle du couscous.
+  ["semoule", /\bsemoule\b(?! fine)/],
   ["lentilles", /\blentilles?\b/],
 ];
 /** Féculents secs : supposés au placard, jamais signalés manquants. */
@@ -352,6 +353,9 @@ function covers(have: { name: string; food: Food }, needName: string, need: Food
   return sameFood(have.food, need);
 }
 
+/** Ce qu'un repas demande au frigo. */
+export interface FridgeNeed { name: string; quantity: number; unit: FridgeUnit }
+
 export interface FridgeUse {
   itemId: number;
   /** Dans l'unité de l'aliment ; `null` : utilisé, mais sa quantité n'est pas connue. */
@@ -409,7 +413,7 @@ export function subtractFridge(groups: readonly ShoppingGroup[], items: readonly
 }
 
 /** Repas mangé : ce que ses ingrédients prennent sur les aliments du frigo. */
-export function mealUses(needs: readonly { name: string; quantity: number; unit: FridgeUnit }[], items: readonly FridgeItem[]): FridgeUse[] {
+export function mealUses(needs: readonly FridgeNeed[], items: readonly FridgeItem[]): FridgeUse[] {
   const stock = items.map((i) => ({ id: i.id, name: i.name, unit: i.unit, left: i.quantity, food: identify(i.name) }));
   const out = new Map<number, FridgeUse>();
   for (const n of needs)

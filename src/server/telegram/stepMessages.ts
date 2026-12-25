@@ -1,7 +1,8 @@
 import type { DayPlan } from "@/domain/dayPlan";
 import { nowAndNext, type Step } from "@/domain/steps";
-import { surpriseChoices } from "@/domain/surprise";
+import { SURPRISE_GROUPS, surpriseChoices, type SurpriseChoice, type SurpriseGroup, type SurpriseState } from "@/domain/surprise";
 import { clock, type HHMM, type IsoDate, type LocalNow } from "@/domain/time";
+import type { Workout } from "@/domain/types";
 import type { DaySteps } from "../services/steps";
 import { dayLabel } from "./messages";
 import { esc, MAX_MESSAGE_CHARS, truncate, type InlineButton, type OutgoingMessage } from "./format";
@@ -31,7 +32,7 @@ export function stepMessage(s: Step, date: IsoDate, extras: StepExtras = {}): Ou
     [
       `<b>${clock(s.time)} · ${esc(s.title)}</b>`,
       ...linesOf(s, withHow),
-      ...(s.link ? ["Note-les dans l'appli : Mes progrès."] : []),
+      ...(s.link?.telegram ? [esc(s.link.telegram)] : []),
       ...(extras.closing ? [extras.closing] : []),
       ...(extras.motivation?.length ? ["", ...extras.motivation.map(esc)] : []),
     ].join("\n");
@@ -42,6 +43,7 @@ export function stepMessage(s: Step, date: IsoDate, extras: StepExtras = {}): Ou
     keyboard: {
       inline_keyboard: [
         ...(extras.closing ? [[closeButton(date, "✅ Journée suivie")]] : []),
+        ...(s.done ? [[{ text: `✅ ${s.done}`, callback_data: `step:done:${date}:${s.id}` }]] : []),
         ...(extras.yesterday ? [[closeButton(extras.yesterday, "✅ Hier : journée suivie")]] : []),
         [surpriseButton(date)],
       ],
@@ -64,14 +66,43 @@ export function thenNextLines(day: DaySteps, time: HHMM): string[] {
   return s ? ["", `<b>${now ? "Maintenant" : "Ensuite"} · ${clock(s.time)} · ${esc(s.title)}</b>`, ...linesOf(s, false)] : [];
 }
 
-/** « Un imprévu ? » : ce qui arrive, une ligne par cas ; chaque réponse rend la consigne suivante. */
-export function surpriseMessage(plan: DayPlan, tomorrow: DayPlan, now: LocalNow): OutgoingMessage {
+/** Séance allégée d'office : ce qui change, et le retour à la séance complète en un geste. */
+export function easedMessage(a: { title: string; lines: readonly string[] }, sessions: readonly Pick<Workout, "id" | "title">[], date: IsoDate): OutgoingMessage {
+  const full = (w: Pick<Workout, "id" | "title">) => ({
+    text: sessions.length === 1 ? "Je fais ma séance complète" : truncate(`Je fais « ${w.title} » en entier`, 60),
+    callback_data: `full:${w.id}:${date}`,
+  });
+  return { text: [`<b>${esc(a.title)}</b>`, ...a.lines.map(esc)].join("\n"), keyboard: { inline_keyboard: sessions.map((w) => [full(w)]) } };
+}
+
+type SurpriseInput = readonly [plan: DayPlan, tomorrow: DayPlan, now: LocalNow, state: SurpriseState];
+
+/** « Un imprévu ? » : d'abord de quoi il s'agit (séance, repas, forme, lieu), seulement ce qui peut encore arriver. */
+export function surpriseMessage(...input: SurpriseInput): OutgoingMessage {
+  const [plan] = input;
+  const groups = new Set(surpriseChoices(...input).map((c) => c.group));
+  return {
+    text: "<b>Un imprévu ?</b>\nÇa concerne quoi ?",
+    keyboard: { inline_keyboard: SURPRISE_GROUPS.flatMap((g, k) => (groups.has(g) ? [[{ text: g, callback_data: `sgroup:${k}:${plan.date}` }]] : [])) },
+  };
+}
+
+const back = (date: IsoDate): InlineButton => ({ text: "‹ Retour", callback_data: `surprise:${date}` });
+
+/** Les situations d'un groupe, une par ligne. */
+export function surpriseGroupMessage(group: SurpriseGroup, ...input: SurpriseInput): OutgoingMessage {
+  const [plan] = input;
+  const rows = surpriseChoices(...input).filter((c) => c.group === group)
+    .map((c) => [{ text: truncate(c.label, 60), callback_data: c.options ? `spick:${c.id}:${plan.date}` : /^(un)?zap:/.test(c.id) ? c.id : `${c.id}:${plan.date}` }]);
+  return { text: `<b>${group}</b>\nTouche ta situation, je te donne la suite.`, keyboard: { inline_keyboard: [...rows, [back(plan.date)]] } };
+}
+
+const ASK: Record<string, string> = { out: "Avec qui ?", batch: "Quand ?" };
+/** La seule précision demandée : l'heure, le jour, ou avec qui. */
+export function surprisePickMessage(c: SurpriseChoice, date: IsoDate): OutgoingMessage {
+  const buttons = c.options!.map((o) => ({ text: o.label, callback_data: `${o.id}:${date}` }));
+  const perRow = buttons.length > 4 ? 4 : 2;
   const rows: InlineButton[][] = [];
-  for (const c of surpriseChoices(plan, tomorrow, now)) {
-    const button = { text: truncate(c.label, 60), callback_data: /^(un)?zap:/.test(c.id) ? c.id : `${c.id}:${plan.date}` };
-    // « J'ai faim » et « Je suis à plat » tiennent sur une ligne.
-    if (c.id === "feel:fatigue") rows.at(-1)!.push(button);
-    else rows.push([button]);
-  }
-  return { text: "<b>Qu'est-ce qui arrive ?</b>\nTouche ta situation, je te donne la suite.", keyboard: { inline_keyboard: rows } };
+  for (let k = 0; k < buttons.length; k += perRow) rows.push(buttons.slice(k, k + perRow));
+  return { text: `<b>${esc(c.label)}</b>\n${ASK[c.id] ?? "À quelle heure ?"}`, keyboard: { inline_keyboard: [...rows, [back(date)]] } };
 }

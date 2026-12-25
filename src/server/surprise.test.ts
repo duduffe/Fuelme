@@ -2,11 +2,21 @@ import { describe, expect, it } from "vitest";
 import { surpriseChoices } from "@/domain/surprise";
 import { openDb, runMigrations } from "./db/client";
 import { loadSeedIfEmpty } from "./db/seed";
-import { workouts } from "./db/schema";
-import { mealLogsFor } from "./services/day";
-import { generateWeek } from "./services/menu";
-import { answerSurprise, loadSurpriseNote, saveSurpriseNote } from "./surprise";
+import { wellness, workouts } from "./db/schema";
+import { dishName } from "@/domain/plate";
+import { mealLogsFor, setWorkMode } from "./services/day";
+import { loadEaTrend } from "./services/ea";
+import { generateWeek, getWeek, recipesForDate } from "./services/menu";
+import { putRescue } from "./services/repair";
+import { loadMotivation } from "./services/motivation";
+import { listRecipes } from "./services/recipes";
+import { closeDay, loadSteps } from "./services/steps";
+import { answerSurprise, easeIfTired } from "./surprise";
+import { loadSurpriseNote, saveSurpriseNote } from "./surpriseNote";
 import { loadContext } from "./telegram/context";
+import { conjointMessage } from "./telegram/messages";
+import type { Notifier } from "./telegram/notifier";
+import { addDays } from "@/domain/time";
 
 const D = "2026-12-08"; // mardi, Bureau
 const at = (time: string) => ({ date: D, time });
@@ -23,6 +33,12 @@ function setup() {
     return surpriseChoices(c.plan, c.tomorrowPlan, at(time)).map((x) => x.id);
   };
   return { db, id, ids, answer: (choice: string, time = "11:00") => answerSurprise(db, null, at(time), choice) };
+}
+
+/** Au dîner de ce soir : un plat du batch, ou un autre. */
+function dinnerTonight(db: ReturnType<typeof setup>["db"], slug = "filet-mignon-basse-temp-moutarde") {
+  putRescue(db, D, "diner", listRecipes(db).find((r) => r.slug === slug)!.id, at("08:00"));
+  return recipesForDate(db, D).diner!;
 }
 
 describe("un imprévu ?", () => {
@@ -57,9 +73,132 @@ describe("un imprévu ?", () => {
     expect(await answer("office:tt")).toMatchObject({ ok: true });
     expect(await answer("commute:velotaf")).toMatchObject({ ok: false }); // plus un jour de Bureau
   });
-  it("choix inconnu ou périmé : rien ne change", async () => {
+  it("séance à une autre heure : le reste de la journée se recale ; revenir à l'heure d'avant", async () => {
+    const { db, id, answer } = setup();
+    const res = await answer(`move:${id}:1800`);
+    expect(res).toMatchObject({ ok: true, title: "« Muscu » à 18 h" });
+    expect(res.ok && res.lines[0]).toBe("Déjeuner à 12 h 30, collation à 16 h, dîner à 19 h 30.");
+    const kinds = () => loadContext(db, D, at("11:00")).plan.intakes.map((i) => i.kind);
+    // Jour de bureau, le sac est déjà fait : aucun shaker en plus.
+    expect(kinds()).toEqual(["petit_dejeuner", "dejeuner", "collation", "diner"]);
+    expect(await answer(`move:${id}:1230`)).toMatchObject({ ok: true });
+    expect(kinds()).toContain("tampon_seance");
+    expect(await answer(`move:${id}:0800`)).toMatchObject({ ok: false });
+  });
+  it("déjeuner à 14 h 30 : la collation suit, le dîner garde son heure", async () => {
+    const { answer } = setup();
+    expect(await answer("late:dejeuner:1430", "12:40")).toEqual({ ok: true, title: "Déjeuner à 14 h 30", lines: ["Collation à 17 h, dîner à 19 h 30."] });
+    // Trop tôt pour le dire : pas encore l'heure de déjeuner.
+    expect(await answer("late:dejeuner:1430", "09:00")).toMatchObject({ ok: false });
+  });
+  it("petit-déjeuner oublié : maintenant s'il est tôt, sinon réparti ; il ne casse rien", async () => {
+    const early = setup();
+    expect(await early.answer("skip:petit_dejeuner", "09:30")).toMatchObject({ ok: true, title: "Prends ton petit-déjeuner maintenant" });
+    expect(loadContext(early.db, D, at("09:30")).plan.intakes[0]).toMatchObject({ kind: "petit_dejeuner", time: "09:30" });
     const { db, answer } = setup();
-    for (const bad of ["", "zap:999", "off:enorme:diner", "off:leger:tampon", "feel:ok", "office:lune", "reveil"]) expect(await answer(bad), bad).toMatchObject({ ok: false });
+    expect(await answer("skip:petit_dejeuner", "11:10")).toMatchObject({ ok: true, lines: ["Au déjeuner, puis à la collation, ajoute la moitié de ton petit-déjeuner."] });
+    const added = loadContext(db, D, at("11:11")).plan.intakes.filter((i) => i.added).map((i) => i.kind);
+    expect(added).toEqual(["dejeuner", "collation"]);
+    expect(await answer("skip:petit_dejeuner", "11:12")).toMatchObject({ ok: false });
+    // La journée suivie compte ce qui a été ajouté, et le petit-déjeuner n'est pas un repas libre.
+    closeDay(db, D, at("20:30"));
+    const normal = setup();
+    closeDay(normal.db, D, at("20:30"));
+    const intake = (d: typeof db) => loadEaTrend(d, "2026-12-09").days.find((x) => x.date === D)!.intakeKcal;
+    expect(Math.abs(intake(db) - intake(normal.db))).toBeLessThan(200);
+    expect(loadMotivation(db, at("20:31")).freeMeals?.used ?? 0).toBe(0);
+  });
+  it("plat raté : le kit du placard, puis à emporter ; au bureau, ce qui s'achète à côté", async () => {
+    const { db, answer } = setup();
+    expect(await answer("ko:diner", "18:45")).toEqual({ ok: true, title: "À la place : Semoule express et crevettes poêlées, 5 min", lines: ["La recette est dans ta consigne."] });
+    expect(recipesForDate(db, D).diner?.sos_kind).toBe("placard_5min");
+    expect(await answer("ko:diner", "18:50")).toEqual({ ok: true, title: "Dîner à emporter", lines: ["Viande ou poisson, des légumes, un féculent."] });
+    expect(mealLogsFor(db, D).get("diner")).toBe("hors_plan");
+    const office = setup();
+    expect(await office.answer("ko:dejeuner", "12:00")).toMatchObject({ ok: true, title: "À la place : Jambon, skyr aux herbes et wrap semi-complet, 3 min" });
+    const lunch = loadSteps(office.db, D, at("12:00")).steps.find((s) => s.id === "prise:dejeuner")!;
+    expect(lunch.lines.map((l) => l.text).join(" ")).toContain("Achète près du bureau : 160 g de jambon");
+  });
+  it("resto en famille : le repas est noté, rien à préparer, et le plat a sa place ; on peut revenir en arrière", async () => {
+    const { db, answer } = setup();
+    const dish = dinnerTonight(db);
+    const menu = () => JSON.stringify(Object.values(getWeek(db, "2026-12-07")!.menu).map((m) => [m.dejeuner.recipeId, m.diner.recipeId]));
+    const before = menu();
+    const res = await answer("out:famille", "17:00");
+    expect(res).toMatchObject({ ok: true, title: "Resto ce soir, c'est noté" });
+    expect(res.ok && res.lines[0]).toBe("Viande ou poisson, des légumes, un féculent.");
+    expect(res.ok && res.lines[1]).toContain(dishName(dish.title));
+    expect(recipesForDate(db, D).diner).toBeUndefined();
+    const steps = loadSteps(db, D, at("17:00")).steps;
+    expect(steps.find((s) => s.id === "prise:diner")).toMatchObject({ title: "Au resto", logKeys: [] });
+    expect(steps.some((s) => s.id === "cuisine:diner")).toBe(false);
+    expect(await answer("out:seule", "17:05")).toMatchObject({ ok: false });
+    expect(await answer("out:non", "17:10")).toMatchObject({ ok: true, title: "Tu dînes à la maison" });
+    expect(menu()).toBe(before);
+    expect(mealLogsFor(db, D).size).toBe(0);
+  });
+  it("resto sans la famille : le dîner de la maison reste, le conjoint s'en occupe ; la boîte de demain est faite depuis le batch", async () => {
+    const { db, answer } = setup();
+    const dish = dinnerTonight(db);
+    setWorkMode(db, addDays(D, 1), "office");
+    putRescue(db, addDays(D, 1), "dejeuner", dish.id, at("08:00"));
+    expect(await answer("out:seule", "17:00")).toMatchObject({ ok: true });
+    expect(recipesForDate(db, D).diner?.id).toBe(dish.id);
+    expect(loadContext(db, D, at("17:00")).card).toMatchObject({ athleteAway: "resto", familyOut: false, keepBox: null });
+  });
+  it("resto sans la famille, et le plat cuisiné ce soir est sa boîte de demain : le conjoint en garde sa part", async () => {
+    const { db, answer } = setup();
+    const dish = dinnerTonight(db, "sos-kit-placard-5min");
+    setWorkMode(db, addDays(D, 1), "office");
+    putRescue(db, addDays(D, 1), "dejeuner", dish.id, at("08:00"));
+    const res = await answer("out:seule", "17:00");
+    expect(res.ok && res.lines.at(-1)).toBe("Ton conjoint te garde une portion pour ta boîte de demain.");
+    expect(conjointMessage(loadContext(db, D, at("17:00")).card, D).text).toMatch(/Avant de servir, mets .+ du plat de côté : c'est sa boîte de demain\./);
+  });
+  it("très mauvaise nuit : la version facile, un dîner plus copieux ; la séance complète reste possible", async () => {
+    const { db, id, answer } = setup();
+    const session = () => loadContext(db, D, at("07:00")).plan.sessions.find((e) => e.workout.id === String(id))!.workout;
+    const res = await answer("night", "07:00");
+    expect(res).toMatchObject({ ok: true, title: "Mauvaise nuit : journée plus douce" });
+    expect(res.ok && res.lines[0]).toBe("« Muscu » : 25 min au lieu de 40, charges légères, moitié des séries.");
+    expect(res.ok && res.lines).toContain("Rien à rattraper.");
+    expect(session()).toMatchObject({ durationMin: 25, eased: { durationMin: 40 } });
+    expect(await answer(`full:${id}`, "07:05")).toMatchObject({ ok: true, title: "« Muscu » en entier" });
+    expect(session()).toMatchObject({ durationMin: 40 });
+    expect(await answer(`full:${id}`, "07:06")).toMatchObject({ ok: false });
+  });
+  it("données du matin dans le rouge : la séance s'allège toute seule, une fois, avec un message ; la complète reste un choix", async () => {
+    const { db, id, answer } = setup();
+    const session = () => loadContext(db, D, at("06:30")).plan.sessions.find((e) => e.workout.id === String(id))!.workout;
+    const sent: { chatId: string; text: string; buttons: string[] }[] = [];
+    const n: Notifier = { chatIds: { athlete: "1", conjoint: "2" }, transport: { send: async (chatId, msg) => void sent.push({ chatId, text: msg.text, buttons: (msg.keyboard?.inline_keyboard ?? []).flat().map((b) => ("callback_data" in b ? b.callback_data! : "")) }) } };
+    const night = (sleepSecs: number, hrv: number) => {
+      const rows = Array.from({ length: 7 }, (_, k) => ({ date: addDays(D, k - 7), hrv: 60, restingHr: 50, sleepSecs: 7.5 * 3600 }));
+      db.delete(wellness).run();
+      db.insert(wellness).values([...rows, { date: D, hrv, restingHr: 51, sleepSecs }]).run();
+    };
+    // Une nuit courte seule ne suffit pas ; avant 5 h, la nuit n'est pas finie.
+    night(4.5 * 3600, 60);
+    expect(await easeIfTired(db, n, at("06:30"))).toBe(false);
+    night(4.5 * 3600, 35);
+    expect(await easeIfTired(db, n, at("04:30"))).toBe(false);
+    expect(await easeIfTired(db, n, at("12:40"))).toBe(false);
+    expect(session()).toMatchObject({ durationMin: 40 });
+    expect(await easeIfTired(db, n, at("06:30"))).toBe(true);
+    expect(session()).toMatchObject({ durationMin: 25, eased: { durationMin: 40 } });
+    expect(sent).toMatchObject([{ chatId: "1", buttons: [`full:${id}:${D}`] }]);
+    expect(sent[0]!.text).toContain("<b>Tu as mal récupéré cette nuit : séance plus douce</b>\n« Muscu » : 25 min au lieu de 40, charges légères, moitié des séries.\nRien à rattraper.");
+    expect(loadSurpriseNote(db, at("06:45"))?.title).toBe("Tu as mal récupéré cette nuit : séance plus douce");
+    expect(await easeIfTired(db, n, at("07:00"))).toBe(false);
+    // Séance complète choisie : l'appli n'y revient plus.
+    expect(await answer(`full:${id}`, "07:05")).toMatchObject({ ok: true });
+    expect(await easeIfTired(db, n, at("07:30"))).toBe(false);
+    expect(session()).toMatchObject({ durationMin: 40 });
+    expect(sent).toHaveLength(1);
+  });
+  it("choix inconnu ou périmé : rien ne change", async () => {
+    const { db, id, answer } = setup();
+    for (const bad of ["", "zap:999", "off:enorme:diner", "off:leger:tampon", "feel:ok", "office:lune", "reveil", "out", "out:non", `move:${id}`, `move:${id}:9999`, "late:diner:2030", "ko:collation"]) expect(await answer(bad), bad).toMatchObject({ ok: false });
     expect(mealLogsFor(db, D).size).toBe(0);
   });
   it("la réponse reste une heure sur l'accueil, le jour même", () => {

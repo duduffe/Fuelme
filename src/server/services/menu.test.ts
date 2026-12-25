@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { addDays } from "@/domain/time";
-import { addTestCatalog } from "../test-catalog.test-utils";
+import { addChickenBase, addTestCatalog } from "../test-catalog.test-utils";
 import { openDb, runMigrations } from "../db/client";
 import { loadSeedIfEmpty } from "../db/seed";
 import { weeklyMenus } from "../db/schema";
 import { setSetting } from "../db/settings";
 import { setOfficeDay, setWorkMode } from "./day";
-import { chooseMeal, defaultMenuWeek, generateWeek, mealCandidates, getWeek, liveWeek, menuDays, menuHistory, recipesForDate, staleSlots, swapMeal, toggleShoppingItem } from "./menu";
+import { chooseMeal, defaultMenuWeek, generateWeek, mealCandidates, getWeek, liveWeek, menuDays, menuHistory, recipesForDate, refreshWeek, staleSlots, swapMeal, toggleShoppingItem } from "./menu";
 import { deleteRecipe, listRecipes, saveRecipe } from "./recipes";
 
 const WEEK = "2026-12-07";
@@ -141,7 +141,7 @@ describe("menu de la semaine (SQLite)", () => {
     const db = fresh();
     generateWeek(db, WEEK, NOW);
     // Tous les féculents Lego (plusieurs féculents possibles selon les plats de la semaine).
-    const riz = (w: ReturnType<typeof liveWeek>) => w!.shopping.groups.flatMap((g) => g.items).filter((i) => i.name.includes("Lego")).reduce((t, i) => t + i.quantity, 0);
+    const riz = (w: ReturnType<typeof liveWeek>) => w!.shopping.groups.flatMap((g) => g.items).filter((i) => i.name.includes("pour une personne")).reduce((t, i) => t + i.quantity, 0);
     const before = riz(liveWeek(db, WEEK, NOW));
     const { workouts } = await import("../db/schema");
     db.insert(workouts).values({ eventId: "big", date: "2026-12-09", startTime: "09:00", title: "Sortie longue", discipline: "ride", durationMin: 180, tssPlanned: 160 }).run();
@@ -217,22 +217,7 @@ describe("menu de la semaine (SQLite)", () => {
 const addAssembly = (db: ReturnType<typeof fresh>, midweek = false) => {
   // Étapes 3 et 5 : sans mini-batch du mercredi (testé à part).
   setSetting(db, "midweek_batch", midweek);
-  expect(saveRecipe(db, {
-    slug: "base-poulet-roti-nature", title: "Poulet rôti nature (base)", kind: "base", base_type: "proteine", base_yield_g: 900,
-    protein_main: "poulet", appliance: "four_180", oven_temp_c: 180, prep_active_min: 5, temps_cuisson_autonome_min: 35,
-    ingredients: [{ name: "filets de poulet fermier", quantity: 1200, unit: "g", store: "ferme_collonges", scope: "famille" }],
-    macros_athlete: { protein_g: 31, carbs_g: 0, fat_g: 4 }, storage: { mode: "sous_vide", keeps_days: 5 }, slots: [], allowed_colors: ["vert", "jaune", "rouge"],
-  })).toMatchObject({ ok: true });
-  expect(saveRecipe(db, {
-    slug: "poulet-tomate-assemblage", title: "Poulet sauce tomate-basilic", slots: ["diner"], allowed_colors: ["vert", "jaune", "rouge"],
-    protein_main: "poulet", appliance: "poele_fonte", prep_active_min: 10, temps_cuisson_autonome_min: 0, batch_cooking: false,
-    ingredients: [
-      { name: "poulet rôti nature", quantity: 450, unit: "g", store: "gms", scope: "famille", base: "base-poulet-roti-nature" },
-      { name: "coulis de tomate", quantity: 300, unit: "g", store: "gms", scope: "famille" },
-    ],
-    lego: { starch_options: ["riz_basmati"], instructions: "" }, macros_athlete: { protein_g: 38, carbs_g: 8, fat_g: 9 },
-    storage: { mode: "frigo", keeps_days: 3, thaw_lead_h: 0 },
-  })).toMatchObject({ ok: true });
+  addChickenBase(db);
 };
 
 describe("bases du batch dans les courses et le batch (SQLite)", () => {
@@ -280,7 +265,7 @@ describe("bases du batch dans les courses et le batch (SQLite)", () => {
 const tasksText = (tasks: readonly { text: string }[]) => tasks.map((t) => t.text).join("\n");
 
 describe("étape 4 bis : mini-batch du mercredi (SQLite)", () => {
-  it("dîner du jeudi sur une base : poulet cuit mercredi soir, rappel mardi soir, courses annotées ; désactivable", async () => {
+  it("laissé au mercredi : le poulet du dîner de fin de semaine n'est plus au batch du dimanche ; rappel mardi soir, courses annotées", async () => {
     const { eveningTasksFor } = await import("../eveningTasks");
     const db = fresh();
     addAssembly(db, true);
@@ -294,21 +279,19 @@ describe("étape 4 bis : mini-batch du mercredi (SQLite)", () => {
     }
     const served = dinnerDates();
     expect(served).toHaveLength(1);
-    const w = getWeek(db, WEEK)!;
+    // Le dimanche tient dans l'objectif : une seule séance de cuisine dans la semaine.
+    const onSunday = () => { const { batch } = liveWeek(db, WEEK, NOW)!; return !batch.midweek && batch.phases.flatMap((p) => p.tasks).some((t) => t.recipeSlug === "base-poulet-roti-nature"); };
+    expect(onSunday()).toBe(true);
+    setSetting(db, "midweek_decided", { [WEEK]: ["base-poulet-roti-nature"] });
+    const w = refreshWeek(db, WEEK, NOW)!;
     expect(w.batch.midweek).toMatchObject({ date: "2026-12-09", items: [{ slug: "base-poulet-roti-nature", dates: served, protein: true }] });
     const grams = w.batch.midweek!.items[0]!.cookedG;
     expect(grams).toBeGreaterThan(0);
-    // Rien au batch du dimanche pour cette base (servie seulement jeudi).
-    expect(w.batch.phases.flatMap((p) => p.tasks).some((t) => t.recipeSlug === "base-poulet-roti-nature")).toBe(false);
+    expect(onSunday()).toBe(false);
     expect(tasksText(eveningTasksFor(db, "2026-12-09").tasks)).toContain(`Mini-batch : cuire ${grams} g de « Poulet rôti nature (base) » pour jeudi → dimanche`);
     expect(tasksText(eveningTasksFor(db, "2026-12-08").tasks)).toContain("Mini-batch demain (« Poulet rôti nature (base) ») : viande crue au frigo ce soir");
     const items = w.shopping.groups.flatMap((g) => g.items);
     expect(items.find((i) => i.name === "filets de poulet fermier")!.sources[0]).toMatch(/dont \d+ g au mini-batch de mercredi\)$/);
-    // Réglage désactivé : la base revient au batch du dimanche.
-    setSetting(db, "midweek_batch", false);
-    const live = liveWeek(db, WEEK, NOW)!;
-    expect(live.batch.midweek).toBeUndefined();
-    expect(live.batch.phases.flatMap((p) => p.tasks).some((t) => t.recipeSlug === "base-poulet-roti-nature")).toBe(true);
   });
 });
 

@@ -14,6 +14,7 @@ import { getEnv } from "@/server/env";
 import { localNow, requireRole } from "@/server/guard";
 import { intervalsClientFromEnv } from "@/server/intervals/fromEnv";
 import { runSync } from "@/server/intervals/sync";
+import { easeIfTired } from "@/server/surprise";
 import { getDb } from "@/server/runtime";
 import {
   clearMealLog, logExtra, logMeal, MEAL_LOG_STATUSES, setCommuteMode, setMovementStatus, setWorkMode,
@@ -23,6 +24,7 @@ import { markStep } from "@/server/services/steps";
 import { setTaste } from "@/server/services/tastes";
 import { alertConjointIfDinnerChanged, unzapWithAlerts, zapWithAlerts } from "@/server/telegram/alerts";
 import { alertAllergyIfNeeded } from "@/server/telegram/runner";
+import { keepWeekReady, runWeek } from "@/server/weekReady";
 import { setPartnerOverride, syncPartnerCalendar } from "@/server/partner";
 import { syncAthleteCalendar } from "@/server/athleteCalendar";
 import { getNotifier } from "@/server/telegram/notifier";
@@ -67,6 +69,7 @@ export async function officeAction(fd: FormData) {
   // Déplacement / retour basculé après la carte de 17h30 : le Conjoint reçoit la carte à jour ;
   // un repas devenu partagé déclenche l'alerte allergie.
   const now = localNow();
+  await runWeek(db, getNotifier(), now);
   await alertConjointIfDinnerChanged(db, getNotifier(), now);
   await alertAllergyIfNeeded(db, getNotifier(), now);
   done();
@@ -129,8 +132,10 @@ export async function tasteAction(fd: FormData) {
   const res = setTaste(getDb(), id.parse(fd.get("id")), taste, localNow());
   if (!res) await setFlash("Recette introuvable");
   else {
-    const planned = res.planned.map((m) => `${SLOT_NAME[m.slot]} du ${m.date.slice(8)}/${m.date.slice(5, 7)}`).join(", ");
-    await setFlash(`${TASTE_LABEL[taste]} : ${TASTE_EFFECT[taste]}${planned ? `. Il est encore prévu (${planned}) : change-le dans Menu` : ""}`);
+    // Avant les courses, un autre plat prend sa place tout seul ; après, il est acheté : il se mange une dernière fois.
+    const replaced = new Set(keepWeekReady(getDb(), localNow()).map((r) => `${r.date}#${r.slot}`));
+    const left = res.planned.filter((m) => !replaced.has(`${m.date}#${m.slot}`)).map((m) => `${SLOT_NAME[m.slot]} du ${m.date.slice(8)}/${m.date.slice(5, 7)}`).join(", ");
+    await setFlash(`${TASTE_LABEL[taste]} : ${TASTE_EFFECT[taste]}${left ? `. Déjà acheté, il reste au menu cette fois (${left})` : ""}`);
   }
   done();
 }
@@ -160,7 +165,8 @@ export async function syncAction() {
   const now = localNow();
   const messages: string[] = [];
   if (client) {
-    const s = await runSync(db, client, now.date);
+    const s = await runSync(db, client, now);
+    await easeIfTired(db, getNotifier(), now);
     messages.push(s?.ok ? `Séances : ${s.message}` : `Échec séances : ${s?.message ?? "inconnu"}`);
   }
   if (env.GARMIN_PERSONAL_API_KEY) {
@@ -179,7 +185,8 @@ export async function syncAction() {
     const s = await syncPartnerCalendar(db, env.PARTNER_ICAL_URL, now.date, env.APP_TIMEZONE);
     messages.push(s?.ok ? `Agenda : ${s.message}` : `Échec agenda : ${s?.message ?? "inconnu"}`);
   }
-  // Agenda du conjoint ou Bureau / Télétravail modifiés : un repas peut être devenu partagé.
+  // Séance, agenda du conjoint ou Bureau / Télétravail modifiés : le menu s'adapte.
+  await runWeek(db, getNotifier(), now);
   if (env.PARTNER_ICAL_URL || env.ATHLETE_ICAL_URL) await alertAllergyIfNeeded(db, getNotifier(), now);
   await setFlash(messages.join(" · "));
   done();
@@ -192,6 +199,7 @@ export async function partnerAction(fd: FormData) {
   const slot = z.enum(["dejeuner", "diner"]).parse(fd.get("slot"));
   const value = z.enum(["avec", "sans", "auto"]).parse(fd.get("value"));
   setPartnerOverride(getDb(), d, slot, value === "auto" ? null : value === "avec");
+  await runWeek(getDb(), getNotifier(), localNow());
   if (await alertAllergyIfNeeded(getDb(), getNotifier(), localNow())) await setFlash("⚠️ Conjoint prévenu : le plat prévu contient des œufs");
   done();
 }

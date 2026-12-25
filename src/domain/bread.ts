@@ -35,7 +35,5 @@ export function breadLine(cookedStarchG: number, kind?: StarchKind | null): stri
   return `ou ${starchPortionG(e.starchG, kind)} g féculents + ${e.breadG} g pain (ou ${e.breadOnlyG} g pain seul)`;
 }
 
-/** Libellé d'un plat complet hors-Lego (féculent inclus). */
-export function completeDishLine(instructions: string | null | undefined): string {
-  return `Plat complet (féculent inclus)${instructions?.trim() ? ` — ${instructions.trim()}` : ""}`;
-}
+/** Un plat qui contient déjà son féculent. Sa part se dit à côté (`shareText`) : le reste de la journée s'ajuste autour. */
+export const COMPLETE_DISH = "Plat complet (féculent inclus)";

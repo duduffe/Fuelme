@@ -3,8 +3,10 @@ import { describe, expect, it } from "vitest";
 import { openDb, runMigrations } from "../db/client";
 import { loadSeedIfEmpty } from "../db/seed";
 import { dayOverrides, mealLogs, workoutOverrides, workouts } from "../db/schema";
+import { getSetting } from "../db/settings";
 import { logMeal, setOfficeDay } from "../services/day";
-import { chooseMeal, mealCandidates, startManualWeek } from "../services/menu";
+import { cartAll } from "../services/fridgeSync";
+import { chooseMeal, generateWeek, mealCandidates, startManualWeek } from "../services/menu";
 import { getRecipe } from "../services/recipes";
 import { listFeelings } from "../services/feeling";
 import { createVacation } from "../vacations";
@@ -98,17 +100,56 @@ describe("bot Telegram", () => {
     ]).run();
     // Le bouton d'un ancien message ouvre la liste d'aujourd'hui.
     await t.bot.handleUpdate(t.press(ATHLETE, "surprise:2026-12-01"));
-    const menu = t.calls.find((c) => c.method === "sendMessage")!.payload.reply_markup as { inline_keyboard: { text: string; callback_data: string }[][] };
-    expect(menu.inline_keyboard.slice(0, 2).map((r) => r[0]!.text)).toEqual(["Séance annulée : Natation, 18 h", "Séance annulée demain : HT VO2, 6 h"]);
-    await t.bot.handleUpdate(t.press(ATHLETE, menu.inline_keyboard[1]![0]!.callback_data));
+    type Rows = { text: string; callback_data: string }[][];
+    const shown = () => (t.calls.filter((c) => c.payload.reply_markup).at(-1)!.payload.reply_markup as { inline_keyboard: Rows }).inline_keyboard;
+    expect(shown().map((r) => r[0]!.text)).toEqual(["Ma séance", "Mon repas", "Ma forme", "Mon lieu de travail"]);
+    // La liste s'ouvre à la place du message, et « Retour » y revient sans en envoyer un autre.
+    await t.bot.handleUpdate(t.press(ATHLETE, `sgroup:0:${TODAY}`));
+    expect(shown().map((r) => r[0]!.text)).toEqual(["Séance annulée : Natation, 18 h", "Séance à une autre heure : Natation", "Séance annulée demain : HT VO2, 6 h", "Séance à une autre heure demain : HT VO2", "‹ Retour"]);
+    const zap = shown()[2]![0]!.callback_data;
+    await t.bot.handleUpdate(t.press(ATHLETE, `surprise:${TODAY}`, shown()));
+    expect(shown()[0]![0]!.text).toBe("Ma séance");
+    expect(t.sent()).toHaveLength(1);
+    await t.bot.handleUpdate(t.press(ATHLETE, zap));
     expect(t.db.select().from(workoutOverrides).all()).toHaveLength(1);
     expect(t.sent().at(-1)).toContain("C'est noté : pas de « HT VO2 » demain");
     expect(t.sent().at(-1)).toMatch(/Ce soir : \d+ g de .+ au lieu de \d+ g\./);
     expect(t.sent().at(-1)).toContain("<b>Ensuite · 7 h 15 · Pars à vélo</b>");
     await t.bot.handleUpdate(t.command(ATHLETE, "/imprevu"));
-    expect(t.sent().at(-1)).toContain("Qu'est-ce qui arrive ?");
+    expect(t.sent().at(-1)).toContain("Ça concerne quoi ?");
     await t.bot.handleUpdate(t.command(CONJOINT, "/imprevu"));
     expect(t.sent().at(-1)).toContain("Réservé au profil Athlète");
+  });
+
+  it("« Un imprévu ? » : une séance à 18 h, un dîner plus tard : l'heure, la réponse, puis la consigne suivante", async () => {
+    const t = setup({ date: TODAY, time: "11:00" });
+    const id = t.db.insert(workouts).values({ eventId: "a", date: TODAY, startTime: "12:15", title: "Musculation", discipline: "strength", durationMin: 45 }).returning().get().id;
+    const edited = () => String(t.calls.filter((c) => c.method === "editMessageText").at(-1)!.payload.text);
+    await t.bot.handleUpdate(t.press(ATHLETE, `spick:move:${id}:${TODAY}`));
+    expect(edited()).toContain("À quelle heure ?");
+    await t.bot.handleUpdate(t.press(ATHLETE, `move:${id}:1800:${TODAY}`));
+    expect(edited()).toContain("✓ <b>« Musculation » à 18 h</b>");
+    expect(edited()).toMatch(/dîner à 19 h 30\.\n[\s\S]*<b>Ensuite · /);
+    expect(t.db.select().from(workoutOverrides).get()?.startTime).toBe("18:00");
+    // Un choix qui n'a plus lieu d'être, ou l'heure d'un ancien message : rien ne bouge.
+    for (const old of [`spick:late:diner:${TODAY}`, `move:${id}:1000:${TODAY}`, `move:${id}:1800:2026-12-07`, `late:diner:2030:${TODAY}`]) await t.bot.handleUpdate(t.press(ATHLETE, old));
+    expect(t.db.select().from(dayOverrides).all()).toEqual([]);
+    expect(t.db.select().from(workoutOverrides).get()?.startTime).toBe("18:00");
+  });
+
+  it("« Un imprévu ? » : batch pas fait, un autre moment, en deux touches", async () => {
+    const SUNDAY = "2027-01-03";
+    const t = setup({ date: SUNDAY, time: "15:00" });
+    generateWeek(t.db, "2027-01-04", { date: "2027-01-01", time: "18:00" });
+    cartAll(t.db, "2027-01-04", { date: "2027-01-02", time: "12:00" }, true);
+    const edited = () => t.calls.filter((c) => c.method === "editMessageText").at(-1)!.payload as { text: string; reply_markup?: { inline_keyboard: { text: string; callback_data: string }[][] } };
+    await t.bot.handleUpdate(t.press(ATHLETE, `spick:batch:${SUNDAY}`));
+    expect(edited().text).toBe("<b>Batch pas fait : le replacer</b>\nQuand ?");
+    const slot = edited().reply_markup!.inline_keyboard[0]![0]!;
+    expect(slot).toEqual({ text: "Aujourd'hui à 17 h", callback_data: `batch:${SUNDAY}:1700:${SUNDAY}` });
+    await t.bot.handleUpdate(t.press(ATHLETE, slot.callback_data));
+    expect(edited().text).toContain("✓ <b>Batch aujourd'hui à 17 h</b>\nTu cuisines jusqu'à");
+    expect(getSetting(t.db, "batch_moved")).toMatchObject({ week: "2027-01-04", date: SUNDAY, time: "17:00" });
   });
 
   it("« Un imprévu ? » : autre repas, ou rien de prêt", async () => {
@@ -229,9 +270,9 @@ describe("bot Telegram", () => {
       const t = setup({ date: TODAY, time: "18:05" });
       await t.bot.handleUpdate(t.press(ATHLETE, `feel:faim:${TODAY}`));
       expect(listFeelings(t.db, TODAY)).toEqual([{ date: TODAY, feeling: "faim" }]);
-      expect(t.sent()[0]).toContain("Ajoute 150 g de skyr et un fruit maintenant.");
+      expect(lastEdit(t)).toContain("Ajoute 150 g de skyr et un fruit maintenant.");
       // La journée reprend là où elle en est.
-      expect(t.sent()[0]).toContain("<b>Ensuite · 18 h 45 · Rentre à vélo</b>");
+      expect(lastEdit(t)).toContain("<b>Ensuite · 18 h 45 · Rentre à vélo</b>");
       await t.bot.handleUpdate(t.press(CONJOINT, `feel:fatigue:${TODAY}`));
       await t.bot.handleUpdate(t.press(ATHLETE, "feel:fatigue:2026-12-01"));
       expect(listFeelings(t.db, TODAY)).toHaveLength(1);

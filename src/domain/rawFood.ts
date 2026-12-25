@@ -34,6 +34,8 @@ export interface RawSource {
   since: IsoDate;
   /** Semaine de menu d'un achat pesé. */
   week?: IsoDate;
+  /** Vient de la liste de courses : « Range les courses » a mis au congélateur ce qui se cuisine plus tard. */
+  listed?: boolean;
 }
 
 export interface RawFood {
@@ -44,7 +46,7 @@ export interface RawFood {
   unit: FridgeUnit | null;
   /** Le plus ancien. */
   since: IsoDate;
-  /** Viande gardée crue plus de 2 jours : à cuisiner ou à congeler. */
+  /** Viande gardée crue plus de 2 jours, sauf celle de la liste qu'un repas attend : à cuisiner ou à congeler. */
   late: boolean;
   sources: RawSource[];
   planned: { date: IsoDate; slot: MealSlot; title: string }[];
@@ -76,11 +78,11 @@ export function rawFoods(input: { sources: readonly RawSource[]; meals: readonly
   }
   const bases = basesBySlug(input.recipes);
   const needs = (r: RawRecipe, f: RawFood) => uses(r, f) || r.ingredients.some((i) => i.base && uses(bases.get(i.base) as RawRecipe | undefined, f));
-  return [...groups.values()].map((f) => ({
-    ...f,
-    late: (f.cut ? !cutById(f.cut)?.group : meatCutsOf(f.label).length > 0) && addDays(f.since, RAW_FRIDGE_DAYS) < input.today,
-    planned: input.meals.filter((m) => needs(m.recipe, f)).map((m) => ({ date: m.date, slot: m.slot, title: m.recipe.title })),
-  })).sort((a, b) => a.since.localeCompare(b.since) || a.label.localeCompare(b.label, "fr"));
+  return [...groups.values()].map((f) => {
+    const planned = input.meals.filter((m) => needs(m.recipe, f)).map((m) => ({ date: m.date, slot: m.slot, title: m.recipe.title }));
+    const meat = f.cut ? !cutById(f.cut)?.group : meatCutsOf(f.label).length > 0;
+    return { ...f, planned, late: meat && addDays(f.since, RAW_FRIDGE_DAYS) < input.today && !(planned.length > 0 && f.sources.every((s) => s.listed)) };
+  }).sort((a, b) => a.since.localeCompare(b.since) || a.label.localeCompare(b.label, "fr"));
 }
 
 /** Recettes les plus rapides (35 min au plus) pour cuisiner cet aliment maintenant. */

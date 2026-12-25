@@ -3,7 +3,7 @@ import { mealCourses, weekExtras } from "./courses";
 import { cruditeFor } from "./crudites";
 import { computeDayPlan } from "./dayPlan";
 import { planInput, wo } from "./fixtures.test-utils";
-import { buildShoppingList, freezeDay } from "./shopping";
+import { buildShoppingList, freezeDay, freezeFrom } from "./shopping";
 
 const DAIRY = { ingredients: [{ name: "skyr 0 % ou yaourt (dessert de l'Athlète)", quantity: 150 }], yield_athlete_meals: 3 };
 const PLAIN = { ingredients: [{ name: "filets de poulet", quantity: 600 }], yield_athlete_meals: 3 };
@@ -18,6 +18,8 @@ describe("repas en deux temps au moins : entrée, dessert ou fromage (Athlète, 
     expect(mealCourses(without, DAIRY)).toEqual({ entree: false, dessert: "50 g de skyr" });
     // Petit-déjeuner, collation, tampon : rien.
     expect(mealCourses({ kind: "collation" }, PLAIN)).toEqual({ entree: false, dessert: null });
+    // Déjeuner de secours, acheté tout prêt : il est complet.
+    expect(mealCourses(withEntree, { ...PLAIN, sos_kind: "secours_bureau" })).toEqual({ entree: false, dessert: null });
   });
 
   it("chaque déjeuner et chaque dîner d'une journée type a une entrée ou un dessert", () => {
@@ -52,9 +54,12 @@ describe("repas en deux temps au moins : entrée, dessert ou fromage (Athlète, 
 
   it("cuisson du jour servie à partir du mercredi : viande à congeler à l'achat", () => {
     const meals = (date: string) => [{ date, slot: "diner" as const, weight: 1 }];
-    expect(freezeDay({ recipe: { batch_cooking: false }, meals: meals("2026-12-20") })).toBe("dimanche");
+    expect(freezeDay({ recipe: { batch_cooking: false }, meals: meals("2026-12-20") })).toBe("dimanche 20");
     expect(freezeDay({ recipe: { batch_cooking: false }, meals: meals("2026-12-16") })).toBe("mercredi");
     expect(freezeDay({ recipe: { batch_cooking: false }, meals: meals("2026-12-15") })).toBeNull();
     expect(freezeDay({ recipe: { batch_cooking: true }, meals: meals("2026-12-20") })).toBeNull();
+    // Retour de vacances, courses le lundi 14 : seule la viande de vendredi et après se congèle.
+    const from = freezeFrom("2026-12-14");
+    expect(["2026-12-17", "2026-12-18"].map((d) => freezeDay({ recipe: { batch_cooking: false }, meals: meals(d) }, from))).toEqual([null, "vendredi"]);
   });
 });

@@ -21,7 +21,7 @@ export const GOAL_RULES = {
   maintenanceEveryWeeks: 8,
   /** Compétition dans les 7 jours : pas de déficit (« avant une course »). */
   raceWithinDays: 7,
-  /** Perte de poids plus rapide que 0,5 % par semaine (moyenne sur 7 jours) : pause. */
+  /** Perte de poids plus rapide que 0,5 % par semaine, jugée sur 3 semaines (`lossPctPerWeek`) : pause. */
   maxLossPctPerWeek: 0.5,
   /** Entretien : glucides d'assiette en plus, et féculents par repas Lego qui les portent (× 0,28 × 2 repas). */
   maintenanceCarbs: { vert: { plateG: 20, starchPerMealG: 40 }, jaune: { plateG: 30, starchPerMealG: 50 } },
@@ -41,7 +41,7 @@ export const PAUSE_TEXT: Record<PauseReason, string> = {
   course: "compétition dans les 7 jours",
   recuperation: "garde-fou récupération déclenché",
   energie_basse: "énergie disponible basse sur 7 jours",
-  perte_rapide: "perte de poids plus rapide que 0,5 % par semaine",
+  perte_rapide: "perte de poids plus rapide que 0,5 % par semaine, sur 3 semaines",
   faim_energie: "faim ou fatigue 3 jours sur 7",
   vacances: "vacances",
   saison: "fin de prépa, course et récupération : plus de déficit",
@@ -56,8 +56,8 @@ export interface GoalInput {
   recoveryTriggered?: boolean;
   /** Statut de l'énergie disponible sur les 7 derniers jours clos. */
   eaStatus?: "basse" | "moderee" | "optimale" | "insuffisant" | null;
-  /** Évolution du poids moyen sur 7 jours, en % par semaine (négatif = perte), `null` sans données. */
-  weightTrendPctPerWeek?: number | null;
+  /** Rythme de la perte sur 3 semaines, en % par semaine (négatif = perte), `null` sans assez de pesées. */
+  lossPctPerWeek?: number | null;
   /** Point des 4 semaines : crans de déficit en plus (0 à 2) et semaine d'entretien décidée (jusqu'à cette date incluse). */
   deficitSteps?: number;
   checkpointPauseUntil?: IsoDate | null;
@@ -92,7 +92,7 @@ export function goalPhase(i: GoalInput): GoalPhase {
   if (i.raceSoon) reasons.push("course");
   if (i.recoveryTriggered) reasons.push("recuperation");
   if (i.eaStatus === "basse") reasons.push("energie_basse");
-  if (!i.waterLoss && i.weightTrendPctPerWeek != null && i.weightTrendPctPerWeek < -GOAL_RULES.maxLossPctPerWeek) reasons.push("perte_rapide");
+  if (!i.waterLoss && i.lossPctPerWeek != null && i.lossPctPerWeek < -GOAL_RULES.maxLossPctPerWeek) reasons.push("perte_rapide");
   if (i.feelingPause) reasons.push("faim_energie");
   if (i.vacation) reasons.push("vacances");
   if (i.seasonPause) reasons.push("saison");

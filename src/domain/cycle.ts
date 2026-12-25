@@ -1,4 +1,4 @@
-import { addDays, type IsoDate } from "./time";
+import { addDays, daysBetween, type IsoDate } from "./time";
 
 /**
  * Cycle lu dans Garmin Connect (clé personnelle, 17 décembre 2026) : sert à repérer les jours de rétention d'eau
@@ -22,8 +22,6 @@ export const CYCLE_RULES = {
   /** Au-delà de 2 cycles sans nouvelle lecture, on ne prédit plus rien. */
   predictCycles: 2,
 } as const;
-
-const daysBetween = (a: IsoDate, b: IsoDate) => Math.round((Date.parse(`${b}T12:00:00Z`) - Date.parse(`${a}T12:00:00Z`)) / 86_400_000);
 
 /** Jour du cycle (1 = premier jour des règles), prolongé par prédiction ; `null` avant le cycle lu ou trop loin après. */
 export function cycleDay(info: CycleInfo, date: IsoDate): number | null {

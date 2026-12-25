@@ -145,7 +145,7 @@ export function isBrickTitle(w: Pick<Workout, "title">): boolean {
 /**
  * Détecte les Bricks saisis en deux séances (vélo puis course) :
  * - heures connues : la course démarre ≤ 20 min après la fin réelle du vélo (durée écoulée) ;
- * - séances planifiées sans heure : même moment (Matin/Midi/Soir) et l'une des deux intitulée
+ * - course sans heure, vélo au même moment (Matin/Midi/Soir) ou déjà à l'heure, et l'une des deux intitulée
  *   « Brick » / « Enchaînement » → la course est placée juste après le vélo.
  * La course d'un Brick n'est jamais du « mouvement quotidien ».
  */
@@ -159,10 +159,10 @@ function linkBricks(evals: SessionEval[]): void {
       if (e.category !== "cardio" && e.category !== "movement") return false;
       if (rideTimed && e.workout.startTime !== null)
         return toMinutes(e.start) >= rideEnd - 5 && toMinutes(e.start) - rideEnd <= BRICK_RULES.maxTransitionMin;
+      // Vélo à son heure habituelle et course sans heure : la course suit aussi.
       return (
-        !rideTimed &&
         e.workout.startTime === null &&
-        (ride.workout.timingOverride ?? "matin") === (e.workout.timingOverride ?? "matin") &&
+        (rideTimed || (ride.workout.timingOverride ?? "matin") === (e.workout.timingOverride ?? "matin")) &&
         (isBrickTitle(ride.workout) || isBrickTitle(e.workout))
       );
     });

@@ -151,14 +151,17 @@ export const oilShareG = (advice: OilAdvice | null, slot: string): number => adv
 /** Prise avancée juste avant une séance : les lipides y ralentiraient la digestion. */
 const rightBeforeEffort = (notes: readonly string[]) => notes.some((n) => n.startsWith("Avancée avant «") || /^Avancé à .*, avant «/.test(n));
 
-export type FatRecipe = { macros_athlete: { fat_g: number } } | null | undefined;
+/** Déjeuner de secours, acheté près du bureau ou en rentrant de vacances : il est complet, rien ne s'y ajoute. */
+export const isReadyLunch = (r: { sos_kind?: string | null } | null | undefined): boolean => r?.sos_kind === "secours_bureau";
+
+export type FatRecipe = { macros_athlete: { fat_g: number }; sos_kind?: string | null } | null | undefined;
 type FatIntake = { kind: string; lowFat: boolean; notes?: readonly string[]; fat?: FatPart | null };
 
 /** Huile et noix d'une journée, d'après ses plats et son plan. */
 export function dayFats(plan: { intakes: readonly FatIntake[]; targets?: { fatG: readonly [number, number] } }, recipes: Partial<Record<MealSlot, Partial<NonNullable<FatRecipe>> | null>>): OilAdvice | null {
   const of = (s: MealSlot) => plan.intakes.find((i) => i.kind === s);
   const fat = Object.fromEntries(MEAL_SLOTS.flatMap((s) => { const g = recipes[s]?.macros_athlete?.fat_g; return g === undefined ? [] : [[s, g]]; }));
-  return oilMargin(fat, MEAL_SLOTS.filter((s) => of(s)?.lowFat), plan.targets?.fatG, MEAL_SLOTS.filter((s) => rightBeforeEffort(of(s)?.notes ?? [])));
+  return oilMargin(fat, MEAL_SLOTS.filter((s) => of(s)?.lowFat || isReadyLunch(recipes[s])), plan.targets?.fatG, MEAL_SLOTS.filter((s) => rightBeforeEffort(of(s)?.notes ?? [])));
 }
 
 /** Plan dont chaque repas porte son huile et ses noix (`fat`) : ce que l'accueil, les messages et le sac affichent. */

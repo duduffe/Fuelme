@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { WeekMenu } from "./menu";
 import { shoppingKey } from "./shopping";
-import { affectedMeals, batchDone, replacementExclusions } from "./weekFixes";
+import { affectedMeals, batchDayReached, replacementExclusions } from "./weekFixes";
 import type { MealSlot } from "./types";
 
 type Ing = { name: string; unit: "g" | "ml" | "piece"; base: string | null };
@@ -52,6 +52,20 @@ describe("repas touchés", () => {
     expect(affectedMeals(menu, recipes, { missing: [shoppingKey("Carotte", "piece")], notCooked: [] }, WEEK)).toEqual([]);
   });
 
+  it("un aromate, un fond de placard ou une petite quantité : le plat se fait sans, aucun repas à changer", () => {
+    const line = (name: string, unit: Ing["unit"], quantity: number, more: object = {}) => ({ ...ing(name, unit), quantity, ...more });
+    const curry = {
+      ...r(8, "curry-poulet", { ingredients: [] }), servings_famille: 4,
+      ingredients: [line("filets de poulet", "g", 75), line("persil", "piece", 1), line("feta", "g", 100), line("crème légère 15 %", "ml", 200), line("huile d'olive", "ml", 200, { pantry: true })],
+    };
+    const curryMenu: WeekMenu = { "2026-12-09": day({ diner: curry.id }) };
+    const hit = (name: string, unit: Ing["unit"], recipe = curry) => affectedMeals(curryMenu, [recipe], { missing: [shoppingKey(name, unit)], notCooked: [] }, WEEK).length;
+    for (const [name, unit] of [["persil", "piece"], ["feta", "g"], ["huile d'olive", "ml"]] as const) expect(hit(name, unit), name).toBe(0);
+    for (const [name, unit] of [["filets de poulet", "g"], ["crème légère 15 %", "ml"]] as const) expect(hit(name, unit), name).toBe(1);
+    // Une collation pour une personne : 100 g, c'est l'essentiel.
+    expect(hit("feta", "g", { ...curry, servings_famille: 1 })).toBe(1);
+  });
+
   it("plat ou base pas cuisiné : ses repas, et ceux des plats qui utilisent la base", () => {
     const got = affectedMeals(menu, recipes, { missing: [], notCooked: [mijote.id, poulet.id] }, WEEK);
     expect(got.map((m) => [m.date, m.slot, m.notCooked])).toEqual([
@@ -65,14 +79,14 @@ describe("repas touchés", () => {
 
 describe("remplaçants écartés", () => {
   it("avant le batch : seuls les plats qui ont le même problème", () => {
-    const ex = replacementExclusions(menu, recipes, { missing: [shoppingKey("Paleron", "g")], notCooked: [] }, WEEK, "2026-12-04");
+    const ex = replacementExclusions(menu, recipes, { missing: [shoppingKey("Paleron", "g")], notCooked: [] }, false);
     expect([...ex]).toEqual([mijote.id]);
   });
 
   it("batch passé : ni nouveau plat du batch, ni assemblage sur une base non cuite", () => {
-    expect(batchDone(WEEK, "2026-12-06")).toBe(true);
-    expect(batchDone(WEEK, "2026-12-05")).toBe(false);
-    const ex = replacementExclusions(menu, recipes, { missing: [], notCooked: [mijote.id] }, WEEK, "2026-12-08");
+    expect(batchDayReached(WEEK, "2026-12-06")).toBe(true);
+    expect(batchDayReached(WEEK, "2026-12-05")).toBe(false);
+    const ex = replacementExclusions(menu, recipes, { missing: [], notCooked: [mijote.id] }, true);
     // mijoté pas cuisiné, rôti jamais prévu, salade de lentilles sur une base non cuite.
     expect([...ex].sort()).toEqual([mijote.id, autreBatch.id, assemblageLentilles.id].sort());
     // Restent : le wok sur la base de poulet cuite et la cuisson du jour.
@@ -81,7 +95,7 @@ describe("remplaçants écartés", () => {
   });
 
   it("base pas cuisinée : ses plats d'assemblage sont écartés", () => {
-    const ex = replacementExclusions(menu, recipes, { missing: [], notCooked: [poulet.id] }, WEEK, "2026-12-08");
+    const ex = replacementExclusions(menu, recipes, { missing: [], notCooked: [poulet.id] }, true);
     expect(ex.has(wok.id)).toBe(true);
     expect(ex.has(mijote.id)).toBe(false);
   });

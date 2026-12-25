@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { goalPhase, nextMaintenanceWeek } from "./goal";
-import { coveredFreeMeals, DEFAULT_SEASON, launchDay, launchReview, launchReviewLines, seasonGoal, seasonPhaseOn, seasonPhases, validateSeason, waterLossOn } from "./season";
+import { coveredFreeMeals, DEFAULT_SEASON, launchDay, launchReview, launchReviewLines, seasonGoal, seasonPhaseOn, seasonPhases, steadyFrom, validateSeason, waterLossOn } from "./season";
 import { addDays } from "./time";
 
 const S = DEFAULT_SEASON;
@@ -49,10 +49,20 @@ describe("plan de saison", () => {
     expect(validateSeason({ ...S, lossUntil: "2027-05-10" })).toContain("13 jours");
   });
   it("lancement : la baisse d'eau ne met pas le déficit en pause, les autres protections si", () => {
-    const input = { setting: { mode: "affiner" as const, since: "2026-12-14" }, date: "2027-01-12", weightTrendPctPerWeek: -1.2, waterLoss: waterLossOn(S, "2027-01-12") };
+    const input = { setting: { mode: "affiner" as const, since: "2026-12-14" }, date: "2027-01-12", lossPctPerWeek: -1.2, waterLoss: waterLossOn(S, "2027-01-12") };
     expect(goalPhase(input).reasons).toEqual([]);
     expect(goalPhase({ ...input, eaStatus: "basse", feelingPause: true }).reasons).toEqual(["energie_basse", "faim_energie"]);
     expect(waterLossOn(S, "2027-01-25")).toBe(false);
+  });
+});
+
+describe("premier jour où la balance montre la perte elle-même", () => {
+  it("après les 14 jours du lancement, puis à la reprise qui suit la course", () => {
+    expect(steadyFrom(S, "2026-12-30")).toBeNull();
+    expect(steadyFrom(S, "2027-02-10")).toBe("2027-01-18");
+    expect(steadyFrom(S, "2027-06-06")).toBe("2027-01-18");
+    expect(steadyFrom(S, "2027-06-07")).toBe("2027-06-07");
+    expect(steadyFrom({ ...S, enabled: false }, "2027-02-10")).toBeNull();
   });
 });
 

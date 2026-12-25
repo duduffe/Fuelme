@@ -94,6 +94,9 @@ export function countRecipes(db: Db): number {
   return db.select({ n: sql<number>`count(*)` }).from(recipes).get()?.n ?? 0;
 }
 
+/** Le secours : placard et congélateur à la maison, à acheter près du bureau. */
+export const rescueDish = (db: Db, office: boolean) => listSosRecipes(db).find((r) => r.sos_kind === (office ? "secours_bureau" : "placard_5min"));
+
 export function listSosRecipes(db: Db) {
   return db.select().from(recipes).where(eq(recipes.isSos, true)).all().map(rowToRecipe);
 }

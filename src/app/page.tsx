@@ -11,20 +11,19 @@ import { SurpriseNote } from "@/components/SurpriseNote";
 import { VacationCard } from "@/components/VacationCard";
 import { ViewToggle } from "@/components/ViewToggle";
 import { clock, weekStart } from "@/domain/time";
-import { weekName } from "@/domain/weekNav";
+import { getSetting } from "@/server/db/settings";
 import { readFlash } from "@/server/flash";
 import { localNow } from "@/server/guard";
-import { isEvening, loadHome, loadWeekDays, weekTodo } from "@/server/home";
+import { isEvening, loadHome, loadWeekDays } from "@/server/home";
 import { getDb } from "@/server/runtime";
-import { closingText } from "@/server/services/steps";
+import { closingTerms, closingText } from "@/server/services/steps";
 import { currentRole, currentView } from "@/server/session";
-import { loadSurpriseNote } from "@/server/surprise";
+import { loadSurpriseNote } from "@/server/surpriseNote";
 import { vacationFor } from "@/server/vacations";
 
 export const dynamic = "force-dynamic";
 
 const row = "flex min-h-12 items-center justify-between gap-3 rounded-2xl px-4 font-medium";
-const TODO = { menu: "générer le menu", courses: "faire les courses", batch: "préparer le batch" } as const;
 
 /**
  * L'accueil de l'Athlète (24 décembre 2026) : la consigne de maintenant, la suivante, et un bouton pour les imprévus.
@@ -46,7 +45,6 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
   const { ctx, now: current, next } = home;
   const vacation = vacationFor(db, now.date);
   const note = loadSurpriseNote(db, now);
-  const todo = canEdit ? weekTodo(db, now) : null;
   const flash = await readFlash();
   const conflicts = ctx.allergy.map((a) => ({ slot: a.slot, date: now.date, title: a.recipe.title, reason: a.reason }));
 
@@ -59,11 +57,11 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
       </DayHeader>
 
       <AllergyBanner conflicts={conflicts} week={weekStart(now.date)} canEdit={canEdit} />
-      {todo && (
-        <Link href={`/${todo.step.id}?w=${todo.week}`} className="flex items-center justify-between gap-3 rounded-2xl border-2 border-amber-400 bg-amber-50 p-3 text-amber-900 dark:bg-amber-950 dark:text-amber-200">
+      {canEdit && !getSetting(db, "usual_sessions").confirmedOn && (
+        <Link href="/seances" className="flex items-center justify-between gap-3 rounded-2xl border-2 border-sky-500 bg-sky-50 p-3 text-sky-950 dark:bg-sky-950 dark:text-sky-100">
           <span>
-            <span className="block text-xs font-semibold uppercase tracking-wide">À faire · {weekName(todo.week, now.date).toLowerCase()}</span>
-            <span className="block font-semibold">Étape {todo.step.n} sur 3 : {TODO[todo.step.id]}</span>
+            <span className="block text-xs font-semibold uppercase tracking-wide">Une seule fois · 1 min</span>
+            <span className="block font-semibold">Confirme tes heures de séance</span>
           </span>
           <span aria-hidden className="text-2xl">›</span>
         </Link>
@@ -79,7 +77,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
       {note && <SurpriseNote note={note} />}
       {current && (
         <NowStep step={current} date={now.date} evening={isEvening(current)} canEdit={canEdit}
-          note={isEvening(current) && home.launch ? `Touche ${closingText(db, now.date)}` : null} />
+          note={isEvening(current) && closingTerms(db, home.day).length ? `Touche ${closingText(db, home.day)}` : null} />
       )}
       {!current && next && !vacation && <p className="px-1 font-medium">{next.tomorrow ? "Ta journée est finie. Repose-toi." : `Rien à faire avant ${clock(next.step.time)}.`}</p>}
       {next && <NextStep step={next.step} tomorrow={next.tomorrow} main={!current} />}

@@ -67,7 +67,7 @@ describe("mode Déplacement (SQLite)", () => {
     expect(week.menu["2026-12-08"]!.dejeuner.recipeId).toBeNull();
     expect(week.menu["2026-12-08"]!.diner.recipeId).not.toBeNull();
     const rizWith = (db2: typeof db) =>
-      liveWeek(db2, WEEK, NOW)!.shopping.groups.flatMap((g) => g.items).filter((i) => i.name.includes("Lego athlète")).reduce((s, i) => s + i.quantity, 0);
+      liveWeek(db2, WEEK, NOW)!.shopping.groups.flatMap((g) => g.items).filter((i) => i.name.includes("pour une personne")).reduce((s, i) => s + i.quantity, 0);
     const before = rizWith(db);
     setWorkMode(db, "2026-12-09", "travel");
     expect(rizWith(db)).toBeLessThan(before);
@@ -78,7 +78,7 @@ describe("mode Déplacement (SQLite)", () => {
     generateWeek(db, WEEK, NOW);
     setWorkMode(db, "2026-12-09", "travel");
     const travelDay = loadContext(db, "2026-12-09", { date: "2026-12-09", time: "06:15" });
-    expect(travelDay.card.athleteAway).toBe(true);
+    expect(travelDay.card.athleteAway).toBe("deplacement");
     expect(conjointMessage(travelDay.card, "2026-12-09").text).toContain("En déplacement ce soir : rien à préparer");
     const text = (date: string) => loadSteps(db, date, { date, time: "06:15" }).steps;
     const away = JSON.stringify(text("2026-12-09"));
@@ -147,9 +147,12 @@ describe("mode Déplacement (SQLite)", () => {
     w.menu["2026-12-09"]!.dejeuner = { recipeId: q.id, relaxed: [] }; // mercredi, au Bureau : légal
     db.update(weeklyMenus).set({ meals: w.menu }).run();
     setWorkMode(db, "2026-12-09", "travel");
-    const outbox: { chatId: string }[] = [];
-    const notifier = { chatIds: { athlete: "1", conjoint: "2" }, transport: { send: async (chatId: string) => void outbox.push({ chatId }) } };
-    expect(await alertAllergyIfNeeded(db, notifier, { date: "2026-12-09", time: "08:00" })).toBe(true);
-    expect(outbox.map((o) => o.chatId).sort()).toEqual(["1", "2"]);
+    const outbox: { chatId: string; msg: { text: string } }[] = [];
+    const notifier = { chatIds: { athlete: "1", conjoint: "2" }, transport: { send: async (chatId: string, msg: { text: string }) => void outbox.push({ chatId, msg }) } };
+    // Le plat change tout seul, et le Conjoint, seul avec les enfants, est prévenu tout de suite.
+    await alertAllergyIfNeeded(db, notifier, { date: "2026-12-09", time: "08:00" });
+    expect(getWeek(db, WEEK)!.menu["2026-12-09"]!.dejeuner.recipeId).not.toBe(q.id);
+    expect(outbox.map((o) => o.chatId)).toEqual(["2"]);
+    expect(outbox[0]!.msg.text).toContain("« Quiche lorraine », qui contient des œufs");
   });
 });

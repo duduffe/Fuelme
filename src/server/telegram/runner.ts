@@ -4,11 +4,11 @@ import { allergyConflicts, getWeek, weekProgress } from "../services/menu";
 import { esc } from "./format";
 import { conjointSignature, type DayPlan } from "@/domain/dayPlan";
 import { congratulation } from "@/domain/motivation";
-import { launchDay } from "@/domain/season";
 import { inSession, stepToSend } from "@/domain/steps";
 import { loadLaunch, loadMotivation, shortMotivationLines, STREAK_SENT_PREFIX, streakAlreadySent } from "../services/motivation";
 import { closingText, DAY_DONE, loadSteps, toClose, type DayContext } from "../services/steps";
 import { vacationFor } from "../vacations";
+import { runWeek } from "../weekReady";
 import type { Vacation } from "@/domain/vacation";
 import { dueNotifications, toSend, type DueNotification, type NotificationType } from "@/domain/notifications";
 import { addDays, weekStart, type LocalNow } from "@/domain/time";
@@ -61,6 +61,8 @@ async function runOnce(db: Db, notifier: Notifier | null, now: LocalNow): Promis
   const sent: string[] = [];
   for (const n of toSend(due, now.date, now, sentToday(db, now.date))) {
     if (busy && n.role === "athlete") continue;
+    // Resto en famille : rien à préparer, donc rien à envoyer.
+    if (n.type === "conjoint_evening" && ctx.card.familyOut) continue;
     if (!(await notify(notifier, n.role, n.type === "conjoint_evening" ? conjointMessage(ctx.card, now.date) : weeklyMessage(db, ctx.plan, now)))) continue;
     remember(db, now.date, n.type, n.type === "conjoint_evening" ? conjointSignature(ctx.plan) : null);
     sent.push(n.type);
@@ -74,10 +76,9 @@ async function runOnce(db: Db, notifier: Notifier | null, now: LocalNow): Promis
   return sent;
 }
 
-/** Bilan du dimanche, avant le batch. */
+/** Bilan du dimanche soir. */
 function weeklyMessage(db: Db, plan: DayPlan, now: LocalNow) {
-  const w = loadWeeklySummary(db, now);
-  return weeklySummaryMessage(w.summary, w.nextWeekMenuReady, shortMotivationLines(db, plan, now, "matin"), [
+  return weeklySummaryMessage(loadWeeklySummary(db, now), shortMotivationLines(db, plan, now, "matin"), [
     ...bodyTrendLines(recentMeasures(db, now.date), now.date, loadTapeReminder(db, now.date).due),
     ...loadCheckpoint(db, now.date).lines,
     ...(loadLaunch(db, now.date)?.review ?? []).map((l) => `Lancement · ${l}`),
@@ -130,7 +131,7 @@ async function sendStep(db: Db, notifier: Notifier | null, now: LocalNow, ctx: D
     const yesterday = addDays(now.date, -1);
     const firstSession = day.steps.find((s) => s.kind === "seance");
     const msg = stepMessage(send, now.date, {
-      ...(send.id === DAY_DONE ? { closing: `${send.lines.length ? "Puis touche" : "Touche"} ${closingText(db, now.date)}` } : {}),
+      ...(send.id === DAY_DONE ? { closing: `${send.lines.length ? "Puis touche" : "Touche"} ${closingText(db, day)}` } : {}),
       motivation: send.id === DAY_DONE ? shortMotivationLines(db, ctx.plan, now, "soir") : send.id === firstSession?.id ? shortMotivationLines(db, ctx.plan, now, "seance") : [],
       yesterday: first && toClose(db, yesterday, now) ? yesterday : null,
     });
@@ -180,13 +181,15 @@ function remember(db: Db, date: string, type: string, key: string | null) {
 
 /**
  * Alerte allergie : un repas partagé avec le conjoint (agenda ou bascule) tombe sur un plat
- * « Sans conjoint (autres plats avec œufs) ».
+ * « Sans conjoint (autres plats avec œufs) ». L'appli change d'abord le plat elle-même (`runWeek`) ; l'alerte ne part
+ * que si rien ne convient, ou pendant la séance de l'Athlète.
  * - Athlète : prévenue dès que le conflit apparaît (à toute heure), avec un bouton « Changer le plat ».
  * - Conjoint : prévenu si la carte de 17h30 est déjà partie (avant, la carte porte le bandeau).
  * Une fois par conflit et par destinataire ; à nouveau s'il réapparaît après avoir été résolu. `holdAthlete` : elle est
  * en séance, son alerte attend la fin.
  */
 export async function alertAllergyIfNeeded(db: Db, notifier: Notifier | null, now: LocalNow, holdAthlete = false): Promise<boolean> {
+  if (allergyConflicts(db, now.date).length > 0) await runWeek(db, notifier, now);
   const conflicts = allergyConflicts(db, now.date);
   const whereOf = (type: string) => and(eq(notificationsSent.date, now.date), eq(notificationsSent.type, type));
   if (conflicts.length === 0) {

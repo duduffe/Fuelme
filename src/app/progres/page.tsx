@@ -59,7 +59,7 @@ export default async function ProgressPage() {
   });
   const launch = loadLaunch(db, now.date);
   const phase = seasonPhaseOn(getSetting(db, "season_plan"), now.date);
-  const { summary } = loadWeeklySummary(db, now);
+  const summary = loadWeeklySummary(db, now);
   const review = weekReview(summary);
   const range = summaryRange(now.date);
   const feeling = loadFeeling(db, now.date);

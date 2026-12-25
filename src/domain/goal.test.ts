@@ -27,9 +27,9 @@ describe("objectif « m'affiner » : phase et pauses automatiques", () => {
     expect(goalPhase({ setting: affiner, date: d, recoveryTriggered: true }).reasons).toEqual(["recuperation"]);
     expect(goalPhase({ setting: affiner, date: d, eaStatus: "basse" }).reasons).toEqual(["energie_basse"]);
     expect(goalPhase({ setting: affiner, date: d, eaStatus: "moderee" }).phase).toBe("affiner");
-    expect(goalPhase({ setting: affiner, date: d, weightTrendPctPerWeek: -0.6 }).reasons).toEqual(["perte_rapide"]);
-    expect(goalPhase({ setting: affiner, date: d, weightTrendPctPerWeek: -0.5 }).phase).toBe("affiner");
-    expect(goalPhase({ setting: affiner, date: d, weightTrendPctPerWeek: null }).phase).toBe("affiner");
+    expect(goalPhase({ setting: affiner, date: d, lossPctPerWeek: -0.6 }).reasons).toEqual(["perte_rapide"]);
+    expect(goalPhase({ setting: affiner, date: d, lossPctPerWeek: -0.5 }).phase).toBe("affiner");
+    expect(goalPhase({ setting: affiner, date: d, lossPctPerWeek: null }).phase).toBe("affiner");
   });
 });
 

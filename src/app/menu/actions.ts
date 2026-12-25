@@ -3,13 +3,16 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
+import { dishName } from "@/domain/plate";
 import { MEAL_SLOTS } from "@/domain/types";
 import { isoWeekday, weekStart as mondayOf } from "@/domain/time";
 import { setFlash } from "@/server/flash";
 import { localNow, requireRole } from "@/server/guard";
 import { getDb } from "@/server/runtime";
-import { chooseMeal, generateWeek, getWeek, swapMeal, toggleShoppingItem } from "@/server/services/menu";
-import { toggleCart, toggleSkipped } from "@/server/services/fridgeSync";
+import { chooseMeal, generateWeek, getWeek, swapMeal } from "@/server/services/menu";
+import { cartAll, toggleCart, toggleSkipped } from "@/server/services/fridgeSync";
+import { getRecipe } from "@/server/services/recipes";
+import { replaceLacking } from "@/server/services/repair";
 import { sendShoppingTelegram, sendShoppingTodoist, shoppingLines } from "@/server/services/shoppingExport";
 import { getNotifier } from "@/server/telegram/notifier";
 import { getEnv } from "@/server/env";
@@ -31,24 +34,39 @@ export async function swapMealAction(fd: FormData) {
   const week = monday.parse(fd.get("week"));
   const day = date.parse(fd.get("date"));
   const slot = z.enum(MEAL_SLOTS).parse(fd.get("slot"));
-  // « Remplacer » un repas touché (« Pas trouvé », « Pas cuisiné ») : remplaçant sans le même problème.
-  const fix = fd.get("fix") === "1";
   const before = getWeek(getDb(), week)?.menu[day]?.[slot]?.recipeId ?? null;
-  const res = swapMeal(getDb(), week, day, slot, localNow(), fix);
+  const res = swapMeal(getDb(), week, day, slot, localNow());
   if (!res) await setFlash("Menu introuvable : génère d'abord la semaine");
   // Aucun autre plat disponible (tous déjà cuisinés cette semaine ou incompatibles) : on le dit.
   else if ((res.menu[day]?.[slot]?.recipeId ?? null) === before)
-    await setFlash(fix ? "Aucun remplaçant sans ce problème pour ce repas : choisis un plat à la main ou ajoute des recettes" : "Aucun autre plat disponible pour ce repas cette semaine : ajoute des recettes");
+    await setFlash("Aucun autre plat disponible pour ce repas cette semaine : ajoute des recettes");
   revalidatePath("/", "layout");
 }
 
 export async function toggleItemAction(fd: FormData) {
   await requireRole();
-  const list = z.enum(["cart", "home", "missing"]).catch("cart").parse(fd.get("list"));
-  const week = monday.parse(fd.get("week"));
-  const key = z.string().max(200).parse(fd.get("key"));
-  if (list === "cart") toggleCart(getDb(), week, key, localNow());
-  else toggleShoppingItem(getDb(), week, key, list);
+  const list = z.enum(["cart", "home", "missing", "restock"]).catch("cart").parse(fd.get("list"));
+  toggleCart(getDb(), monday.parse(fd.get("week")), z.string().max(200).parse(fd.get("key")), localNow(), list);
+  revalidatePath("/", "layout");
+}
+
+/** « Tout est acheté », ou « Je n'ai pas encore fait les courses ». */
+export async function finishShoppingAction(fd: FormData) {
+  await requireRole();
+  cartAll(getDb(), monday.parse(fd.get("week")), localNow(), fd.get("done") === "1");
+  revalidatePath("/", "layout");
+}
+
+/** « Change ces repas » : un autre plat à chaque repas auquel il manque quelque chose. */
+export async function fixMealsAction(fd: FormData) {
+  await requireRole();
+  const db = getDb();
+  const { repairs, toBuy } = replaceLacking(db, monday.parse(fd.get("week")), localNow());
+  const [first] = repairs;
+  const more = toBuy.slice(0, 4).map((i) => i.name).join(", ") + (toBuy.length > 4 ? ` et ${toBuy.length - 4} de plus` : "");
+  await setFlash(!first
+    ? "Aucun autre plat ne convient. Le jour venu, touche « Un imprévu ? »."
+    : `${repairs.length > 1 ? `${repairs.length} repas changés.` : `${formatDay(first.date, isoWeekday(first.date))} : ${dishName(getRecipe(db, first.after)?.title ?? "un autre plat")}.`} ${toBuy.length ? `En plus dans ta liste : ${more}.` : "Rien de plus à acheter."}`);
   revalidatePath("/", "layout");
 }
 
@@ -94,10 +112,9 @@ export async function placeTreatAction(fd: FormData) {
   const day = date.parse(fd.get("date"));
   const slug = z.string().max(120).parse(fd.get("plat"));
   const res = placeTreat(getDb(), slug, day, localNow());
-  const name = (d: string) => formatDay(d, isoWeekday(d));
   await setFlash(
     res.ok
-      ? `🎁 ${res.title} : au dîner du ${name(day)}, courses mises à jour${res.broken.length ? `. Le déjeuner du ${res.broken.map(name).join(" et du ")} reprenait les restes du dîner remplacé : pense à le changer` : ""}`
+      ? `🎁 ${res.title} : au dîner du ${formatDay(day, isoWeekday(day))}, courses mises à jour`
       : res.message,
   );
   revalidatePath("/", "layout");

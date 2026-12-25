@@ -10,7 +10,7 @@ import { localNow, requireRole } from "@/server/guard";
 import { getDb } from "@/server/runtime";
 import { adjustCooked, cookedDays, cookedKey, eatCookedNow } from "@/server/services/cooked";
 import { getRecipe } from "@/server/services/recipes";
-import { markCooked, setCookedDay, unmarkCooked } from "@/server/services/fridgeSync";
+import { finishBatch, markCooked, setCookedDay, unmarkCooked } from "@/server/services/fridgeSync";
 
 const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 const monday = date.refine((d) => mondayOf(d) === d, "La semaine doit commencer un lundi");
@@ -31,7 +31,7 @@ export async function toggleCookedAction(fd: FormData) {
 /** Batch : « Tout est cuisiné » (sauf « Pas cuisiné » et le mini-batch du mercredi). */
 export async function allCookedAction(fd: FormData) {
   await requireRole();
-  const n = markCooked(getDb(), monday.parse(fd.get("week")), "all", localNow());
+  const n = finishBatch(getDb(), monday.parse(fd.get("week")), localNow());
   await setFlash(n > 0 ? `Cuisiné : ${n} préparation${n > 1 ? "s" : ""}, maintenant dans Mon frigo` : "Tout était déjà marqué");
   revalidatePath("/", "layout");
 }
@@ -55,10 +55,9 @@ export async function eatNowAction(fd: FormData) {
   await requireRole();
   const id = rowId.parse(fd.get("recipe"));
   const res = eatCookedNow(getDb(), id, localNow());
-  const title = (r: number | null) => getRecipe(getDb(), r ?? -1)?.title ?? "le plat prévu";
-  const later = res?.from ? `${formatDay(res.from.date, isoWeekday(res.from.date))}, ${SLOT_LABEL[res.from.slot].toLowerCase()}` : "";
+  const title = (r: number) => getRecipe(getDb(), r)?.title ?? "le plat prévu";
   await setFlash(!res
     ? "Ce plat ne convient plus à ce repas"
-    : `${res.slot === "dejeuner" ? "Ce midi" : "Ce soir"} : ${title(id)}.${!res.from ? "" : res.moved ? ` ${title(res.replaced)} passe à ${later}.` : ` Repas libre à choisir : ${later}.`}`);
+    : `${res.slot === "dejeuner" ? "Ce midi" : "Ce soir"} : ${title(id)}.${res.from && res.later !== null ? ` ${formatDay(res.from.date, isoWeekday(res.from.date))}, ${SLOT_LABEL[res.from.slot].toLowerCase()} : ${title(res.later)}.` : ""}`);
   revalidatePath("/", "layout");
 }

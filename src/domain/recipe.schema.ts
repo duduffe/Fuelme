@@ -12,7 +12,7 @@ export const STORE_LABELS: Record<(typeof STORES)[number], string> = {
   ferme_collonges: "Ferme de Collonges / Boucherie André",
   grand_frais: "Grand Frais",
   picard: "Picard",
-  gms: "GMS Leclerc / Carrefour",
+  gms: "Leclerc / Carrefour",
   /** Introuvable en grande surface (whey, blancs d'œufs liquides…). */
   en_ligne: "En ligne / magasin de sport",
 };
@@ -74,6 +74,8 @@ const CookingTask = z.object({
   oven_temp_c: z.number().int().min(50).max(250).nullable().default(null),
   prep_active_min: z.number().int().min(0).max(240),
   temps_cuisson_autonome_min: z.number().int().min(0).max(720),
+  /** La cuisson principale en a besoin : à finir avant de la lancer (lentilles d'un gratin). */
+  first: z.boolean().optional(),
 });
 
 const Ingredient = z.object({

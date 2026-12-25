@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BATCH_WORK_MAX_MIN, batchFits, batchLoad, scheduleBatch } from "./batch";
+import { BATCH_WORK_MAX_MIN, batchFits, batchLoad, batchWork, ovenHalvesAgree, schedule, scheduleBatch, withMidweek, type BatchPlan, type BatchTask } from "./batch";
 import { RecipeSchema, type RecipeInput } from "./recipe.schema";
 import type { Preparation, Starch } from "./shopping";
 
@@ -33,11 +33,9 @@ describe("ordonnanceur de batch-cooking en 4 phases", () => {
     const offsets = plan.phases.map((p) => p.offsetMin);
     expect(offsets).toEqual([...offsets].sort((a, b) => a - b));
     expect(task(plan, "Bœuf Doufeu")).toMatchObject({ phase: 1, start: 0 });
-    // Une seule cuisinière : le filet mignon est lancé quand le Doufeu est en route (15 min de travail).
-    expect(task(plan, "Filet mignon")).toMatchObject({ phase: 1, start: 15 });
+    expect(task(plan, "Filet mignon").phase).toBe(1);
     expect(task(plan, "Poulet Air Fry").phase).toBe(2);
     expect(task(plan, "Crevettes wok").phase).toBe(3);
-    expect(task(plan, "Poulet Air Fry").start).toBeGreaterThanOrEqual(25);
   });
 
   it("une seule cuisinière : les temps actifs ne se chevauchent jamais", () => {
@@ -53,7 +51,8 @@ describe("ordonnanceur de batch-cooking en 4 phases", () => {
     expect(plan.launchedMin).toBeLessThanOrEqual(plan.totalMin);
     expect(plan.launchedMin).toBe(Math.max(...all(plan).filter((t) => t.kind !== "assemblage").map((t) => t.start + t.activeMin)));
     // Les cuissons longues finissent seules : leurs mises en boîte arrivent après, la durée totale dépasse le travail.
-    expect(plan.totalMin).toBe(200);
+    // 232 et non 200 : le filet mignon à 80 °C attend que l'Air Fry à 200 °C soit sorti.
+    expect(plan.totalMin).toBe(232);
     expect(plan.lateMin).toBeGreaterThanOrEqual(10);
   });
 
@@ -61,8 +60,43 @@ describe("ordonnanceur de batch-cooking en 4 phases", () => {
     expect(plan.phases[0]!.tasks.map((t) => t.label)).toEqual(["Bœuf Doufeu", "Filet mignon"]);
   });
 
-  it("four Dual Cook : basse température + 180 °C / Air Fry en même temps (2 cavités)", () => {
-    expect(task(plan, "Filet mignon").end).toBeGreaterThan(task(plan, "Poulet Air Fry").start);
+  it("four coupé en deux : les écarts de température permis par la notice", () => {
+    const together = [[180, 200], [160, 200], [100, 120], [180, 180], [80, 100]] as const;
+    const apart = [[80, 200], [80, 180], [100, 180], [120, 180], [140, 200]] as const;
+    for (const [a, b] of together) expect([a, b, ovenHalvesAgree(a, b), ovenHalvesAgree(b, a)]).toEqual([a, b, true, true]);
+    for (const [a, b] of apart) expect([a, b, ovenHalvesAgree(a, b), ovenHalvesAgree(b, a)]).toEqual([a, b, false, false]);
+  });
+
+  it("four : 180 °C et Air Fry ensemble, l'Air Fry en haut ; un rôti à 80 °C attend, ou passe avant", () => {
+    const roast = prep({ title: "Poulet 180", appliance: "four_180", oven_temp_c: 180, temps_cuisson_autonome_min: 25 });
+    const both = scheduleBatch({ preparations: [roast, airfry], starchCookedG: noStarch });
+    const [a, b] = [task(both, "Poulet 180"), task(both, "Poulet Air Fry")];
+    expect(Math.min(a.end, b.end)).toBeGreaterThan(Math.max(a.start, b.start));
+    expect([a.unit, b.unit]).toEqual([1, 0]);
+    const [slow, hot] = [task(plan, "Filet mignon"), task(plan, "Poulet Air Fry")];
+    expect(slow.start >= hot.end || hot.start >= slow.end).toBe(true);
+  });
+
+  it("un accompagnement marqué « first » cuit avant le plat qui l'attend", () => {
+    const side = { label: "Lentilles", appliance: "monsieur_cuisine" as const, prep_active_min: 2, temps_cuisson_autonome_min: 30 };
+    const gratin = (first: boolean) => scheduleBatch({ preparations: [prep({ title: "Gratin", appliance: "four_180", oven_temp_c: 180, temps_cuisson_autonome_min: 35, extra_tasks: [first ? { ...side, first } : side] })], starchCookedG: noStarch });
+    expect(task(gratin(false), "Gratin").start).toBe(0);
+    expect(task(gratin(true), "Gratin").start).toBeGreaterThanOrEqual(task(gratin(true), "Lentilles").end);
+  });
+
+  it("jamais sous vide brûlant : 15 min de repos après la cuisson ; en boîtes, tout de suite", () => {
+    const dish = (mode: "sous_vide" | "frigo") => scheduleBatch({ preparations: [prep({ title: "Plat", appliance: "four_180", oven_temp_c: 180, temps_cuisson_autonome_min: 40, storage: { mode, keeps_days: 4, thaw_lead_h: 0 } })], starchCookedG: noStarch });
+    const wait = (p: ReturnType<typeof scheduleBatch>) => all(p).find((t) => t.kind === "assemblage")!.start - task(p, "Plat").end;
+    expect([wait(dish("sous_vide")), wait(dish("frigo"))]).toEqual([15, 0]);
+  });
+
+  it("batch en cours : ce qui cuit garde son appareil, à l'heure où il finira vraiment", () => {
+    const t = (id: string, resource: BatchTask["resource"], over: Partial<BatchTask> = {}): BatchTask =>
+      ({ id, kind: "cuisson", phase: 2, label: id, recipeSlug: id, appliance: resource === "four" ? "four_180" : "monsieur_cuisine", resource, start: 0, end: 0, activeMin: 5, autonomousMin: 20, ovenTempC: 180, kidsTask: null, ...over });
+    // Le plat d'avant a pris du retard : son bol n'est libre qu'à 48 min.
+    const running = [t("soupe", "mcc_bol", { start: 10, end: 48 })];
+    const next = schedule([t("chili", "mcc_bol"), t("poulet", "four"), t("boites", null, { kind: "assemblage", phase: 4, autonomousMin: 0, after: ["soupe"] })], { cookFree: 20, placed: running });
+    expect(next.map((x) => [x.id, x.start])).toEqual([["poulet", 20], ["chili", 48], ["boites", 53]]);
   });
 
   it("un seul Monsieur Cuisine : bol en série (féculent riz, dinde, brocoli), Varoma pour les pommes de terre", () => {
@@ -115,6 +149,25 @@ describe("ordonnanceur de batch-cooking en 4 phases", () => {
     const two = batchLoad([doufeu.recipe, second.recipe], []);
     expect(two.activeMin).toBeLessThan(BATCH_WORK_MAX_MIN);
     expect(batchFits(two, BATCH_WORK_MAX_MIN)).toBe(false);
+  });
+
+  it("ce qu'un batch demande : son travail, ou l'heure du dernier lancement ; une fin de cuisson après 5 h dépasse aussi l'objectif", () => {
+    expect(batchWork({ activeMin: 125, launchedMin: 95, totalMin: 160 }, 135)).toBe(125);
+    expect(batchWork({ activeMin: 125, launchedMin: 160, totalMin: 235 }, 135)).toBe(160);
+    expect(batchWork({ activeMin: 100, totalMin: 300 }, 135)).toBe(100);
+    expect(batchWork({ activeMin: 100, totalMin: 320 }, 135)).toBe(155);
+  });
+
+  it("une suite le mercredi : seulement si le dimanche dépasse l'objectif sans elle, et s'il y gagne au moins un quart d'heure", () => {
+    const sunday = (activeMin: number, launchedMin = 0, totalMin = 200): BatchPlan => ({ phases: [], activeMin, launchedMin, totalMin });
+    const pick = (alone: BatchPlan, shared: BatchPlan | undefined) => withMidweek(alone, () => shared, 135) === shared;
+    expect(pick(sunday(145, 160), sunday(135, 105))).toBe(true);
+    expect(pick(sunday(145), sunday(131))).toBe(false);
+    expect(pick(sunday(135, 95), sunday(90))).toBe(false);
+    // Une cuisson qui finit seule après 5 h n'est pas une raison d'y revenir le mercredi.
+    expect(pick(sunday(120, 120, 320), sunday(100, 100, 290))).toBe(false);
+    // Mercredi pris : tout reste au dimanche.
+    expect(withMidweek(sunday(160), () => undefined, 135)).toMatchObject({ activeMin: 160 });
   });
 
   it("déterministe", () => {

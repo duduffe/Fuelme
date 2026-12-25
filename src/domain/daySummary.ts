@@ -1,5 +1,6 @@
 import { COMMUTE_RULES, STARCH_INFO, clearWheyPowderG } from "./constants";
 import type { DayPlan } from "./dayPlan";
+import { isReadyLunch } from "./fatBudget";
 import { bottleText, formatDuration } from "./fuelingText";
 import { dishName, plateOf } from "./plate";
 import type { Recipe } from "./recipe.schema";
@@ -33,13 +34,15 @@ export function daySummary(plan: DayPlan, extra: { thawMorning?: readonly string
   return [...out, ...more.slice(0, 2)];
 }
 
-type BagRecipe = Pick<Recipe, "title"> & { starch_included?: boolean; lego?: { starch_options?: readonly (keyof typeof STARCH_INFO)[] }; ingredients?: readonly { name: string; quantity: number }[]; yield_athlete_meals?: number };
+type BagRecipe = Pick<Recipe, "title"> & { starch_included?: boolean; sos_kind?: Recipe["sos_kind"]; lego?: { starch_options?: readonly (keyof typeof STARCH_INFO)[] }; ingredients?: readonly { name: string; quantity: number }[]; yield_athlete_meals?: number };
 
 /** Une chose à mettre dans le sac : clé stable, libellé court (bouton), texte complet. */
 export interface BagItem {
   key: string;
   label: string;
   text: string;
+  /** Boîte du déjeuner : son féculent, à part du plat. */
+  starchG?: number;
 }
 
 /**
@@ -49,7 +52,7 @@ export interface BagItem {
 export function officeBagItems(plan: DayPlan, recipes: Partial<Record<MealSlot, BagRecipe | null | undefined>>): BagItem[] {
   if (!plan.isOfficeDay) return [];
   const out: BagItem[] = [];
-  const put = (key: string, label: string, text: string) => out.push({ key, label, text });
+  const put = (key: string, label: string, text: string, more: Partial<BagItem> = {}) => out.push({ key, label, text, ...more });
   const intake = (k: string) => plan.intakes.find((i) => i.kind === k);
   const plate = (slot: MealSlot) => { const i = intake(slot); return i ? plateOf(i, recipes[slot]) : null; };
   const withNuts = (slot: MealSlot) => { const nuts = plate(slot)?.nuts; return nuts ? `, avec ${nuts}` : ""; };
@@ -57,7 +60,8 @@ export function officeBagItems(plan: DayPlan, recipes: Partial<Record<MealSlot, 
   if (breakfast) put("petit_dejeuner", "Petit-déj", `Petit-déjeuner : ${dishName(breakfast.title)}${withNuts("petit_dejeuner")}`);
   const lunch = recipes.dejeuner;
   const side = plate("dejeuner");
-  if (lunch) put("dejeuner", "Boîte déjeuner", `Boîte du déjeuner : ${dishName(lunch.title)}${lunch.starch_included ? " (plat complet)" : side?.starch ? `, avec ${side.starch}` : ""}`);
+  if (isReadyLunch(lunch)) put("dejeuner", "Déjeuner", "Déjeuner : rien à emporter, tu l'achètes près du bureau");
+  else if (lunch) put("dejeuner", "Boîte déjeuner", `Boîte du déjeuner : ${dishName(lunch.title)}${lunch.starch_included ? " (plat complet)" : side?.starch ? `, avec ${side.starch}` : ""}`, side?.starch ? { starchG: side.starchG } : {});
   else put("dejeuner", "Déjeuner", "Déjeuner : aucun plat prévu au menu");
   // L'huile voyage à part : les crudités restent croquantes.
   if (side?.starter) put("entree", intake("dejeuner")?.starter ? "Entrée" : "Huile", `Entrée du déjeuner : ${side.starter}${side.starter.includes("huile") ? ", dans un petit pot" : ""}`);

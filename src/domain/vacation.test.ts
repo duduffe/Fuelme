@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { feelingAdvice, feelingPauseUntil, type Feeling } from "./feeling";
 import { isComeback, mealStreak } from "./motivation";
 import { addDays } from "./time";
-import { addVacation, endVacation, scaledTarget, vacationOn, validateVacation } from "./vacation";
+import { addVacation, backInWeek, endVacation, scaledTarget, vacationOn, validateVacation } from "./vacation";
 
 const v = (id: string, from: string, to: string) => ({ id, from, to });
 
@@ -24,6 +24,16 @@ describe("vacances : périodes", () => {
   it("« je suis rentrée » : arrêt la veille, ou retirées si elles commençaient aujourd'hui", () => {
     expect(endVacation([v("a", "2026-12-20", "2026-12-28")], "2026-12-24")).toEqual([v("a", "2026-12-20", "2026-12-23")]);
     expect(endVacation([v("a", "2026-12-24", "2026-12-28")], "2026-12-24")).toEqual([]);
+  });
+  it("dimanche du batch en vacances : la semaine du retour, et son premier jour sur place", () => {
+    // Semaine du lundi 11 janvier : son batch est le dimanche 10.
+    const back = (from: string, to: string) => backInWeek([v("a", from, to)], "2027-01-11");
+    expect(back("2027-01-02", "2027-01-10")).toBe("2027-01-11");
+    expect(back("2027-01-10", "2027-01-12")).toBe("2027-01-13");
+    // Rentrée le samedi : le dimanche est là. Toute la semaine partie : pas de retour. Partie le lundi : le batch est fait.
+    expect(back("2027-01-02", "2027-01-09")).toBeNull();
+    expect(back("2027-01-02", "2027-01-17")).toBeNull();
+    expect(back("2027-01-11", "2027-01-12")).toBeNull();
   });
   it("objectifs de la semaine ramenés aux jours ouverts", () => {
     expect(scaledTarget(5, 7)).toBe(5);

@@ -12,7 +12,7 @@ export function MovementCard({ plan, canEdit }: { plan: DayPlan; canEdit: boolea
       <div className="flex items-start justify-between gap-2">
         <div>
           <h2 className="font-semibold">Bouger</h2>
-          <p className="mt-1">{m.start ? `${m.start.replace(":", " h ")} : ${WALK.durationMin} min de marche` : m.reason}</p>
+          <p className="mt-1">{m.start ? `${WALK.durationMin} min de marche` : m.reason}</p>
         </div>
         {m.start && m.status === "done" && <Badge tone="ok">Fait ✓</Badge>}
       </div>

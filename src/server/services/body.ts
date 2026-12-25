@@ -1,7 +1,8 @@
 import { and, eq, gte, lte } from "drizzle-orm";
 import { z } from "zod";
 import { tapeReminder } from "@/domain/bodyTape";
-import type { BodyMeasure } from "@/domain/bodyTrend";
+import { lossPctPerWeek, type BodyMeasure } from "@/domain/bodyTrend";
+import { steadyFrom } from "@/domain/season";
 import { addDays, type IsoDate } from "@/domain/time";
 import type { Db } from "../db/client";
 import { bodyMeasurements } from "../db/schema";
@@ -38,6 +39,9 @@ export function listMeasures(db: Db, from: IsoDate, to: IsoDate): BodyMeasure[] 
 
 /** Mesures utiles aux tendances (90 derniers jours, pour le tour de taille d'il y a 4 semaines et la première mesure récente). */
 export const recentMeasures = (db: Db, date: IsoDate) => listMeasures(db, addDays(date, -90), date);
+
+/** Rythme de la perte sur 3 semaines (% par semaine), sans les pesées du lancement. */
+export const lossRate = (db: Db, date: IsoDate) => lossPctPerWeek(recentMeasures(db, date), date, steadyFrom(getSetting(db, "season_plan"), date));
 
 /** Rappel des mensurations (toutes les 2 semaines, calé sur le plan de saison). */
 export const loadTapeReminder = (db: Db, date: IsoDate) => tapeReminder(recentMeasures(db, date), getSetting(db, "season_plan"), date);

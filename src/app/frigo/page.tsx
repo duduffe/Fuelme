@@ -8,6 +8,7 @@ import { TapButton } from "@/components/TapButton";
 import { Badge, Card, chip, formatDay } from "@/components/ui";
 import { parseWeek } from "@/components/WeekNav";
 import type { FridgeMatch } from "@/domain/fridge";
+import { keepsLong } from "@/domain/leftovers";
 import { RAW_FRIDGE_DAYS } from "@/domain/rawFood";
 import { basesBySlug, cutById, MEAT_CUTS, recipeCuts } from "@/domain/purchases";
 import { formatQuantity } from "@/domain/shopping";
@@ -20,7 +21,7 @@ import { CookedList } from "@/components/CookedList";
 import { RawList } from "@/components/RawList";
 import { eatNowDishes, rawInFridge, readyBases, readyFoods } from "@/server/services/cooked";
 import { fridgeView } from "@/server/services/fridge";
-import { defaultMenuWeek, liveWeek, menuDays, placementOptions, slotOver } from "@/server/services/menu";
+import { defaultMenuWeek, liveWeek, menuDays, passedUses, placementOptions, slotOver } from "@/server/services/menu";
 import { purchaseOverview } from "@/server/services/purchases";
 import { listRecipes, type RecipeWithId } from "@/server/services/recipes";
 import { currentRole } from "@/server/session";
@@ -55,17 +56,20 @@ export default async function FridgePage({ searchParams }: { searchParams: Promi
   const stored = liveWeek(db, week, now);
   const recipes = listRecipes(db);
   const meat = purchaseOverview(db, week, stored?.menu ?? null, menuDays(db, week, now));
-  const cooked = readyFoods(db, now);
-  const view = fridgeView(db, meat, recipes, readyBases(cooked));
+  const passed = passedUses(db, now);
+  const cooked = readyFoods(db, now, passed);
+  const view = fridgeView(db, now, meat, recipes, readyBases(cooked), passed);
   const canEdit = role === "athlete";
   const flash = await readFlash();
   const weeks = [...new Set([weekStart(now.date), addDays(weekStart(now.date), 7), week])].sort();
   const unplanned = meat.cuts.filter((c) => c.recipes > 0 && c.meals.length === 0);
   const toWeigh = view.items.filter((i) => i.cuts.length > 0 && !i.cart);
   const weighed = new Set(toWeigh.map((i) => i.id));
-  const raw = rawInFridge(db, now).map((f) => ({ ...f, sources: f.sources.filter((x) => x.kind === "purchase" || !weighed.has(x.id)) })).filter((f) => f.sources.length > 0);
+  const raw = rawInFridge(db, now, passed).map((f) => ({ ...f, sources: f.sources.filter((x) => x.kind === "purchase" || !weighed.has(x.id)) })).filter((f) => f.sources.length > 0);
   const rawIds = new Set(raw.flatMap((f) => f.sources.filter((x) => x.kind === "food").map((x) => x.id)));
   const foods = view.items.filter((i) => !weighed.has(i.id) && !rawIds.has(i.id));
+  // Des courses, ce qui se garde : replié, rien ne presse.
+  const stocked = foods.filter((i) => i.cart && keepsLong(i.name, i.unit));
   const empty = view.items.length === 0 && meat.cuts.length === 0 && cooked.length === 0;
 
   const matches = (small ? view.small : view.main).slice(0, MAX_SHOWN);
@@ -113,6 +117,20 @@ export default async function FridgePage({ searchParams }: { searchParams: Promi
       </li>
     );
   };
+  const foodList = (list: typeof foods, label: string) => (
+    <ul aria-label={label} className="flex flex-wrap gap-2">
+      {list.map((i) => (
+        <li key={i.id}>
+          <form action={deleteFoodAction}>
+            <input type="hidden" name="id" value={i.id} />
+            <TapButton ariaLabel={`Retirer ${i.name}`} className="bg-zinc-100 dark:bg-zinc-800">
+              {i.name}{amount(i) && <span className="ml-1 font-normal tabular-nums text-zinc-500">{amount(i)}</span>}{i.maybeGone && <span className="ml-1 font-normal text-amber-700 dark:text-amber-300">encore là ?</span>} <span className="ml-1 text-zinc-400" aria-hidden>✕</span>
+            </TapButton>
+          </form>
+        </li>
+      ))}
+    </ul>
+  );
   const recipeList = (list: FridgeMatch<RecipeWithId>[]) => (
     <>
       <ul>{list.slice(0, SHOWN).map(recipeCard)}</ul>
@@ -253,21 +271,14 @@ export default async function FridgePage({ searchParams }: { searchParams: Promi
       {view.items.length > 0 && (
         <Card>
           <h2 className="font-semibold">Légumes, frais et autres</h2>
-          {foods.length > 0 && (
-            <ul aria-label="Autres aliments" className="mt-2 flex flex-wrap gap-2">
-              {foods.map((i) => (
-                <li key={i.id}>
-                  <form action={deleteFoodAction}>
-                    <input type="hidden" name="id" value={i.id} />
-                    <TapButton ariaLabel={`Retirer ${i.name}`} className="bg-zinc-100 dark:bg-zinc-800">
-                      {i.name}{amount(i) && <span className="ml-1 font-normal tabular-nums text-zinc-500">{amount(i)}</span>}{i.maybeGone && <span className="ml-1 font-normal text-amber-700 dark:text-amber-300">encore là ?</span>} <span className="ml-1 text-zinc-400" aria-hidden>✕</span>
-                    </TapButton>
-                  </form>
-                </li>
-              ))}
-            </ul>
+          {foods.length > stocked.length && <div className="mt-2">{foodList(foods.filter((i) => !stocked.includes(i)), "Autres aliments")}</div>}
+          {stocked.length > 0 && (
+            <details>
+              <summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium text-sky-700 dark:text-sky-300">Placard et congélateur : {stocked.length} produit{stocked.length > 1 ? "s" : ""}</summary>
+              {foodList(stocked, "Placard et congélateur")}
+            </details>
           )}
-          <p className="mt-2 text-xs text-zinc-500">Un article coché dans Courses arrive ici ; un repas marqué comme mangé retire ses ingrédients, un plat marqué « Cuisiné » dans Batch aussi. Touche un aliment pour l&apos;enlever.</p>
+          <p className="mt-2 text-xs text-zinc-500">Un article coché dans Courses arrive ici. Un repas passé en retire ses ingrédients, sauf si tu as noté « autre chose » ; un plat « Cuisiné » dans Batch aussi. Touche un aliment pour l&apos;enlever.</p>
           {foods.some((i) => i.unused) && <p className="mt-2 text-xs text-zinc-500">Sans recette au catalogue : {foods.filter((i) => i.unused).map((i) => i.name).join(", ")}.</p>}
           {view.items.length > 1 && (
             <form action={clearFridgeAction} className="mt-2">

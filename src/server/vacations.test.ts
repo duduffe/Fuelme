@@ -77,8 +77,7 @@ describe("mode vacances", () => {
     expect(loadMotivation(db, { date: "2026-12-10", time: "08:00" }).remaining).toEqual([]);
     expect(loadWeekGoals(db, MONDAY, "2026-12-13").map((g) => [g.id, g.done, g.target])).toEqual([["completeDays", 2, 2], ["weighIns", 0, 1]]);
     expect(loadWeekGoals(db, "2026-12-14", "2026-12-20")).toEqual([]);
-    expect(loadWeeklySummary(db, back).summary).toMatchObject({ days: 0, vacation: true });
-    expect(loadWeeklySummary(db, { date: "2026-12-13", time: "14:30" }).nextWeekMenuReady).toBe("vacances");
+    expect(loadWeeklySummary(db, back)).toMatchObject({ days: 0, vacation: true });
   });
 
   it("Telegram : un mot au départ, un au retour, les séances, et rien d'autre", async () => {

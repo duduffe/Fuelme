@@ -1,7 +1,7 @@
 import { cookLine, type ConjointCard } from "@/domain/conjoint";
 import { formatDuration } from "@/domain/fuelingText";
 import { SHORT_LABEL, type CheckItem } from "@/domain/checklist";
-import { menuReadyLine, weekReview, type WeeklySummary } from "@/domain/weeklySummary";
+import { weekReview, type WeeklySummary } from "@/domain/weeklySummary";
 import type { DayPlan } from "@/domain/dayPlan";
 import type { Recipe } from "@/domain/recipe.schema";
 import type { SessionEval } from "@/domain/sessions";
@@ -15,6 +15,7 @@ import { isDish, type ReadyFood } from "../services/cooked";
 import type { PackedItem } from "../services/bag";
 import { esc, type InlineButton, type OutgoingMessage } from "./format";
 
+const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const DAYS = ["", "lun.", "mar.", "mer.", "jeu.", "ven.", "sam.", "dim."];
 export const dayLabel = (date: string) => `${DAYS[isoWeekday(date)]} ${Number(date.slice(8))}/${date.slice(5, 7)}`;
 
@@ -57,6 +58,7 @@ export function bagMessage(date: string, items: readonly PackedItem[], day: "auj
 export function conjointMessage(card: ConjointCard, date: string, title = "🍽 Dîner de ce soir"): OutgoingMessage {
   const a = card.athletePlate;
   const { cook, reheat, dish } = card.familyBase;
+  if (card.familyOut) return { text: `<b>${title}</b> · ${dayLabel(date)}\n\nResto en famille : rien à préparer.` };
   const lines = [
     `<b>${title}</b> · ${dayLabel(date)}`,
     ...card.allergyAlerts.map((x) => `\n<b>${esc(x)}</b>`),
@@ -64,14 +66,15 @@ export function conjointMessage(card: ConjointCard, date: string, title = "🍽 
     ...(card.dinnerHasEggs && card.allergyAlerts.length === 0 ? ["🥚 <b>Plat contenant des œufs (prévu car tu es noté absent) : ne pas en manger.</b>"] : []),
     "",
     `<b>${esc(dish ?? "Pas de plat planifié")}</b>`,
-    ...(reheat ? [`♨️ ${esc(reheat)}`] : []),
+    ...(reheat ? [esc(reheat)] : []),
     ...(cook ? [esc(cookLine(cook)), ...(cook.by === "conjoint" ? cook.steps.map((l) => esc(l)) : [])] : []),
+    ...(card.keepBox ? [`<b>${esc(card.keepBox)}</b>`] : []),
     "",
     "<b>Assiette de l'Athlète</b>",
     ...(card.athleteAway
-      ? ["🧳 En déplacement ce soir : rien à préparer"]
+      ? [card.athleteAway === "resto" ? "Au resto ce soir : rien à préparer" : "🧳 En déplacement ce soir : rien à préparer"]
       : [
-          `${a.starchG !== null ? `${a.starchG} g de ${esc(a.starchLabel ?? "féculents cuits")} · ` : ""}${a.proteinG} g de protéines`,
+          [a.share ? capital(a.share) : `${a.proteinG} g de protéines`, ...(a.starchG !== null ? [`${a.starchG} g de ${esc(a.starchLabel ?? "féculents cuits")}${a.starchFrom ? ` (${a.starchFrom})` : ""}`] : [])].join(" · "),
           ...(a.completeDish ? [esc(a.completeDish)] : []),
           ...(a.vegetables ? [esc(a.vegetables)] : []),
           ...(a.sides.length ? [`En plus : ${a.sides.map(esc).join(", ")}`] : []),
@@ -100,12 +103,11 @@ export function sosMessage(recipes: readonly (Pick<Recipe, "title" | "sos_kind" 
   };
 }
 
-/** Bilan du dimanche (avant le batch) : les réussites d'abord, puis une seule chose à ajuster. */
-export function weeklySummaryMessage(summary: WeeklySummary, nextWeekMenuReady: boolean | "vacances", motivation: readonly string[] = [], body: readonly string[] = []): OutgoingMessage {
+/** Bilan du dimanche soir : les réussites d'abord, puis une seule chose à ajuster. */
+export function weeklySummaryMessage(summary: WeeklySummary, motivation: readonly string[] = [], body: readonly string[] = []): OutgoingMessage {
   const r = weekReview(summary);
   const lines = ["📊 <b>Bilan de la semaine</b>", "", "👏 <b>Réussi</b>", ...r.wins.map((l) => `• ${esc(l)}`)];
   if (r.adjust) lines.push("", "🎯 <b>Une seule chose à ajuster</b>", esc(r.adjust));
-  lines.push("", `• ${esc(r.energy)}`, `• ${esc(menuReadyLine(nextWeekMenuReady))}`);
   // Suivi « m'affiner » : tendances seulement (poids moyen sur 7 jours, tour de taille).
   if (body.length) lines.push("", "📏 <b>Suivi</b>", ...body.map((l) => `• ${esc(l)}`));
   if (motivation.length) lines.push("", ...motivation.map(esc));
@@ -153,7 +155,7 @@ export const vacationEndMessage = (menuReady: boolean, streak: number): Outgoing
     "🧳 <b>Demain, on reprend</b>",
     "Rien à rattraper : ton prochain petit-déjeuner suffit pour repartir.",
     ...(streak > 0 ? [`🔥 Ta série repas est intacte : ${streak} jour${streak > 1 ? "s" : ""}.`] : []),
-    menuReady ? "Ton menu est prêt." : "Pense à générer ton menu dans l'appli.",
+    menuReady ? "Ton menu et ta liste de courses sont prêts." : "Ton menu se fait tout seul demain matin.",
   ].join("\n"),
 });
 

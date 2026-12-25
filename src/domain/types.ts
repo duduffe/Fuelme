@@ -42,6 +42,10 @@ export interface Workout {
   commuteFlag?: boolean;
   /** Activité réalisée sans séance planifiée correspondante (ex. trajet enregistré par la montre). */
   unplanned?: boolean;
+  /** Heure d'avant, quand « Un imprévu ? » l'a déplacée (`null` : elle n'en avait pas). */
+  movedFrom?: HHMM | null;
+  /** Version facile après une mauvaise nuit : ce que la séance devait être (`domain/easySession.ts`). */
+  eased?: { title: string; durationMin: number };
 }
 
 export const MEAL_SLOTS = ["petit_dejeuner", "dejeuner", "collation", "diner"] as const;

@@ -7,6 +7,9 @@ import { makeToLocal, loadPresence, setPartnerOverride, syncPartnerCalendar } fr
 import { setOfficeDay } from "./services/day";
 import { allergyConflicts, generateWeek, getWeek, oilAdviceFor, recipesForDate } from "./services/menu";
 import { listRecipes, saveRecipe } from "./services/recipes";
+import { putRescue } from "./services/repair";
+import { recipes } from "./db/schema";
+import { eq } from "drizzle-orm";
 import { loadDayPlan } from "./plan";
 import type { Notifier } from "./telegram/notifier";
 import type { OutgoingMessage } from "./telegram/format";
@@ -89,8 +92,33 @@ describe("menu, allergie et Marge Huile Crue", () => {
     }
   });
 
-  it("l'agenda repasse un dîner « contient des œufs » en partagé → conflit, alerte Telegram unique après 17h30", async () => {
+  it("un dîner « contient des œufs » devient partagé : l'appli change le plat toute seule, et le conjoint ne voit que le bon", async () => {
     const db = fresh();
+    saveRecipe(db, OMELETTE);
+    const omelette = listRecipes(db).find((r) => r.slug === "omelette-herbes")!;
+    setPartnerOverride(db, "2026-12-08", "diner", false);
+    generateWeek(db, WEEK, NOW);
+    putRescue(db, "2026-12-08", "diner", omelette.id, NOW);
+    const outbox: { chatId: string; msg: OutgoingMessage }[] = [];
+    const notifier: Notifier = { chatIds: { athlete: "1", conjoint: "2" }, transport: { send: async (chatId, msg) => void outbox.push({ chatId, msg }) } };
+    const at = (time: string) => ({ date: "2026-12-08", time });
+    await runNotifications(db, notifier, at("17:30"));
+    outbox.length = 0;
+    setPartnerOverride(db, "2026-12-08", "diner", true);
+    expect(await alertAllergyIfNeeded(db, notifier, at("17:40"))).toBe(false);
+    expect(allergyConflicts(db, "2026-12-08")).toEqual([]);
+    expect(outbox.map((o) => o.chatId)).toEqual(["1", "2"]);
+    expect(outbox[0]!.msg.text).toMatch(/^<b>Changement pour ce soir<\/b>\n« .+ » à la place de « Omelette aux herbes »\.\n« Omelette aux herbes » contient des œufs, et ton conjoint mange avec toi\.$/);
+    expect(outbox[1]!.msg.text).toContain("Dîner modifié");
+    expect(outbox[1]!.msg.text).not.toMatch(/omelette|allergie/i);
+    outbox.length = 0;
+    await runNotifications(db, notifier, at("17:41"));
+    expect(outbox.filter((o) => o.chatId === "2")).toEqual([]);
+  });
+
+  it("aucun autre plat possible : conflit signalé, alerte Telegram unique après 17h30", async () => {
+    const db = fresh();
+    db.delete(recipes).where(eq(recipes.isSos, true)).run();
     saveRecipe(db, OMELETTE);
     const omelette = listRecipes(db).find((r) => r.slug === "omelette-herbes")!;
     // Mardi 8 : conjoint absent (soirée) → l'omelette peut être planifiée.

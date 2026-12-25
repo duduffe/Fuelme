@@ -187,6 +187,61 @@ export const CATALOG_FIXES: readonly { id: string; slugs: readonly string[]; for
     id: "2026-12-pousses-de-soja-cuites",
     slugs: ["gado-gado-oeufs-durs-cacahuete"],
   },
+  {
+    // 24 décembre 2026 : trois fiches dont les étapes étaient collées en un seul bloc.
+    id: "2026-12-etapes-separees",
+    slugs: ["moules-citronnelle-gingembre", "crevettes-al-ajillo-poivrons", "poulet-caramel-gingembre-vietnamien"],
+  },
+  {
+    // 24 décembre 2026 : le batch se suit une étape à la fois. Ces fiches laissaient un choix (« sans peau si… »), oubliaient
+    // un appareil (« vapeur 10 min ») ou lançaient un gratin avant que ses lentilles soient cuites.
+    id: "2026-12-batch-etape-par-etape",
+    slugs: [
+      "andouillettes-four-lentilles-carottes", "barres-maison-avoine-cacao-skyr", "base-boulettes-dinde-four", "base-legumes-vapeur-fondants",
+      "base-legumes-wok-precuits", "bolognaise-boeuf-5", "boulettes-boeuf-herbes-courgettes-roties", "boulettes-dinde-sauce-tomate",
+      "boulettes-suedoises-petits-pois", "bowl-dinde-lentilles-legumes-rotis", "gado-gado-oeufs-durs-cacahuete", "gratin-jambon-brocoli-skyr",
+      "gratin-oeufs-durs-brocoli-lentilles", "gratin-quenelles-jambon-brocoli", "hachis-parmentier-patate-douce", "kefta-boeuf-aubergines-tomate",
+      "oeufs-durs-provencale-haricots-blancs", "poulet-georgien-tomates-coriandre", "poulet-piri-piri-poivrons-mais", "poulet-shawarma-chou-fleur",
+      "roti-boeuf-four-haricots-verts", "roti-dinde-basse-temp-herbes", "salade-poulet-betterave-mache", "sauce-aigre-douce-ananas",
+      "sauce-champignons-creme-legere", "sauce-moutarde-ancienne", "sauce-poivrons-paprika-fume", "sauce-soja-gingembre-citron", "sauce-teriyaki-maison",
+      "soupe-turque-lentilles-corail-poulet", "souvlaki-porc-tzatziki", "tajine-poulet-butternut-pruneaux", "veloute-butternut-emince-poulet",
+    ],
+  },
+  {
+    // 24 décembre 2026 : ses deux wraps sont son féculent ; il n'y a rien à cuire ni à emporter avec.
+    id: "2026-12-secours-bureau-complet",
+    slugs: ["sos-secours-bureau"],
+  },
+  {
+    // 24 décembre 2026 : un plat déjà cuit se mange chaud ou froid, jamais « au choix ». Les deux minutes de micro-ondes
+    // d'un plat d'assemblage valent pour une assiette ; « 150 g de sauce soja » était la sauce du batch, pas la bouteille.
+    id: "2026-12-chaud-ou-froid",
+    slugs: [
+      "aiguillettes-poulet-miel-moutarde-brocoli", "base-boulettes-dinde-four", "base-legumes-rotis-four", "base-legumes-wok-precuits", "bircher-pomme-noisettes-cannelle",
+      "boeuf-saute-wok-poivrons", "boeuf-stroganoff-leger-champignons", "boite-oeufs-durs-dinde-pain-complet", "boulettes-dinde-champignons-legumes-vapeur",
+      "boulettes-dinde-poivrons-paprika-ratatouille", "boulettes-dinde-provencale-legumes-rotis", "boulettes-dinde-tomate-basilic-legumes-vapeur",
+      "boulettes-dinde-tomate-basilic-ratatouille", "bowl-dinde-legumes-rotis-pesto", "bowl-dinde-legumes-vapeur-skyr-citron",
+      "bowl-dinde-lentilles-legumes-rotis", "bowl-poulet-legumes-rotis-skyr-citron", "bowl-poulet-pesto-legumes-vapeur", "bulgogi-boeuf-carottes-pousses-soja",
+      "burger-bowl-boeuf", "burger-bowl-dinde", "colin-beurre-citron-persil", "colin-gratine-moutarde-champignons", "colin-miso-gingembre-brocoli",
+      "colin-provencale-tomate-olives", "cottage-ananas-menthe", "cottage-poire-noix", "crevettes-ail-persil-courgettes",
+      "crevettes-al-ajillo-poivrons", "crevettes-citron-courgettes-petits-pois", "crevettes-fenouil-tomate-wok", "crevettes-saganaki-feta", "dinde-banane-galettes-de-riz", "dinde-citron-herbes-legumes-vapeur", "dinde-miel-moutarde-legumes-vapeur",
+      "dinde-moutarde-ancienne-legumes-vapeur", "dinde-poivrons-paprika-legumes-vapeur", "dinde-provencale-legumes-rotis",
+      "dinde-sauce-champignons-legumes-vapeur", "dinde-soja-gingembre-legumes-wok", "dinde-tomate-basilic-legumes-vapeur", "dinde-tomate-basilic-ratatouille",
+      "emince-dinde-moutarde-champignons", "escalopes-dinde-citron-capres", "filet-mignon-basse-temp-moutarde", "frittata-courgettes-cottage",
+      "fromage-blanc-banane-granola", "fromage-blanc-barre-proteinee-pomme", "fromage-blanc-cacao-whey-poire", "fromage-blanc-pomme-avoine-amandes",
+      "galettes-riz-cottage-jambon", "moules-marinieres-legeres", "muffins-omelette-jambon-courgette", "muffins-sales-jambon-brocoli",
+      "oeufs-durs-dinde-galettes-de-riz", "oeufs-durs-skyr-tomates-cerises", "omelette-champignons-lentilles", "overnight-oats-cacao",
+      "pizza-familiale-skyr-jambon", "porc-effiloche-barbecue-legumes-vapeur", "porridge-proteine-banane", "poulet-caramel-gingembre-vietnamien",
+      "poulet-champignons-legumes-vapeur", "poulet-chimichurri-legumes-rotis", "poulet-kung-pao-poivrons-cacahuetes", "poulet-miel-moutarde-legumes-rotis",
+      "poulet-moutarde-ancienne-legumes-rotis", "poulet-provencale-legumes-vapeur", "poulet-ratatouille-citron-herbes", "poulet-soja-gingembre-legumes-wok",
+      "poulet-teriyaki-legumes-wok", "poulet-tomate-basilic-legumes-vapeur", "roti-boeuf-four-haricots-verts", "roti-dinde-basse-temp-herbes",
+      "roti-porc-four-carottes-moutarde", "salade-crevettes-mangue-concombre", "sauce-skyr-citron-ciboulette", "sauce-soja-gingembre-citron",
+      "saute-porc-gingembre-carottes", "semoule-lait-fleur-oranger-pistaches", "shake-recup-lait-banane", "shaker-barre-proteinee-banane",
+      "skyr-barre-proteinee", "skyr-bowl-avoine-fruits-rouges", "skyr-compote-amandes", "skyr-dattes-beurre-cacahuete", "skyr-mangue-coco-citron-vert",
+      "skyr-orange-cannelle-pistaches", "smoothie-bowl-banane-granola", "sos-kit-placard-5min", "soupe-legumes-brique-escalopes-dinde-citron", "souvlaki-porc-tzatziki",
+      "tartines-jambon-fromage-blanc-pomme", "tartines-levantines-oeufs-durs-concombre", "wrap-dinde-fromage-frais", "wrap-omelette-dinde",
+    ],
+  },
 ];
 
 export type CatalogFixResult = { updated: string[]; kept: string[] };
@@ -256,5 +311,19 @@ export function migrateBreakfastTimes(db: Db): boolean {
     changed = true;
   }
   setSetting(db, "seed_catalog_fixes", [...done, BREAKFAST_MIGRATION_ID].sort());
+  return changed;
+}
+
+/**
+ * Bilan de la semaine (24 décembre 2026) : à 14 h 30, il tombait pendant le batch. Enregistré à cette heure, celle par
+ * défaut, il passe à 18 h, une seule fois ; toute autre heure est gardée.
+ */
+export const SUMMARY_MIGRATION_ID = "2026-12-bilan-18h";
+export function migrateSummaryTime(db: Db): boolean {
+  const done = getSetting(db, "seed_catalog_fixes");
+  if (done.includes(SUMMARY_MIGRATION_ID)) return false;
+  const changed = getSetting(db, "weekly_summary_time") === "14:30";
+  if (changed) setSetting(db, "weekly_summary_time", "18:00");
+  setSetting(db, "seed_catalog_fixes", [...done, SUMMARY_MIGRATION_ID].sort());
   return changed;
 }

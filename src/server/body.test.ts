@@ -40,7 +40,7 @@ describe("suivi « m'affiner » depuis SQLite", () => {
     const first = (date: string) => loadSteps(db, date, { date, time: "06:15" }).steps[0]!;
     const asked = (date: string) => JSON.stringify(first(date).lines).includes("tes 4 mesures");
     expect(["2026-12-25", "2026-12-26", "2026-12-27"].map(asked)).toEqual([false, true, false]);
-    expect(first("2026-12-26").link).toEqual({ label: "Noter mes mesures", href: "/progres#mesures" });
+    expect(first("2026-12-26").link).toMatchObject({ label: "Noter mes mesures", href: "/progres#mesures" });
     saveMeasure(db, { date: "2026-12-26", weightKg: null, waistCm: 90, hipsCm: null });
     expect(asked("2026-12-26")).toBe(false);
   });
@@ -53,12 +53,19 @@ describe("suivi « m'affiner » depuis SQLite", () => {
     expect(listMeasures(db, "2026-12-01", "2026-12-31")[0]).not.toHaveProperty("retention");
   });
 
-  it("perte de plus de 0,5 % par semaine : déficit en pause, glucides d'entretien", () => {
+  it("perte de plus de 0,5 % par semaine sur 3 semaines : déficit en pause, glucides d'entretien ; une seule semaine ne suffit pas", () => {
     const db = fresh();
     const before = loadDayPlan(db, NOW.date, NOW);
     expect(before.targets.energy).toMatchObject({ deficitKcal: [450, 450], goal: { phase: "affiner" } });
-    for (let i = 0; i < 14; i++) saveMeasure(db, { date: addDays("2026-12-03", i), weightKg: i < 7 ? 80 : 79.4, waistCm: null, hipsCm: null });
-    expect(goalFor(db, NOW.date, NOW).weightTrendPctPerWeek).toBe(-0.8);
+    const weigh = (kg: (week: number) => number) => {
+      // Trois pesées par semaine, sur 4 semaines.
+      for (let week = 0; week < 4; week++) for (const day of [0, 2, 4]) saveMeasure(db, { date: addDays("2026-11-19", 7 * week + day), weightKg: kg(week), waistCm: null, hipsCm: null });
+    };
+    weigh((week) => (week < 3 ? 80 : 79.2));
+    expect(goalFor(db, NOW.date, NOW).lossPctPerWeek).toBe(-0.33);
+    expect(loadDayPlan(db, NOW.date, NOW).targets.energy.goal.phase).toBe("affiner");
+    weigh((week) => 80 - 0.5 * week);
+    expect(goalFor(db, NOW.date, NOW).lossPctPerWeek).toBe(-0.62);
     const after = loadDayPlan(db, NOW.date, NOW);
     expect(after.targets.energy).toMatchObject({ deficitKcal: [0, 0], goal: { phase: "entretien", reasons: ["perte_rapide"] } });
     expect(after.intakes.find((i) => i.kind === "dejeuner")?.starch?.value).toBeGreaterThan(before.intakes.find((i) => i.kind === "dejeuner")!.starch!.value);
@@ -80,7 +87,7 @@ describe("suivi « m'affiner » depuis SQLite", () => {
     setSetting(db, "creatine_reminder", { enabled: true, doseG: 3 });
     expect(loadSteps(db, NOW.date, NOW).steps.find((s) => s.id === "prise:petit_dejeuner")!.lines.at(-1)!.text).toBe("Avec 3 g de créatine.");
     const summary = { days: 6, forgottenDays: 0, proteinDays: 5, postEffortDays: 3, postEffortHeldDays: 3, goals: [], ea: { status: "moderee" as const, average: 36, previousAverage: 35 } };
-    const msg = weeklySummaryMessage(summary, true, [], ["Tour de taille : 90,5 cm"]).text;
+    const msg = weeklySummaryMessage(summary, [], ["Tour de taille : 90,5 cm"]).text;
     expect(msg).toContain("📏 <b>Suivi</b>");
     expect(msg).toContain("Tour de taille : 90,5 cm");
   });

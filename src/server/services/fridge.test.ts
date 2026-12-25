@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { cruditeFor } from "@/domain/crudites";
 import { fridgeName, goesToFridge } from "@/domain/fridge";
 import { MEAL_SLOTS } from "@/domain/types";
-import { clearMealLog, logMeal } from "./day";
+import { clearMealLog, logMeal, setDinnerOut } from "./day";
 import { adjustCooked, cookedDays, eatCookedNow, eatNowDishes, rawInFridge, readyBases, readyFoods } from "./cooked";
 import { markCooked, setCookedDay, toggleCart, toggleSkipped, unmarkCooked } from "./fridgeSync";
 import { openDb, runMigrations } from "../db/client";
@@ -24,7 +24,7 @@ const fresh = () => {
   return h.db;
 };
 type Db = ReturnType<typeof fresh>;
-const view = (db: Db) => fridgeView(db, purchaseOverview(db, WEEK, getWeek(db, WEEK)?.menu ?? null, menuDays(db, WEEK, NOW)), listRecipes(db));
+const view = (db: Db) => fridgeView(db, NOW, purchaseOverview(db, WEEK, getWeek(db, WEEK)?.menu ?? null, menuDays(db, WEEK, NOW)), listRecipes(db));
 
 describe("Mon frigo (SQLite)", () => {
   it("viande pesée → achat de la semaine ; le reste → frigo ; doublon mis à jour ; suppression", () => {
@@ -81,7 +81,7 @@ describe("Mon frigo (SQLite)", () => {
     const db = fresh();
     const week = startManualWeek(db, WEEK, NOW);
     expect(weekProgress(week)).toEqual({ hasMenu: false, toBuy: 0 });
-    expect(week.shopping.groups.flatMap((g) => g.items).filter((i) => /Lego/.test(i.name))).toEqual([]);
+    expect(week.shopping.groups.flatMap((g) => g.items).filter((i) => /pour une personne/.test(i.name))).toEqual([]);
     const generated = generateWeek(db, WEEK, NOW);
     expect(startManualWeek(db, WEEK, NOW).menu).toEqual(generated.menu);
   });
@@ -155,12 +155,12 @@ describe("Mon frigo : tenu à jour par les courses et les repas", () => {
     const starter = loadDayPlan(db, date, NOW).intakes.find((i) => i.kind === "diner")?.starter;
     expect(starter).toBeDefined();
     expect(left()).toBe(l.quantity === grams ? undefined : l.quantity! - grams);
-    // « Autre chose » : rien n'a été pris.
+    // « Autre chose » : son entrée reste, même si la famille a mangé le plat.
     logMeal(db, date, "diner", "hors_plan", NOW);
     expect(left()).toBe(l.quantity);
   });
 
-  it("repas mangé : ses ingrédients sortent ; la liste ne regonfle pas ; annulé ou « autre chose » : ils reviennent", () => {
+  it("repas mangé : ses ingrédients sortent ; la liste ne regonfle pas ; annulé ou « resto en famille » : ils reviennent", () => {
     const { db, date } = planned();
     const need = line(db, /^courgettes/).quantity;
     addFoods(db, `${need + 1000} g de courgettes, poivrons`, CTX);
@@ -174,8 +174,13 @@ describe("Mon frigo : tenu à jour par les courses et les repas", () => {
     // Même repas revalidé : pas de double retrait.
     logMeal(db, date, "diner", "portion_plus", NOW);
     expect(inFridge(db, /courgettes/)!.quantity).toBe(left);
+    // « Autre chose » : la famille a mangé le plat sans elle.
+    logMeal(db, date, "diner", "hors_plan", NOW);
+    expect(inFridge(db, /courgettes/)!.quantity).toBe(left);
+    setDinnerOut(db, date, { who: "famille", dish: null, movedTo: null, replaced: null });
     logMeal(db, date, "diner", "hors_plan", NOW);
     expect(inFridge(db, /courgettes/)!.quantity).toBe(need + 1000);
+    setDinnerOut(db, date, null);
     logMeal(db, date, "diner", "valide", NOW);
     clearMealLog(db, date, "diner");
     expect(inFridge(db, /courgettes/)!.quantity).toBe(need + 1000);
@@ -278,7 +283,7 @@ describe("Mon frigo : plats « Cuisiné » au batch", () => {
     const meal = base.planned[0]!;
     logMeal(db, meal.date, meal.slot, "valide", { date: meal.date, time: "23:00" });
     expect(cookedLeft(db, base.recipe.id)).toBeLessThan(foods.filter((f) => f.recipe.id === base.recipe.id).reduce((n, f) => n + f.left, 0));
-    const matches = fridgeView(db, purchaseOverview(db, WEEK, null, []), listRecipes(db), readyBases(foods)).main;
+    const matches = fridgeView(db, SUNDAY, purchaseOverview(db, WEEK, null, []), listRecipes(db), readyBases(foods)).main;
     expect(matches.some((m) => m.recipe.ingredients.some((i) => i.base === base.recipe.slug))).toBe(true);
   }, 20_000);
   const cookedLeft = (db: Db, id: number) => listFridge(db).filter((f) => f.cooked?.recipeId === id).reduce((n, f) => n + f.quantity!, 0);
@@ -336,7 +341,13 @@ describe("Mon frigo : plats « Cuisiné » au batch", () => {
     const menu = getWeek(db, WEEK)!.menu;
     expect(menu[found.now.date]!.diner.recipeId).toBe(found.id);
     expect(count(found.id)).toBe(n);
-    expect(menu[res.from!.date]![res.from!.slot].recipeId).toBe(res.moved ? old : null);
+    // Le repas d'où il vient n'est jamais laissé vide : le plat remplacé, ou le secours.
+    expect(menu[res.from!.date]![res.from!.slot].recipeId).toBe(res.later);
+    if (res.moved) expect(res.later).toBe(old);
+    expect(res.later).not.toBeNull();
+    // Une boîte prévue pour une personne ne fait pas le dîner de la famille.
+    const plates = new Map(menuDays(db, WEEK, found.now).map((d) => [d.date, d.meatPlates!]));
+    expect(plates.get(res.from!.date)![res.from!.slot]! + 0.5).toBeGreaterThanOrEqual(plates.get(found.now.date)!.diner!);
   }, 20_000);
 
   it("« Reste à cuisiner » : la viande cochée ou pesée baisse quand on cuisine ou qu'on mange", () => {

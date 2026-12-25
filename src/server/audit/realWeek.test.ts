@@ -85,7 +85,7 @@ it("semaine réelle simulée : courses, batch, sac, repas et messages tiennent",
   expect(charcuterie).toBeLessThanOrEqual(PROCESSED_MEAT_WEEK_MAX_G);
   const names = st.shopping.groups.flatMap((g) => g.items.map((i) => i.name)).join(" | ");
   // Crudités : nommées d'avance (une pour les midis, une pour les soirs), plus de ligne « crudités pour les entrées ».
-  for (const needed of [cruditeFor(w, "dejeuner").buy, cruditeFor(w, "diner").buy, "huile de colza", "cerneaux de noix", "Clear Whey", "skyr 0 % ou yaourt"]) expect(names).toContain(needed);
+  for (const needed of [cruditeFor(w, "dejeuner").buy, cruditeFor(w, "diner").buy, "huile de colza", "cerneaux de noix", "Clear Whey", "skyr 0 %"]) expect(names).toContain(needed);
   expect(names).not.toContain("crudités");
   // Suivre les consignes suffit : chaque cuillère d'huile et chaque poignée de noix que le bilan du jour compte est
   // écrite avec son repas, et le sac de la veille porte tout ce qui se mange hors de la maison.

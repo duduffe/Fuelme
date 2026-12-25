@@ -8,6 +8,7 @@ import { keepDays, raceIssues, richeProfile, type RicheProfile } from "./riche";
 import { addDays, isoWeekday, weekStart, type IsoDate } from "./time";
 import type { Starch } from "./shopping";
 import { inSeason, isDisliked, isLiked, isRetired, type Season } from "./recipeFeedback";
+import { isFrozenDish } from "./storage";
 import { MEAL_SLOTS, type DayColor, type MealSlot } from "./types";
 import { isTreat } from "./treats";
 import { DISCOVERY_WEEK_TARGET, FLAVOR_WEEK_SOFT_MAX, flavorOf } from "./flavors";
@@ -101,10 +102,13 @@ export const isAssembly = (r: MenuRecipe): boolean => r.kind !== "base" && r.bat
 
 /**
  * Minutes de cuisine qu'un plat demande le soir où il est préparé : cuisson du jour ou finition
- * d'un assemblage = travail + cuisson ; plat du batch (à réchauffer) : 0.
+ * d'un assemblage = travail + cuisson, ou l'accompagnement quand il cuit plus longtemps ; plat du batch (à réchauffer) : 0.
  */
-export const eveningWorkMin = (r: MenuRecipe): number =>
-  r.batch_cooking === false ? (r.prep_active_min ?? 0) + (r.temps_cuisson_autonome_min ?? 0) : 0;
+export const eveningWorkMin = (r: Pick<MenuRecipe, "batch_cooking" | "prep_active_min" | "temps_cuisson_autonome_min" | "extra_tasks">): number =>
+  r.batch_cooking !== false ? 0 : Math.max(0, ...[r, ...(r.extra_tasks ?? [])].map((t) => (t.prep_active_min ?? 0) + (t.temps_cuisson_autonome_min ?? 0)));
+
+/** Poser un plat d'assemblage dans la boîte du bureau, la veille au soir : tout est déjà cuit, rien à réchauffer. */
+export const BOX_ASSEMBLY_MIN = 3;
 
 /** Féculent Lego à cuire pour un déjeuner / dîner de cette recette (`null` : plat complet). */
 const starchOf = (r: MenuRecipe): Starch | null => (r.starch_included ? null : (r.lego?.starch_options[0] ?? "riz_basmati"));
@@ -266,6 +270,10 @@ export interface MenuDay {
   date: IsoDate;
   /** Vacances : aucun repas à planifier. */
   vacation?: boolean;
+  /** Semaine sans batch (retour de vacances) : seulement des plats cuisinés le jour même. */
+  noBatch?: boolean;
+  /** Jour du retour : ses plats viennent des courses du matin, rien n'a pu décongeler la veille. */
+  justBack?: boolean;
   isOffice: boolean;
   /** Couleur applicable à chaque créneau (dîner = couleur anticipée J-1). */
   colors: Record<MealSlot, DayColor>;
@@ -455,6 +463,21 @@ const ALTERNATION_SLOTS: readonly MealSlot[] = ["dejeuner", "diner"];
  * verrou allergie : en présence du conjoint, jamais de recette « Sans conjoint (autres plats avec œufs) » ;
  * et, à l'inverse, le poisson seulement quand le conjoint est à table.
  */
+/** Moules fraîches, achetées avec le reste le samedi : elles se mangent le lundi au plus tard. */
+const MUSSELS_UNTIL_DAY = 1;
+
+/**
+ * Le plat ne se garde pas jusqu'à ce jour. Batch (frigo ou sous vide) : sa conservation, avec le cadre Riché (viande cuite
+ * 3 jours au frigo, 5 sous vide : `keepDays`) ; non renseignée, pas de contrôle, la fiche le signale.
+ */
+function tooLate(r: MenuRecipe, day: Pick<MenuDay, "batchAgeDays">): boolean {
+  if (day.batchAgeDays === undefined) return false;
+  if (r.protein_main === "moules") return day.batchAgeDays > MUSSELS_UNTIL_DAY;
+  return r.batch_cooking === true && !!r.storage && (keepDays(r) ?? Infinity) < day.batchAgeDays;
+}
+
+const fromBatch = (r: MenuRecipe): boolean => r.batch_cooking === true || isAssembly(r);
+
 export function hardCandidates(recipes: readonly MenuRecipe[], day: MenuDay, slot: MealSlot): MenuRecipe[] {
   if (day.vacation) return [];
   // Déplacement : petit-déjeuner, déjeuner et collation pris hors maison → rien à planifier.
@@ -467,6 +490,8 @@ export function hardCandidates(recipes: readonly MenuRecipe[], day: MenuDay, slo
     (r) =>
       !r.is_sos &&
       r.kind !== "base" &&
+      !(day.noBatch && fromBatch(r)) &&
+      !(day.justBack && isFrozenDish(r)) &&
       // Recette retirée par l'Athlète : plus jamais proposée.
       !isRetired(r) &&
       // « À ne proposer qu'en saison » : hors de ses saisons, la recette n'est pas proposée.
@@ -478,11 +503,22 @@ export function hardCandidates(recipes: readonly MenuRecipe[], day: MenuDay, slo
       (!partner || r.egg_status !== "athlete_seule") &&
       // Le poisson se mange à quatre : jamais sur un repas où le conjoint est absent.
       (partner || !isFish(r)) &&
-      // Fraîcheur : un plat du batch (frigo / sous vide) n'est plus servi au-delà de sa conservation.
-      // Conservation non renseignée : pas de contrôle (la fiche recette le signale).
-      // Cadre Riché : viande cuite ≤ 3 j au frigo, ≤ 5 j sous vide (`keepDays`).
-      (day.batchAgeDays === undefined || r.batch_cooking !== true || !r.storage || (keepDays(r) ?? Infinity) >= day.batchAgeDays),
+      !tooLate(r, day),
   );
+}
+
+export type Blocked = "allergie" | "bureau" | "trop_tard" | "batch";
+
+/**
+ * Ce qui empêche un repas d'avoir lieu, même une fois les courses faites ; `null` : il se mange tel quel. La couleur du
+ * jour, la saison et les répétitions ne comptent plus là : les féculents s'ajustent, et ce qui est acheté se mange.
+ */
+export function mealBlocked(r: MenuRecipe, day: MenuDay, slot: MealSlot, usages: readonly Usage[]): Blocked | null {
+  if (r.egg_status === "athlete_seule" && (day.partnerPresent?.[slot] ?? isMain(slot))) return "allergie";
+  // Secours du bureau : acheté sur place, il n'a pas de boîte à préparer.
+  if (day.isOffice && OFFICE_SLOTS.includes(slot) && !(r.office_friendly && (r.is_sos || officeBoxReady(r, day, slot, usages)))) return "bureau";
+  if (day.noBatch && !r.is_sos && fromBatch(r)) return "batch";
+  return tooLate(r, day) ? "trop_tard" : null;
 }
 
 /** Surplus lipidique d'un jour : plus d'un repas dense (> 14 g) ou plats au-delà de 60 g (place pour 2 c. à s. d'huile crue). */
@@ -1006,7 +1042,6 @@ function fillWeek(
     Object.entries(slots ?? {}).flatMap(([slot, id]) => (id === null || id === undefined ? [] : [{ date, slot: slot as MealSlot, recipeId: id }])),
   );
   const usages: Usage[] = [...input.history, ...fixedUsages];
-  const byId = new Map(input.recipes.map((r) => [r.id, r]));
   const menu: WeekMenu = {};
 
   const days = [...input.days].sort((a, b) => a.date.localeCompare(b.date));

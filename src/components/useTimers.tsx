@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react";
 
-function ring() {
+/** Sonnerie et vibration, là où le navigateur le permet. */
+export function ring() {
   try { navigator.vibrate?.([300, 150, 300, 150, 300]); } catch {}
   try {
     const ctx = new AudioContext();

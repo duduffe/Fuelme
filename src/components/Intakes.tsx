@@ -5,24 +5,26 @@ import { mealAction } from "@/app/day-actions";
 import type { MealLogStatus } from "@/server/services/day";
 import type { PartnerPresence } from "@/domain/partner";
 import { PartnerToggle } from "./Partner";
-import { OFF_PLAN_LABEL, type OffPlanAdvice, type OffPlanSize } from "@/domain/offPlan";
+import { LOGGED_LABEL, SKIPPED, type LoggedSize, type OffPlanAdvice } from "@/domain/offPlan";
 import { OffPlanNext, OffPlanSizes } from "./OffPlan";
 import { tasteOf, type Retired } from "@/domain/recipeFeedback";
 import { TasteAsk } from "./TasteAsk";
 import { TapButton } from "./TapButton";
 import { Badge } from "./ui";
-import { breadLine, completeDishLine } from "@/domain/bread";
+import { breadLine, COMPLETE_DISH } from "@/domain/bread";
 import { STARCH_INFO } from "@/domain/constants";
+import { keptText, shareText, type Serving } from "@/domain/servings";
 import { isAdjustedStarch, starchPortionG, type StarchKind } from "@/domain/starchPortion";
 
 /** État d'une prise cochée : « ✓ Mangé à 7 h 32 » (repas) ou « ✓ Pris à 7 h 32 » (tampon, shaker). */
-export function logLabel(status: MealLogStatus, isMeal: boolean, at?: string, size?: OffPlanSize): string {
+export function logLabel(status: MealLogStatus, isMeal: boolean, at?: string, size?: LoggedSize): string {
+  if (size === SKIPPED) return LOGGED_LABEL.saute;
   const done = isMeal ? "Mangé" : "Pris";
-  const what = { valide: `✓ ${done}`, portion_plus: `✓ ${done}, plus que prévu`, portion_moins: `✓ ${done}, moins que prévu`, hors_plan: `✓ Autre chose${size ? `, ${OFF_PLAN_LABEL[size].toLowerCase()}` : " que prévu"}` }[status];
+  const what = { valide: `✓ ${done}`, portion_plus: `✓ ${done}, plus que prévu`, portion_moins: `✓ ${done}, moins que prévu`, hors_plan: `✓ Autre chose${size ? `, ${LOGGED_LABEL[size].toLowerCase()}` : " que prévu"}` }[status];
   return at ? `${what} à ${at.replace(/^0/, "").replace(":", " h ")}` : what;
 }
 
-export function IntakeRow({ i, logKey, date, log, loggedAt, canEdit, changeHref, recipe, presence, next = false, offPlan }: {
+export function IntakeRow({ i, logKey, date, log, loggedAt, canEdit, changeHref, recipe, serving, presence, next = false, offPlan }: {
   i: Intake;
   /** Clé de journal de cette prise (voir `intakeLogKeys`). */
   logKey: string;
@@ -34,14 +36,17 @@ export function IntakeRow({ i, logKey, date, log, loggedAt, canEdit, changeHref,
   /** Lien « Changer ce repas » : liste des plats possibles pour ce créneau (Menu → Choisir). */
   changeHref?: string;
   recipe?: { id: number; title: string; rating?: number | null; retired?: Retired | null; cooked_veg_swap: string | null; starch_included?: boolean; ingredients?: readonly { name: string; quantity: number }[]; yield_athlete_meals?: number; lego?: { instructions: string; starch_options?: readonly StarchKind[] } };
+  /** Sa part d'un repas partagé, et ce qui est gardé avant pour demain midi. */
+  serving?: Serving;
   presence?: PartnerPresence;
   /** Prochaine prise à venir aujourd'hui : mise en avant. */
   next?: boolean;
   /** « Autre chose que prévu » : taille notée, et quoi manger ensuite (aujourd'hui). */
-  offPlan?: { size: OffPlanSize; advice: OffPlanAdvice | null };
+  offPlan?: { size: LoggedSize; advice: OffPlanAdvice | null };
 }) {
   const starchKind = recipe?.lego?.starch_options?.[0] ?? null;
   const plate = plateOf(i, recipe);
+  const [share, kept] = [shareText(serving), keptText(serving)];
   const isMeal = i.kind !== "tampon" && i.kind !== "tampon_seance" && i.kind !== "shaker" && i.kind !== "pont";
   return (
     <li id={`prise-${logKey.replace("#", "-")}`} className={`scroll-mt-4 rounded-2xl border bg-white p-4 shadow-sm dark:bg-zinc-900 ${log ? "border-green-300 dark:border-green-900" : next ? "border-sky-500 ring-2 ring-sky-500/30" : "border-zinc-200 dark:border-zinc-800"}`}>
@@ -56,19 +61,22 @@ export function IntakeRow({ i, logKey, date, log, loggedAt, canEdit, changeHref,
       {recipe && (
         <Link href={`/recettes/${recipe.id}`} className="mt-1 block font-medium text-sky-700 dark:text-sky-400">{recipe.title}</Link>
       )}
+      {share && <p className="mt-1 text-sm">Ta part : <strong className="text-base">{share}</strong>{kept && `, ${kept}`}</p>}
       {recipe && i.cookedVegInsteadOfRaw && recipe.cooked_veg_swap && (
         <p className="text-sm">Légumes cuits : {recipe.cooked_veg_swap}</p>
       )}
       {i.starch && recipe?.starch_included ? (
-        <p className="mt-1 text-sm font-medium">{completeDishLine(recipe.lego?.instructions)}</p>
+        <p className="mt-1 text-sm font-medium">{COMPLETE_DISH}</p>
       ) : i.starch ? (
         <>
           <p className="mt-1 text-sm">
-            {starchKind ? `${STARCH_INFO[starchKind].label}, poids cuit` : "Féculents cuits"} : <strong className="text-base">{starchPortionG(i.starch.value, starchKind)} g</strong>{" "}
-            <span className="text-zinc-500">({starchPortionG(i.starch.range[0], starchKind)}–{starchPortionG(i.starch.range[1], starchKind)} g)</span>
+            {starchKind ? `${STARCH_INFO[starchKind].label}, poids cuit` : "Féculents cuits"} : <strong className="text-base">{starchPortionG(i.starch.value, starchKind)} g</strong>
           </p>
           {isAdjustedStarch(starchKind) && <p className="text-xs text-zinc-500">Autant de glucides que {i.starch.value} g de pâtes.</p>}
-          <p className="text-xs text-zinc-500">Pour saucer : {breadLine(i.starch.value, starchKind)}</p>
+          <details className="text-xs text-zinc-500">
+            <summary className="flex min-h-9 cursor-pointer items-center">Avec du pain</summary>
+            {breadLine(i.starch.value, starchKind)}
+          </details>
         </>
       ) : null}
       <div className="mt-1 flex flex-wrap gap-1">
@@ -83,7 +91,7 @@ export function IntakeRow({ i, logKey, date, log, loggedAt, canEdit, changeHref,
       {plate.starter && <p className="mt-1 text-sm">Avec : {plate.starter}</p>}
       {plate.dessert && <p className="mt-1 text-sm">Dessert : {plate.dessert}</p>}
       {plate.nuts && <p className="mt-1 text-sm">En plus : {plate.nuts}</p>}
-      {i.notes.map((n) => (recipe?.starch_included && n.startsWith("Vert entretien") ? n.replace(/ : \d+ g de féculents ce soir ;/, " :") : n)).map((n) => (
+      {i.notes.map((n) => (recipe?.starch_included && n.startsWith("Vert entretien") ? n.replace(" : plus de féculents ce soir ;", " :") : n)).map((n) => (
         <p key={n} className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">{n}</p>
       ))}
       {canEdit && (
@@ -115,7 +123,7 @@ export function IntakeRow({ i, logKey, date, log, loggedAt, canEdit, changeHref,
                     {(changeHref || i.kind === "dejeuner" || i.kind === "diner") && <hr className="my-1 border-zinc-200 dark:border-zinc-700" />}
                     {changeHref && <Link href={changeHref} className="flex min-h-11 items-center rounded-xl bg-zinc-100 px-3 text-sm font-medium dark:bg-zinc-800">Changer ce repas…</Link>}
                     {(i.kind === "dejeuner" || i.kind === "diner") && (
-                      <Link href="/sos" className="flex min-h-11 items-center rounded-xl bg-amber-100 px-3 text-sm font-medium text-amber-900 dark:bg-amber-950 dark:text-amber-200">🆘 Imprévu : repas de secours</Link>
+                      <Link href="/imprevu" className="flex min-h-11 items-center rounded-xl bg-amber-100 px-3 text-sm font-medium text-amber-900 dark:bg-amber-950 dark:text-amber-200">Un imprévu ?</Link>
                     )}
                   </div>
                 </details>

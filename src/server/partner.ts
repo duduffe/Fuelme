@@ -1,10 +1,11 @@
 import { and, eq, gte, lte } from "drizzle-orm";
 import { agendaSignals, partnerPresence, type AgendaSignal, type CalendarEvent, type PartnerPresence } from "@/domain/partner";
+import { occurrenceWeight } from "@/domain/shopping";
 import { addDays, type IsoDate } from "@/domain/time";
 import type { MealSlot } from "@/domain/types";
 import { fetchIcalEvents, makeToLocal, redactUrl } from "./ical";
 import type { Db } from "./db/client";
-import { dayOverrides, partnerEvents } from "./db/schema";
+import { dayOverrides, partnerEvents, type DinnerOut } from "./db/schema";
 import { getSetting, setSetting, type SyncStatus } from "./db/settings";
 import { officeDayInfo } from "./plan";
 
@@ -93,6 +94,15 @@ export function loadPresence(db: Db, date: IsoDate): DayPresence {
     collation: of("collation", null, null),
     diner: of("diner", override?.partnerDinner, agenda.diner),
   };
+}
+
+export const dinnerOutOn = (db: Db, date: IsoDate): DinnerOut | null => db.select().from(dayOverrides).where(eq(dayOverrides.date, date)).get()?.dinnerOut ?? null;
+
+/** La table était mise sans elle : le conjoint ou les enfants ont mangé le plat. Pas un soir où toute la famille est au resto. */
+export function familyAte(db: Db, date: IsoDate, slot: string): boolean {
+  if (slot !== "dejeuner" && slot !== "diner") return false;
+  if (slot === "diner" && dinnerOutOn(db, date)?.who === "famille") return false;
+  return occurrenceWeight(getSetting(db, "household"), date, slot, loadPresence(db, date)[slot].present, false) > 0;
 }
 
 /** Bascule 1 tap « Avec conjoint / Sans conjoint » (null = revenir à l'automatique). */

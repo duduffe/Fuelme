@@ -1,4 +1,4 @@
-import type { SurpriseAnswer } from "@/server/surprise";
+import type { SurpriseAnswer } from "@/server/surpriseNote";
 
 /** Réponse à un imprévu : ce qui change, affichée une heure sur l'accueil, au-dessus de la consigne en cours. */
 export const SurpriseNote = ({ note }: { note: SurpriseAnswer }) => (

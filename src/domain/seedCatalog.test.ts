@@ -6,10 +6,15 @@ import { baseReferenceIssues, catalogEntry } from "./bases";
 import { FAT_BUDGET, oilMargin, oilShareG } from "./fatBudget";
 
 const MEALS = ["petit_dejeuner", "dejeuner", "collation", "diner"] as const;
-import { generateWeekMenu, emptySlots, hardCandidates, isAssembly, isRiceMeal, menuUsages, slotCarbTargets, weekBatchLoad, type MenuDay } from "./menu";
+import { eveningWorkMin, generateWeekMenu, emptySlots, hardCandidates, isAssembly, isRiceMeal, menuUsages, slotCarbTargets, weekBatchLoad, type MenuDay } from "./menu";
 import { raceIssues, richeProfile } from "./riche";
 import { lintRecipe, mealLeucineG } from "./recipe.lint";
 import { RecipeFileSchema } from "./recipe.schema";
+import { canonicalName } from "./ingredientCanon";
+import { parseSteps, stepTimers } from "./cookView";
+import { isRawProtein } from "./rawFood";
+import { hardBoiledEggs } from "./eveningTasks";
+import { normalizeText, oneWay } from "./text";
 import { addDays } from "./time";
 import type { DayColor, MealSlot } from "./types";
 
@@ -19,6 +24,7 @@ const plain = catalog.filter((r) => !r.is_sos);
 const bySlug = new Map(catalog.map((r) => [r.slug, r]));
 const byId = new Map(catalog.map((r) => [r.id, r]));
 const WEEK = "2026-12-07";
+const hardBoiled = (r: (typeof catalog)[number]) => hardBoiledEggs([r]) !== null;
 const colors = (c: DayColor, dinner: DayColor = c): Record<MealSlot, DayColor> => ({ petit_dejeuner: c, dejeuner: c, collation: c, diner: dinner });
 const week = (cs: DayColor[], office = [true, true, true, true, true, false, false]): MenuDay[] =>
   cs.map((c, i) => ({
@@ -72,6 +78,44 @@ describe("catalogue de départ (seed_recipes.json)", () => {
     const chicken = bySlug.get("poulet-airfry-paprika-citron")!;
     expect(chicken.macros_athlete.protein_g).toBeLessThanOrEqual(45);
     expect(chicken.ingredients.some((i) => i.name.startsWith(DAIRY_DESSERT_PREFIX))).toBe(true);
+  });
+
+  it("une fiche ne laisse pas choisir entre chaud et froid, et une base ne porte jamais le nom d'un produit du placard", () => {
+    for (const r of plain) expect(`${r.steps_md} ${r.reheat_steps ?? ""}`, r.slug).not.toMatch(/\b(?:ou|aussi) (?:froid|tiède)|\b(?:froide?s?|tièdes?) ou\b/i);
+    // « 150 g de sauce soja » : la sauce du batch se lisait comme la bouteille.
+    const bought = new Set(plain.flatMap((r) => r.ingredients.filter((i) => !i.base).map((i) => normalizeText(i.name))));
+    for (const r of plain) for (const i of r.ingredients) if (i.base) expect(bought.has(normalizeText(i.name)), `${r.slug} : ${i.name}`).toBe(false);
+  });
+
+  it("plat du jour : suivi à la lettre, il est prêt à l'heure, avec les légumes tels qu'ils s'achètent", () => {
+    const today = plain.filter((r) => r.kind !== "base" && r.batch_cooking === false);
+    for (const r of today) {
+      const total = eveningWorkMin(r);
+      const steps = parseSteps(r.steps_md).map((s) => s.text);
+      // Aucune étape ne dure plus que le plat entier, et le four s'allume en premier.
+      for (const s of steps) expect(Math.max(0, ...stepTimers(oneWay(s))), `${r.slug} : ${s}`).toBeLessThanOrEqual(hardBoiled(r) ? 10 : total);
+      if (r.appliance.startsWith("four_")) expect(steps[0], r.slug).toMatch(new RegExp(`^Allumer le four à ${r.oven_temp_c} °C\\.`));
+      // Déjà émincés dans le sachet : rien à couper.
+      const cut = r.ingredients.filter((i) => !i.base && /surgelé/.test(canonicalName(i.name)) && /oignons|poivrons|carottes|champignons|brocolis/.test(canonicalName(i.name)));
+      for (const i of cut) expect(r.steps_md, r.slug).not.toMatch(new RegExp(`(?:émincer|tailler|couper)[^.;]*${canonicalName(i.name).split(" ")[0]!.replace(/s$/, "")}`, "i"));
+    }
+  });
+
+  it("poisson ou crevettes surgelés d'un plat du jour : sortis la veille, ou cuits encore surgelés ; jamais laissés à deviner", () => {
+    const frozen = catalog.filter((r) => r.batch_cooking === false && r.ingredients.some((i) => i.store === "picard" && isRawProtein(i.name)));
+    expect(frozen.length).toBeGreaterThan(10);
+    for (const r of frozen) {
+      const straight = parseSteps(r.steps_md).some((s) => /(?:colin|crevettes)[^.;]* encore surgelé/i.test(s.text));
+      expect(straight ? 0 : 1, r.slug).toBe((r.storage?.thaw_lead_h ?? 0) > 0 ? 1 : 0);
+    }
+  });
+
+  it("collation ou petit-déjeuner à emporter : la fiche dit ce qui va dans la boîte et dans le sac", () => {
+    const snacks = plain.filter((r) => r.office_friendly && r.batch_cooking === false && (r.slots.includes("petit_dejeuner") || r.slots.includes("collation")));
+    // Un wrap roulé, un bocal préparé la veille : pareil à la maison et au bureau.
+    const same = ["bircher-pomme-noisettes-cannelle", "overnight-oats-cacao", "skyr-mangue-coco-citron-vert", "wrap-dinde-fromage-frais"];
+    expect(snacks.filter((r) => !/^\d+\. Au bureau : /m.test(r.steps_md)).map((r) => r.slug).sort()).toEqual(same);
+    for (const r of snacks) expect(r.steps_md, r.slug).not.toMatch(/se transporte|si tu aimes|se prépare la veille/i);
   });
 
   it("quatre déclencheurs de leucine par jour : chaque journée des menus générés a 4 prises au seuil", () => {
@@ -382,6 +426,10 @@ describe("catalogue : ingrédients bannis par l'Athlète", () => {
   it("aucune recette (plat, petit-déjeuner, collation, base) ne contient de blancs d'œufs en brique ni de whey aromatisée", () => {
     const bad = catalog.flatMap((r) => r.ingredients.filter((i) => /blancs? d.(oe|œ)ufs?|whey (vanille|chocolat)/i.test(i.name)).map((i) => `${r.slug} : ${i.name}`));
     expect(bad).toEqual([]);
+  });
+
+  it("étapes lisibles une à une : jamais de retour à la ligne écrit en toutes lettres", () => {
+    expect(catalog.filter((r) => r.steps_md?.includes("\\n")).map((r) => r.slug)).toEqual([]);
   });
 
   it("pas de veau, nulle part (« Je ne mange pas de veau », 12 décembre 2026)", () => {
