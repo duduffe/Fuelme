@@ -26,7 +26,7 @@ export const COLOR_RULES = {
    * reste court et doux. `maxTssPerHour` ne regarde que les séances de 30 min ou plus (un HIIT de 20 min passe).
    */
   easyDay: { maxDurationMin: 90, maxTss: 75, maxTssPerHour: 55 },
-  /** Lendemain d'une sortie vélo d'au moins 2 h (vélotaf exclu) : jour sans déficit, pour refaire les réserves (26 décembre 2026). */
+  /** Lendemain d'une sortie vélo d'au moins 2 h (vélotaf exclu) : déficit léger, comme un jour de musculation, pour refaire les réserves (26 décembre 2026). */
   dayAfterRideMinMin: 120,
 } as const;
 

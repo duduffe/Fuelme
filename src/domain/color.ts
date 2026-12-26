@@ -5,7 +5,7 @@ import type { DayColor } from "./types";
 export interface DayClassification {
   color: DayColor;
   /**
-   * Type de journée : un Jour Jaune venu de la seule musculation est « jaune_force », un Jaune venu du cardio
+   * Type de journée : un Jour Jaune venu de la seule musculation, ou du lendemain d'un long vélo, est « jaune_force », un Jaune venu du cardio
    * (TSS ≥ 50 ou séance intense) est « jaune_endurance », même s'il y a aussi de la musculation.
    */
   kind: DayKind;
@@ -34,7 +34,7 @@ function isEasyDay(cardio: readonly SessionEval[], tss: number, durationMin: num
 /**
  * Classification Vert / Jaune / Rouge sur le TSS cardio (vélotaf, mouvement quotidien et séances zappées
  * exclus). La musculation ne compte pas dans le TSS, mais 30 min ou plus font passer le jour en Jaune ; un HIIT court
- * le même jour s'ajoute à ces minutes. `afterLongRide` : lendemain d'une longue sortie vélo, jamais de déficit.
+ * le même jour s'ajoute à ces minutes. `afterLongRide` : lendemain d'une longue sortie vélo, déficit léger au plus.
  */
 export function classifyDay(evals: readonly SessionEval[], afterLongRide = false): DayClassification {
   const cardio = evals.filter((e) => e.category === "cardio");
@@ -57,13 +57,13 @@ export function classifyDay(evals: readonly SessionEval[], afterLongRide = false
     const easy = rawTss >= COLOR_RULES.jauneMinTss && isEasyDay(cardio, rawTss, cardioDurationMin);
     if (rawTss >= COLOR_RULES.jauneMinTss && !easy) reasons.push(`TSS cardio ${cardioTss} ≥ ${COLOR_RULES.jauneMinTss}`);
     if (intense) reasons.push("Séance avec intensité");
-    if (afterLongRide) reasons.push(`Lendemain d'un vélo de ${COLOR_RULES.dayAfterRideMinMin / 60} h ou plus`);
     endurance = reasons.length > 0;
     const strengthMin = evals.filter((e) => e.category === "strength").reduce((s, e) => s + e.workout.durationMin, 0);
     // Un HIIT court ne compte pas seul (Jour Vert), mais il s'ajoute à la musculation du même jour.
     const shortHiitMin = strengthMin > 0 ? cardio.filter((e) => e.intense && !countsAsIntense(e)).reduce((s, e) => s + e.workout.durationMin, 0) : 0;
     if (strengthMin + shortHiitMin >= COLOR_RULES.strengthJauneMinMin)
       reasons.push(`Musculation ${strengthMin} min${shortHiitMin > 0 ? ` et séance intense ${shortHiitMin} min` : ""}`);
+    if (afterLongRide) reasons.push(`Lendemain d'un vélo de ${COLOR_RULES.dayAfterRideMinMin / 60} h ou plus`);
     if (reasons.length > 0) color = "jaune";
     else if (easy) reasons.push(`Sport facile : cardio ${cardioDurationMin} min, TSS ${cardioTss}`);
     else reasons.push(`TSS cardio ${cardioTss} < ${COLOR_RULES.jauneMinTss}, sans intensité`);
@@ -72,7 +72,7 @@ export function classifyDay(evals: readonly SessionEval[], afterLongRide = false
   return { color, kind, cardioTss, cardioDurationMin, intense, anyTssEstimated, reasons };
 }
 
-/** Une sortie vélo (ou un home trainer) assez longue pour que le lendemain soit sans déficit. */
+/** Une sortie vélo (ou un home trainer) assez longue pour alléger le déficit du lendemain. */
 export const hasLongRide = (evals: readonly SessionEval[]): boolean =>
   evals.some((e) => e.category === "cardio" && e.workout.discipline === "ride" && e.workout.durationMin >= COLOR_RULES.dayAfterRideMinMin);
 

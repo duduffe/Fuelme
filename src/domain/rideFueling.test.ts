@@ -38,15 +38,18 @@ describe("HIIT court et musculation le même jour", () => {
 });
 
 describe("lendemain d'un vélo de 2 h ou plus", () => {
-  it("jour de repos : pas de déficit, 280 g midi et soir", () => {
+  it("jour de repos : déficit léger, 200 g midi et soir, 160 g avec un cran", () => {
     const p = day([], {}, [ride(120)]);
-    expect(p.classification.kind).toBe("jaune_endurance");
+    expect(p.classification.kind).toBe("jaune_force");
     expect(p.classification.reasons).toContain("Lendemain d'un vélo de 2 h ou plus");
-    expect(p.targets.energy.deficitKcal).toEqual([0, 0]);
-    expect(starch(p)).toEqual([280, 280]);
+    expect(p.targets.energy.deficitKcal).toEqual([100, 150]);
+    expect(starch(p)).toEqual([200, 200]);
+    const step = day([], { options: { goal: { setting: { mode: "affiner", since: "2026-11-01" }, deficitSteps: 1 } } }, [ride(120)]);
+    expect(starch(step)).toEqual([160, 160]);
   });
-  it("musculation ce jour-là : pas de déficit non plus ; un Jour Rouge reste Rouge", () => {
-    expect(day([gym(45)], {}, [ride(150)]).classification.kind).toBe("jaune_endurance");
+  it("musculation ce jour-là : même déficit léger ; vélo dur ou Jour Rouge : toujours aucun déficit", () => {
+    expect(day([gym(45)], {}, [ride(150)]).classification.kind).toBe("jaune_force");
+    expect(day([ride(60, { title: "Vélo tempo" })], {}, [ride(150)]).classification.kind).toBe("jaune_endurance");
     expect(day([ride(150)], {}, [ride(150)]).classification.kind).toBe("rouge");
   });
   it("sortie plus courte, zappée, vélotaf ou longue marche la veille : rien ne change", () => {

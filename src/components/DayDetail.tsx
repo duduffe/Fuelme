@@ -244,7 +244,7 @@ export async function DayDetail({ role, view, date, base }: { role: Role; view: 
 
       <section className={`rounded-2xl px-4 py-2 ${COLOR_BG[c.color]}`} aria-label="Type de journée">
         <div className="flex flex-wrap items-center gap-2 text-sm">
-          <span className="font-semibold">{COLOR_LABEL[c.color]}{c.color === "jaune" ? (c.kind === "jaune_force" ? " · musculation" : " · endurance") : ""}</span>
+          <span className="font-semibold">{COLOR_LABEL[c.color]}{c.color === "jaune" ? (c.kind === "jaune_endurance" ? " · endurance" : plan.sessions.some((e) => e.category === "strength") ? " · musculation" : " · lendemain de vélo long") : ""}</span>
           {canEdit ? (
             <form action={officeAction}>
               <input type="hidden" name="date" value={date} />
