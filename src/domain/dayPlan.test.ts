@@ -506,7 +506,7 @@ describe("jour de Bureau : séance du soir puis vélotaf retour", () => {
 
   it("séance commençant à 17h00 pile : collation avancée avant la séance", () => {
     const p = computeDayPlan(planInput({ office, workouts: { yesterday: [], today: [swim({ startTime: "17:00" })], tomorrow: [] } }));
-    expect(intake(p, "collation")?.time).toBe("16:30");
+    expect(intake(p, "collation")?.time).toBe("15:30");
     expect(intake(p, "shaker")?.time).toBe("18:00");
     expect(intake(p, "diner")?.time).toBe("19:30");
   });

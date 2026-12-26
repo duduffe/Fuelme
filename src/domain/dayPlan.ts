@@ -1,4 +1,4 @@
-import { classifyDay, upgradeColor, type DayClassification } from "./color";
+import { classifyDay, hasLongRide, upgradeColor, type DayClassification } from "./color";
 import {
   DAY_TARGETS,
   FAT,
@@ -22,6 +22,7 @@ import {
   PRE_SESSION_SNACK_LEAD_MIN,
   RIDE_SWIM_CHAIN,
   EVENING_SESSION_SNACK,
+  SNACK_BEFORE_CARDIO_MIN,
   type CommuteMode,
   type GramTarget,
   type MealSchedule,
@@ -119,6 +120,8 @@ export interface IntraFueling {
   durationMin: number;
   /** Sans ces glucides, la journée prévue passerait sous 30 kcal/kg de masse maigre : à remplacer s'ils ne sont pas pris. */
   neededForEnergy: boolean;
+  /** Minutes de vélo du bloc quand la sortie est longue (2 h ou plus, hors compétition) : des bananes s'ajoutent à la gourde. */
+  longRideMin?: number;
 }
 
 export interface DayPlan {
@@ -413,7 +416,8 @@ export function computeDayPlan(rawInput: DayPlanInput): DayPlan {
     bikeTomorrow,
   );
 
-  const classification = classifyDay(sessions);
+  const yesterday = evaluateSessions(input.workouts.yesterday, input.office.yesterday && input.commuteAround?.yesterday !== "voiture");
+  const classification = classifyDay(sessions, hasLongRide(yesterday));
   const color = classification.color;
   const kind = classification.kind;
   const j1 = computeJ1(tomorrowForDinner);
@@ -595,6 +599,22 @@ export function computeDayPlan(rawInput: DayPlanInput): DayPlan {
       }
       const at = d - l >= 2 * minMin ? Math.min(Math.max(l + targetMin, l + minMin, d - maxMin), d - minMin) : Math.max(lateLunch ? l + LATE_LUNCH_SNACK_MIN : 0, Math.round((l + d) / 2 / 5) * 5);
       if (at !== toMinutes(collation.time) && !inside(at)) collation.time = fromMinutes(at);
+    }
+  }
+  // Cardio peu après la collation (vélo de 17h00, collation de 16h30) : elle passe 1 h 30 avant, pour être digérée.
+  // Jamais moins de 3 h après le déjeuner ; une collation de récupération ou déplacée par l'Athlète ne bouge pas.
+  {
+    const lunch = intakes.find((i) => i.kind === "dejeuner");
+    const collation = intakes.find((i) => i.kind === "collation");
+    if (lunch && collation && snackMovedFor === null && !input.mealTimes?.collation && !collation.notes.some((n) => n.startsWith("Décalé"))) {
+      const t = toMinutes(collation.time);
+      const next = sessions.find((e) => e.category === "cardio" && toMinutes(e.start) >= t && toMinutes(e.start) - t < SNACK_BEFORE_CARDIO_MIN);
+      const at = next ? Math.max(toMinutes(lunch.time) + INTAKE_SPACING.minMin, toMinutes(next.start) - SNACK_BEFORE_CARDIO_MIN) : t;
+      if (next && at < t && !inside(at)) {
+        collation.notes = collation.notes.filter((n) => !n.startsWith("Avancée avant"));
+        collation.notes.push(`Avancée à ${fromMinutes(at)} (prévue à ${collation.time}) : digérée avant « ${next.workout.title} » (${next.start})`);
+        collation.time = fromMinutes(at);
+      }
     }
   }
   const mealTime = (slot: MealSlot) => toMinutes(intakes.find((i) => i.kind === slot)?.time ?? schedule[slot]);
@@ -809,6 +829,10 @@ export function computeDayPlan(rawInput: DayPlanInput): DayPlan {
   const intraFueling: IntraFueling[] = fuelingBlocks(sessions, input.office.today)
     .map((b) => {
       const h = b.durationMin / 60;
+      const rides = sessions.filter((e) => b.workoutIds.includes(e.workout.id) && e.workout.discipline === "ride");
+      const rideMin = rides.reduce((t, e) => t + e.workout.durationMin, 0);
+      // Une compétition se prépare à part.
+      const long = rideMin >= INTRA_FUELING.longRideMinMin && !rides.some((e) => e.workout.isRace);
       return {
         workoutId: b.workoutIds[0] ?? b.id,
         title: b.title,
@@ -817,6 +841,7 @@ export function computeDayPlan(rawInput: DayPlanInput): DayPlan {
         totalCarbsG: [Math.round(h * INTRA_FUELING.carbsPerHour[0]), Math.round(h * INTRA_FUELING.carbsPerHour[1])],
         durationMin: b.durationMin,
         neededForEnergy: false,
+        ...(long ? { longRideMin: rideMin } : {}),
       };
     });
   const effortCarbsG = intraFueling.reduce<[number, number]>(

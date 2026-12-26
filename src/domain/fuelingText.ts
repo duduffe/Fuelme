@@ -1,4 +1,4 @@
-import { COOKED_STARCH_CARB_RATIO } from "./constants";
+import { COOKED_STARCH_CARB_RATIO, INTRA_FUELING } from "./constants";
 import type { IntraFueling } from "./dayPlan";
 
 /**
@@ -13,7 +13,10 @@ const BOTTLE_MIN = 75;
 export const SYRUP = { spoonMl: 15, spoonCarbsG: 10.5, name: "sirop de citron" } as const;
 const PINCH_SODIUM_MG = 155;
 
-type Fueling = Pick<IntraFueling, "totalCarbsG" | "sodiumMgPerL" | "durationMin">;
+/** Une banane moyenne épluchée : environ 120 g, 25 g de glucides. */
+const BANANA_CARBS_G = 25;
+
+type Fueling = Pick<IntraFueling, "totalCarbsG" | "sodiumMgPerL" | "durationMin" | "longRideMin">;
 
 export interface Bottle { count: number; syrupTbsp: number; saltPinches: number }
 
@@ -31,6 +34,21 @@ export function bottleText(f: Fueling): string {
   return count === 1 ? `ta gourde : ${mix}` : `tes ${count} gourdes, dans chacune : ${mix}`;
 }
 
+/**
+ * Bananes d'une longue sortie vélo (2 h ou plus) : elles mènent de 40 à environ 60 g de glucides par heure de vélo, sans
+ * gourde plus sucrée. 0 pour une sortie plus courte.
+ */
+export function rideBananas(f: Fueling): number {
+  if (!f.longRideMin) return 0;
+  const { count, syrupTbsp } = bottleOf(f);
+  const [low, high] = INTRA_FUELING.carbsPerHour;
+  const target = (f.durationMin / 60) * low + (f.longRideMin / 60) * (high - low);
+  return Math.max(1, Math.round((target - count * syrupTbsp * SYRUP.spoonCarbsG) / BANANA_CARBS_G));
+}
+
+/** « 1 banane », « 2 bananes ». */
+export const bananasText = (n: number): string => `${n} banane${n > 1 ? "s" : ""}`;
+
 /** « 58 min », « 1 h », « 1 h 30 ». */
 export function formatDuration(min: number): string {
   if (min < 60) return `${min} min`;
@@ -39,18 +57,17 @@ export function formatDuration(min: number): string {
   return m ? `${h} h ${String(m).padStart(2, "0")}` : `${h} h`;
 }
 
-const range = ([a, b]: readonly [number, number]) => (a === b ? `${a}` : `${a} à ${b}`);
-
 /** Féculents cuits qui remplacent les glucides non pris pendant la séance, arrondis à 10 g au-dessus. */
 const missedStarchG = (carbsG: number) => Math.ceil(carbsG / COOKED_STARCH_CARB_RATIO / 10) * 10;
 
 /** Consigne de la gourde en clair, avec ce qu'elle apporte pour qui veut le savoir. */
-export function fuelingText(f: Pick<IntraFueling, "title" | "carbsPerHour" | "totalCarbsG" | "sodiumMgPerL" | "durationMin" | "neededForEnergy">) {
+export function fuelingText(f: Pick<IntraFueling, "title" | "carbsPerHour" | "totalCarbsG" | "sodiumMgPerL" | "durationMin" | "neededForEnergy" | "longRideMin">) {
   const { count, syrupTbsp, saltPinches } = bottleOf(f);
+  const bananas = rideBananas(f);
   return {
     title: `Pendant « ${f.title} » (${formatDuration(f.durationMin)})`,
-    bottle: `Bois ${bottleText(f)}.`,
-    why: `Cela fait ${Math.round(count * syrupTbsp * SYRUP.spoonCarbsG)} g de glucides sur la séance (repère : ${range(f.carbsPerHour)} g par heure) et environ ${saltPinches * PINCH_SODIUM_MG} mg de sodium par gourde.`,
+    bottle: `Bois ${bottleText(f)}.${bananas > 0 ? ` Mange aussi ${bananasText(bananas)}, par petits morceaux.` : ""}`,
+    why: `Cela fait ${Math.round(count * syrupTbsp * SYRUP.spoonCarbsG + bananas * BANANA_CARBS_G)} g de glucides sur la séance (repère : environ ${f.carbsPerHour[bananas > 0 ? 1 : 0]} g par heure) et environ ${saltPinches * PINCH_SODIUM_MG} mg de sodium par gourde.`,
     /** Rappel quand ces glucides tiennent la journée au-dessus de la limite d'énergie. */
     energy: f.neededForEnergy
       ? `Les glucides de la séance comptent dans ton énergie du jour. Sans eux, ajoute ${missedStarchG(f.totalCarbsG[0])} g de féculents cuits au repas suivant.`

@@ -31,7 +31,7 @@ describe("la gourde de séance : une seule recette", () => {
     const t = fuelingText(seance(75));
     expect(t.title).toBe("Pendant « Vélo » (1 h 15)");
     expect(t.bottle).toBe("Bois ta gourde : 500 ml d'eau, 5 c. à soupe de sirop de citron et 2 pincées de sel.");
-    expect(t.why).toBe("Cela fait 53 g de glucides sur la séance (repère : 40 à 60 g par heure) et environ 310 mg de sodium par gourde.");
+    expect(t.why).toBe("Cela fait 53 g de glucides sur la séance (repère : environ 40 g par heure) et environ 310 mg de sodium par gourde.");
     expect(t.energy).toBeNull();
   });
   it("durées", () => {

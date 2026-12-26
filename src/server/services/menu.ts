@@ -5,7 +5,7 @@ import { baseNeeds, type MidweekInput } from "@/domain/bases";
 import { eveningTasks } from "@/domain/eveningTasks";
 import { COOKED_STARCH_CARB_RATIO } from "@/domain/constants";
 import { slotCarbTargets, annotateMenu, candidatesFor, choosePick, keptManualPicks, hardCandidates, generateWeekMenu, menuUsages, weekBatchLoad, eveningOverflow, officeBoxReady, swapPick, ROTATION_WEEKS, type MenuDay, type MenuHistoryEntry, type WeekMenu } from "@/domain/menu";
-import { intakeExtras, NUTS, weekExtras } from "@/domain/courses";
+import { intakeExtras, NUTS, rideExtras, weekExtras } from "@/domain/courses";
 import { ingredientTexts } from "@/domain/ingredientText";
 import type { StarchMeal } from "@/domain/batchBoxes";
 import { shoppingExport, buildShoppingList, familyLunchDay, occurrenceMeatWeight, starchNeeds, weekPreparations, type ShoppingGroup } from "@/domain/shopping";
@@ -391,10 +391,13 @@ export interface IntakeDraw {
 export function intakeDraw(db: Db, { date, key, recipeId }: PlannedIntake, cooked: CookedRow[], now: LocalNow, known: Loaded = loaded(db, now)): IntakeDraw {
   const byId = new Map(known.recipes.map((r) => [r.id, r]));
   const recipe = recipeId === null ? undefined : byId.get(recipeId);
-  const { intakes, isTravelDay } = known.planOn(date);
+  const plan = known.planOn(date);
+  const { intakes, isTravelDay } = plan;
   const intake = isTravelDay ? undefined : intakes[intakeLogKeys(intakes).indexOf(key)];
   const extras: FridgeNeed[] = intake ? intakeExtras(date, intake, recipe) : [];
   if (intake?.fat?.nutsG) extras.push({ name: NUTS, quantity: intake.fat.nutsG, unit: "g" });
+  // Les bananes de la sortie vélo n'ont pas de prise à elles : le dîner, noté une fois par jour, les sort du frigo.
+  if (intake?.kind === "diner") extras.push(...rideExtras(plan));
   const slot = MEAL_SLOTS.find((s) => s === key);
   if (!recipe || !slot) return { boxed: false, ready: [], raw: [], extras };
   const week = mondayOf(date);

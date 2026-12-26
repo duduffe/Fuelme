@@ -26,6 +26,8 @@ export const COLOR_RULES = {
    * reste court et doux. `maxTssPerHour` ne regarde que les séances de 30 min ou plus (un HIIT de 20 min passe).
    */
   easyDay: { maxDurationMin: 90, maxTss: 75, maxTssPerHour: 55 },
+  /** Lendemain d'une sortie vélo d'au moins 2 h (vélotaf exclu) : jour sans déficit, pour refaire les réserves (26 décembre 2026). */
+  dayAfterRideMinMin: 120,
 } as const;
 
 /** Séance intense assez longue pour peser sur la couleur du jour et sur le dîner de la veille. */
@@ -228,6 +230,8 @@ export const INTRA_FUELING = {
   /** Séance cardio intense : fueling dès 45 min. */
   intenseFromMin: 45,
   carbsPerHour: [40, 60] as const,
+  /** À partir de 2 h de vélo, on vise le haut de la fourchette : la gourde reste la même, des bananes font le reste. */
+  longRideMinMin: 120,
   sodiumMgPerL: [500, 750] as const,
 } as const;
 
@@ -267,6 +271,12 @@ export const EVENING_SESSION_SNACK = {
   latest: "16:00" as HHMM,
   minAfterLunchMin: 150,
 } as const;
+
+/**
+ * Collation qui tomberait trop près d'un cardio (vélo de 17h00, collation de 16h30) : prise 1 h 30 avant, sans jamais
+ * passer sous 3 h après le déjeuner (26 décembre 2026).
+ */
+export const SNACK_BEFORE_CARDIO_MIN = 90;
 
 export type CommuteMode = "velotaf" | "voiture";
 
