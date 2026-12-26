@@ -15,8 +15,9 @@ const swim = (durationMin = 40) => wo({ discipline: "swim", durationMin, title: 
 const gym = (durationMin = 45) => wo({ discipline: "strength", durationMin, title: "Musculation", startTime: "12:30" });
 
 describe("journée de sport facile", () => {
-  it("vélo, marche/course et HIIT court + nage gardent le déficit", () => {
-    expect([kind(bike(60)), kind(bike(90)), kind(runWalk(60)), kind(runWalk(90)), kind(hiit(), swim())]).toEqual(Array(5).fill("vert"));
+  it("vélo et HIIT court + nage gardent le déficit ; marche/course : déficit léger depuis le 26 décembre 2026", () => {
+    expect([kind(bike(60)), kind(bike(90)), kind(hiit(), swim())]).toEqual(Array(3).fill("vert"));
+    expect([kind(runWalk(60)), kind(runWalk(90))]).toEqual(["jaune_force", "jaune_force"]);
     expect(kind(gym(), bike(75))).toBe("jaune_force");
   });
   it("footing continu, Brick, séance longue, dense ou intense : règle habituelle", () => {

@@ -7,7 +7,7 @@ import type { BagItem } from "./daySummary";
 import { easyOrder } from "./easySession";
 import { isReadyLunch } from "./fatBudget";
 import { hardBoiledEggs, type EveningTask } from "./eveningTasks";
-import { bottleOf, bottleText, formatDuration } from "./fuelingText";
+import { bananasText, bottleOf, bottleText, formatDuration, rideBananas } from "./fuelingText";
 import { ingredientTexts, isAthleteDessert } from "./ingredientText";
 import { BOX_ASSEMBLY_MIN, eveningWorkMin, isAssembly, type MenuRecipe } from "./menu";
 import { dishName, plateOf, reheatText, type PlateRecipe } from "./plate";
@@ -455,6 +455,8 @@ function sessionSteps(input: Pick<StepsInput, "plan" | "goMin">, sessions: reado
     if (e.workout.eased) lines.push({ text: easyOrder(e.workout) });
     if (e.workout.startTime === null && e.workout.status !== "completed") lines.push({ text: `Elle n'a pas d'heure : je l'ai placée à ${clock(e.start)}.` });
     if (fuel) lines.push({ text: bottleOf(fuel).count > 1 ? "Bois tes gourdes pendant la séance." : "Bois ta gourde pendant la séance." });
+    const bananas = fuel ? rideBananas(fuel) : 0;
+    if (bananas > 0) lines.push({ text: `Mange ${bananasText(bananas)} en plus, par petits morceaux.` });
     return { id: `seance:${e.workout.id}`, kind: "seance", time: fromMinutes(Math.max(0, toMinutes(e.start) - input.goMin)), until: e.end, title: sessionOrder(e), lines, logKeys: [] };
   });
 }
@@ -551,10 +553,11 @@ function addBottles({ plan, goMin }: Pick<StepsInput, "plan" | "goMin">, session
     const e = sessions.find((x) => x.workout.id === f.workoutId);
     if (!e) continue;
     const start = toMinutes(e.start);
-    const line: StepLine = { text: `Prépare ${bottleText(f)}.` };
+    const bananas = rideBananas(f);
+    const kit: StepLine[] = [{ text: `Prépare ${bottleText(f)}.` }, ...(bananas > 0 ? [{ text: `Prends ${bananasText(bananas)} en plus pour la sortie.` }] : [])];
     const snack = out.filter((s) => s.kind === "prise" && toMinutes(s.time) < start && toMinutes(s.time) >= start - STEP_RULES.bottleWithSnackMin).at(-1);
-    if (snack) snack.lines.push(line);
-    else out.push({ id: `gourde:${e.workout.id}`, kind: "cuisine", time: fromMinutes(Math.max(0, start - goMin - STEP_RULES.bottleBeforeLeavingMin)), title: bottleOf(f).count > 1 ? "Prépare tes gourdes" : "Prépare ta gourde", lines: [line], logKeys: [] });
+    if (snack) snack.lines.push(...kit);
+    else out.push({ id: `gourde:${e.workout.id}`, kind: "cuisine", time: fromMinutes(Math.max(0, start - goMin - STEP_RULES.bottleBeforeLeavingMin)), title: bottleOf(f).count > 1 ? "Prépare tes gourdes" : "Prépare ta gourde", lines: kit, logKeys: [] });
   }
 }
 

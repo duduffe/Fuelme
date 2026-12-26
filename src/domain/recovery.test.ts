@@ -104,7 +104,7 @@ describe("phase lutéale", () => {
   });
   it("non-cumul : garde-fou (dîner) + phase lutéale (prises d'effort) le même jour, plafonds respectés", () => {
     const tired = series({ sleepSecs: 5 * 3600, restingHr: 57 });
-    const easy = wo({ discipline: "run", durationMin: 40, startTime: "06:00", tssPlanned: 30 });
+    const easy = wo({ discipline: "ride", durationMin: 40, startTime: "06:00", tssPlanned: 30 });
     const p = computeDayPlan(planInput({ hrvSeries: tired, workouts: { yesterday: [], today: [easy], tomorrow: [] }, options: { recoveryGuard: true, luteal: true, shakerProteinG: 40 } }));
     expect(intake(p, "diner")?.starch?.value).toBe(160);
     expect(intake(p, "tampon")).toMatchObject({ protein: { value: 0 }, carbsG: 40 });

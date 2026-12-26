@@ -5,10 +5,12 @@ import type { DayColor } from "./types";
 export interface DayClassification {
   color: DayColor;
   /**
-   * Type de journée : un Jour Jaune venu de la seule musculation est « jaune_force », un Jaune venu du cardio
-   * (TSS ≥ 50 ou séance intense) est « jaune_endurance », même s'il y a aussi de la musculation.
+   * Type de journée : un Jour Jaune venu de la seule musculation (ou d'une raison de `light`) est « jaune_force », un Jaune
+   * venu du cardio (TSS ≥ 50 ou séance intense) est « jaune_endurance », même s'il y a aussi de la musculation.
    */
   kind: DayKind;
+  /** Déficit léger sans 30 min de musculation. Ces jours étaient Verts : le garde-fou récupération y retire toujours le déficit. */
+  light?: "hiit" | "course" | "lendemain";
   cardioTss: number;
   cardioDurationMin: number;
   intense: boolean;
@@ -33,9 +35,10 @@ function isEasyDay(cardio: readonly SessionEval[], tss: number, durationMin: num
 
 /**
  * Classification Vert / Jaune / Rouge sur le TSS cardio (vélotaf, mouvement quotidien et séances zappées
- * exclus). La musculation ne compte pas dans le TSS, mais 30 min ou plus font passer le jour en Jaune.
+ * exclus). La musculation ne compte pas dans le TSS, mais 30 min ou plus font passer le jour en Jaune ; un HIIT court
+ * le même jour s'ajoute à ces minutes. `afterLongRide` : lendemain d'une longue sortie vélo, déficit léger au plus.
  */
-export function classifyDay(evals: readonly SessionEval[]): DayClassification {
+export function classifyDay(evals: readonly SessionEval[], afterLongRide = false): DayClassification {
   const cardio = evals.filter((e) => e.category === "cardio");
   // Seuils appliqués sur la valeur exacte ; arrondi à 0,1 uniquement pour l'affichage.
   const rawTss = cardio.reduce((s, e) => s + e.tss, 0);
@@ -47,6 +50,7 @@ export function classifyDay(evals: readonly SessionEval[]): DayClassification {
 
   let color: DayColor = "vert";
   let endurance = false;
+  let light: DayClassification["light"];
   if (rawTss > COLOR_RULES.rougeAboveTss) reasons.push(`TSS cardio ${cardioTss} > ${COLOR_RULES.rougeAboveTss}`);
   if (cardioDurationMin > COLOR_RULES.rougeAboveDurationMin)
     reasons.push(`Cardio ${cardioDurationMin} min > ${COLOR_RULES.rougeAboveDurationMin} min`);
@@ -58,14 +62,27 @@ export function classifyDay(evals: readonly SessionEval[]): DayClassification {
     if (intense) reasons.push("Séance avec intensité");
     endurance = reasons.length > 0;
     const strengthMin = evals.filter((e) => e.category === "strength").reduce((s, e) => s + e.workout.durationMin, 0);
-    if (strengthMin >= COLOR_RULES.strengthJauneMinMin) reasons.push(`Musculation ${strengthMin} min`);
+    // Un HIIT court ne compte pas seul (Jour Vert), mais il s'ajoute à la musculation du même jour.
+    const shortHiitMin = strengthMin > 0 ? cardio.filter((e) => e.intense && !countsAsIntense(e)).reduce((s, e) => s + e.workout.durationMin, 0) : 0;
+    // Course à pied, seule ou alternée avec de la marche : déficit léger, pour les os (Athlète, 26 décembre 2026).
+    const run = cardio.some((e) => e.workout.discipline === "run");
+    const hiit = strengthMin + shortHiitMin >= COLOR_RULES.strengthJauneMinMin;
+    if (!endurance && strengthMin < COLOR_RULES.strengthJauneMinMin) light = hiit ? "hiit" : run ? "course" : afterLongRide ? "lendemain" : undefined;
+    if (run && !endurance) reasons.push("Course à pied");
+    if (hiit)
+      reasons.push(`Musculation ${strengthMin} min${shortHiitMin > 0 ? ` et séance intense ${shortHiitMin} min` : ""}`);
+    if (afterLongRide) reasons.push(`Lendemain d'un vélo de ${COLOR_RULES.dayAfterRideMinMin / 60} h ou plus`);
     if (reasons.length > 0) color = "jaune";
     else if (easy) reasons.push(`Sport facile : cardio ${cardioDurationMin} min, TSS ${cardioTss}`);
     else reasons.push(`TSS cardio ${cardioTss} < ${COLOR_RULES.jauneMinTss}, sans intensité`);
   }
   const kind: DayKind = color === "jaune" ? (endurance ? "jaune_endurance" : "jaune_force") : color;
-  return { color, kind, cardioTss, cardioDurationMin, intense, anyTssEstimated, reasons };
+  return { color, kind, ...(light ? { light } : {}), cardioTss, cardioDurationMin, intense, anyTssEstimated, reasons };
 }
+
+/** Une sortie vélo (ou un home trainer) assez longue pour alléger le déficit du lendemain. */
+export const hasLongRide = (evals: readonly SessionEval[]): boolean =>
+  evals.some((e) => e.category === "cardio" && e.workout.discipline === "ride" && e.workout.durationMin >= COLOR_RULES.dayAfterRideMinMin);
 
 export function upgradeColor(c: DayColor): DayColor {
   return c === "vert" ? "jaune" : "rouge";

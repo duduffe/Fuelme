@@ -1,7 +1,7 @@
 import { COMMUTE_RULES, STARCH_INFO, clearWheyPowderG } from "./constants";
 import type { DayPlan } from "./dayPlan";
 import { isReadyLunch } from "./fatBudget";
-import { bottleText, formatDuration } from "./fuelingText";
+import { bananasText, bottleText, formatDuration, rideBananas } from "./fuelingText";
 import { dishName, plateOf } from "./plate";
 import type { Recipe } from "./recipe.schema";
 import type { SessionEval } from "./sessions";
@@ -76,7 +76,11 @@ export function officeBagItems(plan: DayPlan, recipes: Partial<Record<MealSlot, 
   }
   const shaker = intake("shaker");
   if (shaker) put("shaker", "Shaker + whey", `Shaker vide + ${clearWheyPowderG(shaker.protein.value)} g de Clear Whey (${shaker.protein.value} g de protéines), pour après la séance`);
-  for (const [n, f] of plan.intraFueling.entries()) put(`glucides_${n + 1}`, plan.intraFueling.length > 1 ? `Gourde séance ${n + 1}` : "Gourde", `Pour « ${f.title} », ${bottleText(f)}`);
+  for (const [n, f] of plan.intraFueling.entries()) {
+    put(`glucides_${n + 1}`, plan.intraFueling.length > 1 ? `Gourde séance ${n + 1}` : "Gourde", `Pour « ${f.title} », ${bottleText(f)}`);
+    const bananas = rideBananas(f);
+    if (bananas > 0) put(`bananes_${n + 1}`, "Bananes", `Pour « ${f.title} », ${bananasText(bananas)}`);
+  }
   // Toujours dans le sac (« je prendrai des électrolytes dans mon sac, comme ça je serai toujours prête ») ; pas de rappel d'hydratation.
   put("electrolytes", "Électrolytes", "Électrolytes");
   return out;
