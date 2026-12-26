@@ -462,15 +462,21 @@ export function computeDayPlan(rawInput: DayPlanInput): DayPlan {
 
   // --- Garde-fou récupération (Jour Vert, ou déficit léger sans vraie musculation, le jour même) : 2 signaux sur 3 → « Vert entretien » ---
   const night = input.options?.recoveryGuard ? recoveryStatus(input.hrvSeries, input.date) : { maintenance: false, degraded: [] };
-  const rec = input.options?.badNight ? { maintenance: true, degraded: ["très mauvaise nuit"] } : night;
-  const maintenance = (color === "vert" || classification.light !== undefined) && rec.maintenance;
+  // Velocity a allégé une séance pour mauvaise récupération : pas de déficit, même si Fuelme ne voit rien dans la nuit,
+  // et même s'il reste une vraie musculation ce jour-là.
+  const byCoach = input.workouts.today.some((w) => w.coach?.recovery);
+  const rec = input.options?.badNight
+    ? { maintenance: true, degraded: ["très mauvaise nuit"] }
+    : byCoach && !night.maintenance ? { maintenance: true, degraded: ["séance allégée par Velocity"] } : night;
+  const lightDeficit = classification.light !== undefined || (byCoach && kind === "jaune_force");
+  const maintenance = (color === "vert" || lightDeficit) && rec.maintenance;
   if (maintenance) {
     const dinner = intakes.find((i) => i.kind === "diner");
     if (dinner?.starch && dinner.starch.color === "vert") {
       const base = dinner.starch.value;
       dinner.starch = { ...RECOVERY_RULES.dinnerStarch, color: "vert", bonusG: RECOVERY_RULES.dinnerStarch.value - base };
       dinner.notes.push(`Vert entretien (${rec.degraded.join(", ")}) : plus de féculents ce soir ; caféine avant 14h, coucher tôt`);
-    } else if (classification.light && dinner?.starch?.color === "jaune") {
+    } else if (lightDeficit && dinner?.starch?.color === "jaune") {
       // Déficit léger : même supplément au dîner qu'un Jour Vert.
       const bonusG = RECOVERY_RULES.dinnerStarch.value - DAY_TARGETS.vert.starch.value;
       dinner.starch = { ...dinner.starch, value: dinner.starch.value + bonusG, range: [dinner.starch.range[0] + bonusG, dinner.starch.range[1] + bonusG], bonusG };

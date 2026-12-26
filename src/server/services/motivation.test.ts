@@ -136,14 +136,14 @@ describe("plan de saison : repas libres et lancement", () => {
     expect(loadLaunch(db, "2027-01-25")).toBeNull();
   });
 
-  it("déficit : un cran dès le lancement, plus aucun après le 25 avril, reprise le 7 juin", () => {
+  it("déficit : un cran dès le lancement, plus aucun après le 28 mars, reprise le 7 juin", () => {
     const { db } = setup();
     const goal = (d: string) => loadDayPlan(db, d, at("05:00", d));
     const off = (d: string) => goal(d).targets.energy.goal.reasons.includes("saison");
     expect(goalFor(db, "2027-01-03", at("05:00", "2027-01-03")).deficitSteps).toBe(0);
     expect(goalFor(db, "2027-01-04", at("05:00", "2027-01-04")).deficitSteps).toBe(1);
-    expect(["2027-04-25", "2027-04-26", "2027-05-22", "2027-06-06", "2027-06-07"].map(off)).toEqual([false, true, true, true, false]);
-    expect(goal("2027-04-26").targets.energy.deficitKcal).toEqual([0, 0]);
+    expect(["2027-03-28", "2027-03-29", "2027-04-19", "2027-05-22", "2027-06-06", "2027-06-07"].map(off)).toEqual([false, true, true, true, true, false]);
+    expect(goal("2027-03-29").targets.energy.deficitKcal).toEqual([0, 0]);
     setSetting(db, "season_plan", { ...DEFAULT_SEASON, enabled: false });
     expect(off("2027-05-10")).toBe(false);
     expect(goalFor(db, "2027-01-04", at("05:00", "2027-01-04")).deficitSteps).toBe(0);

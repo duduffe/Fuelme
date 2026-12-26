@@ -114,7 +114,7 @@ export function surpriseChoices(plan: DayPlan, tomorrow: DayPlan, now: LocalNow,
   if (state.batch?.slots.length)
     add("Mon batch", "batch", state.batch.late ? "Batch pas fait : le replacer" : "Batch à un autre moment", state.batch.slots.map((s) => ({ id: `batch:${s.date}:${timeKey(s.time)}`, label: s.label })));
 
-  if (now.time < SURPRISE_RULES.nightUntil && !plan.sessions.some((e) => e.workout.eased)) add("Ma forme", "night", "Très mauvaise nuit");
+  if (now.time < SURPRISE_RULES.nightUntil && !plan.sessions.some((e) => e.workout.eased || e.workout.coach?.recovery)) add("Ma forme", "night", "Très mauvaise nuit");
   add("Ma forme", "feel:faim", "J'ai faim");
   add("Ma forme", "feel:fatigue", "Je suis à plat");
 

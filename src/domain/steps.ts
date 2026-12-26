@@ -4,7 +4,7 @@ import { COMMUTE_RULES, STARCH_INFO, WALK, clearWheyPowderG } from "./constants"
 import { parseSteps } from "./cookView";
 import { intakeLogKeys, type DayPlan, type Intake } from "./dayPlan";
 import type { BagItem } from "./daySummary";
-import { easyOrder } from "./easySession";
+import { COACH_EASED, easyOrder } from "./easySession";
 import { isReadyLunch } from "./fatBudget";
 import { hardBoiledEggs, type EveningTask } from "./eveningTasks";
 import { bananasText, bottleOf, bottleText, formatDuration, rideBananas } from "./fuelingText";
@@ -453,6 +453,7 @@ function sessionSteps(input: Pick<StepsInput, "plan" | "goMin">, sessions: reado
     const what = GENERIC_TITLES.includes(normalizeText(e.workout.title)) ? "" : `${e.workout.title} : `;
     const lines: StepLine[] = [{ text: `${what}${formatDuration(e.workout.durationMin)}, jusqu'à ${clock(e.end)}.` }];
     if (e.workout.eased) lines.push({ text: easyOrder(e.workout) });
+    else if (e.workout.coach?.recovery) lines.push({ text: COACH_EASED });
     if (e.workout.startTime === null && e.workout.status !== "completed") lines.push({ text: `Elle n'a pas d'heure : je l'ai placée à ${clock(e.start)}.` });
     if (fuel) lines.push({ text: bottleOf(fuel).count > 1 ? "Bois tes gourdes pendant la séance." : "Bois ta gourde pendant la séance." });
     const bananas = fuel ? rideBananas(fuel) : 0;

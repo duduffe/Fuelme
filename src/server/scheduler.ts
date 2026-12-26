@@ -13,7 +13,7 @@ import { syncWithings } from "./withings/sync";
 import { BOT_COMMANDS, botTransport, createBot } from "./telegram/bot";
 import { getNotifier, setNotifier } from "./telegram/notifier";
 import { runNotifications } from "./telegram/runner";
-import { easeIfTired } from "./surprise";
+import { easeIfTired, velocityFallback } from "./surprise";
 import { refreshUsual } from "./usual";
 import { runWeek } from "./weekReady";
 
@@ -87,6 +87,11 @@ export function startScheduler(): void {
       await easeIfTired(getDb(), getNotifier(), now());
     };
     g.__fuelmeTasks.push(cron.schedule("*/30 * * * *", sync, { timezone: env.APP_TIMEZONE, name: "intervals-sync", noOverlap: true }));
+    // Velocity choisi pour alléger, mais muet : décalé de 3 min pour ne jamais tomber pendant la synchro ci-dessus.
+    const fallback = async () => {
+      await velocityFallback(getDb(), () => runSync(getDb(), client, now()), getNotifier(), now);
+    };
+    g.__fuelmeTasks.push(cron.schedule("3-58/5 * * * *", fallback, { timezone: env.APP_TIMEZONE, name: "velocity-fallback", noOverlap: true }));
     later(() => void sync(), 5_000);
     console.info("[fuelme] synchro intervals.icu planifiée toutes les 30 min");
   } else {

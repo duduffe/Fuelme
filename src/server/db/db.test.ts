@@ -1,7 +1,8 @@
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { DEFAULT_SEASON } from "@/domain/season";
 import { openDb, runMigrations } from "./client";
 import { countRecipes, listSosRecipes } from "./recipes";
 import { addNewCatalogRecipes, applyCatalogFixes, loadSeedIfEmpty, migrateBatchGoal, migrateBreakfastTimes, migrateSummaryTime } from "./seed";
@@ -17,6 +18,20 @@ const fresh = () => {
 };
 
 describe("base SQLite", () => {
+  it("fin du déficit : l'ancienne date par défaut enregistrée passe au 28 mars, une date choisie à la main reste", () => {
+    const sql = readFileSync("./drizzle/0029_fin_deficit_28_mars.sql", "utf8");
+    const after = (plan: Partial<typeof DEFAULT_SEASON>) => {
+      const h = fresh();
+      setSetting(h.db, "season_plan", { ...DEFAULT_SEASON, ...plan });
+      h.sqlite.exec(sql);
+      return getSetting(h.db, "season_plan");
+    };
+    expect(getSetting(fresh().db, "season_plan").lossUntil).toBe("2027-03-28");
+    expect(after({ lossUntil: "2027-04-25" })).toEqual({ ...DEFAULT_SEASON, lossUntil: "2027-03-28" });
+    expect(after({ lossUntil: "2027-04-11" }).lossUntil).toBe("2027-04-11");
+    // Lancement repoussé au point que le 28 mars ne tiendrait plus : rien ne bouge.
+    expect(after({ launch: "2027-03-08", lossUntil: "2027-04-25" }).lossUntil).toBe("2027-04-25");
+  });
   it("fichier : mode WAL et clés étrangères actifs", () => {
     const dir = mkdtempSync(join(tmpdir(), "fuelme-"));
     const h = openDb(join(dir, "sub", "test.db"));
