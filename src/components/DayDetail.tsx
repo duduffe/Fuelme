@@ -157,6 +157,8 @@ function EveningCard({ k, plan }: { k: EveningKitchen & { agendaKnown: boolean }
   );
 }
 
+const LIGHT_LABEL = { hiit: " · musculation", course: " · course à pied", lendemain: " · lendemain de vélo long" } as const;
+
 /**
  * Le détail d'un jour : cibles, prises et séances une par une, à corriger. C'est l'accueil du Conjoint (la carte du
  * dîner) ; pour l'Athlète, une page à part, dont la journée n'a pas besoin.
@@ -244,7 +246,7 @@ export async function DayDetail({ role, view, date, base }: { role: Role; view: 
 
       <section className={`rounded-2xl px-4 py-2 ${COLOR_BG[c.color]}`} aria-label="Type de journée">
         <div className="flex flex-wrap items-center gap-2 text-sm">
-          <span className="font-semibold">{COLOR_LABEL[c.color]}{c.color === "jaune" ? (c.kind === "jaune_endurance" ? " · endurance" : plan.sessions.some((e) => e.category === "strength") ? " · musculation" : " · lendemain de vélo long") : ""}</span>
+          <span className="font-semibold">{COLOR_LABEL[c.color]}{c.color === "jaune" ? (c.kind === "jaune_endurance" ? " · endurance" : LIGHT_LABEL[c.light ?? "hiit"]) : ""}</span>
           {canEdit ? (
             <form action={officeAction}>
               <input type="hidden" name="date" value={date} />
@@ -284,7 +286,7 @@ export async function DayDetail({ role, view, date, base }: { role: Role; view: 
           <div className="mt-1 flex flex-wrap gap-2 text-xs">
             {plan.recovery.maintenance && (
               <span className="rounded-full bg-black/15 px-2 py-0.5" title={plan.recovery.degraded.join(", ")}>
-                Vert entretien{plan.intakes.find((i) => i.kind === "diner")?.starch?.bonusG && !recipesToday.diner?.starch_included ? " · plus de féculents ce soir" : ""}
+                {c.color === "vert" ? "Vert entretien" : "Récupération : pas de déficit aujourd'hui"}{plan.intakes.find((i) => i.kind === "diner")?.starch?.bonusG && !recipesToday.diner?.starch_included ? " · plus de féculents ce soir" : ""}
               </span>
             )}
             {plan.luteal.active && <span className="rounded-full bg-black/15 px-2 py-0.5">Phase lutéale</span>}

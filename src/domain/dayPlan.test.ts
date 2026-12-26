@@ -76,9 +76,9 @@ describe("type de journée : Jaune musculation ou Jaune endurance (17 décembre 
     expect(p.targets.energy.plannedEa).toBeGreaterThanOrEqual(32);
     expect(p.targets.energy.deficitKcal).toEqual([450, 450]);
   });
-  it("plancher d'énergie : un Jour Vert avec 1 h de course facile reçoit des féculents en plus, jamais sous 32", () => {
-    const run = wo({ discipline: "run", durationMin: 60, tssPlanned: 45, startTime: "17:30" });
-    const p = computeDayPlan(planInput({ workouts: { yesterday: [], today: [run], tomorrow: [] } }));
+  it("plancher d'énergie : un Jour Vert avec 1 h de vélo facile reçoit des féculents en plus, jamais sous 32", () => {
+    const ride = wo({ discipline: "ride", durationMin: 60, tssPlanned: 45, startTime: "17:30" });
+    const p = computeDayPlan(planInput({ workouts: { yesterday: [], today: [ride], tomorrow: [] } }));
     expect(p.classification.kind).toBe("vert");
     expect(intake(p, "dejeuner")?.starch?.value).toBeGreaterThan(110);
     expect(intake(p, "dejeuner")?.notes.join()).toContain("féculents midi et soir");

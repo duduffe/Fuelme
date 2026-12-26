@@ -2,7 +2,7 @@ import { clearWheyPowderG, DAIRY_DESSERT_PREFIX, PRE_EFFORT_BUFFER, PRE_SESSION_
 import { cruditeFor } from "./crudites";
 import type { DayPlan, Intake } from "./dayPlan";
 import { FAT_BUDGET, isReadyLunch, withFats, type FatRecipe } from "./fatBudget";
-import { bottleOf, rideBananas, SYRUP } from "./fuelingText";
+import { bottleOf, RIDE_DRINK, rideBananas, rideDrink, SYRUP } from "./fuelingText";
 import type { ShoppingItem, Store } from "./shopping";
 import type { IsoDate } from "./time";
 import type { MealSlot } from "./types";
@@ -76,7 +76,7 @@ export function weekExtras(days: readonly { plan: Pick<DayPlan, "date" | "intake
   /** Crudités et bananes par nom ; compotes à part, avec leur moment. */
   const fresh = new Map<string, { total: number; each: number }>();
   const compotes = { seances: 0, desserts: 0 };
-  let rideBananaCount = 0;
+  let rideBananaCount = 0, drinkCarbsG = 0;
   let wheyG = 0, oilMl = 0, nutsG = 0, syrupTbsp = 0;
   for (const { plan: base, recipes } of days) {
     if (base.isTravelDay) continue;
@@ -86,6 +86,11 @@ export function weekExtras(days: readonly { plan: Pick<DayPlan, "date" | "intake
     oilMl += plan.intakes.every((i) => i.fat === undefined) ? FAT_BUDGET.omega3MinG : fats.reduce((t, f) => t + f.oilTbsp * FAT_BUDGET.tablespoonG, 0);
     nutsG += fats.reduce((t, f) => t + f.nutsG, 0);
     for (const f of plan.intraFueling ?? []) {
+      const drink = rideDrink(f);
+      if (drink) {
+        drinkCarbsG += drink.carbsG;
+        continue;
+      }
       const b = bottleOf(f);
       syrupTbsp += b.count * b.syrupTbsp;
     }
@@ -116,6 +121,7 @@ export function weekExtras(days: readonly { plan: Pick<DayPlan, "date" | "intake
     });
   if (oilMl > 0) out.push({ name: "huile de colza vierge (à cru)", quantity: oilMl, unit: "ml", store: "gms", pantry: true, source: "Entrées et assaisonnement de la semaine" });
   if (nutsG > 0) out.push({ name: NUTS, quantity: nutsG, unit: "g", store: "gms", pantry: true, source: "Bons lipides de la semaine, à la collation" });
+  if (drinkCarbsG > 0) out.push({ name: `${RIDE_DRINK} en poudre (en grammes de glucides)`, quantity: drinkCarbsG, unit: "g", store: "en_ligne", pantry: true, source: "Longues sorties vélo" });
   if (syrupTbsp > 0) out.push({ name: `${SYRUP.name} (avec sucre, pas « zéro »)`, quantity: syrupTbsp * SYRUP.spoonMl, unit: "ml", store: "gms", pantry: true, source: "Gourdes des séances" });
   if (wheyG > 0) out.push({ name: "Clear Whey", quantity: wheyG, unit: "g", store: "en_ligne", pantry: true, source: "En-cas et shakers des séances" });
   return out;

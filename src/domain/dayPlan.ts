@@ -421,6 +421,8 @@ export function computeDayPlan(rawInput: DayPlanInput): DayPlan {
   const color = classification.color;
   const kind = classification.kind;
   const j1 = computeJ1(tomorrowForDinner);
+  // Déficit léger d'un jour qui était Vert : il garde les lipides du Jour Vert, pour que son énergie ne baisse pas.
+  const fatRange = DAY_TARGETS[classification.light ? "vert" : kind].fat;
   const lunchColor = color;
   const dinnerColor = j1.active ? upgradeColor(color) : color;
 
@@ -458,16 +460,21 @@ export function computeDayPlan(rawInput: DayPlanInput): DayPlan {
     };
   });
 
-  // --- Garde-fou récupération (Jour Vert, le jour même) : 2 signaux sur 3 → « Vert entretien » ---
+  // --- Garde-fou récupération (Jour Vert, ou déficit léger sans vraie musculation, le jour même) : 2 signaux sur 3 → « Vert entretien » ---
   const night = input.options?.recoveryGuard ? recoveryStatus(input.hrvSeries, input.date) : { maintenance: false, degraded: [] };
   const rec = input.options?.badNight ? { maintenance: true, degraded: ["très mauvaise nuit"] } : night;
-  const maintenance = color === "vert" && rec.maintenance;
+  const maintenance = (color === "vert" || classification.light !== undefined) && rec.maintenance;
   if (maintenance) {
     const dinner = intakes.find((i) => i.kind === "diner");
     if (dinner?.starch && dinner.starch.color === "vert") {
       const base = dinner.starch.value;
       dinner.starch = { ...RECOVERY_RULES.dinnerStarch, color: "vert", bonusG: RECOVERY_RULES.dinnerStarch.value - base };
       dinner.notes.push(`Vert entretien (${rec.degraded.join(", ")}) : plus de féculents ce soir ; caféine avant 14h, coucher tôt`);
+    } else if (classification.light && dinner?.starch?.color === "jaune") {
+      // Déficit léger : même supplément au dîner qu'un Jour Vert.
+      const bonusG = RECOVERY_RULES.dinnerStarch.value - DAY_TARGETS.vert.starch.value;
+      dinner.starch = { ...dinner.starch, value: dinner.starch.value + bonusG, range: [dinner.starch.range[0] + bonusG, dinner.starch.range[1] + bonusG], bonusG };
+      dinner.notes.push(`Récupération (${rec.degraded.join(", ")}) : pas de déficit, plus de féculents ce soir ; caféine avant 14h, coucher tôt`);
     }
   }
 
@@ -893,7 +900,7 @@ export function computeDayPlan(rawInput: DayPlanInput): DayPlan {
     -cutCarbsG + extra.plateG + Math.round((intakes.find((i) => i.kind === "diner")?.starch?.bonusG ?? 0) * COOKED_STARCH_CARB_RATIO),
   );
   const topUp = energyTopUp({
-    sessions, bike, intakes, effortCarbsLowG: effortCarbsG[0], plateCarbsG: basePlate, fatG: DAY_TARGETS[kind].fat,
+    sessions, bike, intakes, effortCarbsLowG: effortCarbsG[0], plateCarbsG: basePlate, fatG: fatRange,
     eaFloor, leanMassKg: input.options?.leanMassKg ?? ENERGY_FLOOR.defaultLeanMassKg,
   });
   if (topUp.perMealG > 0) {
@@ -935,7 +942,7 @@ export function computeDayPlan(rawInput: DayPlanInput): DayPlan {
       effortCarbsG,
       effortProteinG: intakes.filter((i) => EFFORT_PROTEIN_KINDS.includes(i.kind)).reduce((s, i) => s + i.protein.value, 0),
       // Allègement porté par les repas concernés (≤ 12 g chacun) ; retour aux lipides normaux après la séance.
-      fatG: DAY_TARGETS[kind].fat,
+      fatG: fatRange,
       energy: { ...energy, plannedEa: topUp.plannedEa, goal },
     },
     movement: {
