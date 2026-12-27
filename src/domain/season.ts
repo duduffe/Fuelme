@@ -1,4 +1,4 @@
-import type { GoalSetting } from "./goal";
+import { nextMaintenanceWeek, type GoalSetting } from "./goal";
 import { addDays, weekStart, type IsoDate } from "./time";
 
 /**
@@ -18,7 +18,7 @@ export interface SeasonSetting {
   race: IsoDate;
 }
 
-export const DEFAULT_SEASON: SeasonSetting = { enabled: true, start: "2026-12-26", launch: "2027-01-04", lossUntil: "2027-04-25", race: "2027-05-22" };
+export const DEFAULT_SEASON: SeasonSetting = { enabled: true, start: "2026-12-26", launch: "2027-01-04", lossUntil: "2027-03-28", race: "2027-05-22" };
 
 export const SEASON_RULES = {
   launchDays: 14,
@@ -87,6 +87,14 @@ export function seasonGoal(s: SeasonSetting, goal: GoalSetting, date: IsoDate): 
   const from = date <= s.lossUntil ? s.launch : addDays(s.race, SEASON_RULES.recoveryDays + 1);
   const since = weekStart(from);
   return since > goal.since ? { ...goal, since } : goal;
+}
+
+/** Prochaine semaine d'entretien : si elle tombe après la fin de la perte (déjà sans déficit), la première de la reprise. */
+export function nextSeasonMaintenance(s: SeasonSetting, goal: GoalSetting, date: IsoDate): IsoDate {
+  const next = nextMaintenanceWeek(seasonGoal(s, goal, date).since, date);
+  if (!s.enabled || date > s.lossUntil || next <= s.lossUntil) return next;
+  const after = addDays(s.lossUntil, 1);
+  return nextMaintenanceWeek(seasonGoal(s, goal, after).since, after);
 }
 
 /** Baisse de poids surtout due à l'eau (lancement et semaine suivante). */

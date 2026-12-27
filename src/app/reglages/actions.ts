@@ -55,6 +55,8 @@ export async function saveSettingsAction(fd: FormData) {
     db.transaction(() => {
       const tz = String(fd.get("app_timezone") ?? "").trim();
       setSetting(db, "app_timezone", tz === "" ? null : tz);
+      const easing = fd.get("session_easing");
+      if (easing !== null) setSetting(db, "session_easing", easing === "velocity" ? "velocity" : "fuelme");
       setSetting(db, "office_default_weekdays", fd.getAll("office").map(Number).sort());
       setSetting(db, "meal_schedule_office", schedule("office"));
       setSetting(db, "car_default_weekdays", fd.getAll("car").map(Number).sort());

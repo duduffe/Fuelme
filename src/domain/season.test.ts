@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { goalPhase, nextMaintenanceWeek } from "./goal";
-import { coveredFreeMeals, DEFAULT_SEASON, launchDay, launchReview, launchReviewLines, seasonGoal, seasonPhaseOn, seasonPhases, steadyFrom, validateSeason, waterLossOn } from "./season";
+import { coveredFreeMeals, DEFAULT_SEASON, launchDay, launchReview, launchReviewLines, nextSeasonMaintenance, seasonGoal, seasonPhaseOn, seasonPhases, steadyFrom, validateSeason, waterLossOn } from "./season";
 import { addDays } from "./time";
 
 const S = DEFAULT_SEASON;
@@ -12,8 +12,8 @@ describe("plan de saison", () => {
       ["demarrage", "2026-12-26", "2027-01-03"],
       ["lancement", "2027-01-04", "2027-01-17"],
       ["perte", "2027-01-18", "2027-01-31"],
-      ["perte", "2027-02-01", "2027-04-25"],
-      ["prepa", "2027-04-26", "2027-05-09"],
+      ["perte", "2027-02-01", "2027-03-28"],
+      ["prepa", "2027-03-29", "2027-05-09"],
       ["affutage", "2027-05-10", "2027-05-21"],
       ["course", "2027-05-22", "2027-05-23"],
       ["recuperation", "2027-05-24", "2027-06-06"],
@@ -24,9 +24,11 @@ describe("plan de saison", () => {
   it("point des 4 semaines et semaines d'entretien comptés depuis le lancement, puis la reprise", () => {
     const goal = { mode: "affiner" as const, since: "2026-12-14" };
     const since = (date: string) => seasonGoal(S, goal, date).since;
-    expect([since("2026-12-24"), since("2027-04-25"), since("2027-04-26"), since("2027-09-01")]).toEqual(["2027-01-04", "2027-01-04", "2027-06-07", "2027-06-07"]);
+    expect([since("2026-12-24"), since("2027-03-28"), since("2027-03-29"), since("2027-09-01")]).toEqual(["2027-01-04", "2027-01-04", "2027-06-07", "2027-06-07"]);
     expect(nextMaintenanceWeek(since("2026-12-24"), "2026-12-24")).toBe("2027-02-22");
     expect(nextMaintenanceWeek(since("2027-03-01"), "2027-03-01")).toBe("2027-04-19");
+    // Après celle du 22 février, plus de déficit dès le 29 mars : la suivante est celle de la reprise.
+    expect(["2026-12-24", "2027-02-28", "2027-03-01", "2027-03-28", "2027-04-19"].map((d) => nextSeasonMaintenance(S, goal, d))).toEqual(["2027-02-22", "2027-02-22", "2027-07-26", "2027-07-26", "2027-07-26"]);
     expect(nextMaintenanceWeek(since("2027-05-01"), "2027-05-01")).toBe("2027-07-26");
     const paused = (date: string) => goalPhase({ setting: seasonGoal(S, goal, date), date }).reasons;
     expect(paused("2027-02-01")).toEqual([]);

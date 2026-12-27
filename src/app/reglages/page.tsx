@@ -12,8 +12,9 @@ import { headers } from "next/headers";
 import { publicOrigin, withingsRedirectUri } from "@/server/withings/oauth";
 import { lutealFor } from "@/server/plan";
 import { addDays } from "@/domain/time";
-import { GOAL_LABEL, nextMaintenanceWeek } from "@/domain/goal";
-import { seasonGoal } from "@/domain/season";
+import { EASING_BY, EASING_LABEL } from "@/domain/velocity";
+import { GOAL_LABEL } from "@/domain/goal";
+import { nextSeasonMaintenance } from "@/domain/season";
 import { logoutAction } from "../actions";
 import { saveSettingsAction } from "./actions";
 import { Connections } from "./Connections";
@@ -131,6 +132,20 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
           <Link href="/seances" className="mt-2 flex min-h-11 items-center justify-between rounded-xl bg-zinc-100 px-3 text-sm font-medium dark:bg-zinc-800">
             Mes heures de séance <span aria-hidden>›</span>
           </Link>
+          <fieldset className="mt-3">
+            <legend className="text-sm">Qui allège mes séances après une mauvaise nuit ?</legend>
+            <div className="mt-1 grid grid-cols-2 gap-1">
+              {EASING_BY.map((value) => (
+                <label key={value} className="flex min-h-11 cursor-pointer items-center justify-center rounded-xl bg-zinc-100 px-2 text-center text-sm has-[:checked]:bg-violet-600 has-[:checked]:text-white dark:bg-zinc-800">
+                  <input type="radio" name="session_easing" value={value} defaultChecked={getSetting(db, "session_easing") === value} className="sr-only" />
+                  {EASING_LABEL[value]}
+                </label>
+              ))}
+            </div>
+            <p className="mt-1 text-xs text-zinc-500">
+              Avec Velocity, Fuelme suit sa décision et adapte tes repas. S&apos;il n&apos;a rien dit 45 min avant la séance, Fuelme s&apos;en charge.
+            </p>
+          </fieldset>
           <label className="mt-2 flex flex-col gap-1 text-sm">
             Fuseau horaire (règles, notifications, agendas)
             <input name="app_timezone" defaultValue={cfg.APP_TIMEZONE} placeholder="Europe/Paris" autoCapitalize="off" spellCheck={false} className={input} />
@@ -308,7 +323,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
             d&apos;endurance, la veille d&apos;une grosse séance ni les Jours Rouges ; environ 1 kg par mois. Entretien ou grosse charge : pas de
             déficit, Vert +20 g et Jaune +30 g de glucides.
             {goal.mode === "affiner" && <> Pause automatique : compétition dans les 7 jours, garde-fou récupération, énergie disponible basse sur 7 jours,
-            perte de plus de 0,5 % par semaine ; semaine d&apos;entretien le {nextMaintenanceWeek(seasonGoal(season, goal, today).since, today).split("-").reverse().join("/")}, puis toutes les 8 semaines.</>}
+            perte de plus de 0,5 % par semaine ; semaine d&apos;entretien le {nextSeasonMaintenance(season, goal, today).split("-").reverse().join("/")}, puis toutes les 8 semaines.</>}
           </p>
           <div className="mt-4 border-t border-zinc-100 pt-3 dark:border-zinc-800">
             <label className="flex min-h-11 items-center justify-between gap-3 text-sm font-semibold">

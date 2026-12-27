@@ -6,6 +6,7 @@ import { WEEK_TARGETS } from "@/domain/weekGoals";
 import { eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import { MEAL_SCHEDULE } from "@/domain/constants";
+import { EASING_BY } from "@/domain/velocity";
 import { PARTNER_RULES } from "@/domain/partner";
 import { WORK_MODE_RULES } from "@/domain/workMode";
 import { DEFAULT_USUAL_SESSIONS, USUAL_KIND_KEYS } from "@/domain/usualSessions";
@@ -215,6 +216,8 @@ export const SETTINGS_SCHEMA = {
   vacations: z.array(z.object({ id: z.string().max(40), from: isoDate, to: isoDate })).max(200).default([]),
   /** Plan de saison (`domain/season.ts`) : étapes calculées à partir de quatre dates. */
   season_plan: z.object({ enabled: z.boolean(), start: isoDate, launch: isoDate, lossUntil: isoDate, race: isoDate }).default({ ...DEFAULT_SEASON }),
+  /** Qui allège les séances après une mauvaise nuit (`domain/velocity.ts`). */
+  session_easing: z.enum(EASING_BY).default("fuelme"),
   /** Règles du lancement cochées, par jour. */
   launch_checks: z.record(isoDate, z.array(z.enum(LAUNCH_CHECKS))).default({}),
   /** Semaine (son lundi) dont le menu s'est fait tout seul le vendredi à 18 h : une seule fois par semaine. */

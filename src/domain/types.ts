@@ -46,6 +46,11 @@ export interface Workout {
   movedFrom?: HHMM | null;
   /** Version facile après une mauvaise nuit : ce que la séance devait être (`domain/easySession.ts`). */
   eased?: { title: string; durationMin: number };
+  /**
+   * Décision de Velocity pour ce jour (`domain/velocity.ts`), lue seulement s'il est choisi pour alléger les séances.
+   * `recovery` : allégée pour mauvaise récupération, le déficit du jour s'arrête.
+   */
+  coach?: { decision: "normale" | "allegee" | "complete"; recovery: boolean };
 }
 
 export const MEAL_SLOTS = ["petit_dejeuner", "dejeuner", "collation", "diner"] as const;

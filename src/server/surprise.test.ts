@@ -1,8 +1,10 @@
-import { describe, expect, it } from "vitest";
+import { eq } from "drizzle-orm";
+import { describe, expect, it, vi } from "vitest";
 import { surpriseChoices } from "@/domain/surprise";
 import { openDb, runMigrations } from "./db/client";
 import { loadSeedIfEmpty } from "./db/seed";
 import { wellness, workouts } from "./db/schema";
+import { setSetting } from "./db/settings";
 import { dishName } from "@/domain/plate";
 import { mealLogsFor, setWorkMode } from "./services/day";
 import { loadEaTrend } from "./services/ea";
@@ -11,7 +13,7 @@ import { putRescue } from "./services/repair";
 import { loadMotivation } from "./services/motivation";
 import { listRecipes } from "./services/recipes";
 import { closeDay, loadSteps } from "./services/steps";
-import { answerSurprise, easeIfTired } from "./surprise";
+import { answerSurprise, easeIfTired, velocityFallback } from "./surprise";
 import { loadSurpriseNote, saveSurpriseNote } from "./surpriseNote";
 import { loadContext } from "./telegram/context";
 import { conjointMessage } from "./telegram/messages";
@@ -33,6 +35,19 @@ function setup() {
     return surpriseChoices(c.plan, c.tomorrowPlan, at(time)).map((x) => x.id);
   };
   return { db, id, ids, answer: (choice: string, time = "11:00") => answerSurprise(db, null, at(time), choice) };
+}
+
+const line = (rest: string) => `[velocity] type=dure ${rest}`;
+/** Séance de 12 h 30, nuit dans le rouge (sauf `bad: false`), et le réglage « Qui allège mes séances ? ». */
+function coached(by: "velocity" | "fuelme", description: string | null = line(""), bad = true) {
+  const s = setup();
+  const describe = (d: string | null, patch: Partial<typeof workouts.$inferInsert> = {}) => void s.db.update(workouts).set({ description: d, ...patch }).where(eq(workouts.id, s.id)).run();
+  describe(description);
+  setSetting(s.db, "session_easing", by);
+  const rows = Array.from({ length: 7 }, (_, k) => ({ date: addDays(D, k - 7), hrv: 60, restingHr: 50, sleepSecs: 7.5 * 3600 }));
+  s.db.insert(wellness).values([...rows, bad ? { date: D, hrv: 35, restingHr: 51, sleepSecs: 4.5 * 3600 } : { date: D, hrv: 60, restingHr: 50, sleepSecs: 7.5 * 3600 }]).run();
+  const plan = (time = "07:00") => loadContext(s.db, D, at(time)).plan;
+  return { ...s, describe, plan, session: () => plan().sessions.find((e) => e.workout.id === String(s.id))!.workout };
 }
 
 /** Au dîner de ce soir : un plat du batch, ou un autre. */
@@ -195,6 +210,64 @@ describe("un imprévu ?", () => {
     expect(await easeIfTired(db, n, at("07:30"))).toBe(false);
     expect(session()).toMatchObject({ durationMin: 40 });
     expect(sent).toHaveLength(1);
+  });
+  it("Fuelme allège (défaut) : une ligne de Velocity ne change rien, ni à la séance ni aux repas", async () => {
+    for (const d of [line(""), line(`decision=complete date=${D}`), line(`decision=allegee date=${D} raison=recuperation prevu=40`)])
+      for (const bad of [false, true]) {
+        const [a, b] = [coached("fuelme", null, bad), coached("fuelme", d, bad)];
+        const view = (s: typeof a) => ({ ...s.plan(), sessions: s.plan().sessions.map((e) => ({ ...e, workout: { ...e.workout, description: null } })) });
+        expect(view(b)).toEqual(view(a));
+        const sync = vi.fn(async () => undefined);
+        expect(await velocityFallback(b.db, sync, null, () => at("11:47"))).toBe(false);
+        expect(sync).not.toHaveBeenCalled();
+        expect(await easeIfTired(b.db, null, at("06:30"))).toBe(bad);
+      }
+  });
+  it("Velocity allège : sa décision est suivie, jamais une seconde fois, et sans mauvaise nuit vue ici le déficit s'arrête", async () => {
+    const s = coached("velocity", line(`decision=allegee date=${D} raison=recuperation prevu=40`), false);
+    s.describe(line(`decision=allegee date=${D} raison=recuperation prevu=40`), { title: "Renfo léger (allégé)", durationMin: 25 });
+    expect(s.plan().targets.energy.deficitKcal).toEqual([0, 0]);
+    expect(s.ids("07:00")).not.toContain("night");
+    expect(JSON.stringify(loadSteps(s.db, D, at("07:00")))).toContain("Séance allégée par Velocity");
+    expect(await easeIfTired(s.db, null, at("12:00"))).toBe(false);
+    expect(s.session()).toMatchObject({ title: "Renfo léger (allégé)", durationMin: 25 });
+  });
+  it("Velocity garde la séance (normale ou complète) : Fuelme n'y touche pas, sauf « Très mauvaise nuit »", async () => {
+    for (const d of ["normale", "complete"]) {
+      const s = coached("velocity", line(`decision=${d} date=${D}`));
+      expect(await easeIfTired(s.db, null, at("12:00"))).toBe(false);
+      expect(s.session().durationMin).toBe(40);
+      expect(await s.answer("night", "07:00")).toMatchObject({ ok: true });
+      expect(s.session()).toMatchObject({ durationMin: 25, eased: { durationMin: 40 } });
+      expect(await s.answer(`full:${s.id}`, "07:05")).toMatchObject({ ok: true });
+      expect(s.session().durationMin).toBe(40);
+    }
+  });
+  it("Velocity muet : 45 min avant, intervals.icu est relu une fois, puis Fuelme allège", async () => {
+    const s = coached("velocity");
+    const sync = vi.fn(async () => undefined);
+    const tick = (time: string) => velocityFallback(s.db, sync, null, () => at(time));
+    // 12 h 30 : rien tant que Velocity peut encore décider.
+    for (const time of ["06:30", "11:30", "11:43"]) {
+      expect(await easeIfTired(s.db, null, at(time))).toBe(false);
+      expect(await tick(time)).toBe(false);
+    }
+    expect(sync).not.toHaveBeenCalled();
+    expect(await tick("11:48")).toBe(true);
+    expect(await tick("11:53")).toBe(false);
+    expect(sync).toHaveBeenCalledTimes(1);
+    expect(s.session()).toMatchObject({ durationMin: 25, eased: { durationMin: 40 } });
+    // Velocity revient et rétablit la séance en entier : elle l'est aussi ici.
+    s.describe(line(`decision=complete date=${D}`));
+    expect(s.session().durationMin).toBe(40);
+  });
+  it("Velocity muet, mais sa décision arrive à la relecture, ou la nuit est bonne : Fuelme n'allège pas", async () => {
+    const s = coached("velocity");
+    expect(await velocityFallback(s.db, async () => s.describe(line(`decision=normale date=${D}`)), null, () => at("11:48"))).toBe(false);
+    expect(s.session().durationMin).toBe(40);
+    const good = coached("velocity", line(""), false);
+    expect(await velocityFallback(good.db, async () => undefined, null, () => at("11:48"))).toBe(false);
+    expect(good.session().durationMin).toBe(40);
   });
   it("choix inconnu ou périmé : rien ne change", async () => {
     const { db, id, answer } = setup();

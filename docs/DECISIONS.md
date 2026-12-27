@@ -757,14 +757,14 @@ Demande de l'Athlète : perdre du poids d'abord (moyenne actuelle 80 à 82 kg), 
 |---|---|---|---|---|
 | Mise en route | 26 décembre au 3 janvier | actuel | 2 | 4 |
 | Lancement | 4 au 17 janvier | + 1 cran | 1 | 4 |
-| Perte douce | 18 janvier au 25 avril | + 1 cran | 2 | 4, puis 5 dès février |
-| Prépa | 26 avril au 9 mai | aucun | 2 | 5 |
+| Perte douce | 18 janvier au 28 mars | + 1 cran | 2 | 4, puis 5 dès février |
+| Prépa | 29 mars au 9 mai | aucun | 2 | 5 |
 | Affûtage | 10 au 21 mai | aucun | 2 | 3 |
 | Course et récupération | 22 mai au 6 juin | aucun | 2 | 2 |
 | Reprise | dès le 7 juin | + 1 cran | 2 | 4 |
 
 - Le cran est celui du point des 4 semaines (−40 g de féculents cuits par repas les jours à déficit, plancher à 31 kcal/kg, jamais sous 30) ; les deux s'ajoutent, 2 au plus. Toutes les pauses automatiques restent actives, sauf « perte trop rapide » pendant le lancement et la semaine suivante (c'est surtout de l'eau). Pas de point des 4 semaines pendant les étapes sans déficit.
-- **Compteurs** (`seasonGoal`, correction du 24 décembre 2026) : plan actif, le point des 4 semaines et les semaines d'entretien comptent depuis le lundi du lancement, puis depuis celui de la reprise, sauf si « m'affiner » a été relancé plus tard. Premier point possible le 1er février puis le 5 juillet ; semaines d'entretien les 22 février et 19 avril, puis le 26 juillet. Avant, le point s'ouvrait le 11 janvier et comparait le lancement aux pesées des fêtes (fausse stagnation, cran en trop).
+- **Compteurs** (`seasonGoal`, correction du 24 décembre 2026) : plan actif, le point des 4 semaines et les semaines d'entretien comptent depuis le lundi du lancement, puis depuis celui de la reprise, sauf si « m'affiner » a été relancé plus tard. Premier point possible le 1er février puis le 5 juillet ; semaines d'entretien le 22 février, puis le 26 juillet (celle du 19 avril tombe dans la prépa, déjà sans déficit). Avant, le point s'ouvrait le 11 janvier et comparait le lancement aux pesées des fêtes (fausse stagnation, cran en trop).
 - **Repas libres** (remplacent les jokers gagnés au sport ; « 1 plat plus copieux par semaine ») : un repas « J'ai mangé autre chose » compte comme une prise validée, dans la limite de la semaine et d'un seul copieux. Offerts, sans lien avec le sport. Les extras (apéro) restent notés à part. Un jour manqué par semaine reste pardonné.
 - **Série « Sport » en semaines** : un jour compte avec une séance faite (ni vélotaf) **ou** 12 min de marche ou de course (ou le mouvement coché). L'objectif hebdomadaire laisse des jours de repos ; la semaine en cours ne casse rien.
 - **Lancement** : carte « jour X sur 14 », règles à cocher (`launch_checks`), bilan aux jours 7 et 14 (accueil jusqu'au 24 janvier, et bilan Telegram du dimanche).
@@ -904,3 +904,14 @@ Demande : « j'ai besoin de pouvoir suivre Fuelme sans me poser de questions ».
 - **Jours de course à pied, marche/course comprise** : déficit léger, comme un jour de musculation. Remplace, pour la course seulement, « Journée de sport facile » (24 décembre 2026) qui gardait le déficit complet. Une petite course de 25 min au plus reste du mouvement. Un footing d'au moins 50 TSS reste sans déficit.
 - **Garde-fou récupération** : il retire toujours le déficit de ces jours, qui étaient Verts avant (`classification.light`), avec 50 g de féculents en plus au dîner. Ils gardent les lipides du Jour Vert, pour que l'énergie du jour ne baisse pas par rapport à avant.
 - Tests : `rideFueling.test.ts`.
+
+## Fin du déficit au 28 mars, et Velocity peut alléger les séances (26 décembre 2026, validé par l'Athlète)
+- **Dernier jour de déficit : 28 mars** (avant : 25 avril). Plus aucun déficit du 29 mars au 6 juin, pour préparer la course. La date déjà enregistrée est mise à jour une seule fois, seulement si c'est l'ancienne valeur par défaut (migration 0029) : une date choisie à la main reste. Réglages annonce la semaine d'entretien du 22 février, puis celle du 26 juillet.
+- **« Qui allège mes séances ? »** (Réglages → Général, réglage `session_easing`) : Fuelme par défaut, ou Velocity, le coach. Sur Fuelme, rien ne change : la ligne de Velocity n'est pas lue.
+- **La ligne lue** (`src/domain/velocity.ts`), dans la description de la séance : `[velocity] type=facile|dure|longue decision=normale|allegee|complete date=AAAA-MM-JJ raison=recuperation prevu=60`. Sans `decision`, ou avec la date d'un autre jour, rien n'est décidé. `type` et `prevu` ne changent rien : les repas suivent la séance elle-même.
+- **Sur Velocity** :
+  - `allegee` : jamais allégée une seconde fois. Avec `raison=recuperation`, pas de déficit ce jour-là et 50 g de féculents en plus au dîner, comme après une mauvaise nuit, même s'il reste une vraie musculation. Un jour déjà sans déficit ne change pas.
+  - `normale` et `complete` : Fuelme n'allège pas de lui-même. « Très mauvaise nuit » passe quand même avant : c'est le choix de l'Athlète.
+  - La pause du déficit quand 2 signaux sur 3 sont mauvais ne dépend pas de ce réglage.
+- **Secours** (`velocityFallback`) : 45 min avant une séance sans décision du jour, intervals.icu est relu une fois. Toujours rien et une mauvaise nuit : Fuelme allège lui-même. Si Velocity la rétablit ensuite (`complete`), elle redevient entière.
+- Tests : `velocity.test.ts`, `season.test.ts`, `server/surprise.test.ts`, `server/usual.test.ts`, `db/db.test.ts`.

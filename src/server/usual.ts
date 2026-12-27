@@ -4,6 +4,7 @@ import type { MergedWorkout, SyncActivity, SyncEvent } from "@/domain/intervals"
 import { catchUpEvent, isMoved, movedId } from "@/domain/catchUp";
 import { normalizeText } from "@/domain/text";
 import { addDays, type IsoDate, type LocalNow } from "@/domain/time";
+import { coachDecision } from "@/domain/velocity";
 import { habitEvents, isHabit, usualSessionsError, type KnownSession, type UsualSession } from "@/domain/usualSessions";
 import type { Db } from "./db/client";
 import { workoutOverrides, workouts } from "./db/schema";
@@ -39,6 +40,9 @@ export function localEvents(db: Db, now: LocalNow, planned: readonly SyncEvent[]
   const local = rowsIn(db, window).filter((r) => isLocal(r.eventId));
   const habits = local.filter((r) => isHabit(r.eventId));
   const usual = getSetting(db, "usual_sessions");
+  const existing = new Set(habits.map((r) => r.eventId!));
+  // Un HIIT que Velocity a changé en marche n'est pas un HIIT manquant : rien de neuf ne s'ajoute ce jour-là.
+  const eased = new Set(getSetting(db, "session_easing") === "velocity" ? planned.filter((p) => coachDecision(p.description, p.date)?.decision === "allegee").map((p) => p.date) : []);
   const wanted = usual.confirmedOn
     ? habitEvents({
         items: usual.items,
@@ -47,8 +51,8 @@ export function localEvents(db: Db, now: LocalNow, planned: readonly SyncEvent[]
         planned: planned.map(known),
         unplannedDone: activities.filter((a) => !a.pairedEventId).map(known),
         skip: (d) => isVacation(db, d) || officeDayInfo(db, d).travel,
-        existing: new Set(habits.map((r) => r.eventId!)),
-      })
+        existing,
+      }).filter((e) => !eased.has(e.date) || existing.has(e.id))
     : [];
   const ids = new Set(wanted.map((e) => e.id));
   const skipped = new Set(db.select({ id: workoutOverrides.workoutId }).from(workoutOverrides).where(isNotNull(workoutOverrides.skippedAt)).all().map((o) => movedId(String(o.id))));

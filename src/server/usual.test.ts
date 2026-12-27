@@ -46,6 +46,17 @@ describe("séances habituelles en base", () => {
     expect(week(db)).toEqual(["04 12:30 Force A", "06 12:00 Run Walk", "08 17:30 Endurance", "10 11:00 Marche"]);
   });
 
+  it("un HIIT changé en marche par Velocity ne fait pas revenir le HIIT habituel", async () => {
+    const db = fresh();
+    setSetting(db, "usual_sessions", { confirmedOn: MON, items: DEFAULT_USUAL_SESSIONS.filter((i) => i.kind === "hiit") });
+    const walk = [{ id: 9, start_date_local: "2027-01-07T07:45:00", category: "WORKOUT", name: "Marche (séance allégée)", type: "Walk", moving_time: 1200, description: "[velocity] type=facile decision=allegee date=2027-01-07 raison=recuperation prevu=20" }];
+    const now = { date: "2027-01-07", time: "06:30" };
+    const day = () => listWorkoutsBetween(db, now.date, now.date).map((w) => w.title);
+    setSetting(db, "session_easing", "velocity");
+    await runSync(db, api(walk), now);
+    expect(day()).toEqual(["Marche (séance allégée)"]);
+  });
+
   it("l'activité réalisée complète la séance habituelle, à chaque synchro", async () => {
     const db = fresh();
     saveUsualSessions(db, DEFAULT_USUAL_SESSIONS, NOW);

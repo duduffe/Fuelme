@@ -10,9 +10,11 @@ import type { SessionEval } from "@/domain/sessions";
 import { DINNER_OUT, inSession } from "@/domain/steps";
 import { canEase, eatenBy, fromTimeKey, remainingLine, sessionChangeLines, SURPRISE_RULES, surpriseChoices, type SurpriseState } from "@/domain/surprise";
 import { de } from "@/domain/text";
-import { clock, weekdayName, weekStart, type HHMM, type IsoDate, type LocalNow } from "@/domain/time";
+import { clock, toMinutes, weekdayName, weekStart, type HHMM, type IsoDate, type LocalNow } from "@/domain/time";
 import { MEAL_SLOTS, type MealSlot } from "@/domain/types";
+import { VELOCITY_CHECK_EVERY_MIN, VELOCITY_FALLBACK_MIN } from "@/domain/velocity";
 import type { Db } from "./db/client";
+import { getSetting } from "./db/settings";
 import { dinnerOutOn } from "./partner";
 import { isOfficeDay, recoveryOn } from "./plan";
 import { moveBatch, pendingBatch, slotLabel } from "./services/batchMove";
@@ -234,19 +236,42 @@ async function answerBadNight(db: Db, notifier: Notifier | null, now: LocalNow):
 /** Avant cette heure, la nuit n'est pas finie : les données du matin ne disent encore rien. */
 const MORNING_FROM: HHMM = "05:00";
 
+/** Séances du jour que Fuelme peut encore alléger ; si Velocity décide, seulement celles dont il n'a rien dit. */
+function undecided(db: Db, now: LocalNow, plan: DayPlan, leadMin: number): SessionEval[] {
+  const byVelocity = getSetting(db, "session_easing") === "velocity";
+  return canEase(plan, now).filter(
+    (e) => easyChoice(db, Number(e.workout.id)) === null && (!byVelocity || (!e.workout.coach && toMinutes(e.start) - toMinutes(now.time) <= leadMin)),
+  );
+}
+
 /**
  * Données du matin dans le rouge (2 signaux sur 3 : sommeil, variabilité, cœur au repos) : la séance passe d'office en
  * version facile, avec un seul message. « Je fais ma séance complète » la remet, et l'appli n'y revient plus.
+ * Si Velocity allège les séances (Réglages) : seulement en secours, 45 min avant une séance dont il n'a rien décidé.
  */
 export async function easeIfTired(db: Db, notifier: Notifier | null, now: LocalNow): Promise<boolean> {
   if (now.time < MORNING_FROM || isVacation(db, now.date) || !recoveryOn(db, now.date).maintenance) return false;
   const before = loadMealPlan(db, now.date, now);
   if (inSession(before, now.time)) return false;
-  const undecided = canEase(before, now).filter((e) => easyChoice(db, Number(e.workout.id)) === null);
-  if (!undecided.length) return false;
-  const answer = { title: "Tu as mal récupéré cette nuit : séance plus douce", lines: easeSessions(db, now, before, undecided) };
+  const sessions = undecided(db, now, before, VELOCITY_FALLBACK_MIN);
+  if (!sessions.length) return false;
+  const answer = { title: "Tu as mal récupéré cette nuit : séance plus douce", lines: easeSessions(db, now, before, sessions) };
   saveSurpriseNote(db, now, answer);
-  await notify(notifier, "athlete", easedMessage(answer, undecided.map((e) => e.workout), now.date));
+  await notify(notifier, "athlete", easedMessage(answer, sessions.map((e) => e.workout), now.date));
   await alertConjointIfDinnerChanged(db, notifier, now);
   return true;
+}
+
+/**
+ * Secours si Velocity est muet, vérifié toutes les 5 min : 45 min avant une séance sans décision, intervals.icu est relu
+ * une fois (`sync`), puis Fuelme allège lui-même si la nuit a été mauvaise. Sans effet si c'est Fuelme qui allège.
+ */
+export async function velocityFallback(db: Db, sync: () => Promise<unknown>, notifier: Notifier | null, clockNow: () => LocalNow): Promise<boolean> {
+  const now = clockNow();
+  if (getSetting(db, "session_easing") !== "velocity" || now.time < MORNING_FROM || isVacation(db, now.date)) return false;
+  const earliest = VELOCITY_FALLBACK_MIN - VELOCITY_CHECK_EVERY_MIN;
+  const due = undecided(db, now, loadMealPlan(db, now.date, now), VELOCITY_FALLBACK_MIN).some((e) => toMinutes(e.start) - toMinutes(now.time) > earliest);
+  if (!due) return false;
+  await sync();
+  return easeIfTired(db, notifier, clockNow());
 }
