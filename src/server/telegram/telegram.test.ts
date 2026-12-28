@@ -59,7 +59,9 @@ describe("un message par consigne", () => {
     // Rien à cocher : un seul bouton, sauf le soir et pour la veille.
     expect(buttons(lunch.msg)).toEqual([`surprise:${TODAY}`]);
     expect(buttons(outbox[0]!.msg)).toEqual(["step:done:2026-12-07:soir", `surprise:${TODAY}`]);
-    expect(buttons(outbox.at(-1)!.msg)).toEqual([`step:done:${TODAY}:soir`, `surprise:${TODAY}`]);
+    expect(buttons(outbox.at(-1)!.msg)).toEqual([`step:done:${TODAY}:soir`, `care:add:${TODAY}`, `surprise:${TODAY}`]);
+    // Les preuves : une question, une fois par jour, dans le message du soir seulement.
+    expect(outbox.filter((o) => o.msg.text.includes("Un petit geste pour toi")).map((o) => o.msg)).toEqual([outbox.at(-1)!.msg]);
     expect(outbox.at(-1)!.msg.text).toContain("Puis touche « Journée suivie ».");
     // Un mantra dans la journée, au départ de la séance.
     expect(outbox.filter((o) => o.msg.text.includes("💬")).map((o) => o.msg.text.split("\n")[0])).toEqual(["<b>12 h 10 · Pars à la muscu</b>"]);

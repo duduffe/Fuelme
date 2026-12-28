@@ -19,10 +19,13 @@ import { answerSurprise, SURPRISE_STALE, surpriseState } from "../surprise";
 import type { SurpriseAnswer } from "../surpriseNote";
 import { loadContext } from "./context";
 import { vacationFor } from "../vacations";
-import { esc, splitMessage, type InlineKeyboard, type OutgoingMessage } from "./format";
+import { esc, splitMessage, type InlineButton, type InlineKeyboard, type OutgoingMessage } from "./format";
 import { DAY_DONE, loadSteps, markStep } from "../services/steps";
 import { SURPRISE_GROUPS, surpriseChoices } from "@/domain/surprise";
 import { dayStepsMessage, STEP_RE, surpriseGroupMessage, surpriseMessage, surprisePickMessage, thenNextLines } from "./stepMessages";
+import { addProof, clearNote, getProof, listProofs, noteProof, provable, removeBareProof, sessionTitleOf, toggleProof } from "../services/careProofs";
+import { PROOF_NOTE_MAX, type ProofDetail } from "@/domain/careProof";
+import { CARE_MORE_RE, CARE_RE, CARE_SET_RE, CARE_WRITE, careRows, noteSavedMessage, proofsMessage, refreshCare } from "./careMessages";
 import { CHECK_RE, refreshChecks } from "./checkKeyboard";
 import { readyFoods } from "../services/cooked";
 import { bagMessage, checklistMessage, conjointMessage, HELP_TEXT, modeLabel, offPlanDoneMessage, offPlanPickMessage, offPlanSizeMessage, sosMessage, tasteDoneMessage, tasteMessage, vacationMessage } from "./messages";
@@ -180,6 +183,23 @@ export function createBot(token: string, deps: BotDeps, botInfo?: UserFromGetMe,
   const sos = () => sosMessage(listSosRecipes(deps.getDb()), readyFoods(deps.getDb(), deps.now()));
   bot.command("sos", (ctx) => reply(ctx, sos()));
 
+  // --- Preuves : relire, ou noter celle du jour ---
+  const sessionTitle = (date: string) => sessionTitleOf(loadContext(deps.getDb(), date, deps.now()).plan);
+  const careFor = (date: string) => careRows(date, getProof(deps.getDb(), date), sessionTitle(date) !== null);
+  bot.command("preuves", (ctx) => {
+    if (ctx.role !== "athlete") return reply(ctx, { text: "Réservé au profil Athlète. Essaie /conjoint." });
+    return reply(ctx, proofsMessage(listProofs(deps.getDb()), careFor(deps.now().date)));
+  });
+  // Texte libre : une ligne pour la preuve touchée en dernier. Les commandes inconnues restent sans réponse.
+  bot.on("message:text", (ctx) => {
+    if (ctx.role !== "athlete" || ctx.message.text.startsWith("/")) return;
+    const res = noteProof(deps.getDb(), ctx.message.text, deps.now());
+    if (res.ok) return reply(ctx, noteSavedMessage(res.proof));
+    return reply(ctx, res.reason === "long"
+      ? { text: `C'est un peu long pour une preuve (${PROOF_NOTE_MAX} caractères par jour). Envoie une version plus courte, je la garde.` }
+      : { text: "Pour garder une ligne, touche d'abord « J'ai pris soin de moi », puis renvoie-la.", keyboard: { inline_keyboard: careFor(deps.now().date) } });
+  });
+
   // --- Boutons inline (profil Athlète uniquement) ---
   bot.on("callback_query:data", async (ctx, next) => {
     if (ctx.role !== "athlete") {
@@ -197,6 +217,42 @@ export function createBot(token: string, deps: BotDeps, botInfo?: UserFromGetMe,
     const rows = (ctx.callbackQuery.message?.reply_markup?.inline_keyboard ?? []).map((row) =>
       row.map((b) => ("callback_data" in b && b.callback_data === ctx.callbackQuery.data ? { text: `${b.text}, c'est noté`, callback_data: "noop" } : b)));
     return void (await ctx.editMessageReplyMarkup({ reply_markup: { inline_keyboard: rows } }).catch(() => undefined));
+  });
+
+  /** Les boutons des preuves, à jour sur place ; le reste du message ne bouge pas. */
+  const showCare = async (ctx: FuelmeContext, date: string) => {
+    const rows = (ctx.callbackQuery?.message?.reply_markup?.inline_keyboard ?? []) as InlineButton[][];
+    await ctx.editMessageReplyMarkup({ reply_markup: { inline_keyboard: refreshCare(rows, careFor(date)) } }).catch(() => undefined);
+  };
+  bot.callbackQuery(CARE_RE, async (ctx) => {
+    const [, action, date] = ctx.match as unknown as [string, "add" | "del" | "line" | "unnote", string];
+    if (!provable(date, deps.now())) return stale(ctx);
+    const db = deps.getDb();
+    if (action === "unnote") {
+      clearNote(db, date);
+      await ctx.answerCallbackQuery({ text: "Lignes retirées" });
+      return void (await ctx.editMessageText("Tes lignes sont retirées. Ta preuve reste.", opts()).catch(() => undefined));
+    }
+    if (action === "line") {
+      addProof(db, date);
+      await ctx.answerCallbackQuery();
+      return reply(ctx, { text: CARE_WRITE });
+    }
+    if (action === "add") addProof(db, date);
+    const kept = action === "del" && !removeBareProof(db, date);
+    await ctx.answerCallbackQuery({ text: action === "add" ? "C'est noté 💛" : kept ? "Ta preuve a déjà une précision : je la garde" : "Retiré" });
+    return showCare(ctx, date);
+  });
+  bot.callbackQuery(CARE_SET_RE, async (ctx) => {
+    const [, date, detail] = ctx.match as unknown as [string, string, ProofDetail];
+    if (!provable(date, deps.now())) return stale(ctx);
+    toggleProof(deps.getDb(), date, detail, sessionTitle(date));
+    await ctx.answerCallbackQuery({ text: "C'est noté" });
+    return showCare(ctx, date);
+  });
+  bot.callbackQuery(CARE_MORE_RE, async (ctx) => {
+    await ctx.answerCallbackQuery();
+    return reply(ctx, proofsMessage(listProofs(deps.getDb(), ctx.match[1]!), []));
   });
 
   // « Un imprévu ? » : même depuis un ancien message, la liste est celle d'aujourd'hui. « Retour » revient ici.
@@ -354,6 +410,7 @@ export const BOT_COMMANDS = [
   { command: "imprevu", description: "Un imprévu ? Voici la suite" },
   { command: "autre", description: "J'ai mangé autre chose, ou un extra" },
   { command: "cocher", description: "Corriger ce qui est noté aujourd'hui" },
+  { command: "preuves", description: "Relire mes preuves, ou en noter une" },
   { command: "sac", description: "Check-list du sac de bureau" },
   { command: "conjoint", description: "Carte du dîner de ce soir" },
   { command: "sos", description: "Fiches secours" },

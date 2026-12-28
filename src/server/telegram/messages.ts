@@ -203,6 +203,7 @@ export const HELP_TEXT = [
   "/imprevu — ce qui change, et la suite (Athlète)",
   "/autre — noter que tu as mangé autre chose, ou un extra (Athlète)",
   "/cocher — corriger ce qui est noté aujourd'hui (Athlète)",
+  "/preuves — relire tes preuves, ou en noter une (Athlète)",
   "/sac — check-list du sac de bureau (Athlète)",
   "/conjoint — carte du dîner de ce soir",
   "/sos — fiches secours (placard, batch express, bureau)",

@@ -9,6 +9,7 @@ import { cartAll } from "../services/fridgeSync";
 import { chooseMeal, generateWeek, mealCandidates, startManualWeek } from "../services/menu";
 import { getRecipe } from "../services/recipes";
 import { listFeelings } from "../services/feeling";
+import { addProof, listProofs } from "../services/careProofs";
 import { createVacation } from "../vacations";
 import { createBot } from "./bot";
 
@@ -380,5 +381,69 @@ describe("bot Telegram", () => {
     expect(texts.length).toBeGreaterThan(1);
     expect(texts.every((x) => x.length <= 4000)).toBe(true);
     expect(texts.join("")).not.toMatch(/&a?m?p?$/m);
+  });
+
+  describe("preuves", () => {
+    type Rows = { text: string; callback_data: string }[][];
+    const DAY = "2026-12-08";
+    const evening: Rows = [[{ text: "✅ Journée suivie", callback_data: `step:done:${DAY}:soir` }], [{ text: "💛 J'ai pris soin de moi", callback_data: `care:add:${DAY}` }], [{ text: "Un imprévu ?", callback_data: `surprise:${DAY}` }]];
+    const say = (t: ReturnType<typeof setup>, id: number, text: string) => {
+      const u = t.command(id, text);
+      delete (u.message as { entities?: unknown }).entities;
+      return t.bot.handleUpdate(u);
+    };
+    const rowsOf = (t: ReturnType<typeof setup>) => (t.calls.filter((c) => c.method === "editMessageReplyMarkup").at(-1)!.payload.reply_markup as { inline_keyboard: Rows }).inline_keyboard;
+
+    it("une touche suffit ; les précisions s'ouvrent sur place, sans toucher aux autres boutons ni aux séries", async () => {
+      const t = setup({ date: DAY, time: "20:05" });
+      t.db.insert(workouts).values({ eventId: "m", date: DAY, startTime: "12:15", title: "Musculation", discipline: "strength", durationMin: 45 }).run();
+      await t.bot.handleUpdate(t.press(ATHLETE, `care:add:${DAY}`, evening));
+      const open = rowsOf(t);
+      expect(open[0]).toEqual(evening[0]);
+      expect(open.at(-1)).toEqual(evening[2]);
+      expect(open.flat().map((b) => b.text)).toEqual(["✅ Journée suivie", "💛 C'est noté. Si tu veux, précise :", "Séance : fait", "Au moins commencé", "Arrêtée pour prendre soin de moi", "J'ai mangé autour de ma séance", "J'ai préparé un repas", "J'ai écouté ma faim", "✍️ Écrire une ligne", "Annuler", "Un imprévu ?"]);
+      await t.bot.handleUpdate(t.press(ATHLETE, `care:set:${DAY}:commence`, open));
+      await t.bot.handleUpdate(t.press(ATHLETE, `care:set:${DAY}:prepare`, rowsOf(t)));
+      expect(rowsOf(t).flat().filter((b) => b.text.startsWith("✓")).map((b) => b.text)).toEqual(["✓ Au moins commencé", "✓ J'ai préparé un repas"]);
+      expect(rowsOf(t)).toHaveLength(open.length);
+      await say(t, ATHLETE, "J'y suis allée <fatiguée>");
+      expect(t.sent().at(-1)).toContain("« J'y suis allée &lt;fatiguée&gt; »");
+      await t.bot.handleUpdate(t.command(ATHLETE, "/preuves"));
+      expect(t.sent().at(-1)).toBe("💛 <b>Tes preuves</b>\n\n<b>mar. 8/12</b>\nMusculation : au moins commencé\nJ'ai préparé un repas\n« J'y suis allée &lt;fatiguée&gt; »");
+      expect(t.db.select().from(mealLogs).all()).toEqual([]);
+      expect(getSetting(t.db, "steps_done")).toEqual({});
+    });
+
+    it("sans séance, ou séance annulée : pas de question sur la séance", async () => {
+      const t = setup({ date: DAY, time: "20:05" });
+      const id = t.db.insert(workouts).values({ eventId: "m", date: DAY, startTime: "21:00", title: "Natation", discipline: "swim", durationMin: 45 }).returning().get().id;
+      await t.bot.handleUpdate(t.press(ATHLETE, `zap:${id}`));
+      await t.bot.handleUpdate(t.press(ATHLETE, `care:add:${DAY}`, evening));
+      expect(rowsOf(t).flat().some((b) => /[Ss]éance|commencé|Arrêtée/.test(b.text))).toBe(false);
+    });
+
+    it("annulée par erreur ; hier reste possible, pas avant ; réservé à l'Athlète", async () => {
+      const t = setup({ date: DAY, time: "07:00" });
+      await t.bot.handleUpdate(t.press(ATHLETE, "care:add:2026-12-07", evening));
+      expect(listProofs(t.db).proofs.map((p) => p.date)).toEqual(["2026-12-07"]);
+      await t.bot.handleUpdate(t.press(ATHLETE, "care:del:2026-12-07", rowsOf(t)));
+      await t.bot.handleUpdate(t.press(ATHLETE, "care:add:2026-12-06", evening));
+      await t.bot.handleUpdate(t.press(CONJOINT, `care:add:${DAY}`, evening));
+      await say(t, CONJOINT, "bonjour");
+      expect(listProofs(t.db).proofs).toEqual([]);
+      expect(t.sent()).toEqual([]);
+      await say(t, ATHLETE, "une ligne sans preuve");
+      expect(t.sent().at(-1)).toContain("touche d'abord");
+    });
+
+    it("/preuves : sept à la fois, puis les plus anciennes ; les jours sans rien ne se voient pas", async () => {
+      const t = setup({ date: DAY, time: "09:00" });
+      for (const d of [1, 2, 3, 4, 5, 6, 7, 8, 9]) addProof(t.db, `2026-11-${String(d * 3).padStart(2, "0")}`);
+      await t.bot.handleUpdate(t.command(ATHLETE, "/preuves"));
+      expect(t.sent()[0]!.match(/<b>\w+\. /g)).toHaveLength(7);
+      await t.bot.handleUpdate(t.press(ATHLETE, "proofs:2026-11-09"));
+      expect(t.sent()[1]).toContain("ven. 6/11");
+      expect(t.sent()[1]!.match(/<b>\w+\. /g)).toHaveLength(2);
+    });
   });
 });

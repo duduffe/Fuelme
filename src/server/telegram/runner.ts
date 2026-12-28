@@ -17,6 +17,8 @@ import { notificationsSent } from "../db/schema";
 import { getSetting } from "../db/settings";
 import { loadContext } from "./context";
 import { congratulationMessage, conjointMessage, comebackMessage, vacationEndMessage, vacationMessage, weeklySummaryMessage } from "./messages";
+import { getProof, sessionTitleOf } from "../services/careProofs";
+import { CARE_ASK, careRows } from "./careMessages";
 import { stepMessage } from "./stepMessages";
 import { loadWeeklySummary } from "../services/weekly";
 import { loadTapeReminder, recentMeasures } from "../services/body";
@@ -133,6 +135,7 @@ async function sendStep(db: Db, notifier: Notifier | null, now: LocalNow, ctx: D
     const msg = stepMessage(send, now.date, {
       ...(send.id === DAY_DONE ? { closing: `${send.lines.length ? "Puis touche" : "Touche"} ${closingText(db, day)}` } : {}),
       motivation: send.id === DAY_DONE ? shortMotivationLines(db, ctx.plan, now, "soir") : send.id === firstSession?.id ? shortMotivationLines(db, ctx.plan, now, "seance") : [],
+      ...(send.id === DAY_DONE ? { care: { ask: CARE_ASK, rows: careRows(now.date, getProof(db, now.date), sessionTitleOf(ctx.plan) !== null) } } : {}),
       yesterday: first && toClose(db, yesterday, now) ? yesterday : null,
     });
     if (!(await notify(notifier, "athlete", msg))) return [];
