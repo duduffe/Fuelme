@@ -923,3 +923,14 @@ Demande : « faut pas se dire que je dois manger beaucoup de pâtes si je fais q
 - **Marche, même rapide** (`isPlainWalk`, hors randonnée et compétition) : elle ne compte plus dans les 2 h du Jour Rouge ni pour le dîner de la veille, et n'a de gourde qu'au-delà de 2 h. Sa charge compte toujours dans la couleur du jour. Dépense estimée à 5 kcal/min au lieu de 7 (4,8 MET à 5,6 km/h, coût net, vers 81 kg, Compendium 2024).
 - **Lendemain d'un vélo de 3 h ou plus** (`dayAfterLongestRideMinMin`) : aucun déficit ni cran, sans autre ajout (200 g midi et soir un jour de repos). De 2 h à 3 h, le déficit léger du 26 décembre reste.
 - Le plancher d'énergie ne change pas. Tests : `rideFueling.test.ts`, `easyDay.test.ts`.
+
+## Preuves dans Telegram (28 décembre 2026, validé par l'Athlète : « Oui, les deux à 20 h »)
+But : reprendre confiance en relisant, un jour de doute, ce qui a été fait pour prendre soin de soi (séance et nourriture).
+- **Une seule question par jour**, dans le message de 20 h, jamais un message de plus : « Un petit geste pour toi aujourd'hui ? » et le bouton « J'ai pris soin de moi ». Une touche suffit ; les précisions s'ouvrent ensuite, sur place, toutes facultatives.
+  - Séance (seulement s'il y en a une, non annulée) : « Fait », « Au moins commencé », « Arrêtée pour prendre soin de moi ». Les trois comptent autant.
+  - Nourriture : « J'ai mangé autour de ma séance », « J'ai préparé un repas », « J'ai écouté ma faim ». Jamais de calories, de poids, ni le fait d'avoir moins mangé.
+  - Une ligne libre : tout texte envoyé au bot rejoint la preuve touchée en dernier, aujourd'hui ou hier (300 caractères par jour ; trop long, refusé et non coupé).
+- **Sans réponse** : aucune relance, aucun reproche, et `/preuves` ne montre jamais les jours sans rien.
+- **`/preuves`** : les sept dernières, puis les plus anciennes ; on peut aussi y noter celle du jour (vacances, message manqué).
+- **À part** : aucun effet sur les séries, les plaisirs, le bilan ou « Journée suivie ». La série « Repas » ne change pas (choix de l'Athlète, à revoir si elle ne lui convient pas).
+- Code : `src/domain/careProof.ts`, `services/careProofs.ts`, `telegram/careMessages.ts`, table `care_proofs`. Tests : `careProof.test.ts`, `telegram/bot.test.ts`, `telegram/telegram.test.ts`.

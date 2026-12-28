@@ -22,6 +22,8 @@ export interface StepExtras {
   closing?: string;
   /** Une ligne de motivation au plus. */
   motivation?: readonly string[];
+  /** Preuves : la question, toute petite, et ses boutons (consigne du soir). */
+  care?: { ask: string; rows: InlineButton[][] };
   /** Hier n'est pas validé : un bouton le propose, avec la première consigne du jour. */
   yesterday?: IsoDate | null;
 }
@@ -35,6 +37,7 @@ export function stepMessage(s: Step, date: IsoDate, extras: StepExtras = {}): Ou
       ...(s.link?.telegram ? [esc(s.link.telegram)] : []),
       ...(extras.closing ? [extras.closing] : []),
       ...(extras.motivation?.length ? ["", ...extras.motivation.map(esc)] : []),
+      ...(extras.care ? ["", extras.care.ask] : []),
     ].join("\n");
   // Un message ne se coupe pas au milieu d'une recette repliée : trop long, la recette se lit dans l'appli.
   const full = text(true);
@@ -44,6 +47,7 @@ export function stepMessage(s: Step, date: IsoDate, extras: StepExtras = {}): Ou
       inline_keyboard: [
         ...(extras.closing ? [[closeButton(date, "✅ Journée suivie")]] : []),
         ...(s.done ? [[{ text: `✅ ${s.done}`, callback_data: `step:done:${date}:${s.id}` }]] : []),
+        ...(extras.care?.rows ?? []),
         ...(extras.yesterday ? [[closeButton(extras.yesterday, "✅ Hier : journée suivie")]] : []),
         [surpriseButton(date)],
       ],

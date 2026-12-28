@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import { integer, primaryKey, real, sqliteTable, text, uniqueIndex, index } from "drizzle-orm/sqlite-core";
+import type { FoodProof } from "@/domain/careProof";
 import type { Recipe } from "@/domain/recipe.schema";
 import type { HHMM } from "@/domain/time";
 import type { MealSlot } from "@/domain/types";
@@ -343,5 +344,15 @@ export const fridgeUses = sqliteTable(
 export const dailyFeelings = sqliteTable("daily_feelings", {
   date: text("date").primaryKey(),
   feeling: text("feeling", { enum: ["ok", "faim", "fatigue", "les_deux"] }).notNull(),
+  ...timestamps,
+});
+
+/** Preuves « j'ai pris soin de moi » : une par jour, facultative. Lues seulement par /preuves. */
+export const careProofs = sqliteTable("care_proofs", {
+  date: text("date").primaryKey(),
+  session: text("session", { enum: ["fait", "commence", "arrete"] }),
+  sessionTitle: text("session_title"),
+  food: text("food", { mode: "json" }).$type<FoodProof[]>().notNull().default([]),
+  note: text("note"),
   ...timestamps,
 });
