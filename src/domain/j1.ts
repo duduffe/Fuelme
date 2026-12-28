@@ -45,7 +45,7 @@ export function computeJ1(tomorrowEvals: readonly SessionEval[]): J1Result {
       triggerWorkoutId: early.workout.id,
     };
   }
-  const long = cardioBlocks(tomorrowEvals).find((b) => b.durationMin > J1_RULES.longCardioAboveMin);
+  const long = cardioBlocks(tomorrowEvals).find((b) => !b.plainWalk && b.durationMin > J1_RULES.longCardioAboveMin);
   if (long) {
     return {
       active: true,

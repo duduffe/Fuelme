@@ -11,6 +11,7 @@ import {
   OFFICE_UNTIMED_START,
   UNTIMED_DEFAULT_START,
   UNTIMED_START,
+  isShortHiit,
 } from "./constants";
 import { normalizeText } from "./text";
 import { fromMinutes, isoWeekday, toMinutes, type HHMM, type IsoDate } from "./time";
@@ -91,6 +92,14 @@ export function isMovementSession(w: Workout): boolean {
 /** Marche et course alternées : le titre seul fait foi (une description peut parler de marche à l'échauffement). */
 export function isRunWalk(w: Pick<Workout, "title" | "discipline">): boolean {
   return w.discipline === "run" && RUN_WALK_RE.test(searchableText({ title: w.title, description: null }));
+}
+
+/**
+ * Marche, même rapide (ni randonnée, ni compétition) : effort doux. Elle ne fait pas un Jour Rouge par sa durée, ne
+ * renforce pas le dîner de la veille et dépense moins qu'un autre sport (28 décembre 2026).
+ */
+export function isPlainWalk(w: Pick<Workout, "title" | "discipline" | "isRace">): boolean {
+  return w.discipline === "walk" && w.isRace !== true && !HIKE_RE.test(searchableText({ title: w.title, description: null }));
 }
 
 function estimatedTssPerHour(w: Workout): number {
@@ -197,6 +206,10 @@ export interface EffortBlock {
   tss: number;
   intense: boolean;
   isBrick: boolean;
+  /** Marche seule (`isPlainWalk`). */
+  plainWalk: boolean;
+  /** HIIT court (`isShortHiit`) : pas de gourde sucrée. */
+  shortHiit: boolean;
   disciplines: Discipline[];
 }
 
@@ -217,6 +230,8 @@ export function cardioBlocks(evals: readonly SessionEval[]): EffortBlock[] {
         tss: e.tss,
         intense: e.intense,
         isBrick: e.brickId !== null || e.workout.discipline === "brick" || isBrickTitle(e.workout),
+        plainWalk: isPlainWalk(e.workout),
+        shortHiit: isShortHiit(e),
         disciplines: [e.workout.discipline],
       });
     } else {
@@ -226,6 +241,8 @@ export function cardioBlocks(evals: readonly SessionEval[]): EffortBlock[] {
       b.durationMin += e.workout.durationMin;
       b.tss += e.tss;
       b.intense ||= e.intense;
+      b.plainWalk &&= isPlainWalk(e.workout);
+      b.shortHiit = false;
       b.disciplines.push(e.workout.discipline);
     }
   }
