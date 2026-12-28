@@ -22,6 +22,7 @@ import {
   PRE_SESSION_SNACK_LEAD_MIN,
   RIDE_SWIM_CHAIN,
   EVENING_SESSION_SNACK,
+  COLOR_RULES,
   SNACK_BEFORE_CARDIO_MIN,
   type CommuteMode,
   type GramTarget,
@@ -40,7 +41,7 @@ import { computeJ1, workoutsForTonightsDinner, type J1Result } from "./j1";
 import { hardEffortsOf, mealWindows, type MealWindow } from "./riche";
 import { movementStatus, proposeMovement } from "./movement";
 import { leaveSchedule } from "./leave";
-import { cardioBlocks, categorize, effectiveStart, evaluateSessions, hasAssumedStart, isRunWalk, type EffortBlock, type SessionEval } from "./sessions";
+import { cardioBlocks, categorize, effectiveStart, evaluateSessions, hasAssumedStart, isPlainWalk, isRunWalk, type EffortBlock, type SessionEval } from "./sessions";
 import { addDays, compareLocal, fromMinutes, isoWeekday, toMinutes, type HHMM, type IsoDate, type LocalNow } from "./time";
 import {
   MEAL_SLOTS,
@@ -159,6 +160,8 @@ export interface DayPlan {
       plannedEa: number;
       /** Phase du jour (« m'affiner » ou entretien) et raisons d'une pause automatique. */
       goal: GoalPhase;
+      /** Lendemain d'un vélo de 3 h ou plus : aucun déficit. */
+      afterLongestRide?: true;
     };
   };
   /** `start` : heure de la marche du jour, `null` quand une séance ou le vélotaf suffit. */
@@ -311,7 +314,7 @@ export function fuelingBlocks(sessions: readonly SessionEval[], isOfficeDay: boo
   const chainStarts = new Set(effortSpans(sessions, isOfficeDay).filter((sp) => sp.bridge).map((sp) => sp.start));
   return cardioBlocks(sessions).flatMap((b) => {
     const chained = chainStarts.has(b.start) && b.disciplines.every((d) => d === "ride");
-    const due = b.durationMin > INTRA_FUELING.aboveDurationMin || (b.intense && b.durationMin >= INTRA_FUELING.intenseFromMin) || chained;
+    const due = b.durationMin > (b.plainWalk ? INTRA_FUELING.walkAboveMin : INTRA_FUELING.aboveDurationMin) || (b.intense && !b.shortHiit && b.durationMin >= INTRA_FUELING.intenseFromMin) || chained;
     return due ? [{ ...b, chained }] : [];
   });
 }
@@ -342,15 +345,16 @@ export function plateCarbs(kind: DayKind, dinnerColor: DayColor): readonly [numb
  * au jour près.
  * Journée suivie à la lettre : 4 prises + protéines et glucides d'effort, milieu des fourchettes de glucides
  * d'assiette et de lipides, fueling au bas de sa fourchette ; dépense à 7 kcal/min (musculation, cardio, mouvement),
- * 11 pour la course continue et 9 pour la marche/course (équations ACSM, coût net, vers 80 kg), 4 pour le vélotaf.
+ * 11 pour la course continue et 9 pour la marche/course (équations ACSM, coût net, vers 80 kg), 5 pour la marche
+ * (4,8 MET à 5,6 km/h, coût net, vers 81 kg), 4 pour le vélotaf.
  * Sous le plancher, on ajoute des féculents midi et soir, par 10 g, sans dépasser 480 g cuits par repas
  * (450 auparavant sur un Jour Rouge). La limite porte sur le repas entier : un cran de déficit ne bloque plus l'appoint.
  */
-export const ENERGY_FLOOR = { eaMin: 32, defaultLeanMassKg: 50.4, kcalPerMin: 7, commuteMin: 50, commuteKcalPerMin: 4, runKcalPerMin: 11, runWalkKcalPerMin: 9, stepG: 10, maxMealStarchG: 480 } as const;
+export const ENERGY_FLOOR = { eaMin: 32, defaultLeanMassKg: 50.4, kcalPerMin: 7, commuteMin: 50, commuteKcalPerMin: 4, runKcalPerMin: 11, runWalkKcalPerMin: 9, walkKcalPerMin: 5, stepG: 10, maxMealStarchG: 480 } as const;
 
 /** Dépense nette estimée d'une séance sans calories mesurées. */
 export const sessionKcalPerMin = (w: Pick<Workout, "discipline" | "title">): number =>
-  w.discipline !== "run" ? ENERGY_FLOOR.kcalPerMin : isRunWalk(w) ? ENERGY_FLOOR.runWalkKcalPerMin : ENERGY_FLOOR.runKcalPerMin;
+  isPlainWalk(w) ? ENERGY_FLOOR.walkKcalPerMin : w.discipline !== "run" ? ENERGY_FLOOR.kcalPerMin : isRunWalk(w) ? ENERGY_FLOOR.runWalkKcalPerMin : ENERGY_FLOOR.runKcalPerMin;
 
 export function energyTopUp(a: {
   sessions: readonly SessionEval[];
@@ -880,7 +884,9 @@ export function computeDayPlan(rawInput: DayPlanInput): DayPlan {
 
   // --- Plancher d'énergie disponible (déficit par type de journée) ---
   // Pas de déficit en entretien, ni la veille d'une grosse séance (J-1 : dîner monté d'un cran).
-  const noDeficit = j1.active || goal.phase === "entretien";
+  // Ni le lendemain d'un vélo de 3 h ou plus : portions sans cran, sans rien ajouter d'autre.
+  const afterLongestRide = hasLongRide(yesterday, COLOR_RULES.dayAfterLongestRideMinMin);
+  const noDeficit = j1.active || afterLongestRide || goal.phase === "entretien";
   const energy: { deficitKcal: readonly [number, number]; ea: readonly [number, number] } = {
     deficitKcal: noDeficit ? ([0, 0] as const) : DAY_TARGETS[kind].deficitKcal,
     ea: noDeficit && DAY_TARGETS[kind].deficitKcal[1] > 0 ? DAY_TARGETS.jaune_endurance.ea : DAY_TARGETS[kind].ea,
@@ -951,7 +957,7 @@ export function computeDayPlan(rawInput: DayPlanInput): DayPlan {
       effortProteinG: intakes.filter((i) => EFFORT_PROTEIN_KINDS.includes(i.kind)).reduce((s, i) => s + i.protein.value, 0),
       // Allègement porté par les repas concernés (≤ 12 g chacun) ; retour aux lipides normaux après la séance.
       fatG: fatRange,
-      energy: { ...energy, plannedEa: topUp.plannedEa, goal },
+      energy: { ...energy, plannedEa: topUp.plannedEa, goal, ...(afterLongestRide ? { afterLongestRide: true as const } : {}) },
     },
     movement: {
       mode: proposal.mode,

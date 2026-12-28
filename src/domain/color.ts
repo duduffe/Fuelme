@@ -1,5 +1,5 @@
-import { COLOR_RULES, countsAsIntense, type DayKind } from "./constants";
-import { isBrickTitle, isRunWalk, type SessionEval } from "./sessions";
+import { COLOR_RULES, countsAsIntense, isShortHiit, type DayKind } from "./constants";
+import { isBrickTitle, isPlainWalk, isRunWalk, type SessionEval } from "./sessions";
 import type { DayColor } from "./types";
 
 export interface DayClassification {
@@ -52,8 +52,10 @@ export function classifyDay(evals: readonly SessionEval[], afterLongRide = false
   let endurance = false;
   let light: DayClassification["light"];
   if (rawTss > COLOR_RULES.rougeAboveTss) reasons.push(`TSS cardio ${cardioTss} > ${COLOR_RULES.rougeAboveTss}`);
-  if (cardioDurationMin > COLOR_RULES.rougeAboveDurationMin)
-    reasons.push(`Cardio ${cardioDurationMin} min > ${COLOR_RULES.rougeAboveDurationMin} min`);
+  // La marche est douce : elle compte par sa charge, pas dans les 2 h du Jour Rouge.
+  const hardMin = cardio.filter((e) => !isPlainWalk(e.workout)).reduce((s, e) => s + e.workout.durationMin, 0);
+  if (hardMin > COLOR_RULES.rougeAboveDurationMin)
+    reasons.push(`Cardio ${hardMin} min > ${COLOR_RULES.rougeAboveDurationMin} min`);
   if (reasons.length > 0) {
     color = "rouge";
   } else {
@@ -66,11 +68,13 @@ export function classifyDay(evals: readonly SessionEval[], afterLongRide = false
     const shortHiitMin = strengthMin > 0 ? cardio.filter((e) => e.intense && !countsAsIntense(e)).reduce((s, e) => s + e.workout.durationMin, 0) : 0;
     // Course à pied, seule ou alternée avec de la marche : déficit léger, pour les os (Athlète, 26 décembre 2026).
     const run = cardio.some((e) => e.workout.discipline === "run");
-    const hiit = strengthMin + shortHiitMin >= COLOR_RULES.strengthJauneMinMin;
+    // 30 min ou plus avec l'échauffement : déficit léger, même sans musculation.
+    const hiitMin = cardio.filter((e) => isShortHiit(e) && e.workout.durationMin >= COLOR_RULES.intenseMinMin).reduce((s, e) => s + e.workout.durationMin, 0);
+    const hiit = hiitMin > 0 || strengthMin + shortHiitMin >= COLOR_RULES.strengthJauneMinMin;
     if (!endurance && strengthMin < COLOR_RULES.strengthJauneMinMin) light = hiit ? "hiit" : run ? "course" : afterLongRide ? "lendemain" : undefined;
     if (run && !endurance) reasons.push("Course à pied");
     if (hiit)
-      reasons.push(`Musculation ${strengthMin} min${shortHiitMin > 0 ? ` et séance intense ${shortHiitMin} min` : ""}`);
+      reasons.push(strengthMin === 0 ? `HIIT ${hiitMin} min` : `Musculation ${strengthMin} min${shortHiitMin > 0 ? ` et séance intense ${shortHiitMin} min` : ""}`);
     if (afterLongRide) reasons.push(`Lendemain d'un vélo de ${COLOR_RULES.dayAfterRideMinMin / 60} h ou plus`);
     if (reasons.length > 0) color = "jaune";
     else if (easy) reasons.push(`Sport facile : cardio ${cardioDurationMin} min, TSS ${cardioTss}`);
@@ -81,8 +85,8 @@ export function classifyDay(evals: readonly SessionEval[], afterLongRide = false
 }
 
 /** Une sortie vélo (ou un home trainer) assez longue pour alléger le déficit du lendemain. */
-export const hasLongRide = (evals: readonly SessionEval[]): boolean =>
-  evals.some((e) => e.category === "cardio" && e.workout.discipline === "ride" && e.workout.durationMin >= COLOR_RULES.dayAfterRideMinMin);
+export const hasLongRide = (evals: readonly SessionEval[], minMin: number = COLOR_RULES.dayAfterRideMinMin): boolean =>
+  evals.some((e) => e.category === "cardio" && e.workout.discipline === "ride" && e.workout.durationMin >= minMin);
 
 export function upgradeColor(c: DayColor): DayColor {
   return c === "vert" ? "jaune" : "rouge";

@@ -28,11 +28,29 @@ export const COLOR_RULES = {
   easyDay: { maxDurationMin: 90, maxTss: 75, maxTssPerHour: 55 },
   /** Lendemain d'une sortie vélo d'au moins 2 h (vélotaf exclu) : déficit léger, comme un jour de musculation, pour refaire les réserves (26 décembre 2026). */
   dayAfterRideMinMin: 120,
+  /** Lendemain d'une sortie vélo d'au moins 3 h : aucun déficit (28 décembre 2026). */
+  dayAfterLongestRideMinMin: 180,
+  /**
+   * HIIT de 45 min au plus, échauffement compris, et de moins de 50 de charge (28 décembre 2026) : ce sont quelques minutes
+   * dures, pas une séance d'endurance. De 30 à 45 min, déficit léger ; sous 30 min, Jour Vert (`intenseMinMin`).
+   */
+  shortHiit: { maxMin: 45, belowTss: 50 },
 } as const;
 
 /** Séance intense assez longue pour peser sur la couleur du jour et sur le dîner de la veille. */
-export const countsAsIntense = (e: { intense: boolean; workout: { durationMin: number; isRace?: boolean } }) =>
-  e.intense && (e.workout.isRace === true || e.workout.durationMin >= COLOR_RULES.intenseMinMin);
+export const countsAsIntense = (e: IntensityInput) =>
+  e.intense && (e.workout.isRace === true || (e.workout.durationMin >= COLOR_RULES.intenseMinMin && !isShortHiit(e)));
+
+interface IntensityInput {
+  intense: boolean;
+  tss: number;
+  workout: { title: string; discipline: string; durationMin: number; isRace?: boolean };
+}
+
+/** HIIT court (le titre fait foi), hors course à pied et compétition : ni portion d'endurance, ni dîner renforcé la veille. */
+export const isShortHiit = (e: IntensityInput): boolean =>
+  /\bhiit\b/i.test(e.workout.title) && e.workout.isRace !== true && e.workout.discipline !== "run" &&
+  e.workout.durationMin <= COLOR_RULES.shortHiit.maxMin && e.tss < COLOR_RULES.shortHiit.belowTss;
 
 /** Mots-clés d'intensité, HIIT compris (son tampon du matin porte 30 g de glucides ; la couleur du jour ne regarde que le cardio) (titre + description, insensible à la casse et aux accents, mots entiers). */
 export const INTENSITY_RE = /\b(vo2(?:\s?max)?|seuils?|vma|pma|tempo|sweet\s?spot|z4|z5|hiit)\b/i;
@@ -227,6 +245,8 @@ export const FAT = {
 
 export const INTRA_FUELING = {
   aboveDurationMin: 60,
+  /** Marche (hors randonnée) : une gourde sucrée seulement au-delà de 2 h (28 décembre 2026). */
+  walkAboveMin: 120,
   /** Séance cardio intense : fueling dès 45 min. */
   intenseFromMin: 45,
   carbsPerHour: [40, 60] as const,

@@ -319,7 +319,8 @@ export async function DayDetail({ role, view, date, base }: { role: Role; view: 
             {plan.targets.energy.deficitKcal[1] > 0
               ? `Déficit visé : −${plan.targets.energy.deficitKcal[0] === plan.targets.energy.deficitKcal[1] ? plan.targets.energy.deficitKcal[0] : plan.targets.energy.deficitKcal.join(" à −")} kcal (phase « m'affiner »)`
               : pauses.length > 0 ? `Pas de déficit : ${pauses.map((r) => PAUSE_TEXT[r]).join(", ")}`
-              : plan.j1.active ? "Pas de déficit : veille d'une grosse séance" : "Pas de déficit aujourd'hui : séance d'endurance ou grosse journée"}
+              : plan.j1.active ? "Pas de déficit : veille d'une grosse séance"
+              : plan.targets.energy.afterLongestRide ? "Pas de déficit : lendemain d'un long vélo" : "Pas de déficit aujourd'hui : séance d'endurance ou grosse journée"}
           </p>
           </details>
         )}

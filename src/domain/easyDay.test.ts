@@ -25,7 +25,9 @@ describe("journée de sport facile", () => {
     expect(kind(bike(95))).toBe("jaune_endurance");
     expect(kind(bike(90, { tssPlanned: 76 }))).toBe("jaune_endurance");
     expect(kind(bike(60, { tssPlanned: 56 }))).toBe("jaune_endurance");
-    expect(kind(hiit(30))).toBe("jaune_endurance");
+    // HIIT : endurance au-delà de 45 min, déficit léger de 30 à 45 min (28 décembre 2026).
+    expect(kind(hiit(46))).toBe("jaune_endurance");
+    expect(kind(hiit(30))).toBe("jaune_force");
     expect(kind(wo({ discipline: "ride", durationMin: 70, title: "Brick vélo", startTime: "10:00" }))).toBe("jaune_endurance");
     expect(kind(bike(130))).toBe("rouge");
   });

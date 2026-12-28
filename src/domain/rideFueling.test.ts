@@ -188,3 +188,71 @@ describe("les règles suivent les séances, jamais le jour de la semaine", () =>
         }
   });
 });
+
+describe("HIIT de 30 à 45 min, échauffement compris", () => {
+  const step = { options: { goal: { setting: { mode: "affiner" as const, since: "2026-11-01" }, deficitSteps: 1 } } };
+  const load = (tssPlanned: number, min: number, over: Partial<Workout> = {}) => ride(min, { title: "KEY: HIIT vélo", startTime: "07:00", tssPlanned, ...over });
+  it("déficit léger, 160 g avec un cran, sans gourde ni dîner renforcé la veille ; énergie jamais sous 31", () => {
+    for (const w of [load(32, 30), load(35, 35), load(42, 45)])
+      for (const over of [step, { ...step, ...office }]) {
+        const p = day([w], over);
+        expect(p.classification).toMatchObject({ kind: "jaune_force", light: "hiit" });
+        expect(p.classification.reasons).toEqual([`HIIT ${w.durationMin} min`]);
+        for (const g of starch(p)) expect(g).toBeGreaterThanOrEqual(160);
+        expect(p.targets.energy.deficitKcal[1]).toBeGreaterThan(0);
+        expect(p.targets.energy.plannedEa).toBeGreaterThanOrEqual(31);
+        expect(p.intraFueling).toEqual([]);
+        expect(computeDayPlan(planInput({ workouts: { yesterday: [], today: [], tomorrow: [{ ...w, date: "2026-12-02" }] } })).j1.active).toBe(false);
+      }
+  });
+  it("avec 20 min de haut du corps juste après : même jour, que le HIIT dure 20 ou 35 min", () => {
+    const upper = gym(20, { startTime: "07:45", tssPlanned: 13 });
+    for (const w of [load(23, 20), load(25, 21), load(35, 35)])
+      for (const over of [step, { ...step, ...office }]) {
+        const p = day([w, upper], over);
+        expect(p.classification).toMatchObject({ kind: "jaune_force", light: "hiit" });
+        for (const g of starch(p)) expect(g).toBeGreaterThanOrEqual(160);
+      }
+  });
+  it("trop long, trop chargé, autre séance dure, course ou compétition : toujours une séance d'endurance", () => {
+    for (const w of [load(45, 46), load(50, 40), load(35, 35, { title: "Vélo VO2" }), load(35, 35, { discipline: "run" }), load(20, 20, { isRace: true })])
+      expect(day([w]).classification.kind).toBe("jaune_endurance");
+  });
+});
+
+describe("marche rapide", () => {
+  const swim = (durationMin: number, tssPlanned: number) => wo({ discipline: "swim", title: "Natation", durationMin, startTime: "10:00", tssPlanned });
+  const walk = (durationMin: number, tssPlanned: number, over: Partial<Workout> = {}) => wo({ discipline: "walk", title: "Marche rapide", durationMin, startTime: "11:15", tssPlanned, ...over });
+  const eve = (w: Workout[]) => computeDayPlan(planInput({ workouts: { yesterday: [], today: [], tomorrow: w.map((x) => ({ ...x, date: "2026-12-02" })) } })).j1.active;
+  it("ne fait pas un Jour Rouge par sa durée, ni un dîner renforcé la veille ; pas de gourde jusqu'à 2 h", () => {
+    for (const w of [[swim(45, 32), walk(90, 38)], [swim(60, 35), walk(120, 44)]]) {
+      const p = day(w);
+      expect(p.classification.kind).toBe("jaune_endurance");
+      expect(p.intraFueling).toEqual([]);
+      expect(p.targets.energy.plannedEa).toBeGreaterThanOrEqual(32);
+      expect(eve(w)).toBe(false);
+    }
+    expect(day([walk(150, 63)]).intraFueling).toHaveLength(1);
+  });
+  it("les vraies grosses journées restent Rouges, et une randonnée ne change pas", () => {
+    expect(day([swim(135, 90), walk(90, 38)]).classification.kind).toBe("rouge");
+    expect(day([swim(90, 80), walk(90, 40)]).classification.kind).toBe("rouge");
+    const hike = [walk(150, 100, { title: "Randonnée" })];
+    expect(day(hike).classification.kind).toBe("rouge");
+    expect(eve(hike)).toBe(true);
+  });
+});
+
+describe("lendemain d'un vélo de 3 h ou plus : aucun déficit", () => {
+  const step = { options: { goal: { setting: { mode: "affiner" as const, since: "2026-11-01" }, deficitSteps: 1 } } };
+  it("repos ou musculation : ni déficit ni cran, 200 g ; 2 h : déficit léger comme avant", () => {
+    for (const today of [[], [gym(45)]]) {
+      const p = day(today, step, [ride(180)]);
+      expect(p.targets.energy.deficitKcal).toEqual([0, 0]);
+      expect(p.targets.energy.afterLongestRide).toBe(true);
+      expect(starch(p)).toEqual([200, 200]);
+      expect(day(today, step, [ride(179)]).targets.energy.deficitKcal[1]).toBeGreaterThan(0);
+    }
+    expect(day([], step, [ride(240, { status: "skipped" })]).targets.energy.deficitKcal[1]).toBeGreaterThan(0);
+  });
+});

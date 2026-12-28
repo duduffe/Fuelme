@@ -916,3 +916,10 @@ Demande : « j'ai besoin de pouvoir suivre Fuelme sans me poser de questions ».
   - La pause du déficit quand 2 signaux sur 3 sont mauvais ne dépend pas de ce réglage.
 - **Secours** (`velocityFallback`) : 45 min avant une séance sans décision du jour, intervals.icu est relu une fois. Toujours rien et une mauvaise nuit : Fuelme allège lui-même. Si Velocity la rétablit ensuite (`complete`), elle redevient entière.
 - Tests : `velocity.test.ts`, `season.test.ts`, `server/surprise.test.ts`, `server/usual.test.ts`, `db/db.test.ts`.
+
+## Portions plus justes : HIIT, marche rapide, lendemain de long vélo (28 décembre 2026, validé par l'Athlète)
+Demande : « faut pas se dire que je dois manger beaucoup de pâtes si je fais que 20 min de HIIT ». Vérification du plan d'entraînement 2027 séance par séance, puis trois corrections.
+- **HIIT de 30 à 45 min, échauffement compris, sous 50 de charge** (`isShortHiit`, le titre fait foi) : déficit léger, comme un jour de musculation (200 g de féculents cuits midi et soir, 160 g avec un cran), sans gourde ni dîner renforcé la veille. Avant : 280 g et aucun déficit dès 30 min enregistrées. Sous 30 min, il reste Vert ; avec une petite musculation, les minutes s'ajoutent toujours. Au-delà de 45 min, dès 50 de charge, en course à pied ou en compétition : règle d'endurance.
+- **Marche, même rapide** (`isPlainWalk`, hors randonnée et compétition) : elle ne compte plus dans les 2 h du Jour Rouge ni pour le dîner de la veille, et n'a de gourde qu'au-delà de 2 h. Sa charge compte toujours dans la couleur du jour. Dépense estimée à 5 kcal/min au lieu de 7 (4,8 MET à 5,6 km/h, coût net, vers 81 kg, Compendium 2024).
+- **Lendemain d'un vélo de 3 h ou plus** (`dayAfterLongestRideMinMin`) : aucun déficit ni cran, sans autre ajout (200 g midi et soir un jour de repos). De 2 h à 3 h, le déficit léger du 26 décembre reste.
+- Le plancher d'énergie ne change pas. Tests : `rideFueling.test.ts`, `easyDay.test.ts`.
