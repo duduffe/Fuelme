@@ -101,7 +101,7 @@ export const dayOverrides = sqliteTable("day_overrides", {
   /** Ancienne bascule Bureau (true) / Télétravail (false), lue si `work_mode` est vide. */
   isOfficeDay: integer("is_office_day", { mode: "boolean" }),
   /** Bascule manuelle Bureau / Télétravail / Déplacement ; `null` = automatique (agenda, puis Réglages). */
-  workMode: text("work_mode", { enum: ["office", "remote", "travel"] }),
+  workMode: text("work_mode", { enum: ["office", "remote", "travel", "leave"] }),
   /** Transport forcé un jour de Bureau ; `null` = transport par défaut du jour (Réglages). */
   commuteMode: text("commute_mode", { enum: ["velotaf", "voiture"] }),
   movementSlot: text("movement_slot", { enum: ["matin", "avant_dejeuner", "apres_dejeuner", "fin_journee", "apres_diner"] }),

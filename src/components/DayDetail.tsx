@@ -250,7 +250,7 @@ export async function DayDetail({ role, view, date, base }: { role: Role; view: 
           {canEdit ? (
             <form action={officeAction}>
               <input type="hidden" name="date" value={date} />
-              <button name="value" value={plan.isTravelDay ? "bureau" : plan.isOfficeDay ? "teletravail" : "deplacement"} className="min-h-9 rounded-full bg-black/15 px-3 text-xs" aria-label="Changer de lieu de travail">
+              <button name="value" value={plan.isTravelDay ? "bureau" : plan.isOfficeDay ? "teletravail" : plan.isLeaveDay ? "deplacement" : "conges"} className="min-h-9 rounded-full bg-black/15 px-3 text-xs" aria-label="Changer de lieu de travail">
                 {plan.isTravelDay ? "🧳 Déplacement" : plan.isOfficeDay ? "🏢 Bureau" : plan.isLeaveDay ? "🏖 Congés" : "🏠 Télétravail"}
               </button>
             </form>

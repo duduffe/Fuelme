@@ -3,10 +3,10 @@ import { LAUNCH_CHECKS } from "@/domain/season";
 import { openDb, runMigrations } from "../db/client";
 import { loadSeedIfEmpty } from "../db/seed";
 import { workouts } from "../db/schema";
-import { getSetting } from "../db/settings";
+import { getSetting, setSetting } from "../db/settings";
 import { createVacation } from "../vacations";
-import { logExtra, logMeal, mealLogsFor, setOfficeDay } from "./day";
-import { generateWeek } from "./menu";
+import { logExtra, logMeal, mealLogsFor, moveWorkout, setOfficeDay, setWorkMode } from "./day";
+import { generateWeek, getWeek } from "./menu";
 import { loadLaunch, loadMotivation } from "./motivation";
 import { closeDay, DAY_DONE, loadSteps, markStep, toClose } from "./steps";
 
@@ -40,6 +40,27 @@ describe("les consignes d'une journée, depuis la base", () => {
     const db = fresh();
     const weighs = ["07", "08", "09", "10", "11", "12", "13"].filter((d) => JSON.stringify(loadSteps(db, `2026-12-${d}`, at("05:00", `2026-12-${d}`)).steps).includes("Pèse-toi"));
     expect(weighs).toEqual(["07", "09", "11"]);
+  });
+
+  it("congés : la muscu de 7 h et le petit-déjeuner attendent 9 h 30 ; mêmes plats, mêmes séances", () => {
+    const db = fresh();
+    const MON = "2026-12-28";
+    const early = at("05:00", MON);
+    const { id } = db.insert(workouts).values({ eventId: "r", date: MON, startTime: "07:00", title: "Renfo, vidéo complète, 30 min", discipline: "strength", durationMin: 30 }).returning().get();
+    setWorkMode(db, MON, "remote");
+    generateWeek(db, MON, at("18:00", "2026-12-25"));
+    const menu = JSON.stringify(getWeek(db, MON));
+    const times = () => loadSteps(db, MON, early).steps.map((s) => `${s.id.split(":").slice(0, 2).join(":").replace(/^seance.*/, "seance")} ${s.time}`);
+    expect(times().slice(0, 2)).toEqual(["seance 06:55", "prise:petit_dejeuner 07:50"]);
+    setWorkMode(db, MON, "leave");
+    expect(times().slice(0, 2)).toEqual(["prise:petit_dejeuner 09:30", "seance 10:25"]);
+    expect(loadSteps(db, MON, early).steps[0]!.lines[0]!.text).toBe("Pèse-toi avant de manger.");
+    expect(JSON.stringify(getWeek(db, MON))).toBe(menu);
+    setSetting(db, "leave_breakfast", "08:30");
+    expect(times().slice(0, 2)).toEqual(["prise:petit_dejeuner 08:30", "seance 09:25"]);
+    // Une heure choisie dans « Un imprévu ? » gagne toujours.
+    moveWorkout(db, id, "07:00", early);
+    expect(times()[0]).toBe("seance 06:55");
   });
 
   it("vacances : la séance seulement, et rien à valider ; la veille au soir l'annonce", () => {
