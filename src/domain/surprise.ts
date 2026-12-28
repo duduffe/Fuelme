@@ -120,12 +120,13 @@ export function surpriseChoices(plan: DayPlan, tomorrow: DayPlan, now: LocalNow,
 
   if (isoWeekday(plan.date) > 5) return out;
   const place = "Mon lieu de travail" as const;
-  if (plan.isOfficeDay || plan.isTravelDay) add(place, "office:tt", "Je travaille à la maison");
+  if (plan.isOfficeDay || plan.isTravelDay || plan.isLeaveDay) add(place, "office:tt", "Je travaille à la maison");
   if (!plan.isOfficeDay) add(place, "office:bureau", "Je vais au bureau");
   if (plan.commute) {
     if (plan.commute === "voiture") add(place, "commute:velotaf", "J'y vais à vélo");
     else add(place, "commute:voiture", "J'y vais en voiture");
   }
+  if (!plan.isLeaveDay) add(place, "office:conges", "Je suis en congés");
   if (!plan.isTravelDay) add(place, "office:deplacement", "Je suis en déplacement");
   return out;
 }

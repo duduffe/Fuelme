@@ -7,10 +7,8 @@ import { SKIPPED } from "@/domain/offPlan";
 import { EVENING_RULES } from "@/domain/evening";
 import { dinnerAfterTrip } from "@/domain/steps";
 import { addDays, isoWeekday, type IsoDate, type LocalNow } from "@/domain/time";
-import { workModeFromAgenda, type WorkMode } from "@/domain/workMode";
 import { isRetentionPhase, lutealState, type LutealState } from "@/domain/luteal";
 import type { CommuteMode } from "@/domain/constants";
-import { athleteAgendaIsFresh, athleteEventsOn } from "./athleteCalendar";
 import type { Db } from "./db/client";
 import { dayOverrides, mealLogs, wellness, workouts as workoutsTable } from "./db/schema";
 import { stepsOn } from "@/domain/checkpoint";
@@ -27,48 +25,9 @@ import { lightenForGuests } from "@/domain/guests";
 import { feelingPauseUntil } from "@/domain/feeling";
 import { listFeelings } from "./services/feeling";
 import { isVacation } from "./vacations";
+import { officeDayInfo } from "./workMode";
 
-export interface OfficeDayInfo {
-  mode: WorkMode;
-  office: boolean;
-  travel: boolean;
-  /** Congés notés dans l'agenda : traités comme un jour à la maison, affichés « Congés ». */
-  leave?: true;
-  source: "manuel" | "agenda" | "defaut" | "vacances";
-  reason: string | null;
-  /**
-   * Agenda Athlète configuré mais en échec / périmé : le mode par défaut sert au plan, mais la présence
-   * du conjoint n'applique PAS « Bureau → déjeuner sans conjoint » (dans le doute, verrou allergie actif).
-   */
-  uncertain: boolean;
-}
-
-/** Vacances (jamais au Bureau), puis bascule manuelle > agenda Athlète à jour (< 6 h) > jours par défaut. */
-export function officeDayInfo(db: Db, date: IsoDate): OfficeDayInfo {
-  const o = db.select().from(dayOverrides).where(eq(dayOverrides.date, date)).get();
-  const vacation = isVacation(db, date);
-  const info = (mode: WorkMode, source: OfficeDayInfo["source"], reason: string | null, uncertain = false): OfficeDayInfo => ({
-    mode, office: mode === "office", travel: mode === "travel", source, reason, uncertain,
-  });
-  if (vacation) return info("remote", "vacances", null);
-  const manual = o?.workMode ?? (o?.isOfficeDay === null || o?.isOfficeDay === undefined ? null : o.isOfficeDay ? "office" : "remote");
-  if (manual) return info(manual, "manuel", null);
-  const fresh = athleteAgendaIsFresh(db);
-  if (fresh) {
-    const s = workModeFromAgenda(
-      date,
-      athleteEventsOn(db, date),
-      getSetting(db, "athlete_remote_keywords"),
-      getSetting(db, "athlete_office_keywords"),
-      getSetting(db, "athlete_travel_keywords"),
-    );
-    if (s) return { ...info(s.mode, "agenda", s.reason), ...(s.leave ? { leave: true } : {}) };
-  }
-  // Statut présent = ATHLETE_ICAL_URL configuré (effacé quand le lien est retiré).
-  const configured = getSetting(db, "athlete_sync_status") !== null;
-  const office = getSetting(db, "office_default_weekdays").includes(isoWeekday(date));
-  return info(office ? "office" : "remote", "defaut", null, configured && !fresh && office);
-}
+export { officeDayInfo, type OfficeDayInfo } from "./workMode";
 
 /** Phase lutéale du jour : bascule des Réglages (prioritaire, « Forcer actif » ≤ 14 j) puis intervals.icu. */
 export function lutealFor(db: Db, date: IsoDate): LutealState {
@@ -181,7 +140,7 @@ export function loadDayPlan(db: Db, date: IsoDate, now: LocalNow): DayPlan {
       tomorrow: all.filter((w) => w.date === t),
     },
     office: { yesterday: isOfficeDay(db, y), today: today.office, tomorrow: tomorrow.office },
-    ...(today.leave ? { leave: true } : {}),
+    ...(today.leave ? { leave: { breakfast: getSetting(db, "leave_breakfast") } } : {}),
     travel: { today: today.travel, tomorrow: tomorrow.travel },
     commute: commuteFor(db, date).mode,
     commuteAround: { yesterday: commuteFor(db, y).mode, tomorrow: commuteFor(db, t).mode },

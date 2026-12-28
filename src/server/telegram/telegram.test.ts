@@ -252,7 +252,7 @@ describe("messages", () => {
     const session = surpriseGroupMessage("Ma séance", ...input("10:00"));
     expect(rows(session).map((b) => b.callback_data)).toEqual([`zap:${id}`, `spick:move:${id}:${TODAY}`, `surprise:${TODAY}`]);
     expect(rows(session)[0]!.text).toBe("Séance annulée : Musculation, 12 h 15");
-    expect(rows(surpriseGroupMessage("Mon lieu de travail", ...input("10:00"))).map((b) => b.callback_data)).toEqual([`office:tt:${TODAY}`, `commute:voiture:${TODAY}`, `office:deplacement:${TODAY}`, `surprise:${TODAY}`]);
+    expect(rows(surpriseGroupMessage("Mon lieu de travail", ...input("10:00"))).map((b) => b.callback_data)).toEqual([`office:tt:${TODAY}`, `commute:voiture:${TODAY}`, `office:conges:${TODAY}`, `office:deplacement:${TODAY}`, `surprise:${TODAY}`]);
     // L'heure, quatre par ligne.
     const pick = surprisePickMessage(surpriseChoices(...input("10:00")).find((x) => x.id === `move:${id}`)!, TODAY);
     expect(pick.text).toBe("<b>Séance à une autre heure : Musculation</b>\nÀ quelle heure ?");

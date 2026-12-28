@@ -92,7 +92,7 @@ function upsertDay(db: Db, date: IsoDate, set: Partial<typeof dayOverrides.$infe
 }
 
 /** Bascule manuelle Bureau / Télétravail / Déplacement (`null` = automatique). */
-export const setWorkMode = (db: Db, date: IsoDate, mode: WorkMode | null): Result =>
+export const setWorkMode = (db: Db, date: IsoDate, mode: WorkMode | "leave" | null): Result =>
   (upsertDay(db, date, { workMode: mode, isOfficeDay: mode === null ? null : mode === "office" }), OK);
 /** Bascule 1 tap Vélotaf / Voiture (`null` = transport par défaut du jour). */
 export const setCommuteMode = (db: Db, date: IsoDate, mode: CommuteMode | null): Result => (upsertDay(db, date, { commuteMode: mode }), OK);

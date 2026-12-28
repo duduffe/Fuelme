@@ -39,6 +39,7 @@ import { RECOVERY_RULES, recoveryStatus } from "./recovery";
 import { computeJ1, workoutsForTonightsDinner, type J1Result } from "./j1";
 import { hardEffortsOf, mealWindows, type MealWindow } from "./riche";
 import { movementStatus, proposeMovement } from "./movement";
+import { leaveSchedule } from "./leave";
 import { cardioBlocks, categorize, effectiveStart, evaluateSessions, hasAssumedStart, isRunWalk, type EffortBlock, type SessionEval } from "./sessions";
 import { addDays, compareLocal, fromMinutes, isoWeekday, toMinutes, type HHMM, type IsoDate, type LocalNow } from "./time";
 import {
@@ -129,7 +130,7 @@ export interface DayPlan {
   isOfficeDay: boolean;
   /** Déplacement : prises hors maison (encart kit nomade + 3 Ancreurs). */
   isTravelDay: boolean;
-  /** Congés à la maison (agenda) : même journée qu'en Télétravail, étiquette « Congés ». */
+  /** Congés à la maison : même journée qu'en Télétravail, commencée plus tard. */
   isLeaveDay?: boolean;
   /** Transport du jour de Bureau, `null` hors Bureau. */
   commute: CommuteMode | null;
@@ -182,8 +183,8 @@ export interface DayPlanInput {
   office: { yesterday: boolean; today: boolean; tomorrow: boolean };
   /** Mode Déplacement (repas hors maison, pas de vélotaf ni de boîte bureau). */
   travel?: { today: boolean; tomorrow: boolean };
-  /** Congés notés dans l'agenda : affichage seulement, aucun effet sur les calculs. */
-  leave?: boolean;
+  /** Congés à la maison : la journée commence au petit-déjeuner, à cette heure. */
+  leave?: { breakfast: HHMM };
   /** Transport un jour de Bureau (défaut : vélotaf). */
   commute?: CommuteMode;
   /** Transport de la veille / du lendemain (détection du vélotaf ces jours-là). */
@@ -402,6 +403,7 @@ export function computeDayPlan(rawInput: DayPlanInput): DayPlan {
   // Exceptions par jour : mercredi à la maison 8h30, jeudi au Bureau 9h00 (après le HIIT du matin).
   const scheduleFor = (office: boolean, d: IsoDate): MealSchedule => {
     const base = office ? schedules.office : schedules.remote;
+    if (input.leave) return leaveSchedule(base, input.leave.breakfast);
     const special = !office && weekend(d) ? WEEKEND_BREAKFAST : BREAKFAST_BY_WEEKDAY[office ? "office" : "remote"][isoWeekday(d)];
     return special ? { ...base, petit_dejeuner: special } : base;
   };

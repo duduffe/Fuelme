@@ -3,6 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { MEAL_SLOTS } from "@/domain/types";
 import { Card } from "@/components/ui";
+import { LEAVE_RULES } from "@/domain/leave";
 import { getSetting } from "@/server/db/settings";
 import { getDb } from "@/server/runtime";
 import { currentRole } from "@/server/session";
@@ -176,7 +177,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
           </div>
           <h3 className="mt-4 text-sm font-semibold">Depuis mon agenda (facultatif)</h3>
           <p className="text-xs text-zinc-500">
-            Événement journée entière contenant le mot-clé, ou événement dont le titre est exactement le mot-clé. Plusieurs le même jour : Télétravail, puis Déplacement, puis Bureau. « Congés », « RTT » ou « Vacances » s&apos;affichent 🏖 Congés et comptent comme un jour à la maison.
+            Événement journée entière contenant le mot-clé, ou événement dont le titre est exactement le mot-clé. Plusieurs le même jour : Télétravail, puis Déplacement, puis Bureau. « Congés », « RTT » ou « Vacances » s&apos;affichent 🏖 Congés : un jour à la maison qui commence plus tard.
           </p>
           <label className="mt-2 flex flex-col gap-1 text-sm">
             Télétravail / Maison
@@ -208,6 +209,17 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
             </div>
           </Card>
         ))}
+
+        <Card id="conges">
+          <h2 className="font-semibold">Jours de congés</h2>
+          <label className="mt-3 flex flex-col gap-1 text-sm">
+            Petit-déjeuner
+            <input type="time" name="leave_breakfast" defaultValue={getSetting(db, "leave_breakfast")} min={LEAVE_RULES.earliest} max={LEAVE_RULES.latest} required className={input} />
+          </label>
+          <p className="mt-1 text-xs text-zinc-500">
+            Rien avant cette heure : une séance prévue plus tôt passe une heure après le petit-déjeuner. Les autres repas suivent les horaires de Télétravail.
+          </p>
+        </Card>
 
         <Card id="notifications">
           <h2 className="font-semibold">Notifications Telegram</h2>

@@ -42,6 +42,7 @@ export type SurpriseResult = ({ ok: true } & SurpriseAnswer) | { ok: false; erro
 const PLACES = {
   bureau: { mode: "office", title: "Tu vas au bureau aujourd'hui" },
   tt: { mode: "remote", title: "Tu travailles à la maison aujourd'hui" },
+  conges: { mode: "leave", title: "Tu es en congés aujourd'hui" },
   deplacement: { mode: "travel", title: "Tu es en déplacement aujourd'hui" },
 } as const;
 const UP_TO_DATE = ["Ta journée est à jour."];

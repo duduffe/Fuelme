@@ -62,8 +62,8 @@ export async function timingAction(fd: FormData) {
 
 export async function officeAction(fd: FormData) {
   await requireRole();
-  const value = z.enum(["bureau", "teletravail", "deplacement", "defaut"]).parse(fd.get("value"));
-  const mode = ({ bureau: "office", teletravail: "remote", deplacement: "travel", defaut: null } as const)[value];
+  const value = z.enum(["bureau", "teletravail", "conges", "deplacement", "defaut"]).parse(fd.get("value"));
+  const mode = ({ bureau: "office", teletravail: "remote", conges: "leave", deplacement: "travel", defaut: null } as const)[value];
   const db = getDb();
   setWorkMode(db, date.parse(fd.get("date")), mode);
   // Déplacement / retour basculé après la carte de 17h30 : le Conjoint reçoit la carte à jour ;

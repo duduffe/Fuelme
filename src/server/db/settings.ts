@@ -8,6 +8,7 @@ import { z } from "zod";
 import { MEAL_SCHEDULE } from "@/domain/constants";
 import { EASING_BY } from "@/domain/velocity";
 import { PARTNER_RULES } from "@/domain/partner";
+import { LEAVE_RULES } from "@/domain/leave";
 import { WORK_MODE_RULES } from "@/domain/workMode";
 import { DEFAULT_USUAL_SESSIONS, USUAL_KIND_KEYS } from "@/domain/usualSessions";
 import { EVENING_RULES } from "@/domain/evening";
@@ -67,6 +68,8 @@ export const SETTINGS_SCHEMA = {
   /** Jours où le transport par défaut est la voiture (sinon vélotaf), 1 = lundi … 7 = dimanche. */
   car_default_weekdays: z.array(z.number().int().min(1).max(7)).default([]),
   meal_schedule_remote: MealScheduleSchema.default(MEAL_SCHEDULE.remote),
+  /** Congés : heure du petit-déjeuner, première heure de la journée (`domain/leave.ts`). */
+  leave_breakfast: hhmm.refine((t) => t >= LEAVE_RULES.earliest && t <= LEAVE_RULES.latest, "Petit-déjeuner des congés : entre 7 h et 11 h").default(LEAVE_RULES.breakfast),
   notify_athlete_morning: hhmm.default("06:15"),
   notify_conjoint: hhmm.default("17:30"),
   /** Bilan de la semaine sur Telegram (1 = lundi … 7 = dimanche), avant le batch. */

@@ -26,13 +26,13 @@ describe("« Un imprévu ? » : la liste du moment", () => {
     expect(labels(plan, free, "08:00")).toEqual([
       "Séance annulée : Musculation, 12 h 30", "Séance à une autre heure : Musculation",
       "Pas de déjeuner : plat raté, oublié, ingrédient manquant", "Resto ce soir", OTHER,
-      ...FORM, "Je travaille à la maison", "J'y vais en voiture", "Je suis en déplacement",
+      ...FORM, "Je travaille à la maison", "J'y vais en voiture", "Je suis en congés", "Je suis en déplacement",
     ]);
     // L'heure est passée : elle n'est plus annulée, elle n'a pas été faite.
     expect(labels(plan, free, "14:00")[0]).toBe("Séance pas faite : Musculation, 12 h 30");
   });
   it("à la maison : aller au bureau, pas de transport ; le week-end, ni l'un ni l'autre", () => {
-    expect(labels(planOf(MONDAY, false), free, "06:00").slice(-2)).toEqual(["Je vais au bureau", "Je suis en déplacement"]);
+    expect(labels(planOf(MONDAY, false), free, "06:00").slice(-3)).toEqual(["Je vais au bureau", "Je suis en congés", "Je suis en déplacement"]);
     expect(labels(planOf("2027-01-09", false), planOf("2027-01-10", false), "06:00").at(-1)).toBe("Je suis à plat");
   });
   it("le HIIT de demain matin s'annule ou se déplace dès la veille ; une séance de demain midi, demain", () => {

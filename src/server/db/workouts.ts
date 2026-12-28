@@ -2,10 +2,12 @@ import { and, eq, gte, isNotNull, lte } from "drizzle-orm";
 import { easySession } from "@/domain/easySession";
 import type { HHMM, IsoDate } from "@/domain/time";
 import type { Workout } from "@/domain/types";
+import { withLeaveTimes } from "@/domain/leave";
 import { withUsualTimes } from "@/domain/usualSessions";
 import { coachDecision } from "@/domain/velocity";
 import type { Db } from "./client";
 import { dayOverrides, workoutOverrides, workouts } from "./schema";
+import { officeDayInfo } from "../workMode";
 import { getSetting } from "./settings";
 
 type Row = typeof workouts.$inferSelect;
@@ -61,7 +63,7 @@ function planOf(row: Row, override: OverrideRow | null): Workout {
   };
 }
 
-/** Seul point de lecture des séances : heures habituelles et choix locaux sont déjà appliqués. */
+/** Seul point de lecture des séances : heures habituelles, matins de congés et choix locaux sont déjà appliqués. */
 export function listWorkoutsBetween(db: Db, from: IsoDate, to: IsoDate): Workout[] {
   const coached = getSetting(db, "session_easing") === "velocity";
   const badNights = new Set(
@@ -74,10 +76,22 @@ export function listWorkoutsBetween(db: Db, from: IsoDate, to: IsoDate): Workout
     .where(and(gte(workouts.date, from), lte(workouts.date, to)))
     .all()
     .map((r) => (coached ? withCoach(r.workouts, r.workout_overrides, badNights.has(r.workouts.date)) : toDomainWorkout(r.workouts, r.workout_overrides)));
+  return onLeaveDays(db, withHabits(db, list));
+}
+
+function withHabits(db: Db, list: Workout[]): Workout[] {
   const untimed = (w: Workout) => w.startTime === null || w.movedFrom === null;
   if (!list.some(untimed)) return list;
   const { confirmedOn, items } = getSetting(db, "usual_sessions");
   if (!confirmedOn) return list;
   // Séance sans heure déplacée à la main : son heure habituelle est celle « d'avant ».
   return withUsualTimes(list, items).map((w) => (w.movedFrom === null ? { ...w, movedFrom: withUsualTimes([{ ...w, startTime: null }], items)[0]!.startTime } : w));
+}
+
+/** Congés : les séances prévues avant le petit-déjeuner passent après. */
+function onLeaveDays(db: Db, list: Workout[]): Workout[] {
+  const breakfast = getSetting(db, "leave_breakfast");
+  const leave = [...new Set(list.map((w) => w.date))].filter((d) => officeDayInfo(db, d).leave);
+  const later = new Map(leave.flatMap((d) => withLeaveTimes(list.filter((w) => w.date === d), breakfast)).map((w) => [w.id, w]));
+  return later.size === 0 ? list : list.map((w) => later.get(w.id) ?? w);
 }

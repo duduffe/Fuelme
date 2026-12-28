@@ -48,7 +48,7 @@ describe("Bureau / Télétravail depuis ATHLETE_ICAL_URL", () => {
     expect(loadPresence(db, "2026-12-08").dejeuner).toMatchObject({ present: false, source: "bureau" });
   });
 
-  it("Congés : étiquette « Congés », même journée qu'en Télétravail ; une bascule manuelle l'emporte", async () => {
+  it("Congés : même journée qu'en Télétravail, petit-déjeuner à 9 h 30 ; une bascule manuelle l'emporte", async () => {
     const dayPlan = async (title: string) => {
       const db = fresh();
       await syncAthleteCalendar(db, "https://cal/secret.ics", "2026-12-07", TZ, fakeFetch(feed(`UID:v\nDTSTART;VALUE=DATE:20261207\nDTEND;VALUE=DATE:20261212\nSUMMARY:${title}`)));
@@ -57,7 +57,12 @@ describe("Bureau / Télétravail depuis ATHLETE_ICAL_URL", () => {
     const { db, plan } = await dayPlan("Congés");
     const { isLeaveDay, ...rest } = plan;
     expect(isLeaveDay).toBe(true);
-    expect(rest).toEqual((await dayPlan("Télétravail")).plan);
+    const home = (await dayPlan("Télétravail")).plan;
+    const times = (p: typeof plan) => p.intakes.map((i) => `${i.kind} ${i.time}`);
+    expect(times(home)[0]).toBe("petit_dejeuner 07:50");
+    expect(times(plan)).toEqual(["petit_dejeuner 09:30", ...times(home).slice(1)]);
+    const untimed = (i: (typeof plan.intakes)[number]) => ({ ...i, time: null });
+    expect({ ...rest, intakes: rest.intakes.map(untimed) }).toEqual({ ...home, intakes: home.intakes.map(untimed) });
     expect(modeLabel(plan)).toBe("Congés 🏖");
     setOfficeDay(db, "2026-12-08", false);
     expect(modeLabel(loadDayPlan(db, "2026-12-08", { date: "2026-12-07", time: "05:00" }))).toBe("Télétravail 🏠");
