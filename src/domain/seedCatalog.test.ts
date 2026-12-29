@@ -33,6 +33,14 @@ const week = (cs: DayColor[], office = [true, true, true, true, true, false, fal
   }));
 
 describe("catalogue de départ (seed_recipes.json)", () => {
+  it("aucun fruit séché en collation (Athlète, 29 décembre 2026) ; permis dans un plat composé, et les dattes dans une barre", () => {
+    const dried = /\b(dattes?|pruneaux?|raisins?|figues?|cranberr(y|ies)|canneberges?)\b|\b(abricots?|bananes?|pommes?|mangues?|fruits?) (secs?|seche?e?s?)\b/;
+    const snacks = catalog.filter((r) => r.slots.includes("collation") && !/\bbarres?\b/.test(normalizeText(r.title)));
+    const found = snacks.flatMap((r) =>
+      [r.title, r.steps_md, ...r.ingredients.map((i) => i.name)].map(normalizeText).filter((t) => dried.test(t)).map((t) => `${r.slug} : ${t}`));
+    expect(found).toEqual([]);
+  });
+
   it("valide, sans avertissement de protéines, assez fourni pour chaque type de repas", () => {
     expect(plain.length).toBeGreaterThanOrEqual(28);
     const count = (s: MealSlot) => plain.filter((r) => r.slots.includes(s)).length;

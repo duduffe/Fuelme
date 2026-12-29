@@ -1216,9 +1216,9 @@ solo("semoule-lait-fleur-oranger-pistaches", "Semoule au lait à la fleur d'oran
 solo("cottage-ananas-menthe", "Cottage cheese, ananas et menthe", "collation", "skyr",
   [ing("cottage cheese", 310, store=GMS, scope="athlete"), ing("ananas au naturel en morceaux", 130, store=GMS, scope="athlete"), ing("menthe", 1, "piece", scope="athlete")],
   [("cottage", 310), ("ananas", 130)], "1. Cottage cheese dans une boîte.\n2. Ananas égoutté, menthe, un tour de poivre si tu aimes.\n3. Se transporte au bureau.", colors=("vert", "jaune"))
-solo("skyr-dattes-beurre-cacahuete", "Skyr, dattes et beurre de cacahuète", "collation", "skyr",
-  [ing("skyr 0 %", 350, store=GMS, scope="athlete"), ing("dattes dénoyautées", 25, store=GMS, scope="athlete"), ing("beurre de cacahuète sans sucre ajouté", 15, store=GMS, scope="athlete")],
-  [("skyr", 350), ("datte", 25), ("beurre_cacahuete", 15)], "1. Skyr dans une boîte.\n2. Dattes en morceaux, beurre de cacahuète en filet.\n3. Une pincée de sel : goût caramel.", colors=("vert", "jaune"))
+solo("skyr-dattes-beurre-cacahuete", "Skyr, pomme et beurre de cacahuète", "collation", "skyr",
+  [ing("skyr 0 %", 350, store=GMS, scope="athlete"), ing("pomme", 1, "piece", scope="athlete"), ing("beurre de cacahuète sans sucre ajouté", 15, store=GMS, scope="athlete")],
+  [("skyr", 350), ("pomme", 130), ("beurre_cacahuete", 15)], "1. Skyr dans une boîte.\n2. Pomme en dés, beurre de cacahuète en filet.\n3. Une pincée de sel.", colors=("vert", "jaune"))
 solo("skyr-orange-cannelle-pistaches", "Skyr à l'orange, cannelle et pistaches", "collation", "skyr",
   [ing("skyr 0 %", 370, store=GMS, scope="athlete"), ing("orange", 1, "piece", scope="athlete"), ing("pistaches sans sel", 12, store=GMS, scope="athlete"), ing("cannelle", 1, store=GMS, scope="athlete", pantry=True)],
   [("skyr", 370), ("orange", 130), ("pistache", 12)], "1. Orange pelée en rondelles, cannelle (le dessert marocain).\n2. Sur le skyr, avec les pistaches.\n3. Se transporte au bureau.")

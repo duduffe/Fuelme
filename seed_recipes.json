@@ -16963,7 +16963,7 @@
   },
   {
    "slug": "skyr-dattes-beurre-cacahuete",
-   "title": "Skyr, dattes et beurre de cacahuète",
+   "title": "Skyr, pomme et beurre de cacahuète",
    "slots": [
     "collation"
    ],
@@ -16984,16 +16984,16 @@
    "ingredients": [
     {
      "name": "skyr 0 %",
-     "quantity": 350,
+     "quantity": 355,
      "unit": "g",
      "store": "gms",
      "scope": "athlete"
     },
     {
-     "name": "dattes dénoyautées",
-     "quantity": 25,
-     "unit": "g",
-     "store": "gms",
+     "name": "pomme",
+     "quantity": 1,
+     "unit": "piece",
+     "store": "grand_frais",
      "scope": "athlete"
     },
     {
@@ -17006,11 +17006,11 @@
    ],
    "macros_athlete": {
     "protein_g": 39,
-    "carbs_g": 33,
-    "fat_g": 8,
-    "leucine_g": 3.6
+    "carbs_g": 32,
+    "fat_g": 9,
+    "leucine_g": 3.7
    },
-   "steps_md": "1. Skyr dans un bol, dattes en morceaux, beurre de cacahuète en filet, une pincée de sel : goût caramel.\n2. Au bureau : le tout dans une boîte."
+   "steps_md": "1. Skyr dans un bol, pomme en dés, beurre de cacahuète en filet, une pincée de sel.\n2. Au bureau : le tout dans une boîte."
   },
   {
    "slug": "skyr-orange-cannelle-pistaches",

@@ -242,6 +242,13 @@ export const CATALOG_FIXES: readonly { id: string; slugs: readonly string[]; for
       "tartines-jambon-fromage-blanc-pomme", "tartines-levantines-oeufs-durs-concombre", "wrap-dinde-fromage-frais", "wrap-omelette-dinde",
     ],
   },
+  {
+    // 29 décembre 2026, fruits séchés : « je veux pas les prendre direct seuls en collation ». Le skyr aux dattes passe à la
+    // pomme (l'identifiant de la fiche ne change pas) ; les plats composés, comme le tajine aux pruneaux, restent.
+    id: "2026-12-collations-sans-fruits-seches",
+    slugs: ["skyr-dattes-beurre-cacahuete"],
+    forceIfIngredient: /dattes/i,
+  },
 ];
 
 export type CatalogFixResult = { updated: string[]; kept: string[] };

@@ -934,3 +934,10 @@ But : reprendre confiance en relisant, un jour de doute, ce qui a été fait pou
 - **`/preuves`** : les sept dernières, puis les plus anciennes ; on peut aussi y noter celle du jour (vacances, message manqué).
 - **À part** : aucun effet sur les séries, les plaisirs, le bilan ou « Journée suivie ». La série « Repas » ne change pas (choix de l'Athlète, à revoir si elle ne lui convient pas).
 - Code : `src/domain/careProof.ts`, `services/careProofs.ts`, `telegram/careMessages.ts`, table `care_proofs`. Tests : `careProof.test.ts`, `telegram/bot.test.ts`, `telegram/telegram.test.ts`.
+
+## Pas de fruits séchés en collation (29 décembre 2026)
+Demande de l'Athlète : ni dattes, ni pruneaux, ni raisins secs, ni figues sèches « direct seuls en collation ». Dans un plat composé, ils restent : « ça m'habitue ». Les dattes dans une barre aussi.
+- **Skyr et beurre de cacahuète** : 25 g de dattes → 1 pomme (33 → 32 g de glucides, [Ciqual](https://ciqual.anses.fr/)). C'était la seule collation du catalogue avec un fruit séché. Autour des séances, Fuelme n'en proposait aucun.
+- Le tajine aux pruneaux et le muesli ne changent pas.
+- L'identifiant de la fiche ne change pas. Base déjà installée : correction `2026-12-collations-sans-fruits-seches`, une seule fois, même sur une fiche modifiée qui contient encore des dattes ; note, saison et retrait du menu sont gardés. Les recettes saisies à la main ne sont pas touchées.
+- Tests : `seedCatalog.test.ts`, `db/db.test.ts`.

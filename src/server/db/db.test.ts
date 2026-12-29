@@ -225,6 +225,21 @@ describe("mise à jour : nouvelles recettes du catalogue de départ", () => {
     expect(h.db.select().from(recipes).where(eq(recipes.slug, slug)).get()!.ingredients.some((i) => /blancs? d.œufs/.test(i.name))).toBe(false);
   });
 
+  it("collation sans dattes : une base déjà installée reçoit la correction, la fiche garde son identifiant, sa note et sa saison", () => {
+    const h = fresh();
+    loadSeedIfEmpty(h.db, "./seed_recipes.json");
+    const get = (slug: string) => h.db.select().from(recipes).where(eq(recipes.slug, slug)).get()!;
+    const slug = "skyr-dattes-beurre-cacahuete";
+    const old = get(slug);
+    const ingredients = old.ingredients.map((i) => (i.name === "pomme" ? { ...i, name: "dattes dénoyautées", quantity: 25, unit: "g" as const } : i));
+    // Fiche modifiée à la main, notée et classée en hiver : remplacée quand même, l'avis reste.
+    h.db.update(recipes).set({ title: "Skyr aux dattes", ingredients, rating: 4, seasons: ["hiver"], updatedAt: "2026-12-28T10:00:00.000Z" }).where(eq(recipes.id, old.id)).run();
+    expect(applyCatalogFixes(h.db, "./seed_recipes.json").updated).toContain(slug);
+    const now = get(slug);
+    expect([now.id, now.title, now.rating, now.seasons]).toEqual([old.id, old.title, 4, ["hiver"]]);
+    expect(now.ingredients.map((i) => i.name)).toEqual(["skyr 0 %", "pomme", "beurre de cacahuète sans sucre ajouté"]);
+  });
+
   it("plat d'assemblage dont la base a été supprimée : pas ajouté (référence croisée)", () => {
     const h = fresh();
     loadSeedIfEmpty(h.db, "./src/test-fixtures/seed-minimal.json");
