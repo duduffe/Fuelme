@@ -1,3 +1,4 @@
+import { isAvoided } from "./without";
 import { MEAL_SLOTS, type MealSlot } from "./types";
 
 /** Budget lipidique quotidien des plats planifiés (part athlète). */
@@ -158,14 +159,14 @@ export type FatRecipe = { macros_athlete: { fat_g: number }; sos_kind?: string |
 type FatIntake = { kind: string; lowFat: boolean; notes?: readonly string[]; fat?: FatPart | null };
 
 /** Huile et noix d'une journée, d'après ses plats et son plan. */
-export function dayFats(plan: { intakes: readonly FatIntake[]; targets?: { fatG: readonly [number, number] } }, recipes: Partial<Record<MealSlot, Partial<NonNullable<FatRecipe>> | null>>): OilAdvice | null {
+export function dayFats(plan: { without?: readonly string[]; intakes: readonly FatIntake[]; targets?: { fatG: readonly [number, number] } }, recipes: Partial<Record<MealSlot, Partial<NonNullable<FatRecipe>> | null>>): OilAdvice | null {
   const of = (s: MealSlot) => plan.intakes.find((i) => i.kind === s);
   const fat = Object.fromEntries(MEAL_SLOTS.flatMap((s) => { const g = recipes[s]?.macros_athlete?.fat_g; return g === undefined ? [] : [[s, g]]; }));
-  return oilMargin(fat, MEAL_SLOTS.filter((s) => of(s)?.lowFat || isReadyLunch(recipes[s])), plan.targets?.fatG, MEAL_SLOTS.filter((s) => rightBeforeEffort(of(s)?.notes ?? [])));
+  return oilMargin(fat, MEAL_SLOTS.filter((s) => of(s)?.lowFat || isReadyLunch(recipes[s])), plan.targets?.fatG, MEAL_SLOTS.filter((s) => isAvoided("noix", plan.without ?? []) || rightBeforeEffort(of(s)?.notes ?? [])));
 }
 
 /** Plan dont chaque repas porte son huile et ses noix (`fat`) : ce que l'accueil, les messages et le sac affichent. */
-export function withFats<I extends FatIntake, P extends { intakes: I[]; targets?: { fatG: readonly [number, number] } }>(plan: P, recipes: Partial<Record<MealSlot, Partial<NonNullable<FatRecipe>> | null>>): P {
+export function withFats<I extends FatIntake, P extends { without?: readonly string[]; intakes: I[]; targets?: { fatG: readonly [number, number] } }>(plan: P, recipes: Partial<Record<MealSlot, Partial<NonNullable<FatRecipe>> | null>>): P {
   const advice = dayFats(plan, recipes);
   if (!advice) return plan;
   return { ...plan, intakes: plan.intakes.map((i) => (MEAL_SLOTS.includes(i.kind as MealSlot) ? { ...i, fat: advice.parts.find((p) => p.slot === i.kind) ?? null } : i)) };

@@ -12,6 +12,7 @@ import { isFrozenDish } from "./storage";
 import { MEAL_SLOTS, type DayColor, type MealSlot } from "./types";
 import { isTreat } from "./treats";
 import { DISCOVERY_WEEK_TARGET, FLAVOR_WEEK_SOFT_MAX, flavorOf } from "./flavors";
+import { COST_STEP, plateCost, PRICEY_STEPS } from "./mealCost";
 import { mainVegetable, VEGETABLE_WEEK_SOFT_MAX } from "./vegetables";
 import { defaultMeatPlates, mealMeatG, recipeCuts, STOCK_MIN_SHARE, type CutId } from "./purchases";
 
@@ -324,6 +325,10 @@ export interface MenuDay {
    * les achats « J'ai acheté ». Absent : Athlète + conjoint s'il est là + enfants le soir (`defaultMeatPlates`).
    */
   meatPlates?: Partial<Record<MealSlot, number>>;
+  /** Plats écartés à chaque repas : « semaine sans… », ou « sans » des invités (`without.ts`). */
+  avoid?: Partial<Record<MealSlot, ReadonlySet<number>>>;
+  /** « Semaine pas chère » : à temps de cuisine tenu, les plats les moins chers d'abord (`mealCost.ts`). */
+  cheap?: boolean;
 }
 
 /**
@@ -494,6 +499,7 @@ export function hardCandidates(recipes: readonly MenuRecipe[], day: MenuDay, slo
       !(day.justBack && isFrozenDish(r)) &&
       // Recette retirée par l'Athlète : plus jamais proposée.
       !isRetired(r) &&
+      !day.avoid?.[slot]?.has(r.id) &&
       // « À ne proposer qu'en saison » : hors de ses saisons, la recette n'est pas proposée.
       inSeason(r, day.date) &&
       r.slots.includes(slot) &&
@@ -507,7 +513,7 @@ export function hardCandidates(recipes: readonly MenuRecipe[], day: MenuDay, slo
   );
 }
 
-export type Blocked = "allergie" | "bureau" | "trop_tard" | "batch";
+export type Blocked = "allergie" | "sans" | "bureau" | "trop_tard" | "batch";
 
 /**
  * Ce qui empêche un repas d'avoir lieu, même une fois les courses faites ; `null` : il se mange tel quel. La couleur du
@@ -515,6 +521,7 @@ export type Blocked = "allergie" | "bureau" | "trop_tard" | "batch";
  */
 export function mealBlocked(r: MenuRecipe, day: MenuDay, slot: MealSlot, usages: readonly Usage[]): Blocked | null {
   if (r.egg_status === "athlete_seule" && (day.partnerPresent?.[slot] ?? isMain(slot))) return "allergie";
+  if (day.avoid?.[slot]?.has(r.id)) return "sans";
   // Secours du bureau : acheté sur place, il n'a pas de boîte à préparer.
   if (day.isOffice && OFFICE_SLOTS.includes(slot) && !(r.office_friendly && (r.is_sos || officeBoxReady(r, day, slot, usages)))) return "bureau";
   if (day.noBatch && !r.is_sos && fromBatch(r)) return "batch";
@@ -877,7 +884,7 @@ export function rankCandidates(input: {
       // restes (dîner + boîtes) amènent la semaine à 2 ou 3 repas végétariens, la cible (`VEGETARIAN_WEEK_TARGET`).
       const vegCount = input.usages.filter((u) => isMain(u.slot) && u.date >= from && u.date <= addDays(from, 6) && !(u.date === day.date && u.slot === slot) && isVegetarianMain(byId.get(u.recipeId))).length;
       const vegNeed = isMain(slot) && isVegetarianMain(recipe) && vegCount === 0;
-      return { recipe, stock: fromStock(recipe), relaxed, nearestDays, leftover, reused, redNew, beefThird, vegNeed, riche: riche.length, redMeatDinner, disliked: Number(isDisliked(recipe)), liked: Number(isLiked(recipe)), familyOver: familyOver(recipe), vegOver: vegOver(recipe), vegRepeat: vegRepeat(recipe), ...flavorPrefs(recipe), recent: Number(isMain(slot) && nearestDays < FRESH_AFTER_DAYS), rotation: Math.min(ROTATION_WEEKS, Math.floor(nearestDays / 7)), ...effortOf(recipe, leftover, extraBox), gap: carbGap(recipe, day, slot), small, weekUses: small ? weekUses : 0, tie: fnv1a(`${input.seed}|${current}|${recipe.slug}`) };
+      return { recipe, stock: fromStock(recipe), relaxed, nearestDays, leftover, reused, redNew, beefThird, vegNeed, riche: riche.length, redMeatDinner, disliked: Number(isDisliked(recipe)), liked: Number(isLiked(recipe)), familyOver: familyOver(recipe), cost: day.cheap && isMain(slot) ? Math.round(plateCost(recipe, baseBySlug) / COST_STEP) : 0, vegOver: vegOver(recipe), vegRepeat: vegRepeat(recipe), ...flavorPrefs(recipe), recent: Number(isMain(slot) && nearestDays < FRESH_AFTER_DAYS), rotation: Math.min(ROTATION_WEEKS, Math.floor(nearestDays / 7)), ...effortOf(recipe, leftover, extraBox), gap: carbGap(recipe, day, slot), small, weekUses: small ? weekUses : 0, tie: fnv1a(`${input.seed}|${current}|${recipe.slug}`) };
     })
     // Viande rouge / charcuterie au-delà du plafond de la semaine : le plat passe après tout plat qui tient dans le temps de cuisine (soir + batch).
     // S'il n'en existe aucun (semaine très chargée), le reste de bœuf redevient possible, signalé sur le menu.
@@ -893,6 +900,8 @@ export function rankCandidates(input: {
         // Viande déjà achetée (promo du boucher, courses du conjoint) : avant les plafonds de viande rouge / charcuterie
         // (signalés par leur badge) et avant toute autre préférence, tant que le plat tient dans le temps de cuisine.
         Number(b.bought) - Number(a.bought) ||
+        // « Semaine pas chère » : un plat cher (crevettes, bœuf à griller) seulement s'il n'y a rien d'autre.
+        Number(a.cost > PRICEY_STEPS) - Number(b.cost > PRICEY_STEPS) ||
         // Viande rouge : pas de 3e repas de bœuf tant qu'un autre plat tient dans le temps de cuisine, même face à un reste.
         Number(a.redOver) - Number(b.redOver) ||
         // Reste du dîner de la veille pour le déjeuner (une préparation = 2 repas), avant toute autre recette.
@@ -900,6 +909,8 @@ export function rankCandidates(input: {
         // Variété des légumes avant le temps de batch (Athlète, 17 décembre 2026 : « je préfère de la variété ») :
         // pas plus de 2 plats avec le même légume principal dans la semaine, quitte à dépasser l'objectif de travail.
         a.vegOver - b.vegOver ||
+        // « Semaine pas chère » : le prix, dès que le plat tient dans le temps de cuisine (soir + batch), avant la variété.
+        (day.cheap ? Number(a.effort === 3) - Number(b.effort === 3) || a.cost - b.cost : 0) ||
         // Batch tenu dans l'objectif de travail : plats du batch en semaine, cuisson du jour le week-end.
         a.effort - b.effort ||
         // Dernier recours : le plus petit dépassement (soir + batch), par paliers de 5 min.

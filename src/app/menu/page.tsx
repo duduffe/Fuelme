@@ -32,12 +32,14 @@ import { generateMenuAction, swapMealAction } from "./actions";
 import { FlashBanner } from "@/components/FlashBanner";
 import { readFlash } from "@/server/flash";
 import { loadGuests } from "@/server/guests";
+import { withoutText } from "@/domain/without";
+import { weekWish } from "@/server/wishes";
 import { guestCount, partySummary } from "@/domain/guests";
 
 export const dynamic = "force-dynamic";
 
 /** Pourquoi un repas ne peut plus avoir lieu tel quel. */
-const CHANGING_LABEL = { allergie: "Des œufs, et ton conjoint est là", bureau: "Pas prêt à emporter", trop_tard: "Ne se garde pas jusque-là", manque: "Il manque un article", batch: "Attend le batch" } as const;
+const CHANGING_LABEL = { allergie: "Des œufs, et ton conjoint est là", sans: "Contient un aliment à éviter", bureau: "Pas prêt à emporter", trop_tard: "Ne se garde pas jusque-là", manque: "Il manque un article", batch: "Attend le batch" } as const;
 
 const hm = (min: number) => `${Math.floor(min / 60)} h ${String(min % 60).padStart(2, "0")}`;
 
@@ -70,6 +72,8 @@ export default async function MenuPage({ searchParams }: { searchParams: Promise
   const away = days.every((d) => d.vacation);
   const leave = new Set(days.filter((d) => officeDayInfo(db, d.date).leave).map((d) => d.date));
   const flash = await readFlash();
+  const wish = weekWish(db, week);
+  const wished = [withoutText(wish.without), wish.cheap ? "pas chère" : ""].filter(Boolean).join(", ");
   const guests = loadGuests(db);
   const weekEnd = addDays(week, 6);
   const weekStays = guests.stays.filter((s) => s.from <= weekEnd && s.to >= week);
@@ -178,6 +182,15 @@ export default async function MenuPage({ searchParams }: { searchParams: Promise
           </details>
         );
       })()}
+      {canEdit ? (
+        <Link href={`/menu/souhaits?w=${week}`} className="flex min-h-11 items-center justify-between gap-2 rounded-2xl border border-zinc-200 bg-white px-4 py-2 text-sm dark:border-zinc-800 dark:bg-zinc-900">
+          <span className="min-w-0">
+            <span className="font-semibold">🛒 {wished ? `Semaine ${wished}` : "Semaine sans… ou pas chère"}</span>
+            <span className="block text-xs text-zinc-500">{wished ? "Touche pour changer." : "Sans crevettes, sans gluten, ou les plats les moins chers."}</span>
+          </span>
+          <span aria-hidden className="text-zinc-400">›</span>
+        </Link>
+      ) : wished ? <p className="px-4 text-sm font-medium">🛒 Semaine {wished}</p> : null}
       <Link href="/invites" className="flex min-h-11 items-center justify-between gap-2 rounded-2xl border border-zinc-200 bg-white px-4 py-2 text-sm dark:border-zinc-800 dark:bg-zinc-900">
         <span className="min-w-0">
           <span className="font-semibold">👥 Invités</span>
@@ -227,7 +240,7 @@ export default async function MenuPage({ searchParams }: { searchParams: Promise
             <h2 className="font-semibold">{total} repas sans recette cette semaine</h2>
             <p className="mt-1 text-sm">
               Un même plat n&apos;est cuisiné qu&apos;une fois par semaine (un dîner + des boîtes selon son rendement), jamais deux fois le même jour,
-              et doit respecter la couleur du jour, la boîte bureau, sa durée de conservation et l&apos;allergie du conjoint. Ajoute des recettes, surtout là où il en manque :
+              et doit respecter la couleur du jour, la boîte bureau, sa durée de conservation, l&apos;allergie du conjoint{wish.without.length ? ` et ta semaine ${withoutText(wish.without)}` : ""}. Ajoute des recettes, surtout là où il en manque :
             </p>
             <ul className="mt-2 grid grid-cols-2 gap-1 text-sm">
               {MEAL_SLOTS.map((s) => (
@@ -322,7 +335,7 @@ export default async function MenuPage({ searchParams }: { searchParams: Promise
                     {(slot === "dejeuner" || slot === "diner") && (() => {
                       // Repas invités ponctuel (« J'ai des invités ») : convives en plus, plat à partager, allègement.
                       const g = guestMeal(day.date, slot);
-                      const text = g ? `👥 ${partySummary(g)}${g.lighten ? " · autres repas allégés" : ""}` : "👥 J'ai des invités";
+                      const text = g ? `👥 ${partySummary(g)}${g.without?.length ? ` · ${withoutText(g.without)}` : ""}${g.lighten ? " · autres repas allégés" : ""}` : "👥 J'ai des invités";
                       const cls = `mt-1 inline-flex min-h-9 items-center rounded-full px-2.5 text-xs font-medium ${g ? "bg-sky-100 text-sky-900 dark:bg-sky-950 dark:text-sky-200" : "bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300"}`;
                       if (canEdit && stored && day.date >= now.date) return <Link href={`/menu/invites?w=${week}&d=${day.date}&slot=${slot}`} className={cls}>{text}</Link>;
                       return g ? <span className={cls}>{text}</span> : null;

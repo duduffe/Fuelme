@@ -47,6 +47,7 @@ export function keepWeekReady(db: Db, now: LocalNow): Repair[] {
 const MOMENT: Record<MealSlot, string> = { petit_dejeuner: "matin", dejeuner: "midi", collation: "après-midi", diner: "soir" };
 const WHY: Record<Repair["why"], ((title: string) => string) | null> = {
   allergie: (t) => `« ${t} » contient des œufs, et ton conjoint mange avec toi.`,
+  sans: (t) => `« ${t} » contient un aliment à éviter.`,
   bureau: (t) => `« ${t} » n'est pas prêt à emporter.`,
   trop_tard: (t) => `« ${t} » ne se garde pas jusque-là.`,
   manque: (t) => `Il n'y a pas de quoi faire « ${t} ».`,

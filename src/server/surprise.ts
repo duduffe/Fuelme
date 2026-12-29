@@ -22,7 +22,7 @@ import { isDish, readyFoods } from "./services/cooked";
 import { adviceAfter, clearMealLog, easyChoice, logExtra, logMeal, mealLogsFor, offPlanLogs, setBadNight, setCommuteMode, setDinnerOut, setEasy, setMealTime, setWorkMode } from "./services/day";
 import { loadFeeling, saveFeeling } from "./services/feeling";
 import { loseDish } from "./services/fridgeSync";
-import { athleteRecipesForDate, loadMealPlan } from "./services/menu";
+import { athleteRecipesForDate, loadMealPlan, menuDays } from "./services/menu";
 import { getRecipe } from "./services/recipes";
 import { rescueDish } from "./db/recipes";
 import { postponeDinner, putRescue, repairWeek, restoreDinner } from "./services/repair";
@@ -146,7 +146,7 @@ async function answerNoDish(db: Db, notifier: Notifier | null, now: LocalNow, sl
   const office = isOfficeDay(db, now.date) && slot === "dejeuner";
   const current = athleteRecipesForDate(db, now.date)[slot];
   const spare = office ? undefined : readyFoods(db, now).find((f) => isDish(f) && !f.expired && f.left >= 1 && f.planned.length === 0 && f.recipe.id !== current?.id);
-  const instead = spare?.recipe ?? rescueDish(db, office);
+  const instead = spare?.recipe ?? rescueDish(db, office, menuDays(db, weekStart(now.date), now).find((d) => d.date === now.date)?.avoid?.[slot]);
   if (!instead || instead.id === current?.id) {
     const res = logMeal(db, now.date, slot, "hors_plan", now);
     return res.ok ? { ok: true, title: `${slot === "dejeuner" ? "Déjeuner" : "Dîner"} à emporter`, lines: [DINNER_OUT] } : res;

@@ -22,6 +22,8 @@ import { richeDay } from "../riche";
 import { loadDayPlan, officeDayInfo } from "../plan";
 import { loadPresence } from "../partner";
 import { guestsLookup } from "../guests";
+import { avoidedAt, weekWish } from "../wishes";
+import { avoidedDishes } from "@/domain/without";
 import { isVacation, loadVacations } from "../vacations";
 import { vacationOn } from "@/domain/vacation";
 import { withEnergy } from "@/domain/dayEnergy";
@@ -102,13 +104,21 @@ export function menuDays(db: Db, weekStart: IsoDate, now: LocalNow, dayOn = dayP
   const household = getSetting(db, "household");
   const guests = guestsLookup(db);
   const back = backOn(db, weekStart);
+  // « Semaine sans… » et « sans » des invités : le catalogue n'est relu que s'il y a quelque chose à éviter.
+  const avoided = avoidedAt(db);
+  const none = dates.every((d) => MEAL_SLOTS.every((s) => { const a = avoided(d, s); return a.all.length + a.guests.length === 0; }));
+  const catalog = none ? [] : listRecipes(db);
+  const { cheap } = weekWish(db, weekStart);
   return dates.map((date, i) => {
     const p = plans[i]!;
     const presence = loadPresence(db, date);
+    const avoid = none ? undefined : avoidedDishes(catalog, (s) => avoided(date, s));
     const lowFat = Object.fromEntries(MEAL_SLOTS.map((s) => [s, p.intakes.find((i) => i.kind === s)?.lowFat ?? false]));
     return {
       date,
       ...(isVacation(db, date) ? { vacation: true } : {}),
+      ...(avoid ? { avoid } : {}),
+      ...(cheap ? { cheap } : {}),
       ...(back ? { noBatch: true, justBack: date === back } : {}),
       isOffice: p.isOfficeDay,
       // Batch la veille du lundi : lundi = J+1 … dimanche = J+7 (fraîcheur des plats du batch).
@@ -394,7 +404,7 @@ export function intakeDraw(db: Db, { date, key, recipeId }: PlannedIntake, cooke
   const plan = known.planOn(date);
   const { intakes, isTravelDay } = plan;
   const intake = isTravelDay ? undefined : intakes[intakeLogKeys(intakes).indexOf(key)];
-  const extras: FridgeNeed[] = intake ? intakeExtras(date, intake, recipe) : [];
+  const extras: FridgeNeed[] = intake ? intakeExtras(date, intake, recipe, plan.without) : [];
   if (intake?.fat?.nutsG) extras.push({ name: NUTS, quantity: intake.fat.nutsG, unit: "g" });
   // Les bananes de la sortie vélo n'ont pas de prise à elles : le dîner, noté une fois par jour, les sort du frigo.
   if (intake?.kind === "diner") extras.push(...rideExtras(plan));
@@ -577,7 +587,7 @@ export function generateWeek(db: Db, weekStart: IsoDate, now: LocalNow): StoredW
   for (const [date, slots] of Object.entries(manual)) fixed[date] = { ...fixed[date], ...slots };
   // Retour de vacances : le jour même, déjeuner acheté en rentrant (ou près du bureau) et dîner du placard.
   const empty = emptyFridge(db, weekStart, now);
-  const rescue = (slot: "dejeuner" | "diner") => rescueDish(db, slot === "dejeuner")?.id ?? null;
+  const rescue = (slot: "dejeuner" | "diner") => rescueDish(db, slot === "dejeuner", days.find((d) => d.date === empty?.date)?.avoid?.[slot])?.id ?? null;
   if (empty && empty.date >= now.date) {
     const day = days.find((d) => d.date === empty.date)!;
     const picks = { ...simpleSnacks(recipes, day), dejeuner: rescue("dejeuner"), diner: rescue("diner") };
@@ -621,7 +631,7 @@ export function generateWeek(db: Db, weekStart: IsoDate, now: LocalNow): StoredW
   // Semaine sans batch : un repas sans plat possible (la boîte du bureau, le plus souvent) est un repas de secours.
   for (const d of days)
     if (d.noBatch && d.date >= now.date && !d.vacation && !d.travel)
-      for (const slot of ["dejeuner", "diner"] as const) if (generated[d.date]![slot].recipeId === null) generated[d.date]![slot] = { recipeId: rescueDish(db, slot === "dejeuner" && d.isOffice)?.id ?? null, relaxed: [] };
+      for (const slot of ["dejeuner", "diner"] as const) if (generated[d.date]![slot].recipeId === null) generated[d.date]![slot] = { recipeId: rescueDish(db, slot === "dejeuner" && d.isOffice, d.avoid?.[slot])?.id ?? null, relaxed: [] };
   for (const [date, slots] of Object.entries(manual))
     for (const slot of Object.keys(slots ?? {}) as MealSlot[]) if (generated[date]?.[slot]) generated[date]![slot]!.manual = true;
   // Jours passés : le badge « Choix manuel » est conservé.
