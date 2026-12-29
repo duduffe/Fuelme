@@ -465,11 +465,11 @@ solo("porridge-proteine-banane", "Porridge protéiné à la banane", "petit_deje
    ing("banane", 1, "piece", scope="athlete"), ing("miel", 10, store=GMS, scope="athlete", pantry=True)],
   [("whey", 25), ("avoine", 55), ("lait", 220), ("banane", 120), ("miel", 10)],
   "1. Avoine + lait, 2 min 30 au micro-ondes.\n2. Hors du feu, incorporer la whey nature (jamais avant : elle coagule) ; cannelle ou arôme au choix.\n3. Banane en rondelles, miel.", colors=("jaune", "rouge"), cold=False)
-solo("smoothie-bowl-banane-granola", "Smoothie bowl banane-fruits rouges et granola", "petit_dejeuner", "skyr",
+solo("smoothie-bowl-banane-granola", "Smoothie bowl banane-fruits rouges et flocons d'avoine", "petit_dejeuner", "skyr",
   [ing("skyr 0 %", 220, store=GMS, scope="athlete"), ing("whey nature", 15, store=WEB, scope="athlete"), ing("banane", 1, "piece", scope="athlete"),
-   ing("fruits rouges surgelés", 100, store=PI, scope="athlete"), ing("muesli sans sucres ajoutés", 40, store=GMS, scope="athlete")],
-  [("skyr", 220), ("whey", 15), ("banane", 150), ("fruits_rouges", 100), ("muesli", 40)],
-  "1. Mixer skyr, whey, banane et fruits rouges au blender.\n2. Verser dans un bol, muesli par-dessus.\n3. Jour de Bureau : muesli dans un pot à part.", colors=("jaune", "rouge"), appliance="blender")
+   ing("fruits rouges surgelés", 100, store=PI, scope="athlete"), ing("flocons d'avoine", 40, store=GMS, scope="athlete")],
+  [("skyr", 220), ("whey", 15), ("banane", 150), ("fruits_rouges", 100), ("avoine", 40)],
+  "1. Mixer skyr, whey, banane et fruits rouges au blender.\n2. Verser dans un bol, flocons par-dessus.\n3. Jour de Bureau : flocons dans un pot à part.", colors=("jaune", "rouge"), appliance="blender")
 
 # ---------------- Collations (Athlète seule, 25–35 g de protéines) ----------------
 solo("skyr-compote-amandes", "Skyr, compote sans sucre et amandes", "collation", "skyr",
@@ -481,9 +481,9 @@ solo("galettes-riz-cottage-jambon", "Galettes de riz, cottage cheese et jambon",
 solo("wrap-dinde-fromage-frais", "Mini-wrap dinde et fromage frais", "collation", "dinde",
   [ing("blanc de dinde en tranches", 110, store=GMS, scope="athlete"), ing("wraps au blé complet", 1, "piece", GMS, "athlete"), ing("fromage frais allégé", 30, store=GMS, scope="athlete"), ing("concombre", 40, scope="athlete")],
   [("blanc_dinde_tranche", 110), ("wrap", 60), ("fromage_frais_leger", 30), ("salade", 40)], "1. Tartiner le wrap de fromage frais.\n2. Dinde, bâtonnets de concombre, rouler serré.\n3. Tient 24 h au frais.")
-solo("fromage-blanc-banane-granola", "Fromage blanc, banane et granola", "collation", "skyr",
-  [ing("fromage blanc 0 %", 320, store=GMS, scope="athlete"), ing("banane", 1, "piece", scope="athlete"), ing("muesli sans sucres ajoutés", 30, store=GMS, scope="athlete")],
-  [("fb0", 320), ("banane", 120), ("muesli", 30)], "1. Fromage blanc dans une boîte.\n2. Banane en rondelles, muesli à part.\n3. Goûter des jours de grosse séance.", colors=("jaune", "rouge"))
+solo("fromage-blanc-banane-granola", "Fromage blanc, banane et flocons d'avoine", "collation", "skyr",
+  [ing("fromage blanc 0 %", 320, store=GMS, scope="athlete"), ing("banane", 1, "piece", scope="athlete"), ing("flocons d'avoine", 30, store=GMS, scope="athlete")],
+  [("fb0", 320), ("banane", 120), ("avoine", 30)], "1. Fromage blanc dans une boîte.\n2. Banane en rondelles, flocons à part.\n3. Goûter des jours de grosse séance.", colors=("jaune", "rouge"))
 solo("shake-recup-lait-banane", "Shake lait, whey et banane", "collation", "whey",
   [ing("whey nature", 20, store=WEB, scope="athlete"), ing("lait demi-écrémé", 300, "ml", GMS, "athlete"), ing("banane", 1, "piece", scope="athlete")],
   [("whey", 20), ("lait", 300), ("banane", 110)], "1. Mixer lait, whey nature et banane au blender (arôme au choix : cacao, cannelle, vanille).\n2. Boire frais ; au bureau, shaker avec la banane à croquer à côté.", colors=("jaune", "rouge"), appliance="blender")
@@ -1040,11 +1040,11 @@ main("poulet-georgien-tomates-coriandre", "Tchakhokhbili : poulet géorgien aux 
   [("cuisse_poulet", 190), ("tomate", 220), ("oignon", 50), ("ail", 3)],
   "1. Dorer le poulet 5 min dans la Doufeu, sans matière grasse ajoutée.\n2. Oignons encore surgelés, tomates en quartiers, ail, sel : aucune eau, le poulet cuit dans le jus des tomates.\n3. Couvercle rempli de glaçons, 45 min à feu doux.\n4. Beaucoup d'herbes hors du feu : c'est elles qui font le plat. " + BOX3,
   active=10, auto=45, yield_=3, storage=FREEZE, kids="Couper les tomates (couteau à bout rond)", starch=("pomme_de_terre", "quinoa", "riz_basmati"))
-main("tajine-poulet-butternut-pruneaux", "Tajine de poulet, butternut et pruneaux à la cannelle", "poulet", "cocotte_doufeu",
-  meat("hauts de cuisse de poulet sans peau") + [ing("butternut en cubes surgelée", 900, store=PI), ONION(200), ing("pruneaux dénoyautés", 100, store=GMS),
+main("tajine-poulet-butternut-pruneaux", "Tajine de poulet, butternut et pommes au miel et à la cannelle", "poulet", "cocotte_doufeu",
+  meat("hauts de cuisse de poulet sans peau") + [ing("butternut en cubes surgelée", 900, store=PI), ONION(200), ing("pommes", 300, store=GF), ing("miel", 25, store=GMS, pantry=True),
    ing("amandes", 40, store=GMS), ing("ras el hanout doux", 6, store=GMS), ing("cannelle", 3, store=GMS, pantry=True), ing("bouillon de volaille", 200, "ml", GMS, pantry=True)],
-  [("cuisse_poulet", 180), ("butternut", 160), ("oignon", 35), ("pruneau", 17), ("amandes", 6)],
-  "1. Poulet, ras el hanout et cannelle 5 min dans la Doufeu.\n2. Oignons et butternut encore surgelés, pruneaux, bouillon.\n3. Couvercle rempli de glaçons, 45 min à feu doux.\n4. Amandes concassées au moment de servir. " + BOX3,
+  [("cuisse_poulet", 180), ("butternut", 160), ("oignon", 35), ("pomme", 51), ("miel", 4), ("amandes", 6)],
+  "1. Poulet, ras el hanout et cannelle 5 min dans la Doufeu.\n2. Oignons et butternut encore surgelés, pommes en gros quartiers, miel, bouillon.\n3. Couvercle rempli de glaçons, 45 min à feu doux.\n4. Amandes concassées au moment de servir. " + BOX3,
   active=10, auto=45, yield_=3, storage=FREEZE, kids="Concasser les amandes", starch=("semoule", "quinoa", "riz_basmati"))
 main("mafe-poulet-leger-carottes", "Mafé de poulet léger, sauce cacahuète-tomate (Mali)", "poulet", "monsieur_cuisine",
   meat("filets de poulet") + [CAROT(700), ONION(), ing("coulis de tomate", 400, store=GMS), ing("beurre de cacahuète sans sucre ajouté", 90, store=GMS),
@@ -1216,9 +1216,9 @@ solo("semoule-lait-fleur-oranger-pistaches", "Semoule au lait à la fleur d'oran
 solo("cottage-ananas-menthe", "Cottage cheese, ananas et menthe", "collation", "skyr",
   [ing("cottage cheese", 310, store=GMS, scope="athlete"), ing("ananas au naturel en morceaux", 130, store=GMS, scope="athlete"), ing("menthe", 1, "piece", scope="athlete")],
   [("cottage", 310), ("ananas", 130)], "1. Cottage cheese dans une boîte.\n2. Ananas égoutté, menthe, un tour de poivre si tu aimes.\n3. Se transporte au bureau.", colors=("vert", "jaune"))
-solo("skyr-dattes-beurre-cacahuete", "Skyr, dattes et beurre de cacahuète", "collation", "skyr",
-  [ing("skyr 0 %", 350, store=GMS, scope="athlete"), ing("dattes dénoyautées", 25, store=GMS, scope="athlete"), ing("beurre de cacahuète sans sucre ajouté", 15, store=GMS, scope="athlete")],
-  [("skyr", 350), ("datte", 25), ("beurre_cacahuete", 15)], "1. Skyr dans une boîte.\n2. Dattes en morceaux, beurre de cacahuète en filet.\n3. Une pincée de sel : goût caramel.", colors=("vert", "jaune"))
+solo("skyr-dattes-beurre-cacahuete", "Skyr, pomme et beurre de cacahuète", "collation", "skyr",
+  [ing("skyr 0 %", 350, store=GMS, scope="athlete"), ing("pomme", 1, "piece", scope="athlete"), ing("beurre de cacahuète sans sucre ajouté", 15, store=GMS, scope="athlete")],
+  [("skyr", 350), ("pomme", 130), ("beurre_cacahuete", 15)], "1. Skyr dans une boîte.\n2. Pomme en dés, beurre de cacahuète en filet.\n3. Une pincée de sel.", colors=("vert", "jaune"))
 solo("skyr-orange-cannelle-pistaches", "Skyr à l'orange, cannelle et pistaches", "collation", "skyr",
   [ing("skyr 0 %", 370, store=GMS, scope="athlete"), ing("orange", 1, "piece", scope="athlete"), ing("pistaches sans sel", 12, store=GMS, scope="athlete"), ing("cannelle", 1, store=GMS, scope="athlete", pantry=True)],
   [("skyr", 370), ("orange", 130), ("pistache", 12)], "1. Orange pelée en rondelles, cannelle (le dessert marocain).\n2. Sur le skyr, avec les pistaches.\n3. Se transporte au bureau.")

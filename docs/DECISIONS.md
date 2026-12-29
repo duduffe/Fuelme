@@ -934,3 +934,11 @@ But : reprendre confiance en relisant, un jour de doute, ce qui a été fait pou
 - **`/preuves`** : les sept dernières, puis les plus anciennes ; on peut aussi y noter celle du jour (vacances, message manqué).
 - **À part** : aucun effet sur les séries, les plaisirs, le bilan ou « Journée suivie ». La série « Repas » ne change pas (choix de l'Athlète, à revoir si elle ne lui convient pas).
 - Code : `src/domain/careProof.ts`, `services/careProofs.ts`, `telegram/careMessages.ts`, table `care_proofs`. Tests : `careProof.test.ts`, `telegram/bot.test.ts`, `telegram/telegram.test.ts`.
+
+## Plus de fruits séchés (29 décembre 2026)
+Demande de l'Athlète : « J'aime ni les dattes ni les pruneaux […] Les dattes dans des barres ça va », puis raisins secs et figues sèches, « je suis pas très fruits secs ». Règle : aucun fruit séché dans le catalogue ; dattes permises dans une barre seulement. Noix, amandes et autres oléagineux ne changent pas.
+- **Tajine de poulet et butternut** : 100 g de pruneaux → 300 g de pommes et 25 g de miel. Glucides de la part Athlète inchangés (21 g).
+- **Skyr et beurre de cacahuète** : 25 g de dattes → 1 pomme (33 → 32 g de glucides).
+- **Smoothie bowl** et **fromage blanc-banane** : muesli → même poids de flocons d'avoine (1 g de glucides en moins). Sur les 95 mueslis vendus en France relevés sur Open Food Facts, presque aucun n'est à la fois sans fruits séchés et sans sucre ajouté.
+- Les identifiants des fiches (`…-pruneaux`, `…-dattes-…`, `…-granola`) ne changent pas, pour ne pas créer de doublon. Base déjà installée : correction `2026-12-sans-fruits-seches`, une seule fois, même sur une fiche modifiée qui en contient encore ; note, saison et retrait du menu sont gardés. Les recettes saisies à la main ne sont pas touchées.
+- Valeurs : [Ciqual](https://ciqual.anses.fr/). Les nouvelles versions n'ont pas été goûtées. Tests : `seedCatalog.test.ts`, `db/db.test.ts`.

@@ -242,6 +242,13 @@ export const CATALOG_FIXES: readonly { id: string; slugs: readonly string[]; for
       "tartines-jambon-fromage-blanc-pomme", "tartines-levantines-oeufs-durs-concombre", "wrap-dinde-fromage-frais", "wrap-omelette-dinde",
     ],
   },
+  {
+    // 29 décembre 2026, « je suis pas très fruits secs » : plus aucun fruit séché (dattes, pruneaux ; muesli, qui en contient
+    // presque toujours). Les identifiants des fiches ne changent pas. Une fiche modifiée qui en contient encore est remplacée.
+    id: "2026-12-sans-fruits-seches",
+    slugs: ["tajine-poulet-butternut-pruneaux", "skyr-dattes-beurre-cacahuete", "smoothie-bowl-banane-granola", "fromage-blanc-banane-granola"],
+    forceIfIngredient: /dattes|pruneaux|muesli sans sucres ajoutés/i,
+  },
 ];
 
 export type CatalogFixResult = { updated: string[]; kept: string[] };
