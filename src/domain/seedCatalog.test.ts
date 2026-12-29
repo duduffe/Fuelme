@@ -33,12 +33,11 @@ const week = (cs: DayColor[], office = [true, true, true, true, true, false, fal
   }));
 
 describe("catalogue de départ (seed_recipes.json)", () => {
-  it("aucun fruit séché, ni muesli qui en contient (Athlète, 29 décembre 2026) ; les dattes restent permises dans une barre", () => {
-    const dried = /\b(dattes?|pruneaux?|raisins?|figues?|cranberr(y|ies)|canneberges?|muesli|granola)\b|\b(abricots?|bananes?|pommes?|mangues?|fruits?) (secs?|seche?e?s?)\b/;
-    const found = catalog.flatMap((r) =>
-      [r.title, r.steps_md, ...r.ingredients.map((i) => i.name)].map(normalizeText)
-        .map((t) => (/\bbarres?\b/.test(normalizeText(r.title)) ? t.replace(/\bdattes?\b/g, "") : t))
-        .filter((t) => dried.test(t)).map((t) => `${r.slug} : ${t}`));
+  it("aucun fruit séché en collation (Athlète, 29 décembre 2026) ; permis dans un plat composé, et les dattes dans une barre", () => {
+    const dried = /\b(dattes?|pruneaux?|raisins?|figues?|cranberr(y|ies)|canneberges?)\b|\b(abricots?|bananes?|pommes?|mangues?|fruits?) (secs?|seche?e?s?)\b/;
+    const snacks = catalog.filter((r) => r.slots.includes("collation") && !/\bbarres?\b/.test(normalizeText(r.title)));
+    const found = snacks.flatMap((r) =>
+      [r.title, r.steps_md, ...r.ingredients.map((i) => i.name)].map(normalizeText).filter((t) => dried.test(t)).map((t) => `${r.slug} : ${t}`));
     expect(found).toEqual([]);
   });
 

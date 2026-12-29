@@ -5141,7 +5141,7 @@
   },
   {
    "slug": "smoothie-bowl-banane-granola",
-   "title": "Smoothie bowl banane-fruits rouges et flocons d'avoine",
+   "title": "Smoothie bowl banane-fruits rouges et granola",
    "slots": [
     "petit_dejeuner"
    ],
@@ -5162,7 +5162,7 @@
    "ingredients": [
     {
      "name": "skyr 0 %",
-     "quantity": 185,
+     "quantity": 200,
      "unit": "g",
      "store": "gms",
      "scope": "athlete"
@@ -5189,7 +5189,7 @@
      "scope": "athlete"
     },
     {
-     "name": "flocons d'avoine",
+     "name": "muesli sans sucres ajoutés",
      "quantity": 40,
      "unit": "g",
      "store": "gms",
@@ -5198,11 +5198,11 @@
    ],
    "macros_athlete": {
     "protein_g": 39,
-    "carbs_g": 68,
+    "carbs_g": 69,
     "fat_g": 4,
-    "leucine_g": 3.6
+    "leucine_g": 3.7
    },
-   "steps_md": "1. Mixer skyr, whey, banane et fruits rouges au blender.\n2. Verser dans un bol, flocons d'avoine par-dessus.\n3. Au bureau : dans un bocal au frais, flocons d'avoine dans un petit pot."
+   "steps_md": "1. Mixer skyr, whey, banane et fruits rouges au blender.\n2. Verser dans un bol, muesli par-dessus.\n3. Au bureau : dans un bocal au frais, muesli dans un petit pot."
   },
   {
    "slug": "skyr-compote-amandes",
@@ -5367,7 +5367,7 @@
   },
   {
    "slug": "fromage-blanc-banane-granola",
-   "title": "Fromage blanc, banane et flocons d'avoine",
+   "title": "Fromage blanc, banane et granola",
    "slots": [
     "collation"
    ],
@@ -5388,7 +5388,7 @@
    "ingredients": [
     {
      "name": "fromage blanc 0 %",
-     "quantity": 470,
+     "quantity": 485,
      "unit": "g",
      "store": "gms",
      "scope": "athlete"
@@ -5401,7 +5401,7 @@
      "scope": "athlete"
     },
     {
-     "name": "flocons d'avoine",
+     "name": "muesli sans sucres ajoutés",
      "quantity": 30,
      "unit": "g",
      "store": "gms",
@@ -5410,11 +5410,11 @@
    ],
    "macros_athlete": {
     "protein_g": 39,
-    "carbs_g": 61,
+    "carbs_g": 62,
     "fat_g": 3,
     "leucine_g": 3.6
    },
-   "steps_md": "1. Fromage blanc dans un bol, banane en rondelles, flocons d'avoine par-dessus.\n2. Au bureau : fromage blanc dans une boîte, flocons d'avoine dans un petit pot, banane dans le sac."
+   "steps_md": "1. Fromage blanc dans un bol, banane en rondelles, muesli par-dessus.\n2. Au bureau : fromage blanc dans une boîte, muesli dans un petit pot, banane dans le sac."
   },
   {
    "slug": "shake-recup-lait-banane",
@@ -13685,7 +13685,7 @@
   },
   {
    "slug": "tajine-poulet-butternut-pruneaux",
-   "title": "Tajine de poulet, butternut et pommes au miel et à la cannelle",
+   "title": "Tajine de poulet, butternut et pruneaux à la cannelle",
    "slots": [
     "diner",
     "dejeuner"
@@ -13707,7 +13707,7 @@
    "ingredients": [
     {
      "name": "hauts de cuisse de poulet sans peau",
-     "quantity": 930,
+     "quantity": 900,
      "unit": "g",
      "store": "ferme_collonges",
      "scope": "famille"
@@ -13734,19 +13734,11 @@
      "scope": "famille"
     },
     {
-     "name": "pommes",
-     "quantity": 300,
-     "unit": "g",
-     "store": "grand_frais",
-     "scope": "famille"
-    },
-    {
-     "name": "miel",
-     "quantity": 25,
+     "name": "pruneaux dénoyautés",
+     "quantity": 100,
      "unit": "g",
      "store": "gms",
-     "scope": "famille",
-     "pantry": true
+     "scope": "famille"
     },
     {
      "name": "amandes",
@@ -13794,7 +13786,7 @@
     "fat_g": 12,
     "leucine_g": 3.1
    },
-   "steps_md": "1. Poulet, ras el hanout et cannelle 5 min dans la Doufeu.\n2. Oignons et butternut encore surgelés, pommes en gros quartiers, miel, bouillon.\n3. Couvercle rempli de glaçons, 45 min à feu doux.\n4. Amandes concassées par-dessus, dans chaque boîte. Un dîner + deux boîtes ; se congèle très bien.",
+   "steps_md": "1. Poulet, ras el hanout et cannelle 5 min dans la Doufeu.\n2. Oignons et butternut encore surgelés, pruneaux, bouillon.\n3. Couvercle rempli de glaçons, 45 min à feu doux.\n4. Amandes concassées par-dessus, dans chaque boîte. Un dîner + deux boîtes ; se congèle très bien.",
    "kids_task": "Concasser les amandes",
    "storage": {
     "mode": "congelateur",

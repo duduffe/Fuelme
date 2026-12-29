@@ -243,11 +243,11 @@ export const CATALOG_FIXES: readonly { id: string; slugs: readonly string[]; for
     ],
   },
   {
-    // 29 décembre 2026, « je suis pas très fruits secs » : plus aucun fruit séché (dattes, pruneaux ; muesli, qui en contient
-    // presque toujours). Les identifiants des fiches ne changent pas. Une fiche modifiée qui en contient encore est remplacée.
-    id: "2026-12-sans-fruits-seches",
-    slugs: ["tajine-poulet-butternut-pruneaux", "skyr-dattes-beurre-cacahuete", "smoothie-bowl-banane-granola", "fromage-blanc-banane-granola"],
-    forceIfIngredient: /dattes|pruneaux|muesli sans sucres ajoutés/i,
+    // 29 décembre 2026, fruits séchés : « je veux pas les prendre direct seuls en collation ». Le skyr aux dattes passe à la
+    // pomme (l'identifiant de la fiche ne change pas) ; les plats composés, comme le tajine aux pruneaux, restent.
+    id: "2026-12-collations-sans-fruits-seches",
+    slugs: ["skyr-dattes-beurre-cacahuete"],
+    forceIfIngredient: /dattes/i,
   },
 ];
 
