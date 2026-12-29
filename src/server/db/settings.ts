@@ -5,7 +5,7 @@ import { STARCHES } from "@/domain/recipe.schema";
 import { WEEK_TARGETS } from "@/domain/weekGoals";
 import { eq, sql } from "drizzle-orm";
 import { z } from "zod";
-import { MEAL_SCHEDULE } from "@/domain/constants";
+import { DEFAULT_LIGHT_WEEKS, MEAL_SCHEDULE } from "@/domain/constants";
 import { EASING_BY } from "@/domain/velocity";
 import { PARTNER_RULES } from "@/domain/partner";
 import { LEAVE_RULES } from "@/domain/leave";
@@ -219,6 +219,8 @@ export const SETTINGS_SCHEMA = {
   vacations: z.array(z.object({ id: z.string().max(40), from: isoDate, to: isoDate })).max(200).default([]),
   /** Plan de saison (`domain/season.ts`) : étapes calculées à partir de quatre dates. */
   season_plan: z.object({ enabled: z.boolean(), start: isoDate, launch: isoDate, lossUntil: isoDate, race: isoDate }).default({ ...DEFAULT_SEASON }),
+  /** Semaines légères du plan d'entraînement (leur lundi) : la musculation sans vélotaf y laisse le jour en Vert. */
+  light_weeks: z.array(isoDate).max(30).default([...DEFAULT_LIGHT_WEEKS]),
   /** Qui allège les séances après une mauvaise nuit (`domain/velocity.ts`). */
   session_easing: z.enum(EASING_BY).default("fuelme"),
   /** Règles du lancement cochées, par jour. */

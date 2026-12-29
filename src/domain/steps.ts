@@ -448,6 +448,9 @@ function cookingSteps(b: Pick<BatchDay, "href" | "span" | "running" | "done">, n
 }
 
 function sessionSteps(input: Pick<StepsInput, "plan" | "goMin">, sessions: readonly SessionEval[]): Draft[] {
+  // Séance avant le petit-déjeuner : l'accueil ne montre que la consigne suivante, elle dit donc quand il vient.
+  const breakfast = input.plan.intakes.find((i) => i.kind === "petit_dejeuner")?.time;
+  const lastBefore = breakfast ? sessions.filter((e) => toMinutes(e.end) <= toMinutes(breakfast)).at(-1) : undefined;
   return sessions.map((e) => {
     const fuel = input.plan.intraFueling.find((f) => f.workoutId === e.workout.id);
     const what = GENERIC_TITLES.includes(normalizeText(e.workout.title)) ? "" : `${e.workout.title} : `;
@@ -458,6 +461,7 @@ function sessionSteps(input: Pick<StepsInput, "plan" | "goMin">, sessions: reado
     if (fuel) lines.push({ text: bottleOf(fuel).count > 1 ? "Bois tes gourdes pendant la séance." : "Bois ta gourde pendant la séance." });
     const bananas = fuel ? rideBananas(fuel) : 0;
     if (bananas > 0) lines.push({ text: `Mange ${bananasText(bananas)} en plus, par petits morceaux.` });
+    if (breakfast && e === lastBefore) lines.push({ text: `Petit-déjeuner après, à ${clock(breakfast)}.` });
     return { id: `seance:${e.workout.id}`, kind: "seance", time: fromMinutes(Math.max(0, toMinutes(e.start) - input.goMin)), until: e.end, title: sessionOrder(e), lines, logKeys: [] };
   });
 }

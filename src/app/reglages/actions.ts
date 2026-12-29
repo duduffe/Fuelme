@@ -5,7 +5,7 @@ import { parseCustomMantras, parseRewards } from "@/domain/motivation";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { MEAL_SLOTS } from "@/domain/types";
-import { addDays, isoWeekday } from "@/domain/time";
+import { addDays, isoWeekday, weekStart } from "@/domain/time";
 import { setSetting } from "@/server/db/settings";
 import { localNow, requireRole } from "@/server/guard";
 import { lutealFor } from "@/server/plan";
@@ -101,6 +101,9 @@ export async function saveSettingsAction(fd: FormData) {
       const seasonError = season.enabled ? validateSeason(season) : null;
       if (seasonError) throw { issues: [{ message: seasonError }] };
       setSetting(db, "season_plan", season);
+      // N'importe quel jour de la semaine convient ; une date vide retire la semaine.
+      const lightWeeks = fd.getAll("light_week").map(String);
+      if (lightWeeks.length > 0) setSetting(db, "light_weeks", [...new Set(lightWeeks.filter(Boolean).map(weekStart))].sort());
       setSetting(db, "creatine_reminder", { enabled: fd.get("creatine_enabled") === "on", doseG: Number(fd.get("creatine_dose_g") ?? 3) });
       setSetting(db, "mantras_enabled", fd.get("mantras_enabled") === "on");
       setSetting(db, "session_go_min", Number(fd.get("session_go_min") ?? 5));

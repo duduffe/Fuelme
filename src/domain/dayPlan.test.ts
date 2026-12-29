@@ -624,11 +624,13 @@ describe("tampon avant une séance à jeun (17 décembre 2026) et shaker réglab
     const t = tampon(computeDayPlan(planInput({ workouts: { yesterday: [], today: [w], tomorrow: [] } })));
     expect(t).toMatchObject({ time: "05:45", protein: { value: 0 }, carbsG: 30 });
   });
-  it("musculation de 45 min à 06h30, petit-déjeuner dans l'heure → pas de tampon ; à 05h30 (petit-déjeuner 1 h 35 après) → tampon", () => {
-    const w = wo({ discipline: "strength", durationMin: 45, startTime: "06:30" });
-    expect(tampon(computeDayPlan(planInput({ workouts: { yesterday: [], today: [w], tomorrow: [] } })))).toBeUndefined();
-    const early = wo({ discipline: "strength", durationMin: 45, startTime: "05:30" });
-    expect(tampon(computeDayPlan(planInput({ workouts: { yesterday: [], today: [early], tomorrow: [] } })))).toMatchObject({ time: "05:15", carbsG: 30 });
+  it("jamais à jeun (29 décembre 2026) : toute séance avant le petit-déjeuner, même facile et courte, a son tampon", () => {
+    for (const discipline of ["strength", "run", "swim", "ride"] as const)
+      for (const durationMin of [30, 35, 45])
+        for (const [startTime, time] of [["05:30", "05:15"], ["06:30", "06:15"]] as const) {
+          const w = wo({ discipline, durationMin, startTime });
+          expect(tampon(computeDayPlan(planInput({ workouts: { yesterday: [], today: [w], tomorrow: [] } })))).toMatchObject({ time, carbsG: 30 });
+        }
   });
   it("vélotaf seul un jour de Bureau → pas de tampon", () => {
     expect(tampon(computeDayPlan(planInput({ office: { yesterday: false, today: true, tomorrow: false } })))).toBeUndefined();

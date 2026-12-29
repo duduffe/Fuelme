@@ -51,7 +51,7 @@ describe("les consignes d'une journée, depuis la base", () => {
     generateWeek(db, MON, at("18:00", "2026-12-25"));
     const menu = JSON.stringify(getWeek(db, MON));
     const times = () => loadSteps(db, MON, early).steps.map((s) => `${s.id.split(":").slice(0, 2).join(":").replace(/^seance.*/, "seance")} ${s.time}`);
-    expect(times().slice(0, 2)).toEqual(["seance 06:55", "prise:petit_dejeuner 07:50"]);
+    expect(times().slice(0, 2)).toEqual(["prise:tampon 06:45", "seance 06:55"]);
     setWorkMode(db, MON, "leave");
     expect(times().slice(0, 2)).toEqual(["prise:petit_dejeuner 09:30", "seance 10:25"]);
     expect(loadSteps(db, MON, early).steps[0]!.lines[0]!.text).toBe("Pèse-toi avant de manger.");
@@ -60,7 +60,8 @@ describe("les consignes d'une journée, depuis la base", () => {
     expect(times().slice(0, 2)).toEqual(["prise:petit_dejeuner 08:30", "seance 09:25"]);
     // Une heure choisie dans « Un imprévu ? » gagne toujours.
     moveWorkout(db, id, "07:00", early);
-    expect(times()[0]).toBe("seance 06:55");
+    expect(times().slice(0, 2)).toEqual(["prise:tampon 06:45", "seance 06:55"]);
+    expect(loadSteps(db, MON, early).steps[1]!.lines.at(-1)!.text).toBe("Petit-déjeuner après, à 8 h 30.");
   });
 
   it("vacances : la séance seulement, et rien à valider ; la veille au soir l'annonce", () => {

@@ -217,7 +217,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
             <input type="time" name="leave_breakfast" defaultValue={getSetting(db, "leave_breakfast")} min={LEAVE_RULES.earliest} max={LEAVE_RULES.latest} required className={input} />
           </label>
           <p className="mt-1 text-xs text-zinc-500">
-            Rien avant cette heure : une séance prévue plus tôt passe une heure après le petit-déjeuner. Les autres repas suivent les horaires de Télétravail.
+            Toujours en premier : une séance prévue avant, ou dans l&apos;heure qui suit, passe une heure après. Les autres repas suivent les horaires de Télétravail.
           </p>
         </Card>
 
@@ -338,6 +338,19 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
             perte de plus de 0,5 % par semaine ; semaine d&apos;entretien le {nextSeasonMaintenance(season, goal, today).split("-").reverse().join("/")}, puis toutes les 8 semaines.</>}
           </p>
           <div className="mt-4 border-t border-zinc-100 pt-3 dark:border-zinc-800">
+            <h3 className="text-sm font-semibold">Semaines légères</h3>
+            {[...getSetting(db, "light_weeks"), ""].map((monday, i) => (
+              <label key={monday || "new"} className="flex min-h-11 items-center justify-between gap-3 text-sm">
+                {monday ? `Semaine ${i + 1}, à partir du` : "Ajouter une semaine"}
+                <input type="date" name="light_week" defaultValue={monday} className={`${input} w-40`} />
+              </label>
+            ))}
+            <p className="mt-1 text-xs text-zinc-500">
+              Du lundi au dimanche, un jour de musculation sans vélotaf reste Vert : moins de féculents, plus de déficit. Efface une date pour retirer la semaine.
+              Ces dates viennent de ton plan Velocity : change-les ici si le plan bouge.
+            </p>
+          </div>
+          <div className="mt-4 border-t border-zinc-100 pt-3 dark:border-zinc-800">
             <label className="flex min-h-11 items-center justify-between gap-3 text-sm font-semibold">
               Plan jusqu&apos;à la course
               <input type="checkbox" name="season_enabled" defaultChecked={season.enabled} className="h-6 w-6" />
@@ -373,7 +386,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
             <input type="number" name="shaker_protein_g" min={30} max={40} step={1} defaultValue={getSetting(db, "shaker_protein_g")} required className={`${input} w-24`} />
           </label>
           <p className="text-xs text-zinc-500">
-            Tampon avant une séance à jeun : 30 g de glucides, seulement avant une séance intense, de plus de 45 min, ou si le petit-déjeuner arrive plus d'1 h après la fin (rien avant le vélotaf).
+            Tampon avant une séance à jeun : 30 g de glucides avant toute séance placée avant le petit-déjeuner (rien avant le vélotaf ni le mouvement du matin).
             Le shaker est une protéine d'effort, en plus de la cible de 160–175 g des plats. Pas de shaker quand un repas suit dans les 2 h.
           </p>
         </Card>

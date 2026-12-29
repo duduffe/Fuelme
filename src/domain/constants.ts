@@ -268,11 +268,14 @@ export const HIPRO_BOTTLE = { weightG: 300, proteinG: 25, carbsG: 16 } as const;
 /** Grammes de poudre Clear Whey à peser pour une dose de protéines. */
 export const clearWheyPowderG = (proteinG: number) => Math.round(proteinG / CLEAR_WHEY_PROTEIN_RATIO);
 
+/**
+ * Semaines légères du plan d'entraînement (leur lundi), communiquées par Velocity le 29 décembre 2026. Rien ne les marque
+ * dans intervals.icu : valeur de départ, à changer dans Réglages si le plan bouge.
+ */
+export const DEFAULT_LIGHT_WEEKS = ["2026-12-28", "2027-02-01", "2027-02-22"] as const;
+
 export const PRE_EFFORT_BUFFER = {
   leadMin: 15,
-  /** Séance facile jusqu'à 45 min : pas de tampon si le petit-déjeuner suit dans l'heure. */
-  easyMaxMin: 45,
-  breakfastWithinMin: 60,
   /**
    * Glucides seuls (17 décembre 2026 ; avant : 15 g de protéines, + 30 g de glucides avant le cardio). Les 4 prises
    * de 40 g couvrent les protéines ; ce qui compte avant une séance à jeun, ce sont 20 à 30 g de glucides.
