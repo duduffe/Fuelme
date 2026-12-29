@@ -268,6 +268,12 @@ export const HIPRO_BOTTLE = { weightG: 300, proteinG: 25, carbsG: 16 } as const;
 /** Grammes de poudre Clear Whey à peser pour une dose de protéines. */
 export const clearWheyPowderG = (proteinG: number) => Math.round(proteinG / CLEAR_WHEY_PROTEIN_RATIO);
 
+/**
+ * Semaines légères du plan d'entraînement (leur lundi), communiquées par Velocity le 29 décembre 2026. Rien ne les marque
+ * dans intervals.icu : valeur de départ, à changer dans Réglages si le plan bouge.
+ */
+export const DEFAULT_LIGHT_WEEKS = ["2026-12-28", "2027-02-01", "2027-02-22"] as const;
+
 export const PRE_EFFORT_BUFFER = {
   leadMin: 15,
   /**

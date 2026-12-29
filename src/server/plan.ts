@@ -6,7 +6,7 @@ import { effectiveStart } from "@/domain/sessions";
 import { SKIPPED } from "@/domain/offPlan";
 import { EVENING_RULES } from "@/domain/evening";
 import { dinnerAfterTrip } from "@/domain/steps";
-import { addDays, isoWeekday, type IsoDate, type LocalNow } from "@/domain/time";
+import { addDays, isoWeekday, weekStart, type IsoDate, type LocalNow } from "@/domain/time";
 import { isRetentionPhase, lutealState, type LutealState } from "@/domain/luteal";
 import type { CommuteMode } from "@/domain/constants";
 import type { Db } from "./db/client";
@@ -141,6 +141,7 @@ export function loadDayPlan(db: Db, date: IsoDate, now: LocalNow): DayPlan {
     },
     office: { yesterday: isOfficeDay(db, y), today: today.office, tomorrow: tomorrow.office },
     ...(today.leave ? { leave: { breakfast: getSetting(db, "leave_breakfast") } } : {}),
+    lightWeek: getSetting(db, "light_weeks").includes(weekStart(date)),
     travel: { today: today.travel, tomorrow: tomorrow.travel },
     commute: commuteFor(db, date).mode,
     commuteAround: { yesterday: commuteFor(db, y).mode, tomorrow: commuteFor(db, t).mode },

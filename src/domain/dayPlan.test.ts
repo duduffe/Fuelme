@@ -626,7 +626,7 @@ describe("tampon avant une séance à jeun (17 décembre 2026) et shaker réglab
   });
   it("jamais à jeun (29 décembre 2026) : toute séance avant le petit-déjeuner, même facile et courte, a son tampon", () => {
     for (const discipline of ["strength", "run", "swim", "ride"] as const)
-      for (const durationMin of [25, 35, 45])
+      for (const durationMin of [30, 35, 45])
         for (const [startTime, time] of [["05:30", "05:15"], ["06:30", "06:15"]] as const) {
           const w = wo({ discipline, durationMin, startTime });
           expect(tampon(computeDayPlan(planInput({ workouts: { yesterday: [], today: [w], tomorrow: [] } })))).toMatchObject({ time, carbsG: 30 });

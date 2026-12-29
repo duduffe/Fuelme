@@ -75,3 +75,20 @@ describe("classification Vert / Jaune / Rouge", () => {
     expect(upgradeColor("rouge")).toBe("rouge");
   });
 });
+
+describe("semaine légère : la musculation sans vélotaf reste en Vert (29 décembre 2026)", () => {
+  const strength = (durationMin = 35) => wo({ discipline: "strength", durationMin, startTime: "10:30" });
+  const light = (ws: Workout[], afterLongRide = false) => classifyDay(evaluateSessions(ws, false), afterLongRide, true);
+  it("musculation seule → Vert ; hors semaine légère → Jaune", () => {
+    expect(light([strength()])).toMatchObject({ color: "vert", kind: "vert", reasons: ["Semaine légère : musculation 35 min, sans vélotaf"] });
+    expect(light([strength()]).light).toBeUndefined();
+    expect(classify([strength()]).kind).toBe("jaune_force");
+  });
+  it("toute autre raison garde sa couleur : cardio, HIIT, course, lendemain de long vélo, Rouge", () => {
+    expect(light([strength(), ride(80)]).kind).toBe("jaune_endurance");
+    expect(light([strength(), ride(20, 20, { title: "HIIT" })]).kind).toBe("jaune_force");
+    expect(light([strength(), wo({ discipline: "run", durationMin: 40, tssPlanned: 30, startTime: "16:00" })]).color).toBe("jaune");
+    expect(light([strength()], true).kind).toBe("jaune_force");
+    expect(light([strength(), ride(150, 180)]).color).toBe("rouge");
+  });
+});

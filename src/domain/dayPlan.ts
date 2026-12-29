@@ -188,6 +188,8 @@ export interface DayPlanInput {
   travel?: { today: boolean; tomorrow: boolean };
   /** Congés à la maison : la journée commence au petit-déjeuner, à cette heure. */
   leave?: { breakfast: HHMM };
+  /** Semaine légère du plan : la musculation sans vélotaf laisse le jour en Vert. */
+  lightWeek?: boolean;
   /** Transport un jour de Bureau (défaut : vélotaf). */
   commute?: CommuteMode;
   /** Transport de la veille / du lendemain (détection du vélotaf ces jours-là). */
@@ -423,7 +425,7 @@ export function computeDayPlan(rawInput: DayPlanInput): DayPlan {
   );
 
   const yesterday = evaluateSessions(input.workouts.yesterday, input.office.yesterday && input.commuteAround?.yesterday !== "voiture");
-  const classification = classifyDay(sessions, hasLongRide(yesterday));
+  const classification = classifyDay(sessions, hasLongRide(yesterday), !!input.lightWeek && !bike);
   const color = classification.color;
   const kind = classification.kind;
   const j1 = computeJ1(tomorrowForDinner);

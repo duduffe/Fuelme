@@ -37,8 +37,9 @@ function isEasyDay(cardio: readonly SessionEval[], tss: number, durationMin: num
  * Classification Vert / Jaune / Rouge sur le TSS cardio (vélotaf, mouvement quotidien et séances zappées
  * exclus). La musculation ne compte pas dans le TSS, mais 30 min ou plus font passer le jour en Jaune ; un HIIT court
  * le même jour s'ajoute à ces minutes. `afterLongRide` : lendemain d'une longue sortie vélo, déficit léger au plus.
+ * `strengthStaysGreen` : semaine légère sans vélotaf ce jour-là ; la musculation seule laisse alors le jour en Vert.
  */
-export function classifyDay(evals: readonly SessionEval[], afterLongRide = false): DayClassification {
+export function classifyDay(evals: readonly SessionEval[], afterLongRide = false, strengthStaysGreen = false): DayClassification {
   const cardio = evals.filter((e) => e.category === "cardio");
   // Seuils appliqués sur la valeur exacte ; arrondi à 0,1 uniquement pour l'affichage.
   const rawTss = cardio.reduce((s, e) => s + e.tss, 0);
@@ -76,7 +77,9 @@ export function classifyDay(evals: readonly SessionEval[], afterLongRide = false
     if (hiit)
       reasons.push(strengthMin === 0 ? `HIIT ${hiitMin} min` : `Musculation ${strengthMin} min${shortHiitMin > 0 ? ` et séance intense ${shortHiitMin} min` : ""}`);
     if (afterLongRide) reasons.push(`Lendemain d'un vélo de ${COLOR_RULES.dayAfterRideMinMin / 60} h ou plus`);
-    if (reasons.length > 0) color = "jaune";
+    const onlyStrength = strengthMin >= COLOR_RULES.strengthJauneMinMin && !endurance && !run && !afterLongRide && hiitMin + shortHiitMin === 0;
+    if (strengthStaysGreen && onlyStrength) reasons.splice(0, reasons.length, `Semaine légère : musculation ${strengthMin} min, sans vélotaf`);
+    else if (reasons.length > 0) color = "jaune";
     else if (easy) reasons.push(`Sport facile : cardio ${cardioDurationMin} min, TSS ${cardioTss}`);
     else reasons.push(`TSS cardio ${cardioTss} < ${COLOR_RULES.jauneMinTss}, sans intensité`);
   }

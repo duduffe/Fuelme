@@ -338,6 +338,19 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
             perte de plus de 0,5 % par semaine ; semaine d&apos;entretien le {nextSeasonMaintenance(season, goal, today).split("-").reverse().join("/")}, puis toutes les 8 semaines.</>}
           </p>
           <div className="mt-4 border-t border-zinc-100 pt-3 dark:border-zinc-800">
+            <h3 className="text-sm font-semibold">Semaines légères</h3>
+            {[...getSetting(db, "light_weeks"), ""].map((monday, i) => (
+              <label key={monday || "new"} className="flex min-h-11 items-center justify-between gap-3 text-sm">
+                {monday ? `Semaine ${i + 1}, à partir du` : "Ajouter une semaine"}
+                <input type="date" name="light_week" defaultValue={monday} className={`${input} w-40`} />
+              </label>
+            ))}
+            <p className="mt-1 text-xs text-zinc-500">
+              Du lundi au dimanche, un jour de musculation sans vélotaf reste Vert : moins de féculents, plus de déficit. Efface une date pour retirer la semaine.
+              Ces dates viennent de ton plan Velocity : change-les ici si le plan bouge.
+            </p>
+          </div>
+          <div className="mt-4 border-t border-zinc-100 pt-3 dark:border-zinc-800">
             <label className="flex min-h-11 items-center justify-between gap-3 text-sm font-semibold">
               Plan jusqu&apos;à la course
               <input type="checkbox" name="season_enabled" defaultChecked={season.enabled} className="h-6 w-6" />
