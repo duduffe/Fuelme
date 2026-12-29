@@ -92,6 +92,16 @@ describe("semaine sans…", () => {
     expect(having(db, "crevettes")).toEqual([]);
   });
 
+  it("sans plats asiatiques ni fruits séchés ni poisson : menu complet", () => {
+    const db = freshDb();
+    const without = ["plats asiatiques", "fruits séchés", "poisson"];
+    setWeekWish(db, WEEK, { without, cheap: false }, FRIDAY);
+    generateWeek(db, WEEK, FRIDAY);
+    expect(without.flatMap((f) => having(db, f))).toEqual([]);
+    expect(dishes(db).every((d) => d.recipe)).toBe(true);
+    expect(rescueDish(db, false, menuDays(db, WEEK, FRIDAY)[0]!.avoid!.diner)).toBeDefined();
+  });
+
   it("mot inconnu signalé", () => {
     expect(unknownFoods(freshDb(), ["crevettes", "topinambourg"])).toEqual(["topinambourg"]);
   });

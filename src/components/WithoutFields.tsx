@@ -13,6 +13,7 @@ export function WithoutFields({ defaults = [] }: { defaults?: readonly string[] 
           </label>
         ))}
       </div>
+      <p className="text-xs text-zinc-500">Fruits séchés : dattes, pruneaux, raisins. Fruits à coque : noix, amandes, pistaches.</p>
       <label className="flex flex-col gap-1">
         Autre chose
         <input

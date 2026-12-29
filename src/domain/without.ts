@@ -18,6 +18,8 @@ interface FoodGroup {
   asked: RegExp;
   /** Aliments de la famille (texte normalisé). */
   has: string;
+  /** Style de cuisine : mots cherchés en plus dans le seul titre du plat (« wok » y dit le style, pas dans « légumes pour le wok »). */
+  title?: string;
   /** Proposée d'un geste. */
   suggested?: true;
 }
@@ -49,13 +51,20 @@ const GROUPS: readonly FoodGroup[] = [
   { id: "fromage", label: "fromage", asked: /^fromages?$/, has: "fromages?(?! blanc)|emmental|feta|mozzarella|parmesan|comte|gruyere|ricotta|cottage|pesto" },
   {
     id: "fruits_a_coque", label: "fruits à coque", asked: /^(fruits? a coques?|noix|noisettes?|amandes?|pistaches?)$/, suggested: true,
-    has: "noix(?! (?:de (?:coco|muscade|saint|jambon|veau|porc|boeuf)|d'epaule))|noisettes?|amandes?|pistaches?|cajou|pecans?|macadamia|praline?|pesto",
+    has: "noix(?! (?:de (?:coco|muscade|saint|jambon|veau|porc|boeuf)|d'epaule))|noisettes?|amandes?|pistaches?|cajou|pecans?|macadamia|praline?|pesto|muesli|granola",
   },
+  // Distincts des fruits à coque : « fruits secs » veut dire l'un ou l'autre, et l'appli écarte alors les deux.
+  { id: "fruits_seches", label: "fruits séchés", asked: /^fruits? seches?$/, has: "dattes?|pruneaux?|(?:raisins?|abricots?|figues?|fruits?) (?:secs?|seche?s?)|cranberr(?:y|ies)|canneberges?|muesli|granola", suggested: true },
   { id: "cacahuetes", label: "cacahuètes", asked: /^(cacahuetes?|cacahouetes?|arachides?)$/, has: "cacahuetes?|cacahouetes?|arachides?", suggested: true },
   { id: "sesame", label: "sésame", asked: /^sesames?$/, has: "sesame|tahin|zaatar|houmous" },
   { id: "soja", label: "soja", asked: /^sojas?$/, has: "soja|miso|tofu|edamame|teriyaki|tamari" },
   { id: "celeri", label: "céleri", asked: /^celeris?$/, has: "celeris?|bouillons?" },
   { id: "alcool", label: "alcool", asked: /^(alcools?|vins?)$/, has: "(?<!vinaigre de )vins?|bieres?|(?<!vinaigre de )cidre|rhum|cognac|porto" },
+  {
+    id: "asiatique", label: "plats asiatiques", asked: /^(?:(?:types?|cuisines?|plats?|style) )?(?:asiatiques?|asie)$/, suggested: true,
+    has: "miso|citronnelle|cinq epices|teriyaki|nuoc mam|gochujang|hoisin|sauce (?:aigre douce|huitres?)",
+    title: "asiatiques?|wok|soja|gingembre|teriyaki|aigre doux|chinois(?:es?)?|chine|japon|japonais(?:es?)?|coree|coreen(?:ne)?s?|thaie?s?|thailande|vietnam|vietnamien(?:ne)?s?|laos|indonesie|bulgogi|bibimbap|bo bun|larb|gado gado|kung pao|satay|yakitori|donburi|nems?|ramen|sushis?",
+  },
   { id: "legumes_secs", label: "légumes secs", asked: /^(legumes? secs?|legumineuses?)$/, has: "lentilles?|haricots? (?:rouges?|blancs?|noirs?|secs)|pois (?:chiches?|casses?)|feves?" },
   { id: "pommes_de_terre", label: "pommes de terre", asked: /^(pommes? de terre|patates?)$/, has: "pommes? de terre|gnocchis?" },
   { id: "pommes", label: "pommes", asked: /^pommes?$/, has: "pommes?(?! de terre)" },
@@ -67,6 +76,7 @@ export const SUGGESTED_FOODS: readonly string[] = GROUPS.filter((g) => g.suggest
 const flat = (s: string) => normalizeText(s).replace(/[_\-/]+/g, " ").replace(/\s+/g, " ").trim();
 const words = (source: string) => new RegExp(`(?<![a-z])(?:${source})(?![a-z])`);
 
+const DRIED = /^fruits? secs?$/;
 const groupOf = (food: string) => { const f = flat(food); return GROUPS.find((g) => g.asked.test(f)); };
 
 const matchers = new Map<string, RegExp>();
@@ -82,7 +92,7 @@ function matcherOf(food: string): RegExp {
   return re;
 }
 
-export const FOODS_MAX = 12;
+export const FOODS_MAX = 20;
 export const FOOD_LENGTH_MAX = 40;
 
 /** Ce qui est saisi : « Sans crevettes, ni la coriandre » → « crevettes », « coriandre » ; une famille prend son nom. */
@@ -93,8 +103,7 @@ export function parseFoods(texts: readonly string[]): string[] {
       .replace(/^(?:(?:semaine|sans|pas|ni|de la|de l['’]|du|des|de|les?|la|l['’]|d['’])\s*(?<=[\s'’]|^)(?=\S))+/i, "")
       .replace(/\s+/g, " ").trim().toLowerCase().slice(0, FOOD_LENGTH_MAX).trim();
     if (flat(food).replace(/[^a-z]/g, "").length < 2) continue;
-    const label = groupOf(food)?.label ?? food;
-    if (!out.has(flat(label))) out.set(flat(label), label);
+    for (const label of DRIED.test(flat(food)) ? ["fruits séchés", "fruits à coque"] : [groupOf(food)?.label ?? food]) if (!out.has(flat(label))) out.set(flat(label), label);
   }
   return [...out.values()].slice(0, FOODS_MAX);
 }
@@ -135,7 +144,10 @@ export function avoidedIn(r: FoodRecipe, foods: readonly string[], bases: Readon
     // Le féculent servi est le premier de la fiche.
     !r.starch_included && r.lego?.starch_options[0] ? STARCH_INFO[r.lego.starch_options[0]].label : "",
   ];
-  return foods.find((f) => texts.some((t) => isAvoided(t, [f]))) ?? null;
+  return foods.find((f) => {
+    const style = groupOf(f)?.title;
+    return texts.some((t) => isAvoided(t, [f])) || (style !== undefined && words(style).test(flat(r.title)));
+  }) ?? null;
 }
 
 /** Souhaits d'une semaine de menu. */

@@ -38,6 +38,21 @@ describe("« sans » : ce que le plat contient", () => {
     expect(avoidedIn(r, ["lait"], none)).toBe("lait");
     expect(avoidedIn(r, ["lait"], none, true)).toBeNull();
   });
+  it("fruits secs : séchés et à coque séparés, « fruits secs » écrit à la main écarte les deux", () => {
+    expect(parseFoods(["sans fruits secs"])).toEqual(["fruits séchés", "fruits à coque"]);
+    const tajine = dish("Tajine de poulet", ["pruneaux dénoyautés"]);
+    expect(avoidedIn(tajine, ["fruits séchés"], none)).toBe("fruits séchés");
+    expect(avoidedIn(tajine, ["fruits à coque"], none)).toBeNull();
+    expect(isAvoided("cerneaux de noix", ["fruits séchés"])).toBe(false);
+  });
+  it("plats asiatiques : un style, pas la seule sauce soja", () => {
+    expect(parseFoods(["type asiatique"])).toEqual(["plats asiatiques"]);
+    const style = (r: FoodRecipe) => avoidedIn(r, ["plats asiatiques"], none) !== null;
+    expect(style(dish("Bœuf sauté au wok, poivrons et oignons", ["rumsteck en lanières"]))).toBe(true);
+    expect(style(dish("Moules parfumées", ["citronnelle"]))).toBe(true);
+    expect(style(dish("Poulet Air Fry, brocoli", ["sauce soja"]))).toBe(false);
+    expect(style(dish("Dinde provençale", ["légumes pour le wok"]))).toBe(false);
+  });
   it("faux amis", () => {
     for (const [name, food] of [["lait de coco", "lait"], ["beurre de cacahuète", "lait"], ["laitue", "lait"], ["noix de coco râpée", "fruits à coque"], ["pommes de terre", "pommes"], ["vinaigre de cidre", "alcool"], ["farine de riz", "gluten"], ["ail", "aiguillettes"], ["aiguillettes de poulet", "ail"]] as const)
       expect(isAvoided(name, [food]), `${name} / ${food}`).toBe(false);
