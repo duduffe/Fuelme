@@ -13,8 +13,13 @@ describe("séances d'un jour de congés", () => {
     expect(times([w("renfo", "07:00")])).toEqual(["renfo 10:30"]);
     expect(times([w("renfo", "07:00")], "08:30")).toEqual(["renfo 09:30"]);
   });
-  it("après le petit-déjeuner, sans heure ou à midi : rien ne bouge", () => {
-    expect(times([w("a", "09:30"), w("b", "12:30"), w("c", null)])).toEqual(["a 09:30", "b 12:30", "c ?"]);
+  it("à l'heure du petit-déjeuner ou dans l'heure qui suit : elle le laisse passer (29 décembre 2026)", () => {
+    expect(times([w("renfo", "09:30", 35)])).toEqual(["renfo 10:30"]);
+    expect(times([w("renfo", "10:15", 35)])).toEqual(["renfo 10:30"]);
+  });
+  it("une heure après le petit-déjeuner, sans heure ou à midi : rien ne bouge", () => {
+    expect(times([w("a", "10:30"), w("b", "12:30")])).toEqual(["a 10:30", "b 12:30"]);
+    expect(times([w("c", null)])).toEqual(["c ?"]);
   });
   it("compétition, séance faite, heure ou moment choisis par l'Athlète : gardés", () => {
     expect(times([w("course", "08:00", 60, { isRace: true })])).toEqual(["course 08:00"]);

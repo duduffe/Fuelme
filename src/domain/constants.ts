@@ -270,9 +270,6 @@ export const clearWheyPowderG = (proteinG: number) => Math.round(proteinG / CLEA
 
 export const PRE_EFFORT_BUFFER = {
   leadMin: 15,
-  /** Séance facile jusqu'à 45 min : pas de tampon si le petit-déjeuner suit dans l'heure. */
-  easyMaxMin: 45,
-  breakfastWithinMin: 60,
   /**
    * Glucides seuls (17 décembre 2026 ; avant : 15 g de protéines, + 30 g de glucides avant le cardio). Les 4 prises
    * de 40 g couvrent les protéines ; ce qui compte avant une séance à jeun, ce sont 20 à 30 g de glucides.

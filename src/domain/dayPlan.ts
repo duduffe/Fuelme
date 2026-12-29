@@ -688,10 +688,9 @@ export function computeDayPlan(rawInput: DayPlanInput): DayPlan {
   const lutealApplied = !!input.options?.luteal && sessions.some((e) => e.category === "cardio" || e.category === "strength");
 
   // --- Tampon avant une séance à jeun (avant le petit-déjeuner) ---
-  // Depuis le 17 décembre 2026 (avis des nutritionnistes, choix de l'Athlète) : seulement avant une séance intense
-  // (HIIT compris), une séance de plus de 45 min, ou quand le petit-déjeuner tombe plus d'1 h après la fin.
-  // Rien avant le vélotaf, le mouvement du matin ou une séance facile courte suivie du petit-déjeuner. Contenu :
-  // 30 g de glucides, sans protéines (les 4 prises de 40 g couvrent le besoin).
+  // Depuis le 29 décembre 2026 (Athlète : « je ne devais jamais m'entraîner à jeun ») : avant toute séance, même
+  // facile et courte. Rien avant le vélotaf ni le mouvement du matin. Contenu : 30 g de glucides, sans protéines
+  // (les 4 prises de 40 g couvrent le besoin).
   const breakfast = input.mealTimes?.petit_dejeuner ? toMinutes(planned.petit_dejeuner) : mealTime("petit_dejeuner");
   const preBreakfast = sessions
     .filter((e) => e.category !== "skipped" && e.category !== "commute" && e.category !== "movement" && toMinutes(e.start) < breakfast)
@@ -699,7 +698,7 @@ export function computeDayPlan(rawInput: DayPlanInput): DayPlan {
       start: toMinutes(e.start),
       title: e.workout.title,
       id: e.workout.id as string | null,
-      needed: e.intense || e.workout.durationMin > PRE_EFFORT_BUFFER.easyMaxMin || breakfast - toMinutes(e.end) > PRE_EFFORT_BUFFER.breakfastWithinMin,
+      needed: true,
     }));
   // Le vélotaf aller ne demande pas de tampon, mais s'il passe avant une séance qui en demande un, le tampon se prend avant lui.
   if (bike && toMinutes(COMMUTE_RULES.outbound) < breakfast)

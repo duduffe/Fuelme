@@ -31,11 +31,12 @@ const lengthOf = (w: Workout) => w.elapsedMin ?? w.durationMin;
 const fixed = (w: Workout) => w.isRace === true || w.status === "completed" || w.movedFrom !== undefined || !!w.timingOverride;
 
 /**
- * Séances d'UN jour de congés : celles prévues avant le petit-déjeuner passent après, au premier créneau libre. Des
+ * Séances d'UN jour de congés : le petit-déjeuner passe toujours en premier. Celles prévues avant lui, ou dans l'heure
+ * qui suit (il serait repoussé après la séance, 29 décembre 2026), passent une heure après, au premier créneau libre. Des
  * séances enchaînées (vélo puis course) reculent ensemble, dans le même ordre.
  */
 export function withLeaveTimes(day: readonly Workout[], breakfast: HHMM): Workout[] {
-  const wake = toMinutes(breakfast);
+  const first = toMinutes(breakfast) + LEAVE_RULES.sessionAfterBreakfastMin;
   const blocks: Workout[][] = [];
   let end = -Infinity;
   for (const w of day.filter((x) => !fixed(x)).sort((a, b) => startOf(a) - startOf(b))) {
@@ -44,13 +45,13 @@ export function withLeaveTimes(day: readonly Workout[], breakfast: HHMM): Workou
     end = Math.max(end, startOf(w) + lengthOf(w));
   }
   const span = (b: readonly Workout[], delta = 0) => ({ from: startOf(b[0]!) + delta, to: Math.max(...b.map((w) => startOf(w) + lengthOf(w))) + delta });
-  const early = blocks.filter((b) => startOf(b[0]!) < wake);
+  const early = blocks.filter((b) => startOf(b[0]!) < first);
   if (early.length === 0) return [...day];
   const taken = [...day.filter((w) => fixed(w)).map((w) => span([w])), ...blocks.filter((b) => !early.includes(b)).map((b) => span(b))];
   const moved = new Map<string, HHMM>();
   for (const block of early) {
     const { from, to } = span(block);
-    let at = wake + LEAVE_RULES.sessionAfterBreakfastMin;
+    let at = first;
     for (const t of taken.sort((a, b) => a.from - b.from)) if (at < t.to && t.from < at + to - from) at = t.to;
     if (at + to - from > toMinutes(LEAVE_RULES.lastEnd)) continue;
     for (const w of block) moved.set(w.id, fromMinutes(startOf(w) + at - from));

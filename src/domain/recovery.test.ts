@@ -84,8 +84,8 @@ describe("phase lutéale", () => {
     expect(p.luteal).toMatchObject({ active: true, applied: true });
     expect(p.luteal.notes[0]).toContain("500 ml");
     const m = computeDayPlan(planInput({ workouts: { yesterday: [], today: [strength], tomorrow: [] }, options: { luteal: true } }));
-    // Musculation de 45 min suivie du petit-déjeuner dans l'heure : pas de tampon.
-    expect(intake(m, "tampon")).toBeUndefined();
+    // Musculation facile de 45 min avant le petit-déjeuner : tampon aussi (jamais à jeun, 29 décembre 2026).
+    expect(intake(m, "tampon")).toMatchObject({ protein: { value: 0 }, carbsG: 40 });
   });
   it("shaker : +5 g seulement sous 40 g, plafond 40 g", () => {
     const late = wo({ discipline: "run", durationMin: 50, startTime: "14:00" });

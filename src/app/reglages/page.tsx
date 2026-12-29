@@ -217,7 +217,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
             <input type="time" name="leave_breakfast" defaultValue={getSetting(db, "leave_breakfast")} min={LEAVE_RULES.earliest} max={LEAVE_RULES.latest} required className={input} />
           </label>
           <p className="mt-1 text-xs text-zinc-500">
-            Rien avant cette heure : une séance prévue plus tôt passe une heure après le petit-déjeuner. Les autres repas suivent les horaires de Télétravail.
+            Toujours en premier : une séance prévue avant, ou dans l&apos;heure qui suit, passe une heure après. Les autres repas suivent les horaires de Télétravail.
           </p>
         </Card>
 
@@ -373,7 +373,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
             <input type="number" name="shaker_protein_g" min={30} max={40} step={1} defaultValue={getSetting(db, "shaker_protein_g")} required className={`${input} w-24`} />
           </label>
           <p className="text-xs text-zinc-500">
-            Tampon avant une séance à jeun : 30 g de glucides, seulement avant une séance intense, de plus de 45 min, ou si le petit-déjeuner arrive plus d'1 h après la fin (rien avant le vélotaf).
+            Tampon avant une séance à jeun : 30 g de glucides avant toute séance placée avant le petit-déjeuner (rien avant le vélotaf ni le mouvement du matin).
             Le shaker est une protéine d'effort, en plus de la cible de 160–175 g des plats. Pas de shaker quand un repas suit dans les 2 h.
           </p>
         </Card>
