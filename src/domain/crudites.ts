@@ -1,3 +1,4 @@
+import { isAvoided } from "./without";
 import { isoWeekday, weekStart, type IsoDate } from "./time";
 
 /**
@@ -33,11 +34,16 @@ export const CRUDITES_BY_SEASON = {
 const seasonOf = (date: IsoDate): keyof typeof CRUDITES_BY_SEASON =>
   (["hiver", "printemps", "ete", "automne"] as const)[Math.floor((Number(date.slice(5, 7)) % 12) / 3)]!;
 
-/** Crudité d'un déjeuner ou d'un dîner. La saison est celle du lundi : la semaine de courses ne change pas en route. */
-export function cruditeFor(date: IsoDate, slot: "dejeuner" | "diner"): Crudite {
+/** Crudité d'un déjeuner ou d'un dîner ; « semaine sans » : l'autre de la paire, à défaut celles de l'autre repas. La saison est celle du lundi : la semaine de courses ne change pas en route. */
+export function cruditeFor(date: IsoDate, slot: "dejeuner" | "diner"): Crudite;
+export function cruditeFor(date: IsoDate, slot: "dejeuner" | "diner", without: readonly string[] | undefined): Crudite | null;
+export function cruditeFor(date: IsoDate, slot: "dejeuner" | "diner", without: readonly string[] = []): Crudite | null {
   const monday = isoWeekday(date) === 1 ? date : weekStart(date);
   const week = Math.round(Date.parse(`${monday}T12:00:00Z`) / (7 * 86_400_000));
-  return CRUDITES_BY_SEASON[seasonOf(monday)][slot][(week + 1) % 2]!;
+  const season = CRUDITES_BY_SEASON[seasonOf(monday)];
+  const first = (week + 1) % 2;
+  const pair = season[slot];
+  return [pair[first]!, pair[1 - first]!, ...season[slot === "diner" ? "dejeuner" : "diner"]].find((c) => !isAvoided(c.name, without)) ?? null;
 }
 
 /** « 100 g de carottes râpées », « 80 g d'endives ». */

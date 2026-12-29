@@ -128,6 +128,8 @@ export interface IntraFueling {
 
 export interface DayPlan {
   date: IsoDate;
+  /** « Semaine sans… » : ce que les entrées et les noix du jour évitent aussi. */
+  without?: readonly string[];
   isOfficeDay: boolean;
   /** Déplacement : prises hors maison (encart kit nomade + 3 Ancreurs). */
   isTravelDay: boolean;
@@ -180,6 +182,8 @@ export interface DayPlan {
 }
 
 export interface DayPlanInput {
+  /** « Semaine sans… » (`without.ts`). */
+  without?: readonly string[];
   date: IsoDate;
   now: LocalNow;
   workouts: { yesterday: readonly Workout[]; today: readonly Workout[]; tomorrow: readonly Workout[] };
@@ -680,8 +684,10 @@ export function computeDayPlan(rawInput: DayPlanInput): DayPlan {
       meal.notes.push(`Avant « ${w.preEffort} » (Riché) : fruit mûr peu acide (banane, kaki) ou compote`);
     }
     if (w?.raceSoon) meal.notes.push(`Approche de « ${w.raceSoon} » (Riché) : sans gluten, lait de vache ni pommes de terre (riz basmati)`);
-    if ((meal.kind === "dejeuner" || meal.kind === "diner") && !w?.preEffort && !meal.cookedVegInsteadOfRaw && !travel)
-      meal.starter = cruditeText(cruditeFor(input.date, meal.kind));
+    if ((meal.kind === "dejeuner" || meal.kind === "diner") && !w?.preEffort && !meal.cookedVegInsteadOfRaw && !travel) {
+      const crudite = cruditeFor(input.date, meal.kind, input.without);
+      if (crudite) meal.starter = cruditeText(crudite);
+    }
   }
 
   // --- Phase lutéale : seulement les jours avec une séance cardio ou de musculation ---
@@ -930,6 +936,7 @@ export function computeDayPlan(rawInput: DayPlanInput): DayPlan {
   const plateCarbsG = shiftRange(basePlate, Math.round(topUp.perMealG * lego * COOKED_STARCH_CARB_RATIO));
 
   return {
+    ...(input.without?.length ? { without: input.without } : {}),
     date: input.date,
     isOfficeDay: input.office.today && !travel,
     isTravelDay: travel,

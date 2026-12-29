@@ -94,8 +94,12 @@ export function countRecipes(db: Db): number {
   return db.select({ n: sql<number>`count(*)` }).from(recipes).get()?.n ?? 0;
 }
 
-/** Le secours : placard et congélateur à la maison, à acheter près du bureau. */
-export const rescueDish = (db: Db, office: boolean) => listSosRecipes(db).find((r) => r.sos_kind === (office ? "secours_bureau" : "placard_5min"));
+/** Le secours : placard et congélateur à la maison, à acheter près du bureau. `avoid` : plats écartés à ce repas ; une autre fiche SOS dépanne alors. */
+export function rescueDish(db: Db, office: boolean, avoid?: ReadonlySet<number>) {
+  const usual = office ? "secours_bureau" : "placard_5min";
+  const all = listSosRecipes(db).filter((r) => !avoid?.has(r.id));
+  return all.find((r) => r.sos_kind === usual) ?? (avoid ? all.find((r) => (office ? r.office_friendly && r.batch_cooking === false : r.sos_kind !== "secours_bureau")) : undefined);
+}
 
 export function listSosRecipes(db: Db) {
   return db.select().from(recipes).where(eq(recipes.isSos, true)).all().map(rowToRecipe);

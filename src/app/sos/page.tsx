@@ -14,7 +14,7 @@ import { eatNowDishes, isDish, rawInFridge, readyBases, readyFoods } from "@/ser
 import { RawList } from "@/components/RawList";
 import { quickIdeas } from "@/domain/rawFood";
 import { fridgeMatches, sameProduct } from "@/domain/fridge";
-import { passedUses } from "@/server/services/menu";
+import { menuDays, nextMainSlot, passedUses } from "@/server/services/menu";
 import { listRecipes } from "@/server/services/recipes";
 
 export const dynamic = "force-dynamic";
@@ -36,7 +36,9 @@ export default async function SosPage() {
   );
   const now = localNow();
   const week = weekStart(now.date);
-  const catalog = listRecipes(getDb());
+  // « Semaine sans… », ou invités : ce qui est évité au prochain repas n'est pas proposé, et les fiches SOS le signalent.
+  const avoid = menuDays(getDb(), week, now).find((d) => d.date === now.date)?.avoid?.[nextMainSlot(now) ?? "diner"];
+  const catalog = listRecipes(getDb()).filter((r) => r.kind === "base" || !avoid?.has(r.id));
   // Viande et poisson crus encore là, avec les recettes rapides qui les cuisinent.
   const passed = passedUses(getDb(), now);
   const raw = rawInFridge(getDb(), now, passed);
@@ -98,6 +100,7 @@ export default async function SosPage() {
                 <Badge>{r.prep_active_min + r.temps_cuisson_autonome_min} min</Badge>
                 <Badge>{r.macros_athlete.protein_g} g prot. (part athlète)</Badge>
                 {r.office_friendly && <Badge>Bureau</Badge>}
+                {avoid?.has(r.id) && <Badge tone="warn">⚠ Contient un aliment à éviter</Badge>}
                 {r.egg_status === "athlete_seule" && <Badge tone="warn">🥚 Sans conjoint (plat avec œufs)</Badge>}
               </div>
             </Card>

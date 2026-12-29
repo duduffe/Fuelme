@@ -5,6 +5,7 @@ import { FlashBanner } from "@/components/FlashBanner";
 import { TapButton } from "@/components/TapButton";
 import { Card } from "@/components/ui";
 import { PartyFields } from "@/components/GuestParty";
+import { withoutText } from "@/domain/without";
 import { guestMealName, partySummary } from "@/domain/guests";
 import { addDays, weekStart } from "@/domain/time";
 import { getSetting } from "@/server/db/settings";
@@ -44,7 +45,7 @@ export default async function GuestsPage() {
       <Card>
         <h2 className="font-semibold">Invités sur une période</h2>
         <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
-          Ta routine ne change pas : le menu reste le même, et les quantités des déjeuners et dîners sont multipliées sur la période (courses et batch). Ta portion à toi ne bouge pas.
+          Ta routine ne change pas : le menu reste le même (sauf les plats qui contiennent ce qu&apos;ils ne mangent pas), et les quantités des déjeuners et dîners sont multipliées sur la période (courses et batch). Ta portion à toi ne bouge pas.
         </p>
         {upcomingStays.length === 0 && <p className="mt-2 text-sm text-zinc-500">Aucun invité prévu.</p>}
         <ul className="mt-2 flex flex-col gap-2">
@@ -53,7 +54,7 @@ export default async function GuestsPage() {
               <span className="min-w-0">
                 <span className="font-medium">{s.label || "Invités"}</span> · {ddmm(s.from)} → {ddmm(s.to)}
                 <span className="block text-xs text-zinc-500">
-                  {partySummary(s)} · {s.slots.length === 2 ? "déjeuners et dîners" : s.slots[0] === "diner" ? "dîners" : "déjeuners"}
+                  {partySummary(s)} · {s.slots.length === 2 ? "déjeuners et dîners" : s.slots[0] === "diner" ? "dîners" : "déjeuners"}{s.without?.length ? ` · ${withoutText(s.without)}` : ""}
                 </span>
               </span>
               {canEdit && (
@@ -108,7 +109,7 @@ export default async function GuestsPage() {
               <Link href={`/menu/invites?w=${weekStart(m.date)}&d=${m.date}&slot=${m.slot}`} className="flex min-h-11 items-center justify-between rounded-xl bg-zinc-50 p-3 text-sm dark:bg-zinc-800">
                 <span>
                   <span className="font-medium first-letter:uppercase">{guestMealName(m)}</span>
-                  <span className="block text-xs text-zinc-500">{partySummary(m)}{m.lighten ? " · autres repas allégés" : ""}</span>
+                  <span className="block text-xs text-zinc-500">{partySummary(m)}{m.without?.length ? ` · ${withoutText(m.without)}` : ""}{m.lighten ? " · autres repas allégés" : ""}</span>
                 </span>
                 <span aria-hidden className="text-zinc-400">›</span>
               </Link>

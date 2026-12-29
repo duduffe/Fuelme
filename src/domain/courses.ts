@@ -42,12 +42,12 @@ export interface IntakeExtra { name: string; quantity: number; unit: "g" | "piec
  * Le frais qu'une prise demande en dehors de sa fiche : la crudité de l'entrée, la compote ou la demi-banane. Une
  * seule source pour les deux bouts : acheté par `weekExtras`, sorti de « Mon frigo » quand la prise est mangée.
  */
-export function intakeExtras(date: IsoDate, i: Pick<Intake, "kind" | "starter"> & Partial<Pick<Intake, "carbsG">>, recipe: CourseRecipe): IntakeExtra[] {
+export function intakeExtras(date: IsoDate, i: Pick<Intake, "kind" | "starter"> & Partial<Pick<Intake, "carbsG">>, recipe: CourseRecipe, without: readonly string[] = []): IntakeExtra[] {
   const out: IntakeExtra[] = [];
   const compotes = (quantity: number) => { if (quantity > 0) out.push({ name: COMPOTE, quantity, unit: "piece" }); };
   if (i.kind === "dejeuner" || i.kind === "diner") {
     const { entree, dessert } = mealCourses(i, recipe);
-    const crudite = entree ? cruditeFor(date, i.kind) : null;
+    const crudite = entree ? cruditeFor(date, i.kind, without) : null;
     if (crudite) out.push({ name: crudite.buy, quantity: crudite.grams, unit: "g" });
     compotes(dessert && !dessert.includes("skyr") ? 1 : 0);
   } else if ((i.kind === "tampon" || i.kind === "tampon_seance") && i.carbsG) {
@@ -72,7 +72,7 @@ export interface ShoppingExtra { name: string; quantity: number; unit: ShoppingI
  * courses ») : crudités des entrées, huile de colza à cru, noix, compotes des desserts, Clear Whey des tampons et des
  * shakers, compotes et bananes des tampons, sirop des gourdes de séance. Parts de l'Athlète seulement, comme les féculents Lego.
  */
-export function weekExtras(days: readonly { plan: Pick<DayPlan, "date" | "intakes" | "isTravelDay"> & Partial<Pick<DayPlan, "targets" | "intraFueling">>; recipes: Partial<Record<MealSlot, CourseRecipe & Partial<NonNullable<FatRecipe>>>> }[]): ShoppingExtra[] {
+export function weekExtras(days: readonly { plan: Pick<DayPlan, "date" | "intakes" | "isTravelDay"> & Partial<Pick<DayPlan, "targets" | "intraFueling" | "without">>; recipes: Partial<Record<MealSlot, CourseRecipe & Partial<NonNullable<FatRecipe>>>> }[]): ShoppingExtra[] {
   /** Crudités et bananes par nom ; compotes à part, avec leur moment. */
   const fresh = new Map<string, { total: number; each: number }>();
   const compotes = { seances: 0, desserts: 0 };
@@ -96,7 +96,7 @@ export function weekExtras(days: readonly { plan: Pick<DayPlan, "date" | "intake
     }
     for (const x of rideExtras(plan)) rideBananaCount += x.quantity;
     for (const i of plan.intakes) {
-      for (const x of intakeExtras(plan.date, i, recipes[i.kind as MealSlot])) {
+      for (const x of intakeExtras(plan.date, i, recipes[i.kind as MealSlot], plan.without)) {
         if (x.name === COMPOTE) compotes[MAIN.includes(i.kind) ? "desserts" : "seances"] += x.quantity;
         else fresh.set(x.name, { total: (fresh.get(x.name)?.total ?? 0) + x.quantity, each: x.quantity });
       }

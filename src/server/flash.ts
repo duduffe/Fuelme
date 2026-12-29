@@ -4,7 +4,7 @@ export const FLASH_COOKIE = "fuelme_flash";
 
 /** Message court affiché une fois en haut du tableau de bord (effacé côté client à l'affichage). */
 export async function setFlash(message: string): Promise<void> {
-  (await cookies()).set(FLASH_COOKIE, encodeURIComponent(message.slice(0, 200)), {
+  (await cookies()).set(FLASH_COOKIE, encodeURIComponent(message.slice(0, 400)), {
     path: "/",
     maxAge: 30,
     sameSite: "lax",

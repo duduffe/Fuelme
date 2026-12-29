@@ -3,6 +3,7 @@ import { DEFAULT_SEASON, LAUNCH_CHECKS } from "@/domain/season";
 import { GARMENT_FITS } from "@/domain/progress";
 import { STARCHES } from "@/domain/recipe.schema";
 import { WEEK_TARGETS } from "@/domain/weekGoals";
+import { FOOD_LENGTH_MAX, FOODS_MAX } from "@/domain/without";
 import { eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import { MEAL_SCHEDULE } from "@/domain/constants";
@@ -38,11 +39,13 @@ export const SyncStatusSchema = z
   .nullable();
 export type SyncStatus = z.output<typeof SyncStatusSchema>;
 
+const foods = z.array(z.string().trim().min(2).max(FOOD_LENGTH_MAX)).max(FOODS_MAX);
 const GuestParty = {
   adults: z.number().int().min(0).max(20),
   bigEaters: z.number().int().min(0).max(20),
   children: z.number().int().min(0).max(20),
   childPortion: z.number().min(0.3).max(1.2).optional(),
+  without: foods.optional(),
 };
 const guestSlot = z.enum(["dejeuner", "diner"]);
 
@@ -215,6 +218,8 @@ export const SETTINGS_SCHEMA = {
     .array(z.object({ id: z.string().max(40), label: z.string().trim().max(60), date: isoDate, slot: guestSlot, lighten: z.boolean(), ...GuestParty }))
     .max(200)
     .default([]),
+  /** « Semaine sans… » et « semaine pas chère » (`domain/without.ts`, `domain/mealCost.ts`), par semaine (son lundi). */
+  week_wishes: z.record(isoDate, z.object({ without: foods, cheap: z.boolean() })).default({}),
   /** Mode vacances (`domain/vacation.ts`) : périodes sans menu, séries en pause. */
   vacations: z.array(z.object({ id: z.string().max(40), from: isoDate, to: isoDate })).max(200).default([]),
   /** Plan de saison (`domain/season.ts`) : étapes calculées à partir de quatre dates. */

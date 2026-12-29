@@ -158,7 +158,7 @@ describe("un article introuvable, le jour des courses", () => {
     expect(affected()).toEqual([]);
     expect(items().map((i) => i.key)).toEqual(expect.arrayContaining(toBuy.map((i) => i.key)));
     for (const r of repairs) expect(menu()[r.date]![r.slot].recipeId).toBe(r.after);
-    expect(replaceLacking(db, MONDAY, now)).toEqual({ repairs: [], toBuy: [] });
+    expect(replaceLacking(db, MONDAY, now)).toEqual({ repairs: [], toBuy: [], stuck: 0 });
     toggleCart(db, MONDAY, main.key, now, "missing");
   });
   it("oublié, courses finies : rien ne bouge avant la veille, puis le secours, et la raison est dite", () => {

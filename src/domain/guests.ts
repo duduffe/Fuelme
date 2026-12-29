@@ -24,6 +24,8 @@ export interface GuestParty {
   children: number;
   /** Part d'un enfant invité (une part adulte = 1). Absente : part enfant du foyer. */
   childPortion?: number;
+  /** Ce qu'ils ne mangent pas (`without.ts`) : écarté des repas qu'ils partagent. */
+  without?: string[];
 }
 
 export type GuestMealSlot = "dejeuner" | "diner";

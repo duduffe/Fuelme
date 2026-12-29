@@ -12,6 +12,8 @@ import { getDb } from "@/server/runtime";
 import { chooseMeal, generateWeek, getWeek, swapMeal } from "@/server/services/menu";
 import { cartAll, toggleCart, toggleSkipped } from "@/server/services/fridgeSync";
 import { getRecipe } from "@/server/services/recipes";
+import { setWeekWish } from "@/server/services/wishes";
+import { parseFoods } from "@/domain/without";
 import { replaceLacking } from "@/server/services/repair";
 import { sendShoppingTelegram, sendShoppingTodoist, shoppingLines } from "@/server/services/shoppingExport";
 import { getNotifier } from "@/server/telegram/notifier";
@@ -27,6 +29,15 @@ export async function generateMenuAction(fd: FormData) {
   await requireRole();
   generateWeek(getDb(), monday.parse(fd.get("week")), localNow());
   revalidatePath("/", "layout");
+}
+
+/** « Semaine sans… » et « semaine pas chère ». */
+export async function saveWishAction(fd: FormData) {
+  await requireRole();
+  const week = monday.parse(fd.get("week"));
+  await setFlash(setWeekWish(getDb(), week, { without: parseFoods(fd.getAll("without").map(String)), cheap: fd.get("cheap") === "on" }, localNow()));
+  revalidatePath("/", "layout");
+  redirect(`/menu?w=${week}`);
 }
 
 export async function swapMealAction(fd: FormData) {

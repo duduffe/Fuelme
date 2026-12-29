@@ -1,3 +1,4 @@
+import { weekWish } from "./wishes";
 import { seasonGoal, seasonPhaseOn, waterLossOn } from "@/domain/season";
 import { and, count, gte, lte, eq, max } from "drizzle-orm";
 import { computeDayPlan, type DayPlan } from "@/domain/dayPlan";
@@ -131,8 +132,10 @@ export function loadDayPlan(db: Db, date: IsoDate, now: LocalNow): DayPlan {
 
   const today = officeDayInfo(db, date);
   const tomorrow = officeDayInfo(db, t);
+  const { without } = weekWish(db, date);
   const plan = computeDayPlan({
     date,
+    ...(without.length ? { without } : {}),
     now,
     workouts: {
       yesterday: all.filter((w) => w.date === y),

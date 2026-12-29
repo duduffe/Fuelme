@@ -934,3 +934,15 @@ But : reprendre confiance en relisant, un jour de doute, ce qui a été fait pou
 - **`/preuves`** : les sept dernières, puis les plus anciennes ; on peut aussi y noter celle du jour (vacances, message manqué).
 - **À part** : aucun effet sur les séries, les plaisirs, le bilan ou « Journée suivie ». La série « Repas » ne change pas (choix de l'Athlète, à revoir si elle ne lui convient pas).
 - Code : `src/domain/careProof.ts`, `services/careProofs.ts`, `telegram/careMessages.ts`, table `care_proofs`. Tests : `careProof.test.ts`, `telegram/bot.test.ts`, `telegram/telegram.test.ts`.
+
+## Semaine sans… ou pas chère (29 décembre 2026, demande de l'Athlète : « semaine sans crevette », « sans » quelque chose pour des invités, « semaine pas chère »)
+- **Réglage par semaine**, Menu → « Semaine sans… ou pas chère » (`week_wishes`), possible avant que le menu soit fait. Rien ne passe à la semaine suivante.
+- **« Sans »** (`src/domain/without.ts`) : contrainte dure, comme l'allergie du conjoint. Cherché dans les ingrédients du plat, ceux de ses bases du batch, son féculent et son titre. Une famille (« fruits de mer », « gluten », « lait », « fruits à coque »…) couvre tous ses aliments ; un autre mot est cherché tel quel. Dans le doute, le plat est écarté. Un mot absent de toutes les recettes est signalé.
+  - Les repas à venir concernés changent tout de suite, même choisis à la main, même courses faites (les articles en plus sont annoncés). Aucun plat possible : le repas reste libre, jamais servi avec.
+  - Les entrées de crudités, les noix du jour et le repas de secours en tiennent compte (secours habituel : semoule et crevettes ; sans crevettes, le poulet express). Les en-cas de séance (compote, banane, Clear Whey) ne changent pas.
+  - **Invités** : « Ils mangent sans… » sur le séjour ou le repas invités, pour leurs repas seulement. Le skyr que l'Athlète prend en dessert ne compte pas : il n'est pas dans leur assiette.
+  - Allergie : la composition des produits tout prêts n'est pas connue, l'écran demande de vérifier les étiquettes.
+- **« Pas chère »** (`src/domain/mealCost.ts`) : une préférence. Dès qu'un plat tient dans le temps de cuisine, le prix estimé de l'assiette passe avant la variété ; un plat à plus de 4 € l'assiette ne vient qu'en dernier recours. Couleurs, plafonds de viande rouge et de dinde, répétitions, portions et protéines ne changent pas. Prix : FranceAgriMer 2025 pour le bœuf, le porc, le jambon et la dinde, ordres de grandeur pour le reste ; ils classent les plats, l'appli n'annonce aucun montant.
+  - Avant les courses, le menu est refait (choix à la main et jours passés gardés) ; après, ce qui est acheté se mange.
+- Mesuré sur trois semaines simulées (janvier 2027, Bureau lundi, mardi, jeudi) : 3,42 € → 2,66 € estimés par assiette, 41 g de protéines par repas au lieu de 43, 19 plats différents au lieu de 25, aucun repas vide, batch et soirs tenus.
+- Tests : `without.test.ts`, `mealCost.test.ts`, `services/wishes.test.ts`.
